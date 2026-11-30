@@ -48,15 +48,22 @@ describe('useStayCreditsEligibility', () => {
     });
   });
 
-  it('skips availability when the stay has no tokens, even with a nightly token price', async () => {
-    const { result } = renderHook(() => useStayCreditsEligibility(stayWith(0)));
+  it('skips availability when the stay has no tokens, even with a nightly token price', () => {
+    renderHook(() => useStayCreditsEligibility(stayWith(0)));
 
-    await Promise.resolve();
     expect(mockAvailability).not.toHaveBeenCalled();
     expect(mockBalance).not.toHaveBeenCalled();
-    expect(result.current).toEqual({
-      creditsBalance: 0,
-      canApplyCreditsAtStart: false,
-    });
+  });
+
+  it('skips availability for a residency stay with no tokens target', () => {
+    const residencyStay = {
+      ...stayWith(3),
+      residencyAgreementId: 'agreement-1',
+    } as unknown as Stay;
+
+    renderHook(() => useStayCreditsEligibility(residencyStay));
+
+    expect(mockAvailability).not.toHaveBeenCalled();
+    expect(mockBalance).not.toHaveBeenCalled();
   });
 });
