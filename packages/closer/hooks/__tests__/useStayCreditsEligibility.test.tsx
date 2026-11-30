@@ -56,10 +56,10 @@ describe('useStayCreditsEligibility', () => {
   });
 
   it('skips availability for a residency stay with no tokens target', () => {
-    const residencyStay = {
+    const residencyStay: Stay = {
       ...stayWith(3),
       residencyAgreementId: 'agreement-1',
-    } as unknown as Stay;
+    };
 
     renderHook(() => useStayCreditsEligibility(residencyStay));
 
