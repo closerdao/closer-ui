@@ -3,13 +3,17 @@ import { isTrpcEnabled, trpc } from '../trpc';
 import {
   approveVillage,
   createVillage,
+  deployVillage,
   fetchFederationVillages,
   fetchVillageCreatedBy,
   fetchVillages,
   getVillage,
   inviteVillageOwner,
   isVillageSubdomainTaken,
+  reactivateVillage,
   resetVillageDeploy,
+  retireVillage,
+  suspendVillage,
   updateVillage,
 } from '../village.utils';
 
@@ -35,6 +39,10 @@ jest.mock('../trpc', () => {
           'approve',
           'inviteOwner',
           'resetDeploy',
+          'deploy',
+          'suspend',
+          'reactivate',
+          'retire',
         ].map((name) => [name, proc()]),
       ),
     },
@@ -74,6 +82,18 @@ describe('flag off: legacy routes', () => {
     await createVillage({ name: 'A', coords: [1, 2] } as any);
     expect(mockedApi.post).toHaveBeenCalledWith('/villages/v1/invite-owner', {
       email: 'a@b.c',
+    });
+    expect(await deployVillage('v1', 'n')).toEqual({ village });
+    await suspendVillage('v1');
+    await reactivateVillage('v1');
+    await retireVillage('v1', 'alpha');
+    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/deploy', {
+      notes: 'n',
+    });
+    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/suspend', {});
+    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/reactivate', {});
+    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/retire', {
+      confirmSlug: 'alpha',
     });
     Object.values(procs).forEach((p) => {
       expect(p.query).not.toHaveBeenCalled();
@@ -175,6 +195,60 @@ describe('flag on: village procedures', () => {
     await expect(approveVillage('v1')).rejects.toMatchObject({
       message: 'Nope',
       response: { status: 403, data: { error: 'Nope' } },
+    });
+  });
+
+  it('deploys and runs the lifecycle actions through the procedures', async () => {
+    procs.deploy.mutate.mockResolvedValue({ results: village });
+    procs.suspend.mutate.mockResolvedValue({
+      results: village,
+      warning: 'Procurement could not be reached.',
+    });
+    procs.reactivate.mutate.mockResolvedValue({ results: {} });
+    procs.retire.mutate.mockResolvedValue({ results: village });
+    expect(await deployVillage('v1', 'n')).toEqual({ village });
+    expect(procs.deploy.mutate).toHaveBeenCalledWith({ id: 'v1', notes: 'n' });
+    expect(await suspendVillage('v1')).toEqual({
+      village,
+      warning: 'Procurement could not be reached.',
+    });
+    expect(procs.suspend.mutate).toHaveBeenCalledWith({ id: 'v1' });
+    // `{}` is what the procedure answers for a village the caller cannot read.
+    expect(await reactivateVillage('v1')).toEqual({ village: undefined });
+    await retireVillage('v1', 'alpha');
+    expect(procs.retire.mutate).toHaveBeenCalledWith({
+      id: 'v1',
+      confirmSlug: 'alpha',
+    });
+    expect(mockedApi.post).not.toHaveBeenCalled();
+  });
+
+  it("keeps legacy's code and status from data.debug on a refusal", async () => {
+    const { TRPCClientError } = jest.requireActual('@trpc/client');
+    const refusal = (message: string, data: object) =>
+      Object.assign(new TRPCClientError(message), { data });
+    procs.retire.mutate.mockRejectedValue(
+      refusal('Slug mismatch', {
+        httpStatus: 400,
+        debug: { code: 'confirm_slug_mismatch' },
+      }),
+    );
+    procs.deploy.mutate.mockRejectedValue(
+      refusal('Gone', {
+        httpStatus: 400,
+        debug: { code: 'gone', status: 410 },
+      }),
+    );
+    await expect(retireVillage('v1', 'x')).rejects.toMatchObject({
+      name: 'DeployVillageError',
+      message: 'Slug mismatch',
+      status: 400,
+      code: 'confirm_slug_mismatch',
+    });
+    await expect(deployVillage('v1')).rejects.toMatchObject({
+      message: 'Gone',
+      status: 410,
+      code: 'gone',
     });
   });
 });
