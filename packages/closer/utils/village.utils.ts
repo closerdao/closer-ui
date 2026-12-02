@@ -541,7 +541,7 @@ function toDeployVillageError(err: unknown): DeployVillageError {
 export async function resetVillageDeploy(id: string): Promise<Village> {
   try {
     const data = on()
-      ? await trpc.village.resetDeploy.mutate({ id }).catch(throwApiError)
+      ? await trpc.village.resetDeploy.mutate({ id }).catch(throwDeployError)
       : (await api.post(`/${VILLAGE_COLLECTION}/${id}/reset-deploy`)).data;
     invalidateVillageReads();
     return (data?.results || data) as Village;
