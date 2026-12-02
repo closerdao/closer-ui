@@ -829,7 +829,10 @@ export async function fetchVillageEvents(
   apiUrl?: string,
   limit = 3,
 ): Promise<VillageEvent[]> {
-  const base = (apiUrl || '').trim().replace(/\/+$/, '');
+  const base = (apiUrl || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/trpc$/i, '');
   if (!/^https?:\/\//i.test(base)) return [];
 
   const now = new Date().toISOString();
@@ -843,7 +846,7 @@ export async function fetchVillageEvents(
 
   // We cannot tell which API a village runs: the tRPC one first, then legacy REST (`/events` in case it fronts the plural).
   for (const url of [
-    `${base.replace(/\/trpc$/i, '')}/trpc/event.list?input=${input}`,
+    `${base}/trpc/event.list?input=${input}`,
     `${base}/event${query}`,
     `${base}/events${query}`,
   ]) {
