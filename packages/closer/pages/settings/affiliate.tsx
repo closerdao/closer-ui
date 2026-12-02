@@ -30,6 +30,7 @@ import {
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { fetchStoreCharges } from '../../utils/charges';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
+import { loadMetricCount } from '../../utils/dashboardMetrics';
 import { logMetric } from '../../utils/metrics';
 import { getStartAndEndDate } from '../../utils/performance.utils';
 import { isTrpcEnabled } from '../../utils/trpc';
@@ -333,7 +334,7 @@ const AffiliatePage = () => {
         loadUserCount(platform, filters.referralsFilter),
         loadUsers(platform, filters.referralsFilter),
         loadCharges(),
-        platform.metric?.getCount?.(filters.trafficFilter),
+        loadMetricCount(platform, filters.trafficFilter),
       ]);
       setDataLoaded(true);
     } catch (error) {

@@ -9,6 +9,7 @@ type Platform = Record<string, any>;
 
 type MetricWhere = {
   event?: string | { $in: string[] };
+  value?: string;
   $or?: { category: string; value?: string; event?: string }[];
   created?: { $gte?: Date | string; $lte?: Date | string };
 };
@@ -27,6 +28,7 @@ export const toMetricFilterInput = (where: MetricWhere) => ({
   ...(where.event !== undefined && {
     events: typeof where.event === 'string' ? [where.event] : where.event.$in,
   }),
+  ...(where.value !== undefined && { value: where.value }),
   ...(where.$or && { categoryValuePairs: where.$or }),
   ...(where.created?.$gte && { createdAfter: iso(where.created.$gte) }),
   ...(where.created?.$lte && { createdBefore: iso(where.created.$lte) }),
