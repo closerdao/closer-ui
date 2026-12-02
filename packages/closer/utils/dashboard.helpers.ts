@@ -18,6 +18,7 @@ import {
   SpaceBookingByListing,
 } from '../types';
 import { SalesResult, TokenTransaction } from '../types/dashboard';
+import { getAppConfigFromEnv } from './appConfigFromEnv';
 import { dateToPropertyTimeZone } from './booking.helpers';
 
 const { BLOCKCHAIN_DAO_TOKEN } = blockchainConfig;
@@ -25,15 +26,19 @@ const { BLOCKCHAIN_DAO_TOKEN } = blockchainConfig;
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
+// An unset `general.timeZone` arrives as '', which dayjs refuses or reads as the server's zone.
+const zoneOf = (timeZone: string) =>
+  timeZone || getAppConfigFromEnv().DEFAULT_TIMEZONE;
+
 export const toEndOfDay = (date: Date | string, timeZone: string) => {
   const dateOnly = dayjs(date).format('YYYY-MM-DD');
-  const endOfZonedDay = dayjs.tz(dateOnly, timeZone).endOf('day');
+  const endOfZonedDay = dayjs.tz(dateOnly, zoneOf(timeZone)).endOf('day');
   return endOfZonedDay.toDate();
 };
 
 export const toStartOfDay = (date: Date | string, timeZone: string) => {
   const dateOnly = dayjs(date).format('YYYY-MM-DD');
-  const startOfZonedDay = dayjs.tz(dateOnly, timeZone).startOf('day');
+  const startOfZonedDay = dayjs.tz(dateOnly, zoneOf(timeZone)).startOf('day');
   return startOfZonedDay.toDate();
 };
 
@@ -117,7 +122,7 @@ export const getDateRange = ({
 };
 
 export const formatDateForApi = (date: Date, timeZone: string) =>
-  dayjs(date).tz(timeZone).format('YYYY-MM-DD');
+  dayjs(date).tz(zoneOf(timeZone)).format('YYYY-MM-DD');
 
 export const getTotalNumNights = (
   listings: List<ImmutableMap<string, unknown>>,

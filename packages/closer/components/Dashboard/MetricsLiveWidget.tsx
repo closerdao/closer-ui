@@ -19,6 +19,7 @@ import {
   signalsKeyCount,
   subscriberIdBrief,
 } from '../../utils/metricsLive.helpers';
+import { loadUsers } from '../../utils/users';
 import { Heading, Spinner } from '../ui';
 
 dayjs.extend(relativeTime);
@@ -185,7 +186,9 @@ const MetricsLiveWidget = () => {
           where: { _id: { $in: missing } },
           limit: Math.min(missing.length, 100),
         };
-        const uAction = await userApiRef.current.get(uf, { force: true });
+        const uAction = await loadUsers({ user: userApiRef.current }, uf, {
+          force: true,
+        });
         const uRows = rowsFromAction(uAction) as UserLite[];
         setUsersById((prev) => {
           const next = { ...prev };
