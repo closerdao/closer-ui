@@ -323,7 +323,9 @@ const AffiliatePage = () => {
   };
 
   const loadData = async () => {
-    if (!platform) return;
+    if (!platform || process.env.NEXT_PUBLIC_FEATURE_AFFILIATE !== 'true') {
+      return;
+    }
 
     setIsLoading(true);
     try {

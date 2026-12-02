@@ -131,6 +131,17 @@ describe('AffiliatePage (settings)', () => {
     expect(screen.queryByText('Village platform fees')).not.toBeInTheDocument();
   });
 
+  it('loads nothing with the affiliate feature off', async () => {
+    process.env.NEXT_PUBLIC_FEATURE_AFFILIATE = 'false';
+    const platform = makePlatform();
+    (usePlatform as jest.Mock).mockReturnValue({ platform });
+
+    renderWithNextIntl(<AffiliatePage />);
+
+    await screen.findByText(/not found/i);
+    expect(platform.user.get).not.toHaveBeenCalled();
+  });
+
   it('shows the flat ambassador share on a federation hub', async () => {
     process.env.NEXT_PUBLIC_FEATURE_FEDERATION = 'true';
     renderWithNextIntl(<AffiliatePage />);
