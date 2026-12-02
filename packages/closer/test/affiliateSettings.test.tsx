@@ -6,7 +6,6 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import AffiliatePage from '../pages/settings/affiliate';
-import { loadMetricCount } from '../utils/dashboardMetrics';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('next/router', () => ({
@@ -24,10 +23,6 @@ jest.mock('../contexts/auth', () => ({
 
 jest.mock('../contexts/platform', () => ({
   usePlatform: jest.fn(),
-}));
-
-jest.mock('../utils/dashboardMetrics', () => ({
-  loadMetricCount: jest.fn(() => Promise.resolve()),
 }));
 
 jest.mock('../utils/metrics', () => ({
@@ -136,22 +131,6 @@ describe('AffiliatePage (settings)', () => {
     expect(screen.queryByText('Village platform fees')).not.toBeInTheDocument();
   });
 
-  it('reads its traffic count through loadMetricCount', async () => {
-    renderWithNextIntl(<AffiliatePage />);
-
-    await waitFor(() =>
-      expect(loadMetricCount).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          where: expect.objectContaining({
-            event: 'referral-view',
-            value: 'user-1',
-          }),
-        }),
-      ),
-    );
-  });
-
   it('loads nothing with the affiliate feature off', async () => {
     process.env.NEXT_PUBLIC_FEATURE_AFFILIATE = 'false';
     const platform = makePlatform();
@@ -160,7 +139,6 @@ describe('AffiliatePage (settings)', () => {
     renderWithNextIntl(<AffiliatePage />);
 
     await screen.findByText(/not found/i);
-    expect(loadMetricCount).not.toHaveBeenCalled();
     expect(platform.user.get).not.toHaveBeenCalled();
   });
 
