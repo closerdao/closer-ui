@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import AffiliatePage from '../pages/settings/affiliate';
+import { loadMetricCount } from '../utils/dashboardMetrics';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('next/router', () => ({
@@ -25,6 +26,10 @@ jest.mock('../contexts/platform', () => ({
   usePlatform: jest.fn(),
 }));
 
+jest.mock('../utils/dashboardMetrics', () => {
+  const actual = jest.requireActual('../utils/dashboardMetrics');
+  return { ...actual, loadMetricCount: jest.fn(actual.loadMetricCount) };
+});
 jest.mock('../utils/metrics', () => ({
   logMetric: jest.fn(() => Promise.resolve()),
 }));
@@ -149,6 +154,23 @@ describe('AffiliatePage (settings)', () => {
     expect(
       screen.getByRole('link', { name: /About the Ambassador program/ }),
     ).toHaveAttribute('href', '/ambassadors');
+  });
+
+  it('counts its referral views through loadMetricCount, the legacy request unchanged', async () => {
+    const platform = makePlatform();
+    (usePlatform as jest.Mock).mockReturnValue({ platform });
+    renderWithNextIntl(<AffiliatePage />);
+
+    const traffic = expect.objectContaining({
+      where: expect.objectContaining({
+        event: 'referral-view',
+        value: 'user-1',
+      }),
+    });
+    await waitFor(() =>
+      expect(loadMetricCount).toHaveBeenCalledWith(platform, traffic),
+    );
+    expect(platform.metric.getCount).toHaveBeenCalledWith(traffic);
   });
 
   it('builds referral links for the platform it runs on', async () => {
