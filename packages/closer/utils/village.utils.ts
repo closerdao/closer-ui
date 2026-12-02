@@ -31,7 +31,7 @@ import {
 } from '../types/village';
 import api, { formatSearch, invalidateGetCache } from './api';
 import { isSubscriptionActive } from './subscriptions.helpers';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { isTrpcEnabled, throwApiError, toApiError, trpc } from './trpc';
 import { fetchUsersWhere } from './users';
 
 const isFiniteNumber = (value: unknown): value is number =>
@@ -465,10 +465,16 @@ export async function deployVillage(
   notes?: string,
 ): Promise<DeployVillageResult> {
   try {
-    const { data } = await api.post(
-      `/${VILLAGE_COLLECTION}/${id}/deploy`,
-      notes ? { notes } : {},
-    );
+    const data = on()
+      ? await trpc.village.deploy
+          .mutate({ id, notes: notes || undefined })
+          .catch(throwDeployError)
+      : (
+          await api.post(
+            `/${VILLAGE_COLLECTION}/${id}/deploy`,
+            notes ? { notes } : {},
+          )
+        ).data;
     invalidateVillageReads();
     const body = data?.results || data || {};
     // Only adopt something that actually looks like a Village. The old
@@ -488,6 +494,21 @@ export async function deployVillage(
     throw toDeployVillageError(err);
   }
 }
+
+// tRPC carries legacy's `code`, and a status it has no code for, in `data.debug`; toDeployVillageError reads them off the axios shape.
+const throwDeployError = (error: unknown): never => {
+  const apiError = toApiError(error) as {
+    response?: { status?: number; data: Record<string, unknown> };
+  };
+  const debug = (
+    error as { data?: { debug?: { code?: string; status?: number } } }
+  ).data?.debug;
+  if (apiError.response && debug) {
+    apiError.response.data.code = debug.code;
+    apiError.response.status = debug.status ?? apiError.response.status;
+  }
+  throw apiError;
+};
 
 /** Keeps the API's own error text — swallowing it hides procurement's reason. */
 function toDeployVillageError(err: unknown): DeployVillageError {
@@ -699,13 +720,15 @@ export type VillageLifecycleAction = 'suspend' | 'reactivate' | 'retire';
 async function postVillageLifecycleAction(
   id: string,
   action: VillageLifecycleAction,
-  body?: Record<string, unknown>,
+  body?: { confirmSlug: string },
 ): Promise<DeployVillageResult> {
   try {
-    const { data } = await api.post(
-      `/${VILLAGE_COLLECTION}/${id}/${action}`,
-      body || {},
-    );
+    const data = on()
+      ? await trpc.village[action]
+          .mutate({ id, ...body })
+          .catch(throwDeployError)
+      : (await api.post(`/${VILLAGE_COLLECTION}/${id}/${action}`, body || {}))
+          .data;
     invalidateVillageReads();
     const responseBody = data?.results || data || {};
     const candidate =
