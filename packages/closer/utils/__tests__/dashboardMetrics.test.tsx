@@ -425,6 +425,40 @@ describe('loadMetricCount', () => {
     expect(store.metric.setCount).toHaveBeenCalledWith(sent, 2);
   });
 
+  it('sends value for the affiliate traffic count with tRPC on', async () => {
+    mockedEnabled.mockReturnValue(true);
+    dashboard.count.query.mockResolvedValue(4);
+    const store = platform();
+    const traffic = {
+      where: {
+        event: 'referral-view',
+        value: 'user-1',
+        created: { $gte: '2030-07-01', $lte: '2030-07-31' },
+      },
+    };
+
+    await loadMetricCount(store, traffic);
+
+    expect(dashboard.count.query).toHaveBeenCalledWith({
+      events: ['referral-view'],
+      value: 'user-1',
+      createdAfter: '2030-07-01T00:00:00.000Z',
+      createdBefore: '2030-07-31T00:00:00.000Z',
+    });
+    expect(store.metric.setCount).toHaveBeenCalledWith(traffic, 4);
+  });
+
+  it('passes the affiliate traffic filter to the store unchanged with tRPC off', async () => {
+    const store = platform();
+    const traffic = { where: { event: 'referral-view', value: 'user-1' } };
+
+    await loadMetricCount(store, traffic);
+
+    expect(store.metric.getCount).toHaveBeenCalledWith(traffic);
+    expect(store.metric.getCount.mock.calls[0][0]).toBe(traffic);
+    expect(dashboard.count.query).not.toHaveBeenCalled();
+  });
+
   it('leaves the store alone when the count fails', async () => {
     mockedEnabled.mockReturnValue(true);
     dashboard.count.query.mockRejectedValue(
