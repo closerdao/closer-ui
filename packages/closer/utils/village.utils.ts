@@ -832,22 +832,28 @@ export async function fetchVillageEvents(
   const base = (apiUrl || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(base)) return [];
 
-  const where = formatSearch({ end: { $gt: new Date().toISOString() } });
+  const now = new Date().toISOString();
+  const where = formatSearch({ end: { $gt: now } });
+  const input = encodeURIComponent(
+    JSON.stringify({ endAfter: now, sortBy: 'start', limit }),
+  );
   // Built by hand rather than through axios `params`: `formatSearch` already
   // percent-encodes, and the serializer would encode it a second time.
   const query = `?where=${where}&sort_by=start&limit=${limit}`;
 
-  // The collection route is `/event` on every instance we know of; `/events` is
-  // only a fallback in case a village fronts its API with the plural.
-  for (const path of ['/event', '/events']) {
+  // We cannot tell which API a village runs: the tRPC one first, then legacy REST (`/events` in case it fronts the plural).
+  for (const url of [
+    `${base.replace(/\/trpc$/i, '')}/trpc/event.list?input=${input}`,
+    `${base}/event${query}`,
+    `${base}/events${query}`,
+  ]) {
     try {
-      const { data } = await axios.get(`${base}${path}${query}`, {
-        timeout: 8000,
-      });
-      const results = data?.results || data;
-      if (Array.isArray(results)) return results as VillageEvent[];
+      const { data } = await axios.get(url, { timeout: 8000 });
+      const results = data?.result?.data || data?.results || data;
+      // The tRPC list keeps a hidden event as a placeholder without an `_id`.
+      if (Array.isArray(results)) return results.filter((event) => event?._id);
     } catch {
-      // Try the next spelling; an unreachable village just shows no events.
+      // Try the next API; an unreachable village just shows no events.
     }
   }
   return [];
