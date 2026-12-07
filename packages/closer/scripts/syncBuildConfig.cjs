@@ -91,8 +91,9 @@ const FETCH_TIMEOUT_MS = 20000;
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000];
 const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 
-function configPayloadToSlugMap(data) {
-  const results = Array.isArray(data?.results) ? data.results : [];
+// `body` is the tRPC `config.list` response: `{ result: { data: rows } }`.
+function configPayloadToSlugMap(body) {
+  const results = Array.isArray(body?.result?.data) ? body.result.data : [];
   const out = {};
   for (const row of results) {
     if (!row || typeof row.slug !== 'string') continue;
@@ -287,7 +288,7 @@ async function main() {
     );
     process.exit(1);
   }
-  const bySlug = configPayloadToSlugMap({ results: data?.result?.data });
+  const bySlug = configPayloadToSlugMap(data);
   const missingSlugs = getMissingExpectedSlugs(bySlug);
   if (missingSlugs.length > 0) {
     console.error(

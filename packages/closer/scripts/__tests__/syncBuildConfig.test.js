@@ -1,4 +1,5 @@
 const {
+  configPayloadToSlugMap,
   fetchWithRetry,
   getMissingExpectedSlugs,
   isStaleSnapshotAllowed,
@@ -357,5 +358,30 @@ describe('resolveConfigUrl', () => {
     expect(
       resolveConfigUrl({ NEXT_PUBLIC_API_URL: 'https://api.example.com' }),
     ).toBeNull();
+  });
+});
+
+describe('configPayloadToSlugMap', () => {
+  it('maps the tRPC config.list rows by slug', () => {
+    const body = {
+      result: {
+        data: [
+          { slug: 'general', value: { name: 'TDF' } },
+          { slug: 'booking', value: null },
+          { value: { orphan: true } },
+        ],
+      },
+    };
+    expect(configPayloadToSlugMap(body)).toEqual({
+      general: { name: 'TDF' },
+      booking: {},
+    });
+  });
+
+  it('returns an empty map for a body without tRPC rows', () => {
+    expect(configPayloadToSlugMap({ results: [{ slug: 'general' }] })).toEqual(
+      {},
+    );
+    expect(configPayloadToSlugMap(undefined)).toEqual({});
   });
 });
