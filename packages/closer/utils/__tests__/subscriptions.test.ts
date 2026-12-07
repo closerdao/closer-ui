@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   cancelSubscription,
@@ -13,30 +14,10 @@ import {
   postSubscription,
   postSubscriptionValidation,
 } from '../subscriptions';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    subscription: {
-      introEligibility: { query: jest.fn() },
-      cancel: { mutate: jest.fn() },
-      create: { mutate: jest.fn() },
-      validate: { mutate: jest.fn() },
-      change: { mutate: jest.fn() },
-      resume: { mutate: jest.fn() },
-      customerPortal: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const subscription = trpc.subscription as unknown as {
-  introEligibility: { query: jest.Mock };
-  customerPortal: { query: jest.Mock };
-} & Record<
-  'cancel' | 'create' | 'validate' | 'change' | 'resume',
-  { mutate: jest.Mock }
->;
+const subscription = trpcMock.subscription;
 
 const checkout = {
   email: 'm@x.io',

@@ -1,17 +1,12 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import { deleteDraftStay } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { booking: { removeDraft: { mutate: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const removeDraft = (
-  trpc as unknown as { booking: { removeDraft: { mutate: jest.Mock } } }
-).booking.removeDraft.mutate;
+const removeDraft = trpcMock.booking.removeDraft.mutate;
 
 describe('cancelling a draft stay', () => {
   beforeEach(() => {

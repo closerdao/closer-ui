@@ -6,6 +6,7 @@ import { screen, waitFor } from '@testing-library/react';
 
 import { useAuth } from '../contexts/auth';
 import VillagePage from '../pages/villages/[slug]/index';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -22,19 +23,11 @@ jest.mock('../components/VillageEvents', () => ({
   default: () => <div data-testid="village-events" />,
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    village: { get: { query: jest.fn() } },
-    lead: { questions: { query: jest.fn() } },
-    user: { list: { query: jest.fn() } },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const { trpc } = jest.requireMock('../utils/trpc');
-const villageGet = trpc.village.get.query as jest.Mock;
-const questionsQuery = trpc.lead.questions.query as jest.Mock;
-const userList = trpc.user.list.query as jest.Mock;
+const villageGet = trpcMock.village.get.query;
+const questionsQuery = trpcMock.lead.questions.query;
+const userList = trpcMock.user.list.query;
 
 const village = (overrides: Record<string, unknown> = {}) => ({
   _id: 'v1',

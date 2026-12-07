@@ -1,28 +1,16 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   loadFinanceApplication,
   loadFinanceApplicationCount,
   loadFinanceApplications,
   toFinanceApplicationFilterInput,
 } from '../financeApplications';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    financeApplication: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      get: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const finance = trpc.financeApplication as unknown as Record<
-  string,
-  { query: jest.Mock }
->;
+const finance = trpcMock.financeApplication;
 
 const makePlatform = () => ({
   financeapplication: {

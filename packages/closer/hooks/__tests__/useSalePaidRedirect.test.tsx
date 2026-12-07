@@ -2,15 +2,14 @@ import { useRouter } from 'next/router';
 
 import { act, renderHook } from '@testing-library/react';
 
-import { trpc } from '../../utils/trpc';
+import { trpcMock } from '../../test/trpcMock';
 import { useSalePaidRedirect } from '../useSalePaidRedirect';
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: { sale: { list: { query: jest.fn() } } },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
-const listSales = trpc.sale.list.query as unknown as jest.Mock;
+const listSales = trpcMock.sale.list.query;
 
 const replace = jest.fn();
 

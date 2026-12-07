@@ -1,29 +1,16 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 import {
   createUserReport,
   fetchIsReported,
   withdrawReport,
 } from '../userReports';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    userReport: {
-      mine: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      withdraw: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const userReport = trpc.userReport as unknown as {
-  mine: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  withdraw: { mutate: jest.Mock };
-};
+const userReport = trpcMock.userReport;
 
 const trpcError = (code: string, httpStatus: number, message: string) =>
   new TRPCClientError(message, {

@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   fetchProject,
   fetchProjects,
@@ -18,60 +19,17 @@ import {
   volunteerEditModelBackend,
 } from '../community';
 import { applyInteractionIsHumanFromResponse } from '../interactionSession';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
 }));
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => {
-  const crud = () => ({
-    list: { query: jest.fn() },
-    get: { query: jest.fn() },
-    create: { mutate: jest.fn() },
-    update: { mutate: jest.fn() },
-    remove: { mutate: jest.fn() },
-  });
-  return {
-    ...jest.requireActual('../trpc'),
-    trpcFor: jest.fn(() => ({
-      project: { get: { query: mockServerGet } },
-      role: { get: { query: mockServerGet } },
-      volunteer: { get: { query: mockServerGet } },
-    })),
-    trpc: {
-      project: crud(),
-      role: crud(),
-      volunteer: crud(),
-      resource: { list: { query: jest.fn() } },
-      interaction: { list: { query: jest.fn() } },
-      message: { send: { mutate: jest.fn() } },
-      webinar: { register: { mutate: jest.fn() } },
-    },
-  };
-});
-
-type Crud = {
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
-
-const mockedTrpcFor = trpcFor as jest.Mock;
 const mockedIsHuman = applyInteractionIsHumanFromResponse as jest.Mock;
-const project = trpc.project as unknown as Crud;
-const role = trpc.role as unknown as Crud;
-const volunteer = trpc.volunteer as unknown as Crud;
-const resource = trpc.resource as unknown as { list: { query: jest.Mock } };
-const interaction = trpc.interaction as unknown as {
-  list: { query: jest.Mock };
-};
-const message = trpc.message as unknown as { send: { mutate: jest.Mock } };
-const webinar = trpc.webinar as unknown as { register: { mutate: jest.Mock } };
+const { project, role, volunteer, resource, interaction, message, webinar } =
+  trpcMock;
 
 const garden = { _id: 'p1', slug: 'garden', name: 'Garden' };
 const cook = { _id: 'r1', title: 'Cook' };
@@ -127,18 +85,19 @@ describe('on tRPC', () => {
 
   it('gets by id or slug, on the SSR client when given a token', async () => {
     project.get.query.mockResolvedValue(garden);
-    mockServerGet.mockResolvedValue(cook);
+    trpcForMock.role.get.query.mockResolvedValue(cook);
+    trpcForMock.volunteer.get.query.mockResolvedValue(weeding);
 
     await expect(fetchProject('garden')).resolves.toBe(garden);
     await expect(fetchRole('r1', { token: 'ssr-jwt' })).resolves.toBe(cook);
     await fetchVolunteer('v1', { token: 'ssr-jwt' });
 
     expect(project.get.query.mock.calls).toEqual([[{ idOrSlug: 'garden' }]]);
-    expect(mockedTrpcFor.mock.calls).toEqual([['ssr-jwt'], ['ssr-jwt']]);
-    expect(mockServerGet.mock.calls).toEqual([
-      [{ idOrSlug: 'r1' }],
-      [{ idOrSlug: 'v1' }],
-    ]);
+    expect(jest.mocked(trpcFor).mock.calls).toEqual([['ssr-jwt'], ['ssr-jwt']]);
+    expect(trpcForMock.role.get.query).toHaveBeenCalledWith({ idOrSlug: 'r1' });
+    expect(trpcForMock.volunteer.get.query).toHaveBeenCalledWith({
+      idOrSlug: 'v1',
+    });
     expect(role.get.query).not.toHaveBeenCalled();
   });
 

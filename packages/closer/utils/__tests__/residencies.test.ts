@@ -1,27 +1,17 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   applyForResidency,
   approveResidency,
   cancelResidency,
   fetchResidencyAgreements,
 } from '../residencies';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    residency: {
-      list: { query: jest.fn() },
-      submitApplication: { mutate: jest.fn() },
-      approve: { mutate: jest.fn() },
-      cancel: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const list = trpc.residency.list.query as unknown as jest.Mock;
-const apply = trpc.residency.submitApplication.mutate as unknown as jest.Mock;
-const approve = trpc.residency.approve.mutate as unknown as jest.Mock;
-const cancel = trpc.residency.cancel.mutate as unknown as jest.Mock;
+const list = trpcMock.residency.list.query;
+const apply = trpcMock.residency.submitApplication.mutate;
+const approve = trpcMock.residency.approve.mutate;
+const cancel = trpcMock.residency.cancel.mutate;
 
 const agreement = { _id: 'r1', status: 'pending' };
 

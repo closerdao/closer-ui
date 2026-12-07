@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   checkStayListingAvailability,
   fetchEventAvailability,
@@ -7,22 +8,10 @@ import {
   searchStays,
   validateDiscountCode,
 } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    stay: {
-      search: { query: jest.fn() },
-      listingAvailability: { query: jest.fn() },
-      eventAvailability: { query: jest.fn() },
-      nightsByUser: { query: jest.fn() },
-      validateDiscount: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const stay = trpc.stay as unknown as Record<string, { query: jest.Mock }>;
+const stay = trpcMock.stay;
 
 const searchPayload = {
   start: '2026-11-01',

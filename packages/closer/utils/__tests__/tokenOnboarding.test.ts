@@ -4,6 +4,7 @@ import {
   TOKEN_ONBOARDING_TOTAL_CARROTS,
   getTokenOnboardingQuests,
 } from '../../constants/tokenOnboardingQuests';
+import { trpcMock } from '../../test/trpcMock';
 import { submitOnboardingStep } from '../tokenOnboarding.api';
 import {
   carrotsEarned,
@@ -14,16 +15,10 @@ import {
   nextQuestIndex,
   parseOnboardingProgress,
 } from '../tokenOnboarding.helpers';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { credit: { claimOnboarding: { mutate: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const claimOnboarding = (
-  trpc.credit as unknown as { claimOnboarding: { mutate: jest.Mock } }
-).claimOnboarding.mutate;
+const claimOnboarding = trpcMock.credit.claimOnboarding.mutate;
 
 const trpcError = (code: string, httpStatus: number) =>
   new TRPCClientError(code, {

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import Vouching from './index';
 
@@ -21,10 +22,9 @@ jest.mock('../../contexts/platform', () => ({
   usePlatform: () => ({ platform: platformMock }),
 }));
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: { stay: { nightsByUser: { query: jest.fn() } } },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
 jest.mock('../../utils/citizenship', () => ({
   vouchForUser: jest.fn(),
@@ -32,8 +32,7 @@ jest.mock('../../utils/citizenship', () => ({
   removeVouchForUser: jest.fn(),
 }));
 
-const nightsByUser = jest.requireMock('../../utils/trpc').trpc.stay.nightsByUser
-  .query as jest.Mock;
+const nightsByUser = trpcMock.stay.nightsByUser.query;
 const citizenship = jest.requireMock('../../utils/citizenship') as {
   vouchForUser: jest.Mock;
   updateVouchForUser: jest.Mock;

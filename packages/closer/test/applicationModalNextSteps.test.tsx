@@ -10,30 +10,15 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import { ConfigProvider } from '../contexts/config';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../utils/api" the modal imports.
-// Mock the real file path so reads resolve instead of hitting the network.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-  },
-}));
-
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    application: {
-      create: { mutate: jest.fn(() => Promise.resolve({})) },
-    },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.application.create.mutate.mockResolvedValue({});
 
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 
@@ -66,8 +51,7 @@ const applicationsConfig = {
   ],
 };
 
-const mockedCreate = jest.requireMock('../utils/trpc').trpc.application.create
-  .mutate as jest.Mock;
+const mockedCreate = trpcMock.application.create.mutate;
 
 // renderWithNextIntl already wraps in a ConfigProvider, but with the env
 // config only; the inner provider wins, carrying the applications fields.

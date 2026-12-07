@@ -12,17 +12,9 @@ import {
 
 import { useBuyTokens } from '../hooks/useBuyTokens';
 import TokenSaleCheckoutPage from '../pages/token/checkout';
-import { trpc } from '../utils/trpc';
+import { trpcMock } from './trpcMock';
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    sale: {
-      list: { query: jest.fn() },
-      confirmTokenSale: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false }),
 }));
@@ -63,8 +55,8 @@ jest.mock('../components/ui', () => ({
   ProgressBar: () => null,
 }));
 
-const listSales = trpc.sale.list.query as unknown as jest.Mock;
-const confirmSale = trpc.sale.confirmTokenSale.mutate as unknown as jest.Mock;
+const listSales = trpcMock.sale.list.query;
+const confirmSale = trpcMock.sale.confirmTokenSale.mutate;
 const TX_HASH = `0x${'a'.repeat(64)}`;
 const buyTokens = jest.fn();
 const approveCeur = jest.fn();

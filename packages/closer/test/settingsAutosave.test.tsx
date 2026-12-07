@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import AccountSettingsPage from '../pages/settings/account';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -49,36 +50,11 @@ const savedUser = {
   settings: {},
 };
 
-// The page imports "../../utils/api", which resolves to the real module here,
-// so the mock has to name that file rather than the bare specifier that
-// jest.config remaps.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn((url: string) => {
-      if (url === '/meta/countries') {
-        return Promise.resolve({
-          data: { results: [{ name: 'Portugal', code: 'PT' }] },
-        });
-      }
-      return Promise.resolve({ data: { results: {} } });
-    }),
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.user.updateEmail.mutate.mockResolvedValue({});
+trpcMock.user.updatePhone.mutate.mockResolvedValue({});
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    user: {
-      me: { query: jest.fn() },
-      updateEmail: { mutate: jest.fn(() => Promise.resolve({})) },
-      updatePhone: { mutate: jest.fn(() => Promise.resolve({})) },
-    },
-  },
-}));
-
-const api = jest.requireMock('../utils/api.js').default as { get: jest.Mock };
-const { user: trpcUser } = jest.requireMock('../utils/trpc').trpc;
+const { user: trpcUser } = trpcMock;
 
 const patch = jest.fn((_id: string, _data: any) => Promise.resolve({}));
 const refetchUser = jest.fn(() => Promise.resolve());
@@ -86,14 +62,9 @@ const refetchUser = jest.fn(() => Promise.resolve());
 beforeEach(() => {
   jest.clearAllMocks();
   window.scrollTo = jest.fn();
-  api.get.mockImplementation((url: string) => {
-    if (url === '/meta/countries') {
-      return Promise.resolve({
-        data: { results: [{ name: 'Portugal', code: 'PT' }] },
-      });
-    }
-    return Promise.resolve({ data: { results: {} } });
-  });
+  trpcMock.meta.countries.query.mockResolvedValue([
+    { name: 'Portugal', code: 'PT' },
+  ]);
   trpcUser.me.query.mockResolvedValue(savedUser);
   (useAuth as unknown as jest.Mock).mockReturnValue({
     user: savedUser,

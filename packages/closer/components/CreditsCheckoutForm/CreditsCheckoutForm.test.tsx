@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
-import { trpc } from '../../utils/trpc';
+import { trpcMock } from '../../test/trpcMock';
 import CreditsCheckoutForm from './index';
 
 const createPaymentMethod = jest.fn();
@@ -20,21 +20,15 @@ jest.mock('../WalletPayButton', () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: {
-    credit: {
-      pay: { mutate: jest.fn() },
-      confirmPayment: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-const pay = trpc.credit.pay.mutate as unknown as jest.Mock;
-const confirm = trpc.credit.confirmPayment.mutate as unknown as jest.Mock;
+const pay = trpcMock.credit.pay.mutate;
+const confirm = trpcMock.credit.confirmPayment.mutate;
 const onSuccess = jest.fn();
 
 const PAY = {

@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   createConfig,
   fetchConfig,
@@ -5,22 +6,10 @@ import {
   replaceConfig,
   updateConfig,
 } from '../configs';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    config: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      replace: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const cfg = trpc.config as unknown as Record<string, Record<string, jest.Mock>>;
+const cfg = trpcMock.config;
 
 beforeEach(() => jest.clearAllMocks());
 

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   castProposalVote,
@@ -15,38 +16,11 @@ import {
   updateProposal,
   useProposals,
 } from '../proposals';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({ proposal: { get: { query: mockServerGet } } })),
-  trpc: {
-    proposal: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      vote: { mutate: jest.fn() },
-      publish: { mutate: jest.fn() },
-      finalize: { mutate: jest.fn() },
-      votingPowerSupply: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const proposal = trpc.proposal as unknown as {
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  vote: { mutate: jest.Mock };
-  publish: { mutate: jest.Mock };
-  finalize: { mutate: jest.Mock };
-  votingPowerSupply: { query: jest.Mock };
-};
+const proposal = trpcMock.proposal;
 
 const budget = {
   _id: 'p1',
@@ -113,19 +87,21 @@ describe('on tRPC', () => {
   });
 
   it('reads one on a server render client of its own', async () => {
-    mockServerGet.mockResolvedValue(budget);
+    trpcForMock.proposal.get.query.mockResolvedValue(budget);
 
     await expect(fetchProposal('budget', { token: 'ssr-jwt' })).resolves.toBe(
       budget,
     );
     await fetchProposal('budget', { token: undefined });
 
-    expect(mockedTrpcFor.mock.calls).toEqual([['ssr-jwt'], [undefined]]);
-    expect(mockServerGet).toHaveBeenCalledWith({ idOrSlug: 'budget' });
+    expect(jest.mocked(trpcFor).mock.calls).toEqual([['ssr-jwt'], [undefined]]);
+    expect(trpcForMock.proposal.get.query).toHaveBeenCalledWith({
+      idOrSlug: 'budget',
+    });
   });
 
   it('rejects a missing proposal so the server render falls back to null', async () => {
-    mockServerGet.mockRejectedValue(
+    trpcForMock.proposal.get.query.mockRejectedValue(
       trpcError('NOT_FOUND', 404, 'Proposal not found'),
     );
 

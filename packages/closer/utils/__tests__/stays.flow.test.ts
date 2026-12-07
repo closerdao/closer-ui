@@ -1,46 +1,12 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import * as stays from '../stays.api';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => {
-  const mk = () => ({ mutate: jest.fn(), query: jest.fn() });
-  const names = [
-    'create',
-    'get',
-    'setOptions',
-    'quote',
-    'setPaymentMethod',
-    'submit',
-    'approve',
-    'reject',
-    'cancel',
-    'setStatus',
-    'checkIn',
-    'checkOut',
-    'adminCreate',
-    'proposeChange',
-    'pendingChange',
-    'confirmChange',
-    'discardChange',
-    'releaseChange',
-    'approveChange',
-    'addGuest',
-    'removeGuest',
-    'sendToFriend',
-    'claimAsFriend',
-  ];
-  const stay = Object.fromEntries(names.map((n) => [n, mk()]));
-  return {
-    ...jest.requireActual('../trpc'),
-    trpc: { stay },
-    trpcFor: jest.fn(() => ({ stay: { get: { query: mockServerGet } } })),
-  };
-});
-
-const proc = trpc.stay as unknown as Record<string, Record<string, jest.Mock>>;
+const proc = trpcMock.stay;
 
 const stay = { _id: 's1', status: 'paid' };
 
@@ -279,12 +245,12 @@ describe('stay flow helpers', () => {
   });
 
   it('reads a stay on the server render with the request token', async () => {
-    mockServerGet.mockResolvedValue(stay);
+    trpcForMock.stay.get.query.mockResolvedValue(stay);
 
     await stays.getStay('s1', 'tok');
 
     expect(trpcFor).toHaveBeenCalledWith('tok');
-    expect(mockServerGet).toHaveBeenCalledWith({ id: 's1' });
+    expect(trpcForMock.stay.get.query).toHaveBeenCalledWith({ id: 's1' });
     expect(proc.get.query).not.toHaveBeenCalled();
   });
 });

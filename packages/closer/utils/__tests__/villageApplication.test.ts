@@ -1,15 +1,13 @@
-import { trpc } from '../trpc';
+import { trpcMock } from '../../test/trpcMock';
 import {
   applicationToVillage,
   fetchVillagesByApplicationIds,
   getApplicationLinkHrefs,
 } from '../villageApplication.utils';
 
-jest.mock('../trpc', () => ({
-  trpc: { village: { list: { query: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockList = trpc.village.list.query as unknown as jest.Mock;
+const mockList = trpcMock.village.list.query;
 
 describe('applicationToVillage', () => {
   it('prefills the listing from the free-form answers', () => {

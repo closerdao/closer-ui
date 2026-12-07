@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   TicketFilter,
   fetchInvoiceTicket,
@@ -10,32 +11,11 @@ import {
   getTicket,
   useEventTickets,
 } from '../tickets';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({ ticket: { get: { query: mockServerGet } } })),
-  trpc: {
-    ticket: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      mine: { query: jest.fn() },
-      get: { query: jest.fn() },
-      byCreator: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const ticket = trpc.ticket as unknown as {
-  list: { query: jest.Mock };
-  count: { query: jest.Mock };
-  mine: { query: jest.Mock };
-  get: { query: jest.Mock };
-  byCreator: { query: jest.Mock };
-};
+const ticket = trpcMock.ticket;
 
 const paid = { _id: 't1', event: 'e1', status: 'approved' };
 const pending = { _id: 't2', event: 'e1', status: 'pending' };
@@ -115,15 +95,15 @@ describe('on tRPC', () => {
   });
 
   it('reads the ticket page as the viewer', async () => {
-    mockServerGet.mockResolvedValue({ ...read, refundQuote });
+    trpcForMock.ticket.get.query.mockResolvedValue({ ...read, refundQuote });
 
     await expect(fetchTicketWithRefundQuote('t1', 'ssr-jwt')).resolves.toEqual({
       ...read,
       refundQuote,
     });
 
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerGet).toHaveBeenCalledWith({ id: 't1' });
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.ticket.get.query).toHaveBeenCalledWith({ id: 't1' });
   });
 
   it('keeps a null quote, which the page reads as nothing refundable', async () => {
@@ -146,13 +126,13 @@ describe('on tRPC', () => {
   });
 
   it('reads the invoice ticket as the holder', async () => {
-    mockServerGet.mockResolvedValue(read);
+    trpcForMock.ticket.get.query.mockResolvedValue(read);
     ticket.get.query.mockResolvedValue(read);
 
     await expect(fetchInvoiceTicket('t1', 'ssr-jwt')).resolves.toBe(paid);
     await expect(fetchInvoiceTicket('t1', undefined)).resolves.toBe(paid);
 
-    expect(mockServerGet).toHaveBeenCalledWith({ id: 't1' });
+    expect(trpcForMock.ticket.get.query).toHaveBeenCalledWith({ id: 't1' });
     expect(ticket.get.query).toHaveBeenCalledWith({ id: 't1' });
   });
 

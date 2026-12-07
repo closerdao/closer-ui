@@ -2,27 +2,15 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
 import { blockchainConfig } from '../../../config_blockchain';
-import api from '../../../utils/api.js';
-import { trpc } from '../../../utils/trpc';
+import { trpcMock } from '../../../test/trpcMock';
 import BurnSweatModal from '../BurnSweatModal';
 import MintSweatModal from '../MintSweatModal';
 import SalesListDashboard from '../SalesListDashboard';
 import TransferTdfModal from '../TransferTdfModal';
 
-jest.mock('../../../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-}));
-jest.mock('../../../utils/trpc', () => ({
-  ...jest.requireActual('../../../utils/trpc'),
-  trpc: {
-    safe: {
-      propose: { mutate: jest.fn() },
-      createDistributionBatch: { mutate: jest.fn() },
-      syncDistributionBatches: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../../../utils/trpc', () =>
+  require('../../../test/trpcMock').mockTrpcModule(),
+);
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -50,8 +38,7 @@ jest.mock('../TokenUserSearchInput', () => ({
   ),
 }));
 
-const get = api.get as jest.Mock;
-const safe = trpc.safe as unknown as Record<string, { mutate: jest.Mock }>;
+const safe = trpcMock.safe;
 const chainId = blockchainConfig.BLOCKCHAIN_NETWORK_ID;
 const today = new Date().toISOString().slice(0, 10);
 
@@ -83,7 +70,6 @@ beforeEach(() => {
     configurable: true,
     value: { randomUUID: () => 'request-1' },
   });
-  get.mockResolvedValue({ data: { results: [] } });
 });
 
 const amount = (value: string) =>

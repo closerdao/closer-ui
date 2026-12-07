@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   createQuest,
   drawQuest,
@@ -16,22 +17,16 @@ jest.mock('../api', () => ({
     invalidateGetCache(...(args as [])),
 }));
 
-jest.mock('../trpc', () => {
-  const write = () => ({ mutate: jest.fn(() => Promise.resolve({})) });
-  return {
-    ...jest.requireActual('../trpc'),
-    trpc: {
-      quest: {
-        create: write(),
-        update: write(),
-        lock: write(),
-        draw: write(),
-        settle: write(),
-        verifyAction: write(),
-      },
-    },
-  };
-});
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
+for (const write of [
+  'create',
+  'update',
+  'lock',
+  'draw',
+  'settle',
+  'verifyAction',
+])
+  trpcMock.quest[write].mutate.mockResolvedValue({});
 
 describe('writes that must drop what they invalidated', () => {
   beforeEach(() => invalidateGetCache.mockClear());

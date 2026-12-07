@@ -3,10 +3,7 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { WalletState } from '../../contexts/wallet';
-// `.js` so the request resolves straight to the real module rather than through
-// the `utils/api` name mapper, which is how the rest of the suite mocks it.
-import api from '../../utils/api.js';
-import { trpc } from '../../utils/trpc';
+import { trpcMock } from '../../test/trpcMock';
 import { useCitizenQuests } from '../useCitizenQuests';
 
 /*
@@ -20,33 +17,13 @@ import { useCitizenQuests } from '../useCitizenQuests';
 let user: any = null;
 let mockFinanceApplications: any[] = [];
 
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(() => Promise.resolve({ data: {} })) },
-  formatSearch: () => '',
-  invalidateGetCache: jest.fn(),
-  cdn: '',
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
+trpcMock.user.count.query.mockResolvedValue(0);
+trpcMock.user.adminCount.query.mockResolvedValue(0);
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: {
-    citizenship: {
-      hasStayedMinDuration: { query: jest.fn() },
-      isVouched: { query: jest.fn() },
-    },
-    stay: { nightsByUser: { query: jest.fn() } },
-    user: {
-      count: { query: jest.fn(() => Promise.resolve(0)) },
-      adminCount: { query: jest.fn(() => Promise.resolve(0)) },
-    },
-  },
-}));
-
-const citizenship = trpc.citizenship as unknown as {
-  hasStayedMinDuration: { query: jest.Mock };
-  isVouched: { query: jest.Mock };
-};
+const citizenship = trpcMock.citizenship;
 
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => user && { user },
@@ -67,18 +44,14 @@ jest.mock('../../utils/cachedConfig.helpers', () => ({
 }));
 
 const respondWith = (responses: Record<string, any>) => {
-  (api.get as jest.Mock).mockImplementation((url: string) => {
-    const match = Object.keys(responses).find((key) => url.includes(key));
-    return Promise.resolve({ data: match ? responses[match] : {} });
-  });
   citizenship.hasStayedMinDuration.query.mockResolvedValue(
     responses['check-has-stayed-for-min-duration'] ?? {},
   );
   citizenship.isVouched.query.mockResolvedValue(
     responses['check-is-vouched'] ?? {},
   );
-  (trpc.stay.nightsByUser.query as unknown as jest.Mock).mockImplementation(
-    () => Promise.resolve(responses['stays/nights']?.results),
+  trpcMock.stay.nightsByUser.query.mockResolvedValue(
+    responses['stays/nights']?.results,
   );
 };
 

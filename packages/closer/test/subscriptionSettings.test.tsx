@@ -8,6 +8,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -25,25 +26,13 @@ jest.mock('../utils/api.js', () => ({
   },
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    metric: { log: { mutate: jest.fn() } },
-    subscription: {
-      cancel: { mutate: jest.fn() },
-      change: { mutate: jest.fn() },
-      resume: { mutate: jest.fn() },
-      customerPortal: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const { trpc } = jest.requireMock('../utils/trpc');
-const metricLog = trpc.metric.log.mutate as jest.Mock;
-const cancel = trpc.subscription.cancel.mutate as jest.Mock;
-const change = trpc.subscription.change.mutate as jest.Mock;
-const resume = trpc.subscription.resume.mutate as jest.Mock;
-const customerPortal = trpc.subscription.customerPortal.query as jest.Mock;
+const metricLog = trpcMock.metric.log.mutate;
+const cancel = trpcMock.subscription.cancel.mutate;
+const change = trpcMock.subscription.change.mutate;
+const resume = trpcMock.subscription.resume.mutate;
+const customerPortal = trpcMock.subscription.customerPortal.query;
 
 const mockPlans = [
   {

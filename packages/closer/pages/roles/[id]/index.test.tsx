@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 
 import { WalletState } from '../../../contexts/wallet';
+import { trpcMock } from '../../../test/trpcMock';
 import { renderWithNextIntl } from '../../../test/utils';
 import { Role } from '../../../types/api';
 import { formatIsoFiatAmount } from '../../../utils/currencyFormat';
@@ -132,40 +133,13 @@ jest.mock('../../../contexts/wallet', () => {
   };
 });
 
-/**
- * The page's `../../../utils/api` resolves to the real module, so it needs its
- * own mock — the `.js` suffix is what the repo uses to sidestep the bare
- * `utils/api` moduleNameMapper entry (see test/eventReport.test.tsx).
- */
-jest.mock('../../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-  cdn: '',
-  invalidateGetCache: jest.fn(),
-  refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-  setOnSessionInvalid: jest.fn(),
-}));
+jest.mock('../../../utils/trpc', () =>
+  require('../../../test/trpcMock').mockTrpcModule(),
+);
 
-jest.mock('../../../utils/trpc', () => ({
-  ...jest.requireActual('../../../utils/trpc'),
-  trpc: { residency: { submitApplication: { mutate: jest.fn() } } },
-}));
+const submitApplication = trpcMock.residency.submitApplication.mutate;
 
-const submitApplication = jest.requireMock('../../../utils/trpc').trpc.residency
-  .submitApplication.mutate as jest.Mock;
-
-/**
- * The room calendar. Kept a mock rather than left to run through the api mock
- * so the availability round and the apply call cannot be confused for each
- * other — they both go out as a POST.
- */
+// The room calendar, kept apart from the apply call.
 jest.mock('../../../utils/stays.api', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   ...jest.requireActual('../../../utils/stays.api'),

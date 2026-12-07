@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   completeStripeConnect,
@@ -8,28 +9,10 @@ import {
   renameStripeAccount,
   setDefaultStripeAccount,
 } from '../stripeConnect';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    stripeConnect: {
-      complete: { mutate: jest.fn() },
-      status: { query: jest.fn() },
-      setDefault: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const connect = trpc.stripeConnect as unknown as {
-  complete: { mutate: jest.Mock };
-  status: { query: jest.Mock };
-  setDefault: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const connect = trpcMock.stripeConnect;
 
 const result = { status: 'active' };
 

@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   confirmSaleCard,
@@ -15,29 +16,10 @@ import {
   sumSales,
   toSaleFilterInput,
 } from '../sales';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    sale: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      sum: { query: jest.fn() },
-      createManual: { mutate: jest.fn() },
-      matchBuyer: { mutate: jest.fn() },
-      init: { mutate: jest.fn() },
-      confirmCard: { mutate: jest.fn() },
-      confirmCrypto: { mutate: jest.fn() },
-      confirmTokenSale: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const sale = trpc.sale as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const sale = trpcMock.sale;
 
 const tokensPaid = {
   $and: [

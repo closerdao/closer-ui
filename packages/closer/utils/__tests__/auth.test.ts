@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   login,
   requestPasswordReset,
@@ -10,37 +11,14 @@ import {
   walletNonce,
 } from '../auth';
 import { applyInteractionIsHumanFromResponse } from '../interactionSession';
-import { trpc } from '../trpc';
 
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
 }));
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    auth: {
-      login: { mutate: jest.fn() },
-      userExists: { mutate: jest.fn() },
-      walletNonce: { mutate: jest.fn() },
-      walletLogin: { mutate: jest.fn() },
-      signup: { mutate: jest.fn() },
-      requestPasswordReset: { mutate: jest.fn() },
-      setPassword: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const auth = trpc.auth as unknown as Record<
-  | 'login'
-  | 'userExists'
-  | 'walletNonce'
-  | 'walletLogin'
-  | 'signup'
-  | 'requestPasswordReset'
-  | 'setPassword',
-  { mutate: jest.Mock }
->;
+const auth = trpcMock.auth;
 const mockedLogin = auth.login.mutate;
 const mockedApplyIsHuman = applyInteractionIsHumanFromResponse as jest.Mock;
 

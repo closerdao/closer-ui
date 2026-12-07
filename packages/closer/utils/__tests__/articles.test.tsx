@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   deleteArticle,
   fetchArticle,
@@ -12,36 +13,10 @@ import {
   searchArticles,
 } from '../articles';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    article: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      get: { query: jest.fn() },
-      related: { query: jest.fn() },
-      search: { query: jest.fn() },
-      tags: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const article = trpc.article as unknown as {
-  list: { query: jest.Mock };
-  count: { query: jest.Mock };
-  get: { query: jest.Mock };
-  related: { query: jest.Mock };
-  search: { query: jest.Mock };
-  tags: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const article = trpcMock.article;
 
 const post = { _id: 'a1', slug: 'hello', title: 'Hello', tags: ['soil'] };
 const draft = {

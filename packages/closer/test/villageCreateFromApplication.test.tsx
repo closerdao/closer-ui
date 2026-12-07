@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import CreateVillagePage from '../pages/villages/create';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -19,32 +20,14 @@ jest.mock('../components/CommunityMap', () => ({
   default: () => <div data-testid="community-map" />,
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the utils import.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {},
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  // Every village write drops the cached reads; without this the create
-  // throws after the write and the redirect never happens.
-  invalidateGetCache: jest.fn(),
-}));
-
 const push = jest.fn();
 const mockQuery = (query: Record<string, string>) =>
   (useRouter as jest.Mock).mockReturnValue({ query, push, isReady: true });
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    application: { get: { query: jest.fn() } },
-    village: { create: { mutate: jest.fn() } },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const { trpc } = jest.requireMock('../utils/trpc');
-const mockGetApplication = trpc.application.get.query as jest.Mock;
-const mockCreateVillage = trpc.village.create.mutate as jest.Mock;
+const mockGetApplication = trpcMock.application.get.query;
+const mockCreateVillage = trpcMock.village.create.mutate;
 
 jest.mock('../utils/leads.utils', () => ({ fetchLead: jest.fn() }));
 const { fetchLead } = jest.requireMock('../utils/leads.utils');

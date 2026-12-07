@@ -4,42 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import FirstStepsPage from '../pages/first-steps';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
-/**
- * jest.config maps the bare `../utils/api` specifier to `test/__mocks__/api.js`,
- * which is a different module from the one the page actually loads. Mocking the
- * path with its extension targets the real module, which is what pages resolve
- * to — the same trick `affiliateApply.test.tsx` uses.
- */
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  // Plain JSON rather than the real URL-encoding, so tests can read it back.
-  formatSearch: (where: unknown) => JSON.stringify(where),
-  invalidateGetCache: jest.fn(),
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.page.create.mutate.mockResolvedValue({});
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    page: { create: { mutate: jest.fn().mockResolvedValue({}) } },
-    user: { list: { query: jest.fn() } },
-  },
-}));
-
-const createPage = jest.requireMock('../utils/trpc').trpc.page.create
-  .mutate as jest.Mock;
-const userList = jest.requireMock('../utils/trpc').trpc.user.list
-  .query as jest.Mock;
-
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
+const createPage = trpcMock.page.create.mutate;
+const userList = trpcMock.user.list.query;
 
 jest.mock('../utils/hubEndpoints', () => ({
   triggerDeploy: jest.fn(() => Promise.resolve()),
@@ -109,8 +81,6 @@ beforeEach(() => {
   // Skips are mirrored to localStorage, so one test's skip would otherwise
   // arrive already-set in the next.
   window.localStorage.clear();
-  api.get.mockResolvedValue({ data: { results: [] } });
-  api.post.mockResolvedValue({ data: {} });
   userList.mockResolvedValue([]);
   delete process.env.NEXT_PUBLIC_FEATURE_BOOKING;
 });

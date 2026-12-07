@@ -1,5 +1,5 @@
+import { trpcMock } from '../../test/trpcMock';
 import { Village } from '../../types/village';
-import { trpc } from '../trpc';
 import {
   deployVillageToCloser,
   fetchVillageCreatedBy,
@@ -16,24 +16,9 @@ jest.mock('../api', () => ({
   cdn: '',
 }));
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    village: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      update: { mutate: jest.fn() },
-      deploy: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const village = trpc.village as unknown as {
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  update: { mutate: jest.Mock };
-  deploy: { mutate: jest.Mock };
-};
+const village = trpcMock.village;
 
 beforeEach(() => {
   jest.resetAllMocks();

@@ -3,20 +3,9 @@ import type React from 'react';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import EventTicketModal from './EventTicketModal';
-
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-    patch: jest.fn(() => Promise.resolve({ data: {} })),
-    delete: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  cdn: '',
-  formatSearch: (where: unknown) => JSON.stringify(where),
-}));
 
 // Stripe only matters once a card is in play; the free and hand-off paths
 // never touch it, and the card path is driven through this mock.
@@ -41,36 +30,9 @@ jest.mock('@stripe/react-stripe-js', () => ({
   ),
 }));
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: {
-    booking: { mine: { query: jest.fn() } },
-    config: { get: { query: jest.fn() } },
-    ticket: {
-      availability: { query: jest.fn() },
-      get: { query: jest.fn() },
-      quote: { mutate: jest.fn() },
-      init: { mutate: jest.fn() },
-      confirmCard: { mutate: jest.fn() },
-      cancel: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const { trpc } = jest.requireMock('../../utils/trpc') as {
-  trpc: {
-    booking: { mine: { query: jest.Mock } };
-    config: { get: { query: jest.Mock } };
-    ticket: {
-      availability: { query: jest.Mock };
-      get: { query: jest.Mock };
-      quote: { mutate: jest.Mock };
-      init: { mutate: jest.Mock };
-      confirmCard: { mutate: jest.Mock };
-      cancel: { mutate: jest.Mock };
-    };
-  };
-};
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
 const routerPush = jest.fn();
 
@@ -175,24 +137,24 @@ const mockApi = ({
     paymentIntentId: 'pi_1',
   },
 } = {}) => {
-  trpc.booking.mine.query.mockResolvedValue({
+  trpcMock.booking.mine.query.mockResolvedValue({
     bookings,
     total: bookings.length,
   });
-  trpc.config.get.query.mockResolvedValue([]);
-  trpc.ticket.availability.query.mockResolvedValue({ ticketOptions });
-  trpc.ticket.get.query.mockResolvedValue({
+  trpcMock.config.get.query.mockResolvedValue([]);
+  trpcMock.ticket.availability.query.mockResolvedValue({ ticketOptions });
+  trpcMock.ticket.get.query.mockResolvedValue({
     ticket,
     event: { _id: 'event-1' },
     refundQuote: null,
   });
-  trpc.ticket.quote.mutate.mockResolvedValue(quote);
-  trpc.ticket.init.mutate.mockResolvedValue(init);
-  trpc.ticket.confirmCard.mutate.mockResolvedValue({
+  trpcMock.ticket.quote.mutate.mockResolvedValue(quote);
+  trpcMock.ticket.init.mutate.mockResolvedValue(init);
+  trpcMock.ticket.confirmCard.mutate.mockResolvedValue({
     status: 'success',
     ticketId: 'ticket-9',
   });
-  trpc.ticket.cancel.mutate.mockResolvedValue({});
+  trpcMock.ticket.cancel.mutate.mockResolvedValue({});
 };
 
 const deferLivePaymentConfig = () => {
@@ -200,7 +162,7 @@ const deferLivePaymentConfig = () => {
   const livePayment = new Promise((resolve) => {
     resolveLive = resolve;
   });
-  trpc.config.get.query.mockReturnValue(livePayment);
+  trpcMock.config.get.query.mockReturnValue(livePayment);
   return {
     resolve: (value: Record<string, unknown>) => resolveLive({ value }),
   };
@@ -246,7 +208,7 @@ describe('EventTicketModal', () => {
     await pickTicket('3-day Ticket (At Cost)');
 
     await waitFor(() =>
-      expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
+      expect(trpcMock.ticket.quote.mutate).toHaveBeenCalledWith({
         eventId: 'event-1',
         ticketOption: '3-day Ticket (At Cost)',
         quantity: 1,
@@ -346,7 +308,7 @@ describe('EventTicketModal', () => {
     await clickButton(/pay now/i);
 
     await waitFor(() =>
-      expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
+      expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith({
         eventId: 'event-1',
         ticketOption: 'Day Ticket - Saturday',
         quantity: 1,
@@ -359,7 +321,7 @@ describe('EventTicketModal', () => {
       expect.anything(),
     );
     await waitFor(() =>
-      expect(trpc.ticket.confirmCard.mutate).toHaveBeenCalledWith({
+      expect(trpcMock.ticket.confirmCard.mutate).toHaveBeenCalledWith({
         id: 'ticket-9',
         paymentIntentId: 'pi_1',
       }),
@@ -387,7 +349,7 @@ describe('EventTicketModal', () => {
     await clickButton(/get my ticket/i);
 
     await waitFor(() =>
-      expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
+      expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith({
         eventId: 'event-1',
         ticketOption: 'Day Ticket - Saturday',
         quantity: 1,
@@ -409,7 +371,9 @@ describe('EventTicketModal', () => {
     it('claims a free event in one click, with no option to name', async () => {
       mockApi({ quote: quoteFor(0), init: freeInit });
       // A free event that never had ticket options of its own.
-      trpc.ticket.availability.query.mockResolvedValue({ ticketOptions: [] });
+      trpcMock.ticket.availability.query.mockResolvedValue({
+        ticketOptions: [],
+      });
       renderModal({
         event: {
           ...event,
@@ -426,7 +390,7 @@ describe('EventTicketModal', () => {
       );
 
       await waitFor(() =>
-        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           quantity: 1,
           email: 'guest@example.com',
@@ -502,7 +466,7 @@ describe('EventTicketModal', () => {
     await clickButton(/back to tickets/i);
 
     await waitFor(() =>
-      expect(trpc.ticket.cancel.mutate).toHaveBeenCalledWith({
+      expect(trpcMock.ticket.cancel.mutate).toHaveBeenCalledWith({
         id: 'ticket-9',
         reason: 'checkout abandoned',
       }),
@@ -543,7 +507,7 @@ describe('EventTicketModal', () => {
       renderModal({ initialTicketOption: 'Day Ticket - Saturday' });
 
       await waitFor(() =>
-        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -559,7 +523,7 @@ describe('EventTicketModal', () => {
       renderModal({ initialTicketOption: 'day_ticket_-_saturday' });
 
       await waitFor(() =>
-        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -575,7 +539,7 @@ describe('EventTicketModal', () => {
       });
 
       await waitFor(() =>
-        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -592,14 +556,16 @@ describe('EventTicketModal', () => {
         await screen.findByText(/pay for your ticket/i),
       ).toBeInTheDocument();
       await waitFor(() =>
-        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 2,
           discountCode: 'EARLYBIRD',
         }),
       );
-      expect(trpc.ticket.get.query).toHaveBeenCalledWith({ id: 'ticket-7' });
+      expect(trpcMock.ticket.get.query).toHaveBeenCalledWith({
+        id: 'ticket-7',
+      });
       expect(screen.getByText('Day Ticket - Saturday × 2')).toBeInTheDocument();
     });
 
@@ -685,7 +651,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 2,
@@ -717,7 +683,9 @@ describe('EventTicketModal', () => {
 
     it('falls back to choosing a ticket when the link points at nothing', async () => {
       mockApi();
-      trpc.ticket.get.query.mockRejectedValue(new Error('Ticket not found.'));
+      trpcMock.ticket.get.query.mockRejectedValue(
+        new Error('Ticket not found.'),
+      );
       renderModal({ initialTicketId: 'ticket-gone' });
 
       expect(
@@ -769,7 +737,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
+        expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -797,7 +765,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith(
+        expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith(
           expect.objectContaining({
             fields: [{ name: 'Telegram handle', value: '@sam' }],
           }),
@@ -830,7 +798,9 @@ describe('EventTicketModal', () => {
           total: { val: 0, cur: 'EUR' },
         } as any,
       });
-      trpc.ticket.availability.query.mockResolvedValue({ ticketOptions: [] });
+      trpcMock.ticket.availability.query.mockResolvedValue({
+        ticketOptions: [],
+      });
       renderModal({
         event: {
           ...questionEvent,
@@ -851,7 +821,7 @@ describe('EventTicketModal', () => {
       await clickButton(/get my ticket/i);
 
       await waitFor(() =>
-        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith(
+        expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith(
           expect.objectContaining({
             fields: [{ name: 'Telegram handle', value: '@sam' }],
           }),
@@ -908,7 +878,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith(
+        expect(trpcMock.ticket.init.mutate).toHaveBeenCalledWith(
           expect.objectContaining({
             fields: [{ name: 'Telegram handle', value: '@sam' }],
           }),

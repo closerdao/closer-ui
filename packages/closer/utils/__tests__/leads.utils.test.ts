@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   contactLead,
   enrichLead,
@@ -14,41 +15,12 @@ import {
   startLeadConversation,
   syncLeads,
 } from '../leads.utils';
-import { trpc } from '../trpc';
 
 jest.mock('../village.utils', () => ({ approveVillage: jest.fn() }));
 jest.mock('../users', () => ({ fetchUsersWhere: jest.fn() }));
-jest.mock('../trpc', () => {
-  const proc = () => ({ query: jest.fn(), mutate: jest.fn() });
-  return {
-    ...jest.requireActual('../trpc'),
-    trpc: {
-      lead: Object.fromEntries(
-        [
-          'get',
-          'list',
-          'counts',
-          'update',
-          'contact',
-          'start',
-          'startBatch',
-          'invite',
-          'enrich',
-          'sync',
-          'fit',
-          'actions',
-          'emailDraft',
-          'sendEmail',
-        ].map((name) => [name, proc()]),
-      ),
-    },
-  };
-});
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const procs = trpc.lead as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const procs = trpcMock.lead;
 
 const card = { _id: 'l1', title: 'Lead' };
 

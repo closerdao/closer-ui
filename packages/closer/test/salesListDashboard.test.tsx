@@ -8,49 +8,20 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import type { Sale } from '../types/api';
 import type { TokenDistributionStatus } from '../types/onchainAdmin';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../utils/api" the components import.
-// Mocking the real file path gives us the instance they actually call.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
-
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    charge: { list: { query: jest.fn() } },
-    onchainAdmin: { recipients: { query: jest.fn() } },
-    safe: { distributionBatches: { query: jest.fn() } },
-    sale: { createManual: { mutate: jest.fn() } },
-    user: { list: { query: jest.fn() } },
-  },
-}));
-
-const { trpc } = jest.requireMock('../utils/trpc');
-const chargeList = trpc.charge.list.query as jest.Mock;
-const recipients = trpc.onchainAdmin.recipients.query as jest.Mock;
-const distributionBatches = trpc.safe.distributionBatches.query as jest.Mock;
-const createManualSale = trpc.sale.createManual.mutate as jest.Mock;
-const userList = trpc.user.list.query as jest.Mock;
+const chargeList = trpcMock.charge.list.query;
+const recipients = trpcMock.onchainAdmin.recipients.query;
+const distributionBatches = trpcMock.safe.distributionBatches.query;
+const createManualSale = trpcMock.sale.createManual.mutate;
+const userList = trpcMock.user.list.query;
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
@@ -157,9 +128,6 @@ describe('SalesListDashboard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     chargeList.mockResolvedValue([charge]);
-    api.get.mockImplementation(() =>
-      Promise.resolve({ data: { results: [] } }),
-    );
     recipients.mockResolvedValue([]);
     distributionBatches.mockResolvedValue([]);
   });

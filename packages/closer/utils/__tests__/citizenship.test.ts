@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   fetchHasStayedMinDuration,
   fetchIsVouched,
@@ -9,30 +10,10 @@ import {
   vouchForUser,
 } from '../citizenship';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    citizenship: {
-      submitApplication: { mutate: jest.fn() },
-      hasStayedMinDuration: { query: jest.fn() },
-      isVouched: { query: jest.fn() },
-      vouch: { mutate: jest.fn() },
-      updateVouch: { mutate: jest.fn() },
-      removeVouch: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const citizenship = trpc.citizenship as unknown as {
-  submitApplication: { mutate: jest.Mock };
-  hasStayedMinDuration: { query: jest.Mock };
-  isVouched: { query: jest.Mock };
-  vouch: { mutate: jest.Mock };
-  updateVouch: { mutate: jest.Mock };
-  removeVouch: { mutate: jest.Mock };
-};
+const citizenship = trpcMock.citizenship;
 
 const user = { _id: 'u1', vouched: [{ vouchedBy: 'me', message: 'hi' }] };
 const stayed = {

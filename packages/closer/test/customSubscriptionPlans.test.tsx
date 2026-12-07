@@ -9,35 +9,17 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import { PaymentConfig } from '../types/api';
+import { calledProcedures, trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the app code imports. Mock the
-// real file path so the mock is the instance utils/subscriptionActions uses.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: {} })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.metric.log.mutate.mockResolvedValue({});
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
-
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: { metric: { log: { mutate: jest.fn(() => Promise.resolve({})) } } },
-}));
-
-const logMetricCall = jest.requireMock('../utils/trpc').trpc.metric.log
-  .mutate as jest.Mock;
+const logMetricCall = trpcMock.metric.log.mutate;
 
 const mockPlans = [
   {
@@ -190,7 +172,6 @@ describe('CustomSubscriptionPlans', () => {
   describe('members', () => {
     beforeEach(() => {
       setUser(activeSubscriber);
-      api.post.mockResolvedValue({ data: {} });
     });
 
     it('points at the settings page instead of managing the membership here', async () => {
@@ -272,8 +253,10 @@ describe('CustomSubscriptionPlans', () => {
       );
 
       expect(routerPush()).toHaveBeenCalledWith('/settings/subscription');
-      // No subscription action runs from here.
-      expect(api.post).not.toHaveBeenCalled();
+      // No subscription action runs from here; the only write is the funnel metric.
+      expect(
+        calledProcedures().filter((path) => path.endsWith('.mutate')),
+      ).toEqual(['trpc.metric.log.mutate']);
     });
   });
   /**

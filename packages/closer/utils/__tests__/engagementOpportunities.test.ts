@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   appendEngagementHistory,
   approveEngagementOpportunity,
@@ -6,26 +7,10 @@ import {
   fetchSampleEmail,
   patchEngagementOpportunity,
 } from '../engagementOpportunities';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    engagementOpportunity: {
-      list: { query: jest.fn() },
-      update: { mutate: jest.fn() },
-      dismiss: { mutate: jest.fn() },
-      approve: { mutate: jest.fn() },
-      sampleEmail: { mutate: jest.fn() },
-      appendHistory: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const eo = trpc.engagementOpportunity as unknown as Record<
-  string,
-  Record<string, jest.Mock>
->;
+const eo = trpcMock.engagementOpportunity;
 
 beforeEach(() => jest.clearAllMocks());
 

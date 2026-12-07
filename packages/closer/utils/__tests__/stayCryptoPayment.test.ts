@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   clearPendingStayCryptoPayment,
   readPendingStayCryptoPayment,
@@ -8,14 +9,10 @@ import {
   isStayTokenPaymentNotIndexedError,
   quoteStayTokenPayment,
 } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { stay: { payWithTokens: { mutate: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockedPay = trpc.stay.payWithTokens.mutate as unknown as jest.Mock;
+const mockedPay = trpcMock.stay.payWithTokens.mutate;
 
 describe('quoteStayTokenPayment', () => {
   beforeEach(() => {

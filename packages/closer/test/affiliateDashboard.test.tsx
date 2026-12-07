@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import AffiliateDashboardPage from '../pages/dashboard/affiliate';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../components/Dashboard/AdminLayout', () => ({
@@ -27,27 +28,8 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
   getCachedConfig: jest.fn(() => ({ enabled: true })),
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    affiliate: {
-      approve: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-    charge: { affiliate: { query: jest.fn() } },
-    metricDashboard: { count: { query: jest.fn(() => Promise.resolve(0)) } },
-  },
-}));
-
-const { trpc } = jest.requireMock('../utils/trpc') as {
-  trpc: {
-    affiliate: {
-      approve: { mutate: jest.Mock };
-      remove: { mutate: jest.Mock };
-    };
-    charge: { affiliate: { query: jest.Mock } };
-  };
-};
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.metricDashboard.count.query.mockResolvedValue(0);
 
 const applicants = [
   {
@@ -117,12 +99,12 @@ describe('AffiliateDashboardPage', () => {
       user: { _id: 'admin-1', roles: ['admin'] },
     });
     (usePlatform as jest.Mock).mockReturnValue({ platform });
-    trpc.charge.affiliate.query.mockResolvedValue({
+    trpcMock.charge.affiliate.query.mockResolvedValue({
       affiliateData,
       payoutData: [],
     });
-    trpc.affiliate.approve.mutate.mockResolvedValue({});
-    trpc.affiliate.remove.mutate.mockResolvedValue({});
+    trpcMock.affiliate.approve.mutate.mockResolvedValue({});
+    trpcMock.affiliate.remove.mutate.mockResolvedValue({});
   });
 
   it('lists pending applications above the affiliate table', async () => {
@@ -149,7 +131,7 @@ describe('AffiliateDashboardPage', () => {
     const approve = await screen.findByRole('button', { name: /approve/i });
     await userEvent.click(approve);
 
-    expect(trpc.affiliate.approve.mutate).toHaveBeenCalledWith({
+    expect(trpcMock.affiliate.approve.mutate).toHaveBeenCalledWith({
       userId: 'user-pending',
     });
     expect(platform.user.patch).not.toHaveBeenCalled();
@@ -209,7 +191,7 @@ describe('AffiliateDashboardPage', () => {
     expect(
       screen.getByText(/Remove Grace Hopper from the affiliate program\?/),
     ).toBeInTheDocument();
-    expect(trpc.affiliate.remove.mutate).not.toHaveBeenCalled();
+    expect(trpcMock.affiliate.remove.mutate).not.toHaveBeenCalled();
 
     const confirm = screen
       .getAllByRole('button', { name: /remove affiliate/i })
@@ -217,7 +199,7 @@ describe('AffiliateDashboardPage', () => {
     await userEvent.click(confirm);
 
     await waitFor(() =>
-      expect(trpc.affiliate.remove.mutate).toHaveBeenCalledWith({
+      expect(trpcMock.affiliate.remove.mutate).toHaveBeenCalledWith({
         userId: 'user-affiliate',
       }),
     );

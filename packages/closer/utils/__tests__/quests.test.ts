@@ -1,6 +1,7 @@
 import { TRPCClientError } from '@trpc/client';
 import type { NextApiRequest } from 'next';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import { invalidateGetCache } from '../api';
 import {
   createQuest,
@@ -22,7 +23,7 @@ import {
   updateQuest,
   verifyQuestAction,
 } from '../quests.api';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
 jest.mock('../api', () => ({
   __esModule: true,
@@ -31,40 +32,10 @@ jest.mock('../api', () => ({
 
 jest.mock('../users', () => ({ fetchUsers: jest.fn() }));
 
-const mockServerQuest = {
-  list: { query: jest.fn() },
-  get: { query: jest.fn() },
-  audit: { query: jest.fn() },
-};
-
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({ quest: mockServerQuest })),
-  trpc: {
-    quest: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      mine: { query: jest.fn() },
-      leaderboard: { query: jest.fn() },
-      actions: { query: jest.fn() },
-      entries: { query: jest.fn() },
-      audit: { query: jest.fn() },
-      submitAction: { mutate: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-      verifyAction: { mutate: jest.fn() },
-      disqualify: { mutate: jest.fn() },
-      lock: { mutate: jest.fn() },
-      draw: { mutate: jest.fn() },
-      settle: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
 type Procedures = Record<string, { query: jest.Mock } & { mutate: jest.Mock }>;
-const mockQuest = trpc.quest as unknown as Procedures;
-const mockedTrpcFor = trpcFor as jest.Mock;
+const mockQuest = trpcMock.quest;
 const mockedInvalidate = invalidateGetCache as jest.Mock;
 
 const req = {
@@ -116,19 +87,19 @@ describe('on tRPC', () => {
   });
 
   it('lists on a server render with the cookie token', async () => {
-    mockServerQuest.list.query.mockResolvedValue([]);
+    trpcForMock.quest.list.query.mockResolvedValue([]);
     await getQuests({ status: ['live'], req });
-    expect(mockedTrpcFor).toHaveBeenCalledWith('cookie-token');
-    expect(mockServerQuest.list.query).toHaveBeenCalled();
+    expect(trpcFor).toHaveBeenCalledWith('cookie-token');
+    expect(trpcForMock.quest.list.query).toHaveBeenCalled();
     expect(mockQuest.list.query).not.toHaveBeenCalled();
   });
 
   it('reads one with quest.get on a server render', async () => {
-    mockServerQuest.get.query.mockResolvedValue(raffle);
+    trpcForMock.quest.get.query.mockResolvedValue(raffle);
     await expect(getQuest('citizen-raffle', { req })).resolves.toEqual(
       normalized,
     );
-    expect(mockServerQuest.get.query).toHaveBeenCalledWith({
+    expect(trpcForMock.quest.get.query).toHaveBeenCalledWith({
       idOrSlug: 'citizen-raffle',
     });
   });
@@ -208,11 +179,11 @@ describe('on tRPC', () => {
   });
 
   it('reads the audit with quest.audit on a server render', async () => {
-    mockServerQuest.audit.query.mockResolvedValue({ hash: 'h' });
+    trpcForMock.quest.audit.query.mockResolvedValue({ hash: 'h' });
     await expect(getQuestAudit('citizen-raffle', { req })).resolves.toEqual({
       hash: 'h',
     });
-    expect(mockServerQuest.audit.query).toHaveBeenCalledWith({
+    expect(trpcForMock.quest.audit.query).toHaveBeenCalledWith({
       idOrSlug: 'citizen-raffle',
     });
   });

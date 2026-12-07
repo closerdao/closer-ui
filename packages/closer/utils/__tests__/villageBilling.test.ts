@@ -1,4 +1,4 @@
-import { trpc } from '../trpc';
+import { trpcMock } from '../../test/trpcMock';
 import {
   VillageBillingError,
   fetchVillageBilling,
@@ -6,22 +6,9 @@ import {
   setVillageBillingStatus,
 } from '../villageBilling.utils';
 
-jest.mock('../trpc', () => {
-  const proc = () => ({ query: jest.fn(), mutate: jest.fn() });
-  return {
-    ...jest.requireActual('../trpc'),
-    trpc: {
-      villageBilling: Object.fromEntries(
-        ['get', 'rotateKey', 'setStatus'].map((name) => [name, proc()]),
-      ),
-    },
-  };
-});
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const procs = trpc.villageBilling as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const procs = trpcMock.villageBilling;
 const summary = { villageId: 'v1', status: 'active' };
 const credentials = {
   villageId: 'v1',

@@ -1,25 +1,14 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   createToconlineExpense,
   fetchIncomeEntries,
   fetchSubscriptionPayments,
 } from '../incomeTracking';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    incomeTracking: { entries: { query: jest.fn() } },
-    toconline: { createExpense: { mutate: jest.fn() } },
-    stripeData: { subscriptionPayments: { query: jest.fn() } },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const entries = (
-  trpc.incomeTracking as unknown as { entries: { query: jest.Mock } }
-).entries.query;
-const createExpense = (
-  trpc.toconline as unknown as { createExpense: { mutate: jest.Mock } }
-).createExpense.mutate;
+const entries = trpcMock.incomeTracking.entries.query;
+const createExpense = trpcMock.toconline.createExpense.mutate;
 
 const input = {
   from: '2026-09-01',
@@ -51,11 +40,7 @@ describe('on tRPC', () => {
 });
 
 describe('fetchSubscriptionPayments', () => {
-  const subscriptionPayments = (
-    trpc.stripeData as unknown as {
-      subscriptionPayments: { query: jest.Mock };
-    }
-  ).subscriptionPayments.query;
+  const subscriptionPayments = trpcMock.stripeData.subscriptionPayments.query;
   const range = {
     start: new Date('2026-09-01T00:00:00.000Z'),
     end: new Date('2026-09-30T23:59:59.999Z'),

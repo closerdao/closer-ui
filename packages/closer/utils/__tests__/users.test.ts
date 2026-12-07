@@ -1,6 +1,7 @@
 import { TRPCClientError } from '@trpc/client';
 
-import { trpc, trpcFor } from '../trpc';
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
+import { trpcFor } from '../trpc';
 import {
   HOST_ROLES,
   fetchAuthor,
@@ -24,38 +25,9 @@ import {
   usersByIdsFilter,
 } from '../users';
 
-const mockServer = {
-  user: {
-    list: { query: jest.fn() },
-    get: { query: jest.fn() },
-    me: { query: jest.fn() },
-  },
-};
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => mockServer),
-  trpc: {
-    user: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      adminList: { query: jest.fn() },
-      adminCount: { query: jest.fn() },
-      get: { query: jest.fn() },
-      me: { query: jest.fn() },
-      updateMe: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      nearby: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const user = trpc.user as unknown as Record<
-  'list' | 'count' | 'adminList' | 'adminCount' | 'get' | 'me' | 'nearby',
-  { query: jest.Mock }
-> &
-  Record<'updateMe' | 'update', { mutate: jest.Mock }>;
+const user = trpcMock.user;
 
 const ada = { _id: 'u1', slug: 'ada', screenname: 'Ada' };
 const bo = { _id: 'u2', slug: 'bo', screenname: 'Bo' };
@@ -117,11 +89,11 @@ describe('fetchUsers', () => {
   });
 
   it('uses the server client for a token', async () => {
-    mockServer.user.list.query.mockResolvedValue([ada]);
+    trpcForMock.user.list.query.mockResolvedValue([ada]);
 
     await fetchUsers({ where: { _id: { $in: ['u1'] } } }, { token: 't1' });
-    expect(mockedTrpcFor).toHaveBeenCalledWith('t1');
-    expect(mockServer.user.list.query).toHaveBeenCalledWith({ ids: ['u1'] });
+    expect(trpcFor).toHaveBeenCalledWith('t1');
+    expect(trpcForMock.user.list.query).toHaveBeenCalledWith({ ids: ['u1'] });
     expect(user.list.query).not.toHaveBeenCalled();
   });
 
@@ -261,10 +233,10 @@ describe('fetchUser', () => {
   });
 
   it('calls the server client for a token', async () => {
-    mockServer.user.get.query.mockResolvedValue(ada);
+    trpcForMock.user.get.query.mockResolvedValue(ada);
 
     await expect(fetchUser('ada', { token: 't1' })).resolves.toBe(ada);
-    expect(mockedTrpcFor).toHaveBeenCalledWith('t1');
+    expect(trpcFor).toHaveBeenCalledWith('t1');
   });
 
   it('answers NOT_FOUND as legacy 404', async () => {
@@ -287,10 +259,10 @@ describe('fetchMe', () => {
   });
 
   it('calls the server client for a token', async () => {
-    mockServer.user.me.query.mockResolvedValue(ada);
+    trpcForMock.user.me.query.mockResolvedValue(ada);
 
     await expect(fetchMe({ token: 't1' })).resolves.toBe(ada);
-    expect(mockedTrpcFor).toHaveBeenCalledWith('t1');
+    expect(trpcFor).toHaveBeenCalledWith('t1');
     expect(user.me.query).not.toHaveBeenCalled();
   });
 });

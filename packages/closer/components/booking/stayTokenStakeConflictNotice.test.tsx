@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import type { Stay } from '../../types/stay';
 import StayTokenStakeConflictNotice from './stayTokenStakeConflictNotice';
@@ -9,13 +10,11 @@ jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({ user: { _id: 'guest-1' } }),
 }));
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: { booking: { mine: { query: jest.fn() } } },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
-const mockMine = jest.requireMock('../../utils/trpc').trpc.booking.mine
-  .query as jest.Mock;
+const mockMine = trpcMock.booking.mine.query;
 
 const stay = {
   _id: 'stay-new',

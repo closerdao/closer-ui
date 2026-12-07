@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { fromJS } from 'immutable';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   EventFilter,
   emailEventAttendees,
@@ -20,48 +21,11 @@ import {
   updateEventPhoto,
   useEvents,
 } from '../events';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
-const mockServerReport = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({
-    event: {
-      get: { query: mockServerGet },
-      report: { query: mockServerReport },
-    },
-  })),
-  trpc: {
-    event: {
-      list: { query: jest.fn() },
-      attendedBy: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-      attend: { mutate: jest.fn() },
-      sendInvite: { mutate: jest.fn() },
-      emailAttendees: { mutate: jest.fn() },
-      report: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const event = trpc.event as unknown as {
-  list: { query: jest.Mock };
-  attendedBy: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-  attend: { mutate: jest.Mock };
-  sendInvite: { mutate: jest.Mock };
-  emailAttendees: { mutate: jest.Mock };
-  report: { query: jest.Mock };
-};
+const event = trpcMock.event;
 
 const NOW = new Date('2026-10-07T12:00:00.000Z');
 const ISO = '2026-10-07T12:00:00.000Z';
@@ -181,7 +145,7 @@ describe('on tRPC', () => {
 
   it('reads one on the browser client, or a server render token on its own', async () => {
     event.get.query.mockResolvedValue(fest);
-    mockServerGet.mockResolvedValue(camp);
+    trpcForMock.event.get.query.mockResolvedValue(camp);
 
     await expect(fetchEvent('fest')).resolves.toBe(fest);
     await fetchEvent('fest', { token: undefined });
@@ -191,8 +155,10 @@ describe('on tRPC', () => {
       [{ idOrSlug: 'fest' }],
       [{ idOrSlug: 'fest' }],
     ]);
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerGet).toHaveBeenCalledWith({ idOrSlug: 'camp' });
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.event.get.query).toHaveBeenCalledWith({
+      idOrSlug: 'camp',
+    });
   });
 
   it("rejects a missing event with legacy's bare 404", async () => {
@@ -272,14 +238,14 @@ describe('on tRPC', () => {
 
   it('passes the report through unchanged, on the server render token when there is one', async () => {
     event.report.query.mockResolvedValue(report);
-    mockServerReport.mockResolvedValue(report);
+    trpcForMock.event.report.query.mockResolvedValue(report);
 
     await expect(fetchEventReport('e1', undefined)).resolves.toBe(report);
     await expect(fetchEventReport('e1', 'ssr-jwt')).resolves.toBe(report);
 
     expect(event.report.query.mock.calls).toEqual([[{ id: 'e1' }]]);
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerReport).toHaveBeenCalledWith({ id: 'e1' });
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.event.report.query).toHaveBeenCalledWith({ id: 'e1' });
   });
 
   it('rejects a forbidden report with a status the page shows as not allowed', async () => {

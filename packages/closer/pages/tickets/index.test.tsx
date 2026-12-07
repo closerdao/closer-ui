@@ -2,37 +2,20 @@ import React from 'react';
 
 import { screen, waitFor } from '@testing-library/react';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import type { Ticket } from '../../types/ticket';
 import MyTicketsPage from './index';
-
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-  cdn: '',
-  invalidateGetCache: jest.fn(),
-  refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-  setOnSessionInvalid: jest.fn(),
-}));
 
 jest.mock('../../utils/events', () => ({ fetchEventsByIds: jest.fn() }));
 const fetchEvents = jest.requireMock('../../utils/events')
   .fetchEventsByIds as jest.Mock;
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: { ticket: { mine: { query: jest.fn() } } },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
-const mine = jest.requireMock('../../utils/trpc').trpc.ticket.mine
-  .query as jest.Mock;
+const mine = trpcMock.ticket.mine.query;
 
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({

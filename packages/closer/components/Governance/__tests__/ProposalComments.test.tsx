@@ -10,17 +10,14 @@ import {
 
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
-import { trpc } from '../../../utils/trpc';
+import { trpcMock } from '../../../test/trpcMock';
 import ProposalComments from '../ProposalComments';
 
 jest.mock('../../../contexts/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('../../../contexts/platform', () => ({ usePlatform: jest.fn() }));
-jest.mock('../../../utils/trpc', () => ({
-  ...jest.requireActual('../../../utils/trpc'),
-  trpc: {
-    post: { list: { query: jest.fn() }, create: { mutate: jest.fn() } },
-  },
-}));
+jest.mock('../../../utils/trpc', () =>
+  require('../../../test/trpcMock').mockTrpcModule(),
+);
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -29,10 +26,7 @@ jest.mock('next-intl', () => ({
 
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 const mockedUsePlatform = usePlatform as unknown as jest.Mock;
-const trpcPost = trpc.post as unknown as {
-  list: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-};
+const trpcPost = trpcMock.post;
 
 // Minimal stand-in for the Immutable records the platform store hands back.
 const record = (data: Record<string, any>) => ({

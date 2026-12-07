@@ -1,13 +1,9 @@
+import { trpcMock } from '../test/trpcMock';
 import { CHARGE_PAGE_SIZE, fetchAllCharges } from './chargePages';
-import { trpc } from './trpc';
 
-jest.mock('./trpc', () => ({
-  ...jest.requireActual('./trpc'),
-  trpc: { charge: { list: { query: jest.fn() } } },
-}));
+jest.mock('./trpc', () => require('../test/trpcMock').mockTrpcModule());
 
-const mockedList = (trpc.charge as unknown as { list: { query: jest.Mock } })
-  .list.query;
+const mockedList = trpcMock.charge.list.query;
 const rows = (n: number, from = 0) =>
   Array.from({ length: n }, (_, i) => ({ _id: `c${from + i}` }));
 

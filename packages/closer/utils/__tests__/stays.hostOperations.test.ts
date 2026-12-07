@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   adjustStayFiat,
@@ -13,41 +14,20 @@ import {
   reverseStayPayment,
   saveHostNote,
 } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    stay: {
-      exemptFromAutoCancel: { mutate: jest.fn() },
-      autoCancelExempt: { query: jest.fn() },
-      chargedAwaitingSettlement: { query: jest.fn() },
-      changeLog: { query: jest.fn() },
-      hostNotes: { query: jest.fn() },
-      setHostNote: { mutate: jest.fn() },
-      adjustFiat: { mutate: jest.fn() },
-      setUnstakedNights: { mutate: jest.fn() },
-      recordPayment: { mutate: jest.fn() },
-      reversePayment: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const stay = (
-  trpc as unknown as {
-    stay: Record<string, { query?: jest.Mock; mutate?: jest.Mock }>;
-  }
-).stay;
-const exemptMutate = stay.exemptFromAutoCancel.mutate as jest.Mock;
-const exemptQuery = stay.autoCancelExempt.query as jest.Mock;
-const settlementQuery = stay.chargedAwaitingSettlement.query as jest.Mock;
-const changeLogQuery = stay.changeLog.query as jest.Mock;
-const hostNotesQuery = stay.hostNotes.query as jest.Mock;
-const setHostNoteMutate = stay.setHostNote.mutate as jest.Mock;
-const adjustFiatMutate = stay.adjustFiat.mutate as jest.Mock;
-const unstakedNightsMutate = stay.setUnstakedNights.mutate as jest.Mock;
-const recordPaymentMutate = stay.recordPayment.mutate as jest.Mock;
-const reversePaymentMutate = stay.reversePayment.mutate as jest.Mock;
+const stay = trpcMock.stay;
+const exemptMutate = stay.exemptFromAutoCancel.mutate;
+const exemptQuery = stay.autoCancelExempt.query;
+const settlementQuery = stay.chargedAwaitingSettlement.query;
+const changeLogQuery = stay.changeLog.query;
+const hostNotesQuery = stay.hostNotes.query;
+const setHostNoteMutate = stay.setHostNote.mutate;
+const adjustFiatMutate = stay.adjustFiat.mutate;
+const unstakedNightsMutate = stay.setUnstakedNights.mutate;
+const recordPaymentMutate = stay.recordPayment.mutate;
+const reversePaymentMutate = stay.reversePayment.mutate;
 
 const note = {
   text: 'Late arrival',

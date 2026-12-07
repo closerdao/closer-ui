@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   fetchEmailTemplateVariables,
@@ -7,26 +8,10 @@ import {
   renderEmailTemplate,
   updateEmailTemplate,
 } from '../emailTemplates';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    emailTemplate: {
-      list: { query: jest.fn() },
-      variables: { query: jest.fn() },
-      update: { mutate: jest.fn() },
-      render: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const et = trpc.emailTemplate as unknown as {
-  list: { query: jest.Mock };
-  variables: { query: jest.Mock };
-  update: { mutate: jest.Mock };
-  render: { mutate: jest.Mock };
-};
+const et = trpcMock.emailTemplate;
 
 const welcome = { slug: 'welcome', name: 'Welcome' };
 const trpcError = () =>

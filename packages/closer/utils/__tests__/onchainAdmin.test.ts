@@ -1,20 +1,10 @@
+import { trpcMock } from '../../test/trpcMock';
 import { getDistributionBatches, getRecipients } from '../onchainAdmin';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    safe: { distributionBatches: { query: jest.fn() } },
-    onchainAdmin: { recipients: { query: jest.fn() } },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const batches = trpc.safe.distributionBatches as unknown as {
-  query: jest.Mock;
-};
-const recipients = trpc.onchainAdmin.recipients as unknown as {
-  query: jest.Mock;
-};
+const batches = trpcMock.safe.distributionBatches;
+const recipients = trpcMock.onchainAdmin.recipients;
 
 beforeEach(() => jest.clearAllMocks());
 

@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   BookingListQuery,
   bookingListFilter,
@@ -25,33 +26,11 @@ import {
   useBookingSearch,
 } from '../bookings';
 import { parseMessageFromError } from '../common';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({ booking: { get: { query: mockServerGet } } })),
-  trpc: {
-    booking: {
-      mine: { query: jest.fn() },
-      hostList: { query: jest.fn() },
-      inRange: { query: jest.fn() },
-      onSiteNow: { query: jest.fn() },
-      citizenNights: { query: jest.fn() },
-      get: { query: jest.fn() },
-      update: { mutate: jest.fn() },
-      funnelCounts: { query: jest.fn() },
-      stats: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const booking = trpc.booking as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const booking = trpcMock.booking;
 
 const guest = { _id: 'u1', email: 'ada@example.com' };
 const stay = { _id: 'b1', start: '2026-05-01', end: '2026-05-05' };
@@ -430,13 +409,13 @@ describe('loadBooking', () => {
 
 describe('fetchBooking', () => {
   it('reads booking.get as the token holder', async () => {
-    mockServerGet.mockResolvedValue({ _id: 'b1' });
+    trpcForMock.booking.get.query.mockResolvedValue({ _id: 'b1' });
 
     await expect(fetchBooking('b1', { token: 'tok' })).resolves.toEqual({
       _id: 'b1',
     });
-    expect(mockedTrpcFor).toHaveBeenCalledWith('tok');
-    expect(mockServerGet).toHaveBeenCalledWith({ id: 'b1' });
+    expect(trpcFor).toHaveBeenCalledWith('tok');
+    expect(trpcForMock.booking.get.query).toHaveBeenCalledWith({ id: 'b1' });
   });
 
   it('rejects NOT_FOUND with the legacy 404 text', async () => {

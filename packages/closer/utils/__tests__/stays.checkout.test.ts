@@ -1,27 +1,14 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   checkoutStay,
   confirmStayCheckout,
   getStayStripeIntents,
   settleStayStripe,
 } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    stay: {
-      checkout: { mutate: jest.fn() },
-      confirmCheckout: { mutate: jest.fn() },
-      stripeIntents: { query: jest.fn() },
-      settleStripe: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const stay = trpc.stay as unknown as Record<
-  string,
-  { query?: jest.Mock; mutate?: jest.Mock }
->;
+const stay = trpcMock.stay;
 
 beforeEach(() => jest.clearAllMocks());
 

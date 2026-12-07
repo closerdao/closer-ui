@@ -1,26 +1,16 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   confirmStayTokenPayment,
   quoteStayTokenPayment,
   stakeStayTokens,
 } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    stay: {
-      payWithTokens: { mutate: jest.fn() },
-      stakeTokens: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const stay = (
-  trpc as unknown as { stay: Record<string, { mutate: jest.Mock }> }
-).stay;
+const stay = trpcMock.stay;
 const payMutate = stay.payWithTokens.mutate;
 const stakeMutate = stay.stakeTokens.mutate;
 

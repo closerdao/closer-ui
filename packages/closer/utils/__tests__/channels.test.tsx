@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   channelEditModelBackend,
   fetchChannel,
@@ -8,32 +9,10 @@ import {
   subscribeToChannel,
   updateChannel,
 } from '../channels';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    channel: {
-      list: { query: jest.fn() },
-      byIds: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-      subscribe: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const channel = trpc.channel as unknown as {
-  list: { query: jest.Mock };
-  byIds: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-  subscribe: { mutate: jest.Mock };
-};
+const channel = trpcMock.channel;
 
 const general = { _id: 'c1', slug: 'general', name: 'General' };
 const garden = { _id: 'c2', slug: 'garden', name: 'Garden' };

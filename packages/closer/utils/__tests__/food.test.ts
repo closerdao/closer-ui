@@ -1,26 +1,9 @@
+import { trpcMock } from '../../test/trpcMock';
 import { fetchFoodOptions, foodEditModelBackend } from '../food';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    food: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const food = trpc.food as unknown as {
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const food = trpcMock.food;
 
 const basic = { _id: 'f1', name: 'Basic', price: 12 };
 

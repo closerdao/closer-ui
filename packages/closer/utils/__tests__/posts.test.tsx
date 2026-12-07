@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   PostFilter,
   countPosts,
@@ -9,26 +10,10 @@ import {
   fetchPosts,
   usePosts,
 } from '../posts';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    post: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const post = trpc.post as unknown as {
-  list: { query: jest.Mock };
-  count: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const post = trpcMock.post;
 
 const hello = { _id: 'p1', content: 'Hello', parentType: 'channel' };
 const comment = {

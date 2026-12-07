@@ -8,6 +8,7 @@ import TdfStripeConnectPage from '../../../apps/tdf/pages/stripe-connect/index';
 import VillageOAuthStateHandler from '../../../apps/village-app/pages/api/stripe-connect/oauth-state';
 import VillageCallbackPage from '../../../apps/village-app/pages/stripe-connect/callback';
 import VillageStripeConnectPage from '../../../apps/village-app/pages/stripe-connect/index';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 const FIXED_URI = 'https://procurement.closer.earth/stripe-connect/callback';
@@ -19,14 +20,10 @@ jest.mock('../index', () => ({
     '../pages/stripe-connect/callback',
   ).default,
 }));
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    stripeConnect: {
-      complete: { mutate: jest.fn(() => new Promise(() => undefined)) },
-    },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.stripeConnect.complete.mutate.mockImplementation(
+  () => new Promise(() => undefined),
+);
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { roles: ['admin'] }, isLoading: false }),
 }));
@@ -40,8 +37,7 @@ jest.mock('../components/StripeConnectPrompt', () => ({
   ),
 }));
 
-const completeStripeConnect = jest.requireMock('../utils/trpc').trpc
-  .stripeConnect.complete.mutate as jest.Mock;
+const completeStripeConnect = trpcMock.stripeConnect.complete.mutate;
 
 const callOAuthState = (
   handler: (req: NextApiRequest, res: NextApiResponse) => unknown,

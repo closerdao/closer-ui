@@ -1,6 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
-import { trpc } from '../trpc';
+import { trpcMock } from '../../test/trpcMock';
 import {
   deleteAccount,
   linkWallet,
@@ -11,31 +11,9 @@ import {
   updatePhone,
 } from '../user';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    user: {
-      touchActivity: { mutate: jest.fn() },
-      linkWallet: { mutate: jest.fn() },
-      unlinkWallet: { mutate: jest.fn() },
-      submitKyc: { mutate: jest.fn() },
-      updateEmail: { mutate: jest.fn() },
-      updatePhone: { mutate: jest.fn() },
-      deleteAccount: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const user = trpc.user as unknown as Record<
-  | 'touchActivity'
-  | 'linkWallet'
-  | 'unlinkWallet'
-  | 'submitKyc'
-  | 'updateEmail'
-  | 'updatePhone'
-  | 'deleteAccount',
-  { mutate: jest.Mock }
->;
+const user = trpcMock.user;
 
 const ada = { _id: 'u1', email: 'ada@example.com', walletAddress: '0xabc' };
 

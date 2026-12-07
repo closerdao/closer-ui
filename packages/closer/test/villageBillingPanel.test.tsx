@@ -7,6 +7,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Village } from '../types/village';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 // Leaflet needs a real viewport; the map is not what this test is about.
@@ -15,21 +16,12 @@ jest.mock('../components/CommunityMap', () => ({
   default: () => <div data-testid="community-map" />,
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    villageBilling: {
-      get: { query: jest.fn() },
-      rotateKey: { mutate: jest.fn() },
-      setStatus: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const billing = jest.requireMock('../utils/trpc').trpc.villageBilling;
-const get = billing.get.query as jest.Mock;
-const rotateKey = billing.rotateKey.mutate as jest.Mock;
-const setStatus = billing.setStatus.mutate as jest.Mock;
+const billing = trpcMock.villageBilling;
+const get = billing.get.query;
+const rotateKey = billing.rotateKey.mutate;
+const setStatus = billing.setStatus.mutate;
 
 const SECRET = 'a'.repeat(64);
 

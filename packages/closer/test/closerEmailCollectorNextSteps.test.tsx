@@ -9,33 +9,17 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// The collector pulls Button/Heading/Input/api through the "closer" barrel,
-// whose internal "./utils/api" import escapes the mapped api mock. Rebuild the
-// barrel surface it uses from the real components, with the api stubbed.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+trpcMock.application.create.mutate.mockResolvedValue({ _id: 'app-1' });
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    application: {
-      create: { mutate: jest.fn(() => Promise.resolve({ _id: 'app-1' })) },
-    },
-  },
-}));
-
-const mockedCreate = jest.requireMock('../utils/trpc').trpc.application.create
-  .mutate as jest.Mock;
+const mockedCreate = trpcMock.application.create.mutate;
 
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 

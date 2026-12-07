@@ -1,28 +1,16 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   approveAffiliate,
   removeAffiliate,
   submitAffiliateApplication,
 } from '../affiliates';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    affiliate: {
-      submitApplication: { mutate: jest.fn() },
-      approve: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const affiliate = trpc.affiliate as unknown as Record<
-  'submitApplication' | 'approve' | 'remove',
-  { mutate: jest.Mock }
->;
+const affiliate = trpcMock.affiliate;
 
 const result = { userId: 'u1', affiliate: null, affiliateApplication: {} };
 const answers = { reason: 'I host retreats', program: 'affiliate' };

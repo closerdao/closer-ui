@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 
 import { useAuth } from '../contexts/auth';
 import RevenuePage from '../pages/dashboard/revenue';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../components/Dashboard/AdminLayout', () => ({
@@ -26,26 +27,11 @@ jest.mock('../hooks/useRBAC', () => ({
   default: () => ({ hasAccess: () => true }),
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    charge: {
-      list: { query: jest.fn() },
-      sum: { query: jest.fn() },
-      count: { query: jest.fn() },
-    },
-    incomeTracking: { entries: { query: jest.fn() } },
-    village: { list: { query: jest.fn() } },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const { trpc } = jest.requireMock('../utils/trpc');
-const charge = trpc.charge as Record<
-  'list' | 'sum' | 'count',
-  { query: jest.Mock }
->;
-const incomeEntries = trpc.incomeTracking.entries.query as jest.Mock;
-const villageList = trpc.village.list.query as jest.Mock;
+const charge = trpcMock.charge;
+const incomeEntries = trpcMock.incomeTracking.entries.query;
+const villageList = trpcMock.village.list.query;
 
 const platformFeeCharges = [
   {

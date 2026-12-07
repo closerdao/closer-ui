@@ -1,19 +1,12 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { requestTokenTransactions } from '../accounting';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { accounting: { requestTokenTransactions: { mutate: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mutate = (
-  trpc.accounting as unknown as {
-    requestTokenTransactions: { mutate: jest.Mock };
-  }
-).requestTokenTransactions.mutate;
+const mutate = trpcMock.accounting.requestTokenTransactions.mutate;
 
 beforeEach(() => jest.clearAllMocks());
 

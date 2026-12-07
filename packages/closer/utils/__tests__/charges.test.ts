@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   countCharges,
   fetchAffiliateCharges,
@@ -10,26 +11,10 @@ import {
   sumCharges,
 } from '../charges';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    charge: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      sum: { query: jest.fn() },
-      affiliate: { query: jest.fn() },
-      remove: { mutate: jest.fn() },
-      recordPayout: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const charge = trpc.charge as unknown as Record<
-  string,
-  { query?: jest.Mock; mutate?: jest.Mock }
->;
+const charge = trpcMock.charge;
 
 const badRequest = (message: string) =>
   new TRPCClientError(message, {

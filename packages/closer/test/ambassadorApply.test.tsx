@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import AmbassadorLandingPage from '../pages/ambassadors';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -15,13 +16,9 @@ jest.mock('../utils/metrics', () => ({
   logMetric: jest.fn(() => Promise.resolve()),
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: { affiliate: { submitApplication: { mutate: jest.fn() } } },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const submitApplication = jest.requireMock('../utils/trpc').trpc.affiliate
-  .submitApplication.mutate as jest.Mock;
+const submitApplication = trpcMock.affiliate.submitApplication.mutate;
 
 const refetchUser = jest.fn();
 

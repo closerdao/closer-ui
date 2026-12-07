@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import { Village } from '../../types/village';
 import {
   DeployVillageError,
@@ -23,23 +24,9 @@ jest.mock('../api.js', () => ({
   invalidateGetCache: jest.fn(),
 }));
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    village: {
-      deploy: { mutate: jest.fn() },
-      resetDeploy: { mutate: jest.fn() },
-      suspend: { mutate: jest.fn() },
-      reactivate: { mutate: jest.fn() },
-      retire: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const procs = jest.requireMock('../trpc').trpc.village as Record<
-  'deploy' | 'resetDeploy' | 'suspend' | 'reactivate' | 'retire',
-  { mutate: jest.Mock }
->;
+const procs = trpcMock.village;
 
 const village = (overrides: Partial<Village> = {}): Village =>
   ({

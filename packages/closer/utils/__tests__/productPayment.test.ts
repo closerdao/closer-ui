@@ -1,20 +1,9 @@
+import { trpcMock } from '../../test/trpcMock';
 import { confirmProductPayment, payForProduct } from '../productPayment';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    product: {
-      pay: { mutate: jest.fn() },
-      confirmPayment: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const product = trpc.product as unknown as {
-  pay: { mutate: jest.Mock };
-  confirmPayment: { mutate: jest.Mock };
-};
+const product = trpcMock.product;
 
 const input = { productId: 'p1', productType: 'lesson', token: 't' };
 const payment = { paymentIntent: { id: 'pi_1', status: 'succeeded' } };

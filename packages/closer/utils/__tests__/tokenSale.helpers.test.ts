@@ -1,12 +1,9 @@
+import { trpcMock } from '../../test/trpcMock';
 import { waitForTokenSalePaidStatus } from '../tokenSale.helpers';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { sale: { list: { query: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const listSales = trpc.sale.list.query as unknown as jest.Mock;
+const listSales = trpcMock.sale.list.query;
 
 beforeEach(() => jest.clearAllMocks());
 

@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import type { Stay } from '../../types/stay';
 import {
   checkCreditsAvailability,
@@ -5,22 +6,10 @@ import {
   getStayAccommodationTokenTotal,
   getStayTokenPricePerNight,
 } from '../stays.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    credit: {
-      availability: { mutate: jest.fn() },
-      balance: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const credit = trpc.credit as unknown as {
-  availability: { mutate: jest.Mock };
-  balance: { query: jest.Mock };
-};
+const credit = trpcMock.credit;
 
 const baseStay = (overrides: Partial<Stay> = {}): Stay =>
   ({

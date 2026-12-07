@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   fetchDashboardStat,
   fetchMetricsDashboard,
@@ -12,42 +13,11 @@ import {
 import { getDashboardStatSpecs } from '../dashboardStats.helpers';
 import { readMetricsApiMessage } from '../metricsDashboard.helpers';
 import * as builders from '../performance.utils';
-import { trpc } from '../trpc';
 import fixture from './metricFilters.json';
 
-jest.mock('../trpc', () => {
-  const procedures = [
-    'kpi',
-    'byCategory',
-    'dailyTrends',
-    'tokenFunnel',
-    'bookingFunnel',
-    'subscriptionsFunnel',
-    'citizenshipFunnel',
-    'coHousingFunnel',
-    'signupFunnel',
-    'fundraiserFunnel',
-    'navigationTop',
-    'tokenSales',
-    'count',
-    'sumPoints',
-    'tokenSaleTotal',
-  ];
-  return {
-    ...jest.requireActual('../trpc'),
-    trpc: {
-      metricDashboard: Object.fromEntries(
-        procedures.map((name) => [name, { query: jest.fn() }]),
-      ),
-      booking: { stats: { query: jest.fn() } },
-    },
-  };
-});
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const dashboard = trpc.metricDashboard as unknown as Record<
-  string,
-  { query: jest.Mock }
->;
+const dashboard = trpcMock.metricDashboard;
 
 const trpcError = (code: string, httpStatus: number, message: string) =>
   new TRPCClientError(message, {
@@ -418,9 +388,7 @@ describe('fetchDashboardStat', () => {
   });
 
   it('reads a booking stat from booking.stats', async () => {
-    (
-      trpc as unknown as { booking: { stats: { query: jest.Mock } } }
-    ).booking.stats.query.mockResolvedValue({
+    trpcMock.booking.stats.query.mockResolvedValue({
       bookings: 4,
       nights: 9,
       guests: 6,

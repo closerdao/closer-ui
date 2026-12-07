@@ -1,21 +1,11 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { fetchCombinedEntries, requestDocumentsZip } from '../expenseTracking';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    expenseTracking: {
-      entries: { query: jest.fn() },
-      documentsZipToken: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const query = (
-  trpc.expenseTracking as unknown as { entries: { query: jest.Mock } }
-).entries.query;
+const query = trpcMock.expenseTracking.entries.query;
 
 const input = {
   from: '2026-01-01',
@@ -40,11 +30,7 @@ describe('fetchCombinedEntries', () => {
 });
 
 describe('requestDocumentsZip', () => {
-  const zipToken = (
-    trpc.expenseTracking as unknown as {
-      documentsZipToken: { mutate: jest.Mock };
-    }
-  ).documentsZipToken.mutate;
+  const zipToken = trpcMock.expenseTracking.documentsZipToken.mutate;
   const zipInput = {
     from: '2026-01-01',
     to: '2026-01-31',

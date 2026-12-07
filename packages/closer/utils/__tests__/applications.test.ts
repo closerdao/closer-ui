@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   createApplication,
   fetchApplicationById,
@@ -9,25 +10,10 @@ import {
   toApplicationFilterInput,
 } from '../applications';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    application: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const application = trpc.application as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const application = trpcMock.application;
 
 const makePlatform = () => ({
   application: {

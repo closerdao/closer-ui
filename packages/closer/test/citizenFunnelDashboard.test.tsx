@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import useRBAC from '../hooks/useRBAC';
 import CitizensFunnelPage from '../pages/dashboard/citizens/[tab]';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../components/Dashboard/AdminLayout', () => ({
@@ -28,16 +29,6 @@ jest.mock('../contexts/platform', () => ({
 jest.mock('../hooks/useRBAC', () => ({
   __esModule: true,
   default: jest.fn(),
-}));
-
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  cdn: '',
 }));
 
 jest.mock('../hooks/useConfig', () => ({
@@ -61,19 +52,9 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
   ),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../../utils/api" the page imports.
-// Mocking the real file path gives us the instance it actually calls.
-const mockedApiGet = jest.requireMock('../utils/api.js').default
-  .get as jest.Mock;
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: { booking: { citizenNights: { query: jest.fn() } } },
-}));
-
-const mockedCitizenNights = jest.requireMock('../utils/trpc').trpc.booking
-  .citizenNights.query as jest.Mock;
+const mockedCitizenNights = trpcMock.booking.citizenNights.query;
 
 const setTab = (tab: string) => {
   (useRouter as unknown as jest.Mock).mockReturnValue({
@@ -204,8 +185,7 @@ describe('CitizensFunnelPage', () => {
 
   beforeEach(() => {
     process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = 'true';
-    mockedApiGet.mockReset();
-    mockedApiGet.mockResolvedValue({ data: { results: [] } });
+    trpcMock.proposal.list.query.mockResolvedValue([]);
     mockedCitizenNights.mockReset();
     (useAuth as jest.Mock).mockReturnValue({
       user: { _id: 'me', roles: ['admin'] },
@@ -256,10 +236,7 @@ describe('CitizensFunnelPage', () => {
       nightsByUser: { 'citizen-1': 35, 'citizen-2': 0 },
       bookings: 2,
     });
-    mockedApiGet.mockImplementation(async (url: string) => {
-      if (url === '/proposal') return { data: { results: [recentProposal] } };
-      return { data: { results: [] } };
-    });
+    trpcMock.proposal.list.query.mockResolvedValue([recentProposal]);
 
     renderWithNextIntl(<CitizensFunnelPage />);
 
@@ -402,10 +379,7 @@ describe('CitizensFunnelPage', () => {
     const platform = makePlatform({ applications: applicants, citizens });
     (usePlatform as jest.Mock).mockReturnValue({ platform });
     mockedCitizenNights.mockRejectedValue(new Error('401'));
-    mockedApiGet.mockImplementation(async (url: string) => {
-      if (url === '/proposal') return { data: { results: [recentProposal] } };
-      return { data: { results: [] } };
-    });
+    trpcMock.proposal.list.query.mockResolvedValue([recentProposal]);
 
     renderWithNextIntl(<CitizensFunnelPage />);
 

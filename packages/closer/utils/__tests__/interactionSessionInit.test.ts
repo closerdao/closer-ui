@@ -1,21 +1,17 @@
 import { TRPCClientError } from '@trpc/client';
 
 import { INTERACTION_SESSION_LOCAL_STORAGE_KEY } from '../../constants';
+import { trpcMock } from '../../test/trpcMock';
 import { plainTrpc } from '../trpcBase';
 
-const mockInit = jest.fn();
-
-jest.mock('../trpcBase', () => ({
-  ...jest.requireActual('../trpcBase'),
-  plainTrpc: jest.fn(() => ({ interaction: { init: { mutate: mockInit } } })),
-}));
+jest.mock('../trpcBase', () =>
+  require('../../test/trpcMock').mockTrpcBaseModule(),
+);
 
 // test/jest.mocks.tsx stubs it for every suite.
 const { ensureInteractionSession } = jest.requireActual(
   '../interactionSession',
 );
-
-const mockedPlainTrpc = plainTrpc as jest.Mock;
 
 const encode = (obj: unknown) =>
   Buffer.from(JSON.stringify(obj)).toString('base64url');
@@ -34,20 +30,24 @@ beforeEach(() => {
 
 describe('ensureInteractionSession', () => {
   it('calls interaction.init on the plain client and stores the key', async () => {
-    mockInit.mockResolvedValue({ sessionkey: sessionKey });
+    trpcMock.interaction.init.mutate.mockResolvedValue({
+      sessionkey: sessionKey,
+    });
 
     await ensureInteractionSession();
 
     // No headers: the trpc client's own headers wait for this call.
-    expect(mockedPlainTrpc).toHaveBeenCalledWith();
-    expect(mockInit).toHaveBeenCalledWith(
+    expect(plainTrpc).toHaveBeenCalledWith();
+    expect(trpcMock.interaction.init.mutate).toHaveBeenCalledWith(
       expect.objectContaining({ screen: expect.any(String) }),
     );
     expect(storedKey()).toBe(sessionKey);
   });
 
   it('calls interaction.init with no legacy API URL', async () => {
-    mockInit.mockResolvedValue({ sessionkey: sessionKey });
+    trpcMock.interaction.init.mutate.mockResolvedValue({
+      sessionkey: sessionKey,
+    });
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
     delete process.env.NEXT_PUBLIC_API_URL;
     try {
@@ -62,13 +62,13 @@ describe('ensureInteractionSession', () => {
       process.env.NEXT_PUBLIC_API_URL = apiUrl;
     }
 
-    expect(mockInit).toHaveBeenCalled();
+    expect(trpcMock.interaction.init.mutate).toHaveBeenCalled();
     expect(storedKey()).toBe(sessionKey);
   });
 
   it('logs a tRPC rate limit as the legacy 429', async () => {
     const message = 'Too many requests, please try again in 60 s.';
-    mockInit.mockRejectedValue(
+    trpcMock.interaction.init.mutate.mockRejectedValue(
       new TRPCClientError(message, {
         result: {
           error: {

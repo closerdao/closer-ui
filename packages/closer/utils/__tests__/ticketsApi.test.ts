@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   cancelTicket,
   confirmTicketCard,
@@ -6,26 +7,10 @@ import {
   initTicket,
   quoteTicket,
 } from '../tickets.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    ticket: {
-      availability: { query: jest.fn() },
-      quote: { mutate: jest.fn() },
-      init: { mutate: jest.fn() },
-      confirmCard: { mutate: jest.fn() },
-      confirmCrypto: { mutate: jest.fn() },
-      cancel: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const ticket = trpc.ticket as unknown as Record<
-  string,
-  { query?: jest.Mock; mutate?: jest.Mock }
->;
+const ticket = trpcMock.ticket;
 
 const request = { eventId: 'e1', quantity: 1 } as never;
 

@@ -1,20 +1,16 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { applyInteractionIsHumanFromResponse } from '../interactionSession';
 import { subscribe } from '../newsletter';
-import { trpc } from '../trpc';
 
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
 }));
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { newsletter: { subscribe: { mutate: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockedSubscribe = trpc.newsletter.subscribe
-  .mutate as unknown as jest.Mock;
+const mockedSubscribe = trpcMock.newsletter.subscribe.mutate;
 const mockedApplyIsHuman = applyInteractionIsHumanFromResponse as jest.Mock;
 
 const form = {

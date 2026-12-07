@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { fromJS } from 'immutable';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   ListingFilter,
   fetchListing,
@@ -12,32 +13,11 @@ import {
   storeListingsByIds,
   useListings,
 } from '../listings';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({ listing: { get: { query: mockServerGet } } })),
-  trpc: {
-    listing: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const listing = trpc.listing as unknown as {
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const listing = trpcMock.listing;
 
 const dorm = { _id: 'l1', slug: 'dorm', name: 'Dorm' };
 const cabin = { _id: 'l2', slug: 'cabin', name: 'Cabin' };
@@ -99,21 +79,23 @@ describe('on tRPC', () => {
 
     expect(listing.get.query).toHaveBeenCalledTimes(3);
     expect(listing.get.query).toHaveBeenCalledWith({ idOrSlug: 'dorm' });
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
+    expect(trpcFor).not.toHaveBeenCalled();
   });
 
   it('reads with a server render token on a client of its own', async () => {
-    mockServerGet.mockResolvedValue(dorm);
+    trpcForMock.listing.get.query.mockResolvedValue(dorm);
 
     await expect(fetchListing('l1', { token: 'ssr-jwt' })).resolves.toBe(dorm);
 
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerGet).toHaveBeenCalledWith({ idOrSlug: 'l1' });
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.listing.get.query).toHaveBeenCalledWith({
+      idOrSlug: 'l1',
+    });
     expect(listing.get.query).not.toHaveBeenCalled();
   });
 
   it('rejects a server read the way it rejects a browser one', async () => {
-    mockServerGet.mockRejectedValue(notFound());
+    trpcForMock.listing.get.query.mockRejectedValue(notFound());
 
     await expect(
       fetchListing('gone', { token: 'ssr-jwt' }),

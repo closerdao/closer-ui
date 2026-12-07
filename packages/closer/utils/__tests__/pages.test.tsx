@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   createPageRecord,
@@ -14,36 +15,10 @@ import {
   updatePageRecord,
   useEditorPages,
 } from '../pages';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    page: {
-      bySlug: { query: jest.fn() },
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-      generate: { mutate: jest.fn() },
-      edit: { mutate: jest.fn() },
-      publish: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const page = trpc.page as unknown as {
-  bySlug: { query: jest.Mock };
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-  generate: { mutate: jest.Mock };
-  edit: { mutate: jest.Mock };
-  publish: { mutate: jest.Mock };
-};
+const page = trpcMock.page;
 
 const about = { _id: 'p1', slug: '/about', title: 'About' };
 const press = { _id: 'p2', slug: '/press', title: 'Press' };

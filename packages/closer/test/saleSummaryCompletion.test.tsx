@@ -5,6 +5,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 
 import SaleSummaryPage from '../pages/sale/[saleId]';
+import { trpcMock } from './trpcMock';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({
@@ -41,12 +42,8 @@ jest.mock('next-intl', () => {
   });
   return { useTranslations: () => translate };
 });
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: { sale: { list: { query: jest.fn() } } },
-}));
-const listSales = jest.requireMock('../utils/trpc').trpc.sale.list
-  .query as jest.Mock;
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+const listSales = trpcMock.sale.list.query;
 
 beforeEach(() => {
   jest.clearAllMocks();

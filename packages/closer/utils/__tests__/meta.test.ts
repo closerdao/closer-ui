@@ -1,22 +1,11 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { fetchCountries, fetchUrlPreview } from '../meta';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    meta: {
-      countries: { query: jest.fn() },
-      urlPreview: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const meta = trpc.meta as unknown as Record<
-  'countries' | 'urlPreview',
-  { query: jest.Mock }
->;
+const meta = trpcMock.meta;
 
 const portugal = {
   code: 'PT',

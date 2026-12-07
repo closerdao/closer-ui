@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   adminCreateCohousingApplication,
   createCohousingApplication,
@@ -9,26 +10,10 @@ import {
   patchCohousingApplication,
 } from '../cohousingApplications';
 import { parseMessageFromError } from '../common';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    cohousingApplication: {
-      list: { query: jest.fn() },
-      mine: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      adminCreate: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const cohousing = trpc.cohousingApplication as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const cohousing = trpcMock.cohousingApplication;
 
 const makePlatform = () => ({
   cohousingapplication: {

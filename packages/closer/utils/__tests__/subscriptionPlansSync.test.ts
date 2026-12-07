@@ -1,15 +1,12 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import type { SubscriptionPlan } from '../../types/subscriptions';
 import { syncSubscriptionPlansWithStripe } from '../subscriptionPlansSync';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: { subscription: { syncPlans: { mutate: jest.fn() } } },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const syncPlans = trpc.subscription.syncPlans.mutate as unknown as jest.Mock;
+const syncPlans = trpcMock.subscription.syncPlans.mutate;
 
 const plan = (overrides: Partial<SubscriptionPlan> = {}): SubscriptionPlan =>
   ({

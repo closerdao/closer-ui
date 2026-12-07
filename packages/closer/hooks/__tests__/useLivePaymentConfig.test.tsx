@@ -1,5 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { trpcMock } from '../../test/trpcMock';
 import { PaymentConfig } from '../../types/api';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import {
@@ -8,10 +9,9 @@ import {
   useLivePaymentConfig,
 } from '../useLivePaymentConfig';
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: { config: { get: { query: jest.fn() } } },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
 jest.mock('../../utils/cachedConfig.helpers', () => ({
   getCachedConfig: jest.fn(),
@@ -21,8 +21,7 @@ const mockedGetCachedConfig = getCachedConfig as jest.MockedFunction<
   typeof getCachedConfig
 >;
 
-const mockedConfigGet = jest.requireMock('../../utils/trpc').trpc.config.get
-  .query as jest.Mock;
+const mockedConfigGet = trpcMock.config.get.query;
 
 const snapshotPayment: PaymentConfig = {
   cardPayment: false,

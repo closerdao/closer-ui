@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   VillageQuestion,
   VillageQuestionsError,
@@ -19,18 +20,9 @@ const question = (overrides: Partial<VillageQuestion> = {}): VillageQuestion =>
     ...overrides,
   }) as VillageQuestion;
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    lead: { questions: { query: jest.fn() }, answer: { mutate: jest.fn() } },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const { trpc } = jest.requireMock('../trpc');
-const lead = trpc.lead as {
-  questions: { query: jest.Mock };
-  answer: { mutate: jest.Mock };
-};
+const lead = trpcMock.lead;
 
 describe('normalizeVillageQuestions', () => {
   it('reads the documented payload', () => {

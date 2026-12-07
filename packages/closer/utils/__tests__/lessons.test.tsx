@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { fromJS } from 'immutable';
 
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   LessonFilter,
@@ -11,34 +12,11 @@ import {
   lessonEditModelBackend,
   useLessons,
 } from '../lessons';
-import { trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-const mockServerGet = jest.fn();
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpcFor: jest.fn(() => ({ lesson: { get: { query: mockServerGet } } })),
-  trpc: {
-    lesson: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const mockedTrpcFor = trpcFor as jest.Mock;
-const lesson = trpc.lesson as unknown as {
-  list: { query: jest.Mock };
-  count: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const lesson = trpcMock.lesson;
 
 const soil = { _id: 'l1', slug: 'soil', title: 'Soil', category: 'farming' };
 const draft = { _id: 'l2', slug: 'bees', title: 'Bees', isDraft: true };
@@ -115,16 +93,18 @@ describe('on tRPC', () => {
       [{ idOrSlug: 'soil' }],
       [{ idOrSlug: 'l1' }],
     ]);
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
+    expect(trpcFor).not.toHaveBeenCalled();
   });
 
   it('reads with a server render token on a client of its own', async () => {
-    mockServerGet.mockResolvedValue(soil);
+    trpcForMock.lesson.get.query.mockResolvedValue(soil);
 
     await expect(fetchLesson('soil', { token: 'ssr-jwt' })).resolves.toBe(soil);
 
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerGet).toHaveBeenCalledWith({ idOrSlug: 'soil' });
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.lesson.get.query).toHaveBeenCalledWith({
+      idOrSlug: 'soil',
+    });
     expect(lesson.get.query).not.toHaveBeenCalled();
   });
 
@@ -132,7 +112,7 @@ describe('on tRPC', () => {
     lesson.get.query.mockRejectedValue(
       trpcError('NOT_FOUND', 404, 'Lesson not found'),
     );
-    mockServerGet.mockRejectedValue(
+    trpcForMock.lesson.get.query.mockRejectedValue(
       trpcError('NOT_FOUND', 404, 'Lesson not found'),
     );
 

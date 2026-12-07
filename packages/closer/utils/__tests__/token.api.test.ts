@@ -1,5 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   applyForFinance,
   cancelFinance,
@@ -9,27 +10,10 @@ import {
   fetchTokenStats,
   postBankTransferApplication,
 } from '../token.api';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    token: {
-      stats: { query: jest.fn() },
-      graph: { query: jest.fn() },
-      applyForFinance: { mutate: jest.fn() },
-      cancelFinance: { mutate: jest.fn() },
-      distributeFinanced: { mutate: jest.fn() },
-      bankTransferApplication: { mutate: jest.fn() },
-      confirmDistribution: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const token = trpc.token as unknown as Record<
-  string,
-  { mutate: jest.Mock; query: jest.Mock }
->;
+const token = trpcMock.token;
 
 const application = {
   tokensToFinance: 10,

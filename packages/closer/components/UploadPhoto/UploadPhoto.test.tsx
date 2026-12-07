@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, waitFor } from '@testing-library/react';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import UploadPhoto from './UploadPhoto';
 
@@ -13,13 +14,10 @@ jest.mock('../../contexts/auth', () => ({
   }),
 }));
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: { user: { updateMe: { mutate: jest.fn() } } },
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
-const { trpc } = require('../../utils/trpc');
 const fetchMock = jest.fn();
 const realFetch = global.fetch;
 
@@ -42,8 +40,8 @@ beforeEach(() => {
     ok: true,
     json: async () => ({ results: { _id: PHOTO_ID } }),
   });
-  trpc.user.updateMe.mutate.mockReset();
-  trpc.user.updateMe.mutate.mockResolvedValue({});
+  trpcMock.user.updateMe.mutate.mockReset();
+  trpcMock.user.updateMe.mutate.mockResolvedValue({});
 });
 afterEach(() => {
   delete process.env.NEXT_PUBLIC_TRPC_URL;
@@ -63,9 +61,9 @@ describe('UploadPhoto', () => {
     drop([new File(['x'], 'me.png', { type: 'image/png' })]);
 
     await waitFor(() =>
-      expect(trpc.user.updateMe.mutate).toHaveBeenCalledTimes(1),
+      expect(trpcMock.user.updateMe.mutate).toHaveBeenCalledTimes(1),
     );
-    expect(trpc.user.updateMe.mutate).toHaveBeenCalledWith({
+    expect(trpcMock.user.updateMe.mutate).toHaveBeenCalledWith({
       photo: PHOTO_ID,
     });
     expect(onSave).toHaveBeenCalledWith(PHOTO_ID);

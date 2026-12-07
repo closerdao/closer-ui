@@ -1,24 +1,11 @@
 import type { Stripe } from '@stripe/stripe-js';
 
+import { trpcMock } from '../../test/trpcMock';
 import { checkoutStayWithStripe } from '../stayStripeCheckout';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    stay: {
-      get: { query: jest.fn() },
-      checkout: { mutate: jest.fn() },
-      confirmCheckout: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const stayProcs = trpc.stay as unknown as {
-  get: { query: jest.Mock };
-  checkout: { mutate: jest.Mock };
-  confirmCheckout: { mutate: jest.Mock };
-};
+const stayProcs = trpcMock.stay;
 const getStay = stayProcs.get.query;
 
 const checkoutReply = (

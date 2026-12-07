@@ -2,48 +2,22 @@ import React from 'react';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import { ResidencyAgreement } from '../../types/residency';
 import ResidenciesPage from './index';
 
-/**
- * The page's `../../utils/api` resolves to the real module, so it needs its own
- * mock — the `.js` suffix is what the repo uses to sidestep the bare
- * `utils/api` moduleNameMapper entry (see test/eventReport.test.tsx).
- */
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-  cdn: '',
-  invalidateGetCache: jest.fn(),
-  refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-  setOnSessionInvalid: jest.fn(),
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
+trpcMock.residency.approve.mutate.mockResolvedValue(undefined);
+trpcMock.residency.cancel.mutate.mockResolvedValue(undefined);
+trpcMock.stay.get.query.mockResolvedValue(null);
 
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  trpc: {
-    residency: {
-      list: { query: jest.fn() },
-      approve: { mutate: jest.fn(() => Promise.resolve(undefined)) },
-      cancel: { mutate: jest.fn(() => Promise.resolve(undefined)) },
-    },
-    stay: { get: { query: jest.fn(() => Promise.resolve(null)) } },
-  },
-}));
-
-const { trpc } = jest.requireMock('../../utils/trpc');
-const list = trpc.residency.list.query as jest.Mock;
-const approve = trpc.residency.approve.mutate as jest.Mock;
-const cancel = trpc.residency.cancel.mutate as jest.Mock;
-const stayGet = trpc.stay.get.query as jest.Mock;
+const list = trpcMock.residency.list.query;
+const approve = trpcMock.residency.approve.mutate;
+const cancel = trpcMock.residency.cancel.mutate;
+const stayGet = trpcMock.stay.get.query;
 
 jest.mock('../../utils/cachedConfig.helpers', () => ({
   getCachedConfig: (slug: string) =>

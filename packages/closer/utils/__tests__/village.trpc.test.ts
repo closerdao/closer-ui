@@ -1,4 +1,4 @@
-import { trpc } from '../trpc';
+import { trpcMock } from '../../test/trpcMock';
 import {
   approveVillage,
   createVillage,
@@ -22,34 +22,9 @@ jest.mock('../api', () => ({
   invalidateGetCache: jest.fn(),
 }));
 jest.mock('../users', () => ({ fetchUsersWhere: jest.fn() }));
-jest.mock('../trpc', () => {
-  const proc = () => ({ query: jest.fn(), mutate: jest.fn() });
-  return {
-    ...jest.requireActual('../trpc'),
-    trpc: {
-      village: Object.fromEntries(
-        [
-          'list',
-          'get',
-          'create',
-          'update',
-          'approve',
-          'inviteOwner',
-          'resetDeploy',
-          'deploy',
-          'suspend',
-          'reactivate',
-          'retire',
-        ].map((name) => [name, proc()]),
-      ),
-    },
-  };
-});
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const procs = trpc.village as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const procs = trpcMock.village;
 const village = { _id: 'v1', name: 'Alpha' };
 beforeEach(() => {
   jest.clearAllMocks();

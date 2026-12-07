@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   awardCreditsBatch,
   claimOnboardingCredits,
@@ -5,25 +6,10 @@ import {
   fetchCreditsBalance,
   fetchReferralCredits,
 } from '../credits';
-import { trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  trpc: {
-    credit: {
-      balance: { query: jest.fn() },
-      availability: { mutate: jest.fn() },
-      claimOnboarding: { mutate: jest.fn() },
-      awardBatch: { mutate: jest.fn() },
-      list: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const credit = trpc.credit as unknown as Record<
-  string,
-  Record<string, jest.Mock>
->;
+const credit = trpcMock.credit;
 
 beforeEach(() => jest.clearAllMocks());
 

@@ -7,24 +7,18 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import VillageQuestionsPage from '../pages/villages/[slug]/tell-us-more';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  trpc: {
-    village: { get: { query: jest.fn() } },
-    lead: { questions: { query: jest.fn() }, answer: { mutate: jest.fn() } },
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const { trpc } = jest.requireMock('../utils/trpc');
-const villageGet = trpc.village.get.query as jest.Mock;
-const questionsQuery = trpc.lead.questions.query as jest.Mock;
-const answerMutate = trpc.lead.answer.mutate as jest.Mock;
+const villageGet = trpcMock.village.get.query;
+const questionsQuery = trpcMock.lead.questions.query;
+const answerMutate = trpcMock.lead.answer.mutate;
 
 const village = {
   _id: 'v1',
