@@ -9,11 +9,7 @@ import { useTranslations } from 'next-intl';
 import { blockchainConfig } from '../../config_blockchain';
 import { useAuth } from '../../contexts/auth';
 import { Sale, SaleBuyer } from '../../types/api';
-import {
-  SafeProposalSkipCode,
-  SafeProposalSkippedSale,
-  TokenDistributionStatus,
-} from '../../types/onchainAdmin';
+import { TokenDistributionStatus } from '../../types/onchainAdmin';
 import { getApiErrorDetails } from '../../utils/apiError';
 import {
   getDistributionBatches,
@@ -65,6 +61,10 @@ import ManualSaleModal from './ManualSaleModal';
 import MintSweatModal from './MintSweatModal';
 import SaleDetails from './SaleDetails';
 import TransferTdfModal from './TransferTdfModal';
+
+type SkippedSale = Awaited<
+  ReturnType<typeof postDistributionBatch>
+>['skipped'][number];
 
 const SALES_PER_PAGE = 20;
 const DEFAULT_STATUS_TO_SHOW = 'paid';
@@ -171,9 +171,9 @@ const SalesListDashboard = ({
   const [safeProposalUrl, setSafeProposalUrl] = useState('');
   const [safeProposalError, setSafeProposalError] = useState('');
   const [safeProposalSummary, setSafeProposalSummary] = useState('');
-  const [safeProposalSkipped, setSafeProposalSkipped] = useState<
-    SafeProposalSkippedSale[]
-  >([]);
+  const [safeProposalSkipped, setSafeProposalSkipped] = useState<SkippedSale[]>(
+    [],
+  );
   const [distributionStatuses, setDistributionStatuses] = useState<
     Record<string, TokenDistributionStatus>
   >({});
@@ -727,14 +727,14 @@ const SalesListDashboard = ({
     });
   };
 
-  const skippedReason = (item: SafeProposalSkippedSale) => {
-    const keys: Record<SafeProposalSkipCode, string> = {
+  const skippedReason = (item: SkippedSale) => {
+    const keys: Record<string, string> = {
       USER_NOT_FOUND: 'token_sales_dashboard_skip_user_not_found',
       NO_WALLET: 'token_sales_dashboard_skip_no_wallet',
       INVALID_WALLET: 'token_sales_dashboard_skip_invalid_wallet',
       INVALID_AMOUNT: 'token_sales_dashboard_skip_invalid_amount',
     };
-    return keys[item.code] ? t(keys[item.code]) : item.reason || item.code;
+    return keys[item.code] ? t(keys[item.code]) : item.code;
   };
 
   const handleCreateBatchSafeTx = async () => {
@@ -768,7 +768,7 @@ const SalesListDashboard = ({
         .map((batch) => batch.safeUrl)
         .find((url): url is string => typeof url === 'string' && url !== '');
       setSafeProposalUrl(safeUrl ?? '');
-      setSafeProposalSkipped(skipped as SafeProposalSkippedSale[]);
+      setSafeProposalSkipped(skipped);
       setSafeProposalSummary(
         batches.length > 0
           ? t('token_sales_dashboard_safe_batch_created_summary', {

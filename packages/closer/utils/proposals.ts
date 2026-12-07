@@ -45,9 +45,6 @@ export const refetchProposal = async (
   return result as Proposal | undefined;
 };
 
-// No-op: nothing reads the store and ProposalList loads on mount.
-export const refreshProposalCache = (platform: Platform, slug?: string) => {};
-
 // The governance list, Immutable, in local state.
 export const useProposals = (platform: Platform) => {
   const [trpcProposals, setTrpcProposals] = useState<List<any>>();
