@@ -15,19 +15,21 @@ jest.mock('../components/CommunityMap', () => ({
   default: () => <div data-testid="community-map" />,
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the utils import.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    villageBilling: {
+      get: { query: jest.fn() },
+      rotateKey: { mutate: jest.fn() },
+      setStatus: { mutate: jest.fn() },
+    },
+  },
 }));
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-  patch: jest.Mock;
-};
+const billing = jest.requireMock('../utils/trpc').trpc.villageBilling;
+const get = billing.get.query as jest.Mock;
+const rotateKey = billing.rotateKey.mutate as jest.Mock;
+const setStatus = billing.setStatus.mutate as jest.Mock;
 
 const SECRET = 'a'.repeat(64);
 
@@ -66,18 +68,18 @@ const renderPanel = async () => {
 };
 
 beforeEach(() => {
-  api.get.mockReset();
-  api.post.mockReset();
-  api.patch.mockReset();
+  get.mockReset();
+  rotateKey.mockReset();
+  setStatus.mockReset();
 });
 
 describe('VillageBillingPanel load states', () => {
   it('offers only the first issue while the village has no credentials', async () => {
-    api.get.mockResolvedValue({ data: { results: summary() } });
+    get.mockResolvedValue(summary());
 
     await renderPanel();
 
-    expect(api.get).toHaveBeenCalledWith('/village/v1/billing');
+    expect(get).toHaveBeenCalledWith({ villageId: 'v1' });
     expect(screen.getByTestId('billing-status-pill')).toHaveTextContent(
       /not set up/i,
     );
@@ -91,7 +93,7 @@ describe('VillageBillingPanel load states', () => {
   });
 
   it('shows the summary fields once credentials exist', async () => {
-    api.get.mockResolvedValue({ data: { results: active() } });
+    get.mockResolvedValue(active());
 
     await renderPanel();
 
@@ -106,7 +108,7 @@ describe('VillageBillingPanel load states', () => {
   });
 
   it('renders a 403 inline instead of taking the page down', async () => {
-    api.get.mockRejectedValue(httpError(403, 'Forbidden'));
+    get.mockRejectedValue(httpError(403, 'Forbidden'));
 
     renderWithNextIntl(<VillageBillingPanel villageId="v1" />);
 
@@ -120,15 +122,11 @@ describe('VillageBillingPanel load states', () => {
 
 describe('VillageBillingPanel one-time secret', () => {
   const rotate = async () => {
-    api.get.mockResolvedValue({ data: { results: summary() } });
-    api.post.mockResolvedValue({
-      data: {
-        results: {
-          villageId: 'v1',
-          hubUrl: 'https://api.closer.earth',
-          secret: SECRET,
-        },
-      },
+    get.mockResolvedValue(summary());
+    rotateKey.mockResolvedValue({
+      villageId: 'v1',
+      hubUrl: 'https://api.closer.earth',
+      secret: SECRET,
     });
 
     await renderPanel();
@@ -141,7 +139,7 @@ describe('VillageBillingPanel one-time secret', () => {
   it('shows the whole env triple and copies the secret', async () => {
     const dialog = await rotate();
 
-    expect(api.post).toHaveBeenCalledWith('/village/v1/billing/rotate', {});
+    expect(rotateKey).toHaveBeenCalledWith({ villageId: 'v1' });
     expect(within(dialog).getByText(SECRET)).toBeInTheDocument();
     expect(within(dialog).getByText('BILLING_SECRET')).toBeInTheDocument();
     expect(within(dialog).getByText('BILLING_HUB_URL')).toBeInTheDocument();
@@ -170,7 +168,7 @@ describe('VillageBillingPanel one-time secret', () => {
 
     // The rotate response carries no dates, so the panel takes the fresh
     // summary from the API rather than patching what it already had.
-    api.get.mockResolvedValue({ data: { results: active() } });
+    get.mockResolvedValue(active());
 
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
@@ -180,7 +178,7 @@ describe('VillageBillingPanel one-time secret', () => {
         /active/i,
       ),
     );
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByText(SECRET)).toBeNull();
     expect(document.body.innerHTML).not.toContain(SECRET);
@@ -189,10 +187,8 @@ describe('VillageBillingPanel one-time secret', () => {
 
 describe('VillageBillingPanel status changes', () => {
   it('suspends from the response, without a refetch', async () => {
-    api.get.mockResolvedValue({ data: { results: active() } });
-    api.post.mockResolvedValue({
-      data: { results: { ...active(), status: 'suspended' } },
-    });
+    get.mockResolvedValue(active());
+    setStatus.mockResolvedValue({ ...active(), status: 'suspended' });
 
     await renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Suspend' }));
@@ -202,7 +198,8 @@ describe('VillageBillingPanel status changes', () => {
         /suspended/i,
       ),
     );
-    expect(api.post).toHaveBeenCalledWith('/village/v1/billing/status', {
+    expect(setStatus).toHaveBeenCalledWith({
+      villageId: 'v1',
       status: 'suspended',
     });
     expect(
@@ -211,16 +208,15 @@ describe('VillageBillingPanel status changes', () => {
   });
 
   it('reactivates a suspended village', async () => {
-    api.get.mockResolvedValue({
-      data: { results: { ...active(), status: 'suspended' } },
-    });
-    api.post.mockResolvedValue({ data: { results: active() } });
+    get.mockResolvedValue({ ...active(), status: 'suspended' });
+    setStatus.mockResolvedValue(active());
 
     await renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Reactivate' }));
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/village/v1/billing/status', {
+      expect(setStatus).toHaveBeenCalledWith({
+        villageId: 'v1',
         status: 'active',
       }),
     );
@@ -230,10 +226,8 @@ describe('VillageBillingPanel status changes', () => {
   });
 
   it('holds a revoke until the slug is typed back', async () => {
-    api.get.mockResolvedValue({ data: { results: active() } });
-    api.post.mockResolvedValue({
-      data: { results: { ...active(), status: 'revoked' } },
-    });
+    get.mockResolvedValue(active());
+    setStatus.mockResolvedValue({ ...active(), status: 'revoked' });
 
     await renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }));
@@ -251,7 +245,8 @@ describe('VillageBillingPanel status changes', () => {
 
     await userEvent.click(cta);
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/village/v1/billing/status', {
+      expect(setStatus).toHaveBeenCalledWith({
+        villageId: 'v1',
         status: 'revoked',
       }),
     );
@@ -261,8 +256,8 @@ describe('VillageBillingPanel status changes', () => {
   });
 
   it("surfaces the API's own refusal text", async () => {
-    api.get.mockResolvedValue({ data: { results: active() } });
-    api.post.mockRejectedValue(
+    get.mockResolvedValue(active());
+    setStatus.mockRejectedValue(
       httpError(409, 'No credentials yet — rotate to issue them'),
     );
 
@@ -289,7 +284,7 @@ describe('the billing tab is admin-only', () => {
   });
 
   it('never renders the panel — or issues its request — for a reviewer', async () => {
-    api.get.mockResolvedValue({ data: { results: summary() } });
+    get.mockResolvedValue(summary());
 
     renderWithNextIntl(
       <VillageForm
@@ -302,11 +297,11 @@ describe('the billing tab is admin-only', () => {
 
     expect(screen.queryByRole('tab', { name: 'Billing' })).toBeNull();
     expect(screen.queryByTestId('village-billing-panel')).toBeNull();
-    expect(api.get).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('mounts the panel when an admin opens the tab', async () => {
-    api.get.mockResolvedValue({ data: { results: active() } });
+    get.mockResolvedValue(active());
 
     renderWithNextIntl(
       <VillageForm
@@ -323,6 +318,6 @@ describe('the billing tab is admin-only', () => {
     expect(
       await screen.findByTestId('village-billing-panel'),
     ).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/village/v1/billing');
+    expect(get).toHaveBeenCalledWith({ villageId: 'v1' });
   });
 });

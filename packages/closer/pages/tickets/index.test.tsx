@@ -25,6 +25,14 @@ jest.mock('../../utils/api.js', () => ({
 const api = jest.requireMock('../../utils/api.js').default;
 const get = api.get as jest.Mock;
 
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: { ticket: { mine: { query: jest.fn() } } },
+}));
+
+const mine = jest.requireMock('../../utils/trpc').trpc.ticket.mine
+  .query as jest.Mock;
+
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({
     user: { _id: 'u1' },
@@ -88,10 +96,9 @@ describe('/tickets', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW });
     get.mockReset();
+    mine.mockReset();
+    mine.mockResolvedValue(TICKETS);
     get.mockImplementation((url: string) => {
-      if (url === '/tickets/mine') {
-        return Promise.resolve({ data: { results: TICKETS } });
-      }
       if (url === '/event') {
         return Promise.resolve({ data: { results: EVENTS } });
       }

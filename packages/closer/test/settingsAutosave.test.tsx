@@ -63,14 +63,22 @@ jest.mock('../utils/api.js', () => ({
       }
       return Promise.resolve({ data: { results: {} } });
     }),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
   },
 }));
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    user: {
+      me: { query: jest.fn() },
+      updateEmail: { mutate: jest.fn(() => Promise.resolve({})) },
+      updatePhone: { mutate: jest.fn(() => Promise.resolve({})) },
+    },
+  },
+}));
+
+const api = jest.requireMock('../utils/api.js').default as { get: jest.Mock };
+const { user: trpcUser } = jest.requireMock('../utils/trpc').trpc;
 
 const patch = jest.fn((_id: string, _data: any) => Promise.resolve({}));
 const refetchUser = jest.fn(() => Promise.resolve());
@@ -84,8 +92,9 @@ beforeEach(() => {
         data: { results: [{ name: 'Portugal', code: 'PT' }] },
       });
     }
-    return Promise.resolve({ data: { results: savedUser } });
+    return Promise.resolve({ data: { results: {} } });
   });
+  trpcUser.me.query.mockResolvedValue(savedUser);
   (useAuth as unknown as jest.Mock).mockReturnValue({
     user: savedUser,
     isAuthenticated: true,
@@ -156,9 +165,7 @@ describe('settings autosave', () => {
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     // The debounce reads the current user once before patching, and the
     // patch itself is still in flight (held open by releasePatch below).
-    expect(
-      api.get.mock.calls.filter(([url]) => url === '/mine/user'),
-    ).toHaveLength(1);
+    expect(trpcUser.me.query).toHaveBeenCalledTimes(1);
 
     // Still typing while the first request is open.
     await typist.type(city, 'Y');
@@ -210,7 +217,7 @@ describe('settings verified fields', () => {
     await typist.click(screen.getByRole('button', { name: /verify phone/i }));
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/auth/phone/update', {
+      expect(trpcUser.updatePhone.mutate).toHaveBeenCalledWith({
         phone: '+351912345678',
       }),
     );
@@ -238,7 +245,7 @@ describe('settings verified fields', () => {
     );
     await typist.click(screen.getByRole('button', { name: /verify phone/i }));
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/auth/phone/update', {
+      expect(trpcUser.updatePhone.mutate).toHaveBeenCalledWith({
         phone: '+351912345678',
       }),
     );
@@ -279,7 +286,7 @@ describe('settings verified fields', () => {
     await typist.click(screen.getByRole('button', { name: /verify email/i }));
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/auth/email/update', {
+      expect(trpcUser.updateEmail.mutate).toHaveBeenCalledWith({
         email: 'new@example.com',
       }),
     );
