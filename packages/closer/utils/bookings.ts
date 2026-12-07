@@ -274,23 +274,6 @@ export const fetchBooking = async (
   return result as unknown as Booking;
 };
 
-// The store's `patch(id, {fields})` of the questionnaire answers; resolves the store's action, never rejects.
-export const patchBookingFields = (
-  platform: Platform,
-  id: string,
-  fields: unknown,
-) =>
-  platform.booking.patch(
-    id,
-    { fields },
-    {
-      load: () =>
-        trpc.booking.update
-          .mutate({ id, fields: fields as any })
-          .catch(throwApiError),
-    },
-  );
-
 export type BookingFunnelFilters = {
   allBookingsFilter: { where: { created?: { $gte?: Bound; $lte?: Bound } } };
   pendingOrBeyondFilter: object;

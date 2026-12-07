@@ -111,17 +111,6 @@ export const storeListingsByIds = async (
   });
 };
 
-// Puts one listing in the store, as the store's `getOne(id)` did; a failed read leaves it out.
-export const storeListing = async (
-  platform: Platform,
-  id: string,
-): Promise<void> => {
-  const listing = await trpc.listing.get
-    .query({ idOrSlug: id })
-    .catch(() => null);
-  if (listing && '_id' in listing) platform.listing.set(listing);
-};
-
 // EditModel load/save/remove over tRPC.
 export const listingEditModelBackend = () => ({
   load: (id: string) =>

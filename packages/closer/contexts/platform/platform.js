@@ -795,18 +795,6 @@ export const PlatformProvider = ({ children }) => {
       appendEngagementHistory(_id, data);
 
     nextPlatform.bookings = {
-      complete: (_id) =>
-        api.post(`/bookings/${_id}/complete`, {}).then((res) => {
-          const results = fromJS(res.data.results);
-          const action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return res;
-        }),
       creditPayment: (_id, data) =>
         api.post(`/bookings/${_id}/credit-payment`, data).then((res) => {
           const results = fromJS(res.data.results);
@@ -820,18 +808,6 @@ export const PlatformProvider = ({ children }) => {
           return res;
         }),
       payment: (data) => api.post('/bookings/payment', data),
-      updateFood: (_id, data) =>
-        api.post(`/bookings/${_id}/update-food`, data).then((res) => {
-          const results = fromJS(res.data.results);
-          const action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return res;
-        }),
       updatePayment: (_id, data) =>
         api.post(`/bookings/${_id}/update-payment`, data).then((res) => {
           const results = fromJS(res.data.results);

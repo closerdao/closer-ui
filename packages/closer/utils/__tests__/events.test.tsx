@@ -15,7 +15,6 @@ import {
   loadEvents,
   sendEventInvite,
   setEventAttendance,
-  storeEvent,
   storeEventsByIds,
   updateEventPhoto,
   useEvents,
@@ -348,27 +347,19 @@ describe('events', () => {
   it('puts readable events in the store for findOne, skipping `{}` and failures', async () => {
     const platform = makePlatform();
     event.list.query.mockResolvedValueOnce([fest, {}]);
-    event.get.query.mockResolvedValueOnce(camp);
 
     await storeEventsByIds(platform, ['e1', 'e3']);
-    await storeEvent(platform, 'e2');
 
     expect(event.list.query).toHaveBeenCalledWith({
       ids: ['e1', 'e3'],
       sortBy: '-created',
     });
-    expect(event.get.query).toHaveBeenCalledWith({ idOrSlug: 'e2' });
-    expect(platform.event.set.mock.calls).toEqual([[fest], [camp]]);
+    expect(platform.event.set.mock.calls).toEqual([[fest]]);
 
     event.list.query.mockRejectedValueOnce(new Error('boom'));
-    event.get.query.mockRejectedValueOnce(
-      trpcError('NOT_FOUND', 404, 'Event not found'),
-    );
     await expect(storeEventsByIds(platform, ['e1'])).resolves.toBeUndefined();
-    await expect(storeEvent(platform, 'gone')).resolves.toBeUndefined();
-    expect(platform.event.set).toHaveBeenCalledTimes(2);
+    expect(platform.event.set).toHaveBeenCalledTimes(1);
     expect(platform.event.get).not.toHaveBeenCalled();
-    expect(platform.event.getOne).not.toHaveBeenCalled();
   });
 
   describe('eventEditModelBackend', () => {

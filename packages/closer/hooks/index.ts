@@ -25,7 +25,6 @@ export {
 } from './useResidencyParams';
 export { useRedirectLegacyListingStayRoute } from './useRedirectLegacyListingStayRoute';
 export { useStayRouteId } from './useStayRouteId';
-export { useRedirectPaidBookingToDetail } from './useRedirectPaidBookingToDetail';
 export { useStayCreditsEligibility } from './useStayCreditsEligibility';
 export { useSweatToken } from './useSweatToken';
 export { useVillageFunnel } from './useVillageFunnel';

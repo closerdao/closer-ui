@@ -156,15 +156,6 @@ export const storeEventsByIds = async (
   });
 };
 
-// Puts one event in the store, as the store's `getOne(id)` did; a failed read leaves it out.
-export const storeEvent = async (
-  platform: Platform,
-  id: string,
-): Promise<void> => {
-  const event = await trpc.event.get.query({ idOrSlug: id }).catch(() => null);
-  if (event) platform.event.set(event);
-};
-
 // The event after the RSVP; `{}` when the caller may not read it.
 export const setEventAttendance = async (
   id: string,
