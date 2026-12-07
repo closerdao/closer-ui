@@ -1,25 +1,14 @@
 import { TRPCClientError } from '@trpc/client';
 
 import type { SubscriptionPlan } from '../../types/subscriptions';
-import api from '../api';
 import { syncSubscriptionPlansWithStripe } from '../subscriptionPlansSync';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    post: jest.fn(),
-  },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(() => false),
   trpc: { subscription: { syncPlans: { mutate: jest.fn() } } },
 }));
 
-const post = api.post as jest.Mock;
-const enabled = isTrpcEnabled as jest.Mock;
 const syncPlans = trpc.subscription.syncPlans.mutate as unknown as jest.Mock;
 
 const plan = (overrides: Partial<SubscriptionPlan> = {}): SubscriptionPlan =>
@@ -41,26 +30,20 @@ const stripeError = (message: string) => ({
 });
 
 beforeEach(() => {
-  post.mockReset();
   syncPlans.mockReset();
-  enabled.mockReturnValue(false);
 });
 
 describe('syncSubscriptionPlansWithStripe', () => {
   it('retries without a priceId Stripe cannot find, and keeps the new one', async () => {
     const missing = 'price_1PLO0OE9CDXOM807SZXbUUEm';
-    post
+    syncPlans
       .mockRejectedValueOnce(
         stripeError(
           `Stripe price "${missing}" was not found on the Stripe connected account.`,
         ),
       )
       .mockResolvedValueOnce({
-        data: {
-          elements: [
-            plan({ priceId: 'price_new', productId: 'prod_existing' }),
-          ],
-        },
+        elements: [plan({ priceId: 'price_new', productId: 'prod_existing' })],
       });
 
     const result = await syncSubscriptionPlansWithStripe(
@@ -68,35 +51,35 @@ describe('syncSubscriptionPlansWithStripe', () => {
       'EUR',
     );
 
-    expect(post).toHaveBeenCalledTimes(2);
-    expect(post.mock.calls[0][1].elements[0].priceId).toBe(missing);
+    expect(syncPlans).toHaveBeenCalledTimes(2);
+    expect(syncPlans.mock.calls[0][0].elements[0].priceId).toBe(missing);
     // The stale price is dropped on retry; the product it lives on is not.
-    expect(post.mock.calls[1][1].elements[0].priceId).toBeUndefined();
-    expect(post.mock.calls[1][1].elements[0].productId).toBe('prod_existing');
+    expect(syncPlans.mock.calls[1][0].elements[0].priceId).toBeUndefined();
+    expect(syncPlans.mock.calls[1][0].elements[0].productId).toBe(
+      'prod_existing',
+    );
     expect(result[0].priceId).toBe('price_new');
   });
 
   it('drops a missing productId as well as the price', async () => {
-    post
+    syncPlans
       .mockRejectedValueOnce(stripeError('No such product: prod_gone'))
-      .mockResolvedValueOnce({
-        data: { elements: [plan({ priceId: 'price_new' })] },
-      });
+      .mockResolvedValueOnce({ elements: [plan({ priceId: 'price_new' })] });
 
     await syncSubscriptionPlansWithStripe(
       [plan({ priceId: 'price_ok', productId: 'prod_gone' })],
       'EUR',
     );
 
-    expect(post.mock.calls[1][1].elements[0].productId).toBeUndefined();
-    expect(post.mock.calls[1][1].elements[0].priceId).toBe('price_ok');
+    expect(syncPlans.mock.calls[1][0].elements[0].productId).toBeUndefined();
+    expect(syncPlans.mock.calls[1][0].elements[0].priceId).toBe('price_ok');
   });
 
   it('never returns a stale id when the response omits the plan', async () => {
     const missing = 'price_stale';
-    post
+    syncPlans
       .mockRejectedValueOnce(stripeError(`No such price: ${missing}`))
-      .mockResolvedValueOnce({ data: { elements: [] } });
+      .mockResolvedValueOnce({ elements: [] });
 
     const result = await syncSubscriptionPlansWithStripe(
       [plan({ priceId: missing })],
@@ -107,16 +90,16 @@ describe('syncSubscriptionPlansWithStripe', () => {
   });
 
   it('does not retry on unrelated errors', async () => {
-    post.mockRejectedValue(stripeError('Invalid API key provided'));
+    syncPlans.mockRejectedValue(stripeError('Invalid API key provided'));
 
     await expect(
       syncSubscriptionPlansWithStripe([plan({ priceId: 'price_ok' })], 'EUR'),
     ).rejects.toThrow('Invalid API key provided');
-    expect(post).toHaveBeenCalledTimes(1);
+    expect(syncPlans).toHaveBeenCalledTimes(1);
   });
 
   it('gives up when the same id keeps coming back as missing', async () => {
-    post.mockRejectedValue(stripeError('No such price: price_stale'));
+    syncPlans.mockRejectedValue(stripeError('No such price: price_stale'));
 
     await expect(
       syncSubscriptionPlansWithStripe(
@@ -124,24 +107,22 @@ describe('syncSubscriptionPlansWithStripe', () => {
         'EUR',
       ),
     ).rejects.toThrow('No such price: price_stale');
-    expect(post).toHaveBeenCalledTimes(2);
+    expect(syncPlans).toHaveBeenCalledTimes(2);
   });
 
   it('retries without a stale couponId and merges the synced coupon', async () => {
     const missingCoupon = 'coupon_stale';
-    post
+    syncPlans
       .mockRejectedValueOnce(stripeError(`No such coupon: ${missingCoupon}`))
       .mockResolvedValueOnce({
-        data: {
-          elements: [
-            plan({
-              priceId: 'price_new',
-              productId: 'prod_new',
-              couponId: 'coupon_new',
-              firstMonthFree: true,
-            }),
-          ],
-        },
+        elements: [
+          plan({
+            priceId: 'price_new',
+            productId: 'prod_new',
+            couponId: 'coupon_new',
+            firstMonthFree: true,
+          }),
+        ],
       });
 
     const result = await syncSubscriptionPlansWithStripe(
@@ -156,22 +137,20 @@ describe('syncSubscriptionPlansWithStripe', () => {
       'EUR',
     );
 
-    expect(post.mock.calls[1][1].elements[0].couponId).toBeUndefined();
-    expect(post.mock.calls[1][1].elements[0].firstMonthFree).toBe(true);
+    expect(syncPlans.mock.calls[1][0].elements[0].couponId).toBeUndefined();
+    expect(syncPlans.mock.calls[1][0].elements[0].firstMonthFree).toBe(true);
     expect(result[0].couponId).toBe('coupon_new');
   });
 
   it('sends firstMonthFree and couponId in sync payload', async () => {
-    post.mockResolvedValueOnce({
-      data: {
-        elements: [
-          plan({
-            priceId: 'price_new',
-            couponId: 'coupon_new',
-            firstMonthFree: true,
-          }),
-        ],
-      },
+    syncPlans.mockResolvedValueOnce({
+      elements: [
+        plan({
+          priceId: 'price_new',
+          couponId: 'coupon_new',
+          firstMonthFree: true,
+        }),
+      ],
     });
 
     await syncSubscriptionPlansWithStripe(
@@ -179,7 +158,7 @@ describe('syncSubscriptionPlansWithStripe', () => {
       'EUR',
     );
 
-    expect(post.mock.calls[0][1].elements[0]).toEqual(
+    expect(syncPlans.mock.calls[0][0].elements[0]).toEqual(
       expect.objectContaining({
         firstMonthFree: true,
         couponId: 'coupon_old',
@@ -232,27 +211,14 @@ describe('wire: group 13.0c', () => {
       },
     });
 
-  it('flag off: posts the whole payload to the old route', async () => {
-    post.mockResolvedValue({ data: { elements: synced } });
-    const result = await syncSubscriptionPlansWithStripe([stored], 'EUR');
-    expect(post.mock.calls).toEqual([
-      ['/stripe/subscription-plans/sync', payload],
-    ]);
-    expect(syncPlans).not.toHaveBeenCalled();
-    expect(result[0].priceId).toBe('price_new');
-  });
-
   it('flag on: subscription.syncPlans gets the whole payload', async () => {
-    enabled.mockImplementation((group?: string) => group === '13.0c');
     syncPlans.mockResolvedValue({ elements: synced });
     const result = await syncSubscriptionPlansWithStripe([stored], 'EUR');
     expect(syncPlans.mock.calls).toEqual([[payload]]);
-    expect(post).not.toHaveBeenCalled();
     expect(result[0].priceId).toBe('price_new');
   });
 
   it('flag on: retries without an id Stripe does not know, as on the old API', async () => {
-    enabled.mockImplementation((group?: string) => group === '13.0c');
     syncPlans
       .mockRejectedValueOnce(trpcFailure("No such price: 'price_old'"))
       .mockResolvedValueOnce({ elements: synced });
@@ -261,7 +227,6 @@ describe('wire: group 13.0c', () => {
   });
 
   it('flag on: another failure surfaces with its text', async () => {
-    enabled.mockImplementation((group?: string) => group === '13.0c');
     syncPlans.mockRejectedValue(
       trpcFailure('Must be admin to perform this action.'),
     );
