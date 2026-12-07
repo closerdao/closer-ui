@@ -97,21 +97,14 @@ jest.mock('../utils/api', () => {
       request: { use: jest.fn() },
       response: { use: jest.fn() },
     },
-    refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-    setOnSessionInvalid: jest.fn(),
   };
   const formatSearch = (where: unknown) =>
     typeof where !== 'undefined'
       ? encodeURIComponent(JSON.stringify(where))
       : '';
-  const cdn = process.env.NEXT_PUBLIC_CDN_URL || '';
   return {
     __esModule: true,
     default: mockApi,
     formatSearch,
-    cdn,
-    refreshTokensProactively: mockApi.refreshTokensProactively,
-    setOnSessionInvalid: mockApi.setOnSessionInvalid,
-    invalidateGetCache: jest.fn(),
   };
 });
