@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { UPLOAD_FILE_PATH } from '../constants';
 import { FileUploadResult } from '../types/api';
 import { FinanceApplication } from '../types/subscriptions';
@@ -12,41 +14,62 @@ export type FinanceAppliedPlan = Awaited<
   ReturnType<typeof trpc.token.applyFinancePayment.mutate>
 >;
 
-// One payment's identity and its uploaded proof, kept until it is recorded.
-export type PendingFinancePayment = {
-  idempotencyKey: string;
-  proofUrl?: string;
+export const FINANCE_PAYMENT_METHODS = [
+  'cash',
+  'crypto',
+  'bank-transfer',
+  'other',
+] as const;
+
+// `/upload/file` answers a URL on the files CDN, the origin NEXT_PUBLIC_CDN_URL points into.
+const isUploadedProofUrl = (url: string) => {
+  const cdn = process.env.NEXT_PUBLIC_CDN_URL;
+  return Boolean(cdn) && url.startsWith(`${new URL(cdn as string).origin}/`);
 };
 
-const pendingStorageKey = (planId: string) => `financePayment:${planId}`;
+const financePaymentDraft = z.object({
+  idempotencyKey: z.uuid(),
+  proofUrl: z.string().refine(isUploadedProofUrl).optional(),
+  amount: z.number(),
+  method: z.enum(FINANCE_PAYMENT_METHODS),
+  date: z.string().optional(),
+  note: z.string().optional(),
+});
 
-export const loadPendingFinancePayment = (
-  planId: string,
-): PendingFinancePayment | null => {
+// A payment as last sent, kept until it is recorded so a retry sends the same details.
+export type FinancePaymentDraft = z.infer<typeof financePaymentDraft>;
+
+const draftStorageKey = (planId: string) => `financePayment:${planId}`;
+
+export const clearFinancePaymentDraft = (planId: string) => {
   try {
-    const raw = sessionStorage.getItem(pendingStorageKey(planId));
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+    sessionStorage.removeItem(draftStorageKey(planId));
+  } catch {}
 };
 
-export const savePendingFinancePayment = (
+export const loadFinancePaymentDraft = (
   planId: string,
-  pending: PendingFinancePayment,
+): FinancePaymentDraft | null => {
+  try {
+    const raw = sessionStorage.getItem(draftStorageKey(planId));
+    if (!raw) return null;
+    const draft = financePaymentDraft.safeParse(JSON.parse(raw));
+    if (draft.success) return draft.data;
+  } catch {}
+  clearFinancePaymentDraft(planId);
+  return null;
+};
+
+export const saveFinancePaymentDraft = (
+  planId: string,
+  draft: FinancePaymentDraft,
 ) => {
   try {
-    sessionStorage.setItem(pendingStorageKey(planId), JSON.stringify(pending));
+    sessionStorage.setItem(draftStorageKey(planId), JSON.stringify(draft));
   } catch {}
 };
 
-export const clearPendingFinancePayment = (planId: string) => {
-  try {
-    sessionStorage.removeItem(pendingStorageKey(planId));
-  } catch {}
-};
-
-// These CONFLICTs mean the key is spent: reload the plan and start a new payment.
+// shortcut: matches the API's message text, switch to an error reason field once the API exposes one
 export const isSpentFinancePaymentKey = (message: string) =>
   /now applied|idempotencyKey was already used/.test(message);
 

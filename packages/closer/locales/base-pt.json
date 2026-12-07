@@ -4322,6 +4322,7 @@
   "token_sales_dashboard_financed_apply_payment_uploading": "A carregar comprovativo…",
   "token_sales_dashboard_financed_apply_payment_submit": "Registar pagamento",
   "token_sales_dashboard_financed_apply_payment_success": "Pagamento registado com sucesso.",
+  "token_sales_dashboard_financed_apply_payment_check_plan": "Check the payments listed on this plan before recording another payment.",
   "token_sales_dashboard_financed_charge_proof": "Comprovativo",
   "token_sales_dashboard_financed_charge_proof_view": "Ver",
   "theming_subtitle": "Cores e fontes",

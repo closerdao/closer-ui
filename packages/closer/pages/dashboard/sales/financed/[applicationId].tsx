@@ -648,6 +648,7 @@ const FinancedApplicationDetailPage = () => {
                 application.status !== 'completed' && (
                   <Card className="flex flex-col gap-3">
                     <FinancedApplyPaymentForm
+                      key={String(applicationId)}
                       applicationId={String(applicationId)}
                       application={application}
                       onApplied={async (updated) => {
