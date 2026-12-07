@@ -1,6 +1,5 @@
-import axios from 'axios';
-
 import { refreshTokensProactively } from '../api';
+import { refreshSession } from '../authSession';
 
 /**
  * The refresh token lives in localStorage, shared by every tab of the
@@ -35,6 +34,11 @@ jest.mock('../authStorage', () => ({
   }),
 }));
 
+jest.mock('../authSession', () => ({
+  refreshSession: jest.fn(),
+  revokeSession: jest.fn(),
+}));
+
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
   ensureInteractionSession: jest.fn(async () => undefined),
@@ -44,13 +48,13 @@ jest.mock('../interactionSession', () => ({
 
 const LOCK_KEY = 'closer_refresh_token_lock';
 
+const mockedRefreshSession = refreshSession as jest.Mock;
+
 const mockRefreshResponse = (userId: string) =>
-  jest.spyOn(axios, 'post').mockResolvedValue({
-    data: {
-      access_token: `access-${userId}`,
-      refresh_token: `refresh-${userId}`,
-      results: { _id: userId },
-    },
+  mockedRefreshSession.mockResolvedValue({
+    access_token: `access-${userId}`,
+    refresh_token: `refresh-${userId}`,
+    results: { _id: userId },
   });
 
 describe('cross-tab refresh lock', () => {
@@ -145,7 +149,7 @@ describe('cross-tab refresh lock', () => {
   });
 
   it('releases the lock after a failed refresh so a later refresh is not blocked', async () => {
-    jest.spyOn(axios, 'post').mockRejectedValue(new Error('network down'));
+    mockedRefreshSession.mockRejectedValue(new Error('network down'));
 
     await expect(refreshTokensProactively()).resolves.toBeNull();
 
