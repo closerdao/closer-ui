@@ -20,7 +20,7 @@ const input = {
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('on tRPC', () => {
+describe('incomeTracking', () => {
   it('reads combined entries through the procedure', async () => {
     entries.mockResolvedValue({ entries: [], total: 0 });
     await expect(fetchIncomeEntries(input)).resolves.toEqual({

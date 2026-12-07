@@ -19,7 +19,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('affiliates', () => {
   it('calls the three procedures', async () => {
     affiliate.submitApplication.mutate.mockResolvedValue(result);
     affiliate.approve.mutate.mockResolvedValue(result);

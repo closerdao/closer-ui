@@ -40,7 +40,7 @@ beforeEach(() => {
   resetEditorPagesCache();
 });
 
-describe('on tRPC', () => {
+describe('pages', () => {
   it('looks a slug up with page.bySlug', async () => {
     page.bySlug.query.mockResolvedValue(null);
 

@@ -64,7 +64,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('quests', () => {
   it('lists with quest.list and the UI defaults', async () => {
     mockQuest.list.query.mockResolvedValue([raffle]);
     await expect(

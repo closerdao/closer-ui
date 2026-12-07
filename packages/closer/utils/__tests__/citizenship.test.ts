@@ -37,7 +37,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('citizenship', () => {
   it('submits the application', async () => {
     citizenship.submitApplication.mutate.mockResolvedValue({
       status: 'success',

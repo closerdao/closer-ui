@@ -10,7 +10,7 @@ const payment = { paymentIntent: { id: 'pi_1', status: 'succeeded' } };
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('on tRPC', () => {
+describe('productPayment', () => {
   it('pays and confirms through the procedures', async () => {
     product.pay.mutate.mockResolvedValue(payment);
     product.confirmPayment.mutate.mockResolvedValue({ result: 'ok' });

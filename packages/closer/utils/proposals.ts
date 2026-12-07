@@ -14,7 +14,7 @@ type PublishInput = Omit<
   'id'
 >;
 
-// Legacy `GET /proposal?limit=N`; `{}` stands for a proposal the caller cannot read.
+// `{}` stands for a proposal the caller cannot read.
 export const fetchProposals = async (limit: number): Promise<Proposal[]> => {
   const results = await trpc.proposal.list
     .query({ limit })
@@ -22,7 +22,7 @@ export const fetchProposals = async (limit: number): Promise<Proposal[]> => {
   return results as Proposal[];
 };
 
-// Legacy `GET /proposal/:search` for a server render, with its cookie token.
+// For a server render, with its cookie token.
 export const fetchProposal = async (
   idOrSlug: string,
   options: { token: string | undefined },
@@ -82,12 +82,11 @@ export const updateProposal = async (
   return result as Proposal;
 };
 
-// Legacy `POST /proposals/:id/vote`: `{message, vote, results, userVote}`.
 export const castProposalVote = async (id: string, data: VoteInput) => {
   return trpc.proposal.vote.mutate({ id, ...data }).catch(throwApiError);
 };
 
-// Legacy `POST /proposals/:id/publish` answers `{proposal}`; the procedure answers the proposal.
+// Wrapped as `{ proposal }`, the shape callers read.
 export const publishProposal = async (
   id: string,
   data: PublishInput,
@@ -98,7 +97,7 @@ export const publishProposal = async (
   return { proposal: proposal as Proposal };
 };
 
-// Legacy `POST /proposals/:id/finalize` answers `{proposal}`; the procedure answers the proposal.
+// Wrapped as `{ proposal }`, the shape callers read.
 export const finalizeProposalResult = async (
   id: string,
 ): Promise<{ proposal: Proposal }> => {
@@ -108,7 +107,7 @@ export const finalizeProposalResult = async (
   return { proposal: proposal as Proposal };
 };
 
-// Legacy `GET /sum/user/wallet` answers `{results: {tdf, presence, sweat}}`.
+// parseWalletSums reads a `{ results }` body.
 export const fetchVotingPowerSupply = async (): Promise<VotingPowerSupply> => {
   const results = await trpc.proposal.votingPowerSupply
     .query()

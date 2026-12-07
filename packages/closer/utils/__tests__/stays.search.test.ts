@@ -71,7 +71,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('stays.search', () => {
   it('searches with the same payload and returns the same body', async () => {
     stay.search.query.mockResolvedValue(searchBody);
 

@@ -16,7 +16,7 @@ const stakeMutate = stay.stakeTokens.mutate;
 
 const booking = { _id: 'stay_1' };
 
-describe('token checkout over tRPC', () => {
+describe('token checkout', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });

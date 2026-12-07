@@ -16,7 +16,7 @@ const request = { eventId: 'e1', quantity: 1 } as never;
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('on tRPC', () => {
+describe('ticketsApi', () => {
   it('calls the procedures', async () => {
     ticket.availability.query!.mockResolvedValue('a');
     ticket.quote.mutate!.mockResolvedValue('q');

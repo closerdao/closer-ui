@@ -65,7 +65,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('proposals', () => {
   it("lists the citizens dashboard's proposals with only its limit", async () => {
     proposal.list.query.mockResolvedValue([budget, {}]);
 

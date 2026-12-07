@@ -10,7 +10,6 @@ type ProductPayment = {
   };
 };
 
-// Legacy `POST /products/payment`: the unwrapped `results`.
 export const payForProduct = async (
   input: PayInput,
 ): Promise<ProductPayment> => {
@@ -18,7 +17,7 @@ export const payForProduct = async (
   return payment as unknown as ProductPayment;
 };
 
-// Legacy `POST /products/payment/confirmation`; true once the server answered 200 (tRPC mutations always do).
+// Always true when it resolves; a failed confirmation rejects.
 export const confirmProductPayment = async (
   input: PayInput,
 ): Promise<boolean> => {

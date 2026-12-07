@@ -49,7 +49,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('lessons', () => {
   it('lists the sitemap in the default order with only its limit', async () => {
     lesson.list.query.mockResolvedValue([soil, {}]);
 

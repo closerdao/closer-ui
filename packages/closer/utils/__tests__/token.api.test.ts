@@ -46,7 +46,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('token.api', () => {
   it('applyForFinance sends only the fields the procedure reads', async () => {
     token.applyForFinance.mutate.mockResolvedValue({
       status: 'success',

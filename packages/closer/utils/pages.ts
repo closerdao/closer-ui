@@ -10,7 +10,6 @@ export type SavedPage = PageRecord & { _id?: string };
 type CreateInput = Parameters<typeof trpc.page.create.mutate>[0];
 type UpdateInput = Parameters<typeof trpc.page.update.mutate>[0]['data'];
 
-// Legacy `GET /page?where={slug}&limit=1`: the first match, null when there is none.
 export const fetchPageRecordBySlug = async (
   slug: string,
 ): Promise<PageRecord | null> => {
@@ -23,7 +22,7 @@ export const fetchPageRecordById = async (
   return trpc.page.get.query({ id }).catch(throwApiError);
 };
 
-// Legacy `GET /page?limit=N` in the API's default order; `{}` stands for a page the caller cannot read.
+// `{}` stands for a page the caller cannot read.
 export const fetchPages = async (
   limit: number,
 ): Promise<PageRecord[] | undefined> => {

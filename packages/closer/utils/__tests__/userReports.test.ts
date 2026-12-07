@@ -29,7 +29,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('userReports', () => {
   it('reads the flag from userReport.mine; no such user is not reported', async () => {
     userReport.mine.query.mockResolvedValueOnce({ reported: true });
     userReport.mine.query.mockResolvedValueOnce(null);

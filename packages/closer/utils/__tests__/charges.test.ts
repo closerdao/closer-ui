@@ -29,7 +29,7 @@ const badRequest = (message: string) =>
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('on tRPC', () => {
+describe('charges', () => {
   it('turns the where into typed filters', async () => {
     charge.list.query!.mockResolvedValue([{ _id: 'c1' }]);
     const res = await listCharges(

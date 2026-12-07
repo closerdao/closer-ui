@@ -23,7 +23,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('stripeConnect', () => {
   beforeEach(() => {
     connect.complete.mutate.mockResolvedValue({ connectStatus: 'active' });
     connect.status.query.mockResolvedValue(result);

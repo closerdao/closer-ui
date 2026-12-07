@@ -11,7 +11,6 @@ export type ResidencyListParams = {
   mine?: boolean;
 };
 
-// Legacy `GET /residencies`.
 export const fetchResidencyAgreements = async (
   params: ResidencyListParams,
 ): Promise<ResidencyAgreement[]> => {
@@ -19,7 +18,6 @@ export const fetchResidencyAgreements = async (
   return results as unknown as ResidencyAgreement[];
 };
 
-// Legacy `POST /residencies/apply`; resolves to the filed `{ agreement, stay }`.
 export const applyForResidency = async (
   submission: ResidencyAgreementSubmission,
 ) => {
@@ -28,12 +26,10 @@ export const applyForResidency = async (
     .catch(throwApiError);
 };
 
-// Legacy `POST /residencies/:id/approve`; resolves to `{ agreement, stay }`.
 export const approveResidency = async (id: string) => {
   return trpc.residency.approve.mutate({ id }).catch(throwApiError);
 };
 
-// Legacy `POST /residencies/:id/cancel`; resolves to `{ agreement, stay, refund }`.
 export const cancelResidency = async (id: string, reason?: string) => {
   return trpc.residency.cancel
     .mutate(reason ? { id, reason } : { id })

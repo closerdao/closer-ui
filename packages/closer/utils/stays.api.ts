@@ -718,7 +718,7 @@ export type EventAvailability = {
   ticketOptions: TicketOption[];
 };
 
-// Legacy `GET /stays/event/:id/availability`: the event's free places and each ticket option's.
+// The event's free places and each ticket option's.
 export const fetchEventAvailability = async (
   eventId: string,
 ): Promise<EventAvailability> => {
@@ -736,7 +736,7 @@ export type GuestNights = {
   lastStay: string | null;
 };
 
-// Legacy `GET /stays/nights/:userId`; rejects when the caller may not read that guest's history.
+// Rejects when the caller may not read that guest's history.
 export const fetchGuestNights = async (
   userId: string,
 ): Promise<GuestNights> => {

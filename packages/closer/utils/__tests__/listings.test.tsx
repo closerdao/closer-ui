@@ -57,7 +57,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('listings', () => {
   it('lists with only the caller limit, in the default order', async () => {
     listing.list.query.mockResolvedValue([dorm, {}]);
 

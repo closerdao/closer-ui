@@ -54,7 +54,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('tickets', () => {
   it('reads mine and one ticket on the browser client', async () => {
     ticket.mine.query.mockResolvedValue([paid]);
     ticket.get.query.mockResolvedValue(read);

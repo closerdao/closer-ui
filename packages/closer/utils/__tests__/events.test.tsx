@@ -126,7 +126,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('events', () => {
   it('lists with the inputs each legacy read stood for', async () => {
     event.list.query.mockResolvedValue([fest, {}]);
 

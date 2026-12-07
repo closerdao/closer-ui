@@ -19,7 +19,7 @@ export type PostWhere = {
   channel?: string | null;
 };
 
-// Legacy `GET /post` newest first; `{}` stands for a post the caller cannot read.
+// `{}` stands for a post the caller cannot read.
 export const fetchPosts = async <T = Post>(
   where: PostWhere,
   limit: number,
@@ -35,7 +35,6 @@ export const fetchPosts = async <T = Post>(
   return results as T[];
 };
 
-// Legacy `GET /count/post` over `{channel, created: {$gt: createdAfter}}`.
 export const countPosts = async (
   channel: string,
   createdAfter?: string | null,

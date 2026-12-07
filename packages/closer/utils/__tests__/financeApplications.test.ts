@@ -61,7 +61,7 @@ describe('toFinanceApplicationFilterInput', () => {
   });
 });
 
-describe('on tRPC', () => {
+describe('financeApplications', () => {
   it('lists newest first under the store filter', async () => {
     const platform = makePlatform();
     const filter = {
