@@ -168,6 +168,15 @@ describe('financed sale detail page', () => {
     const due = (await screen.findByText('Next payment due'))
       .parentElement as HTMLElement;
     expect(due).toHaveTextContent('Dec 1, 2026');
+    expect(due).toHaveTextContent('€33.86');
+  });
+
+  it('shows the contract total as repayable when the plan stored none', async () => {
+    getPlan.mockResolvedValue({ ...plan, pricingContext: {} });
+    renderPage();
+
+    expect(await screen.findByText('€349.32')).toBeInTheDocument();
+    expect(repaidLine()).toHaveTextContent('€349.32 / €2,554.60');
   });
 
   it('suggests the amount due next in the payment form', async () => {
@@ -189,6 +198,10 @@ describe('financed sale detail page', () => {
 
     await screen.findByText('Charge history');
     expect(repaidLine()).toHaveTextContent('- / €2,554.60');
+    expect(
+      (screen.getByText('Next payment due').parentElement as HTMLElement)
+        .textContent,
+    ).toContain('€63.86');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     for (const row of chargeRows()) {
       expect(row).not.toHaveTextContent('€');

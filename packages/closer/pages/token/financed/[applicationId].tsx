@@ -44,7 +44,10 @@ import {
   getFinancedMonthlyAmountDue,
   getScheduleMonthAmountDue,
 } from '../../../utils/financeApplicationMonthlyDue';
-import { getNextPaymentDueDateForFinance } from '../../../utils/financeApplicationScheduleHelpers';
+import {
+  getNextPaymentAmountForFinance,
+  getNextPaymentDueDateForFinance,
+} from '../../../utils/financeApplicationScheduleHelpers';
 import {
   getFinanceRepaymentProgress,
   getFinanceTotalRepayable,
@@ -297,19 +300,9 @@ const FinancedTokenApplicationPage = () => {
   const nextPaymentDate = application
     ? getNextPaymentDueDateForFinance(application)
     : null;
-  // Pair the amount with the date so the headline figure comes from the same
-  // installment, rather than a generic monthly average.
-  const nextPaymentAmount = useMemo(() => {
-    if (!nextPaymentDate) {
-      return 0;
-    }
-    const due = nextPaymentDate.getTime();
-    const row = scheduleRows.find(
-      (item) =>
-        item.paymentDate?.getTime() === due && item.status === 'pending',
-    );
-    return getScheduleMonthAmountDue(row, monthlyInstallmentDue);
-  }, [nextPaymentDate, scheduleRows, monthlyInstallmentDue]);
+  const nextPaymentAmount = application
+    ? getNextPaymentAmountForFinance(application)
+    : 0;
   const totalRepayable = useMemo(
     () => getFinanceTotalRepayable(application),
     [application],

@@ -1,4 +1,8 @@
 import { FinanceApplication } from '../types/subscriptions';
+import {
+  getFinancedMonthlyAmountDue,
+  getScheduleMonthAmountDue,
+} from './financeApplicationMonthlyDue';
 import { isFinanceApplicationCancelled } from './financeCancellation';
 
 export type FinanceScheduleRow = {
@@ -34,6 +38,20 @@ export function getNextPaymentDueDateForFinance(
     application.paymentsScheduled,
   ).find((row) => row.status !== 'paid' && row.paymentDate);
   return firstUnpaid?.paymentDate ?? null;
+}
+
+// The API's amount due next, down payment first; the next month's scheduled amount when it sent none.
+export function getNextPaymentAmountForFinance(
+  application: FinanceApplication,
+): number {
+  if (typeof application.nextAmountDue === 'number') {
+    return application.nextAmountDue;
+  }
+  const rows = getFinanceScheduleRows(application.paymentsScheduled);
+  return getScheduleMonthAmountDue(
+    rows.find((row) => row.status !== 'paid' && row.paymentDate),
+    getFinancedMonthlyAmountDue(application, rows.length),
+  );
 }
 
 export type FinanceMenuHighlight =

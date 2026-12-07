@@ -50,7 +50,14 @@ const plan = {
   durationInMonths: 36,
   tokensToFinance: 10,
   pricingContext: { totalRepayable: 2554.6 },
-  paymentsScheduled: {},
+  paymentsScheduled: {
+    '2026-12': {
+      status: 'pending',
+      amountDue: 63.86,
+      amountPaid: 0,
+      paymentDate: '2026-12-01T12:00:00.000Z',
+    },
+  },
   charges: [
     {
       _id: 'c1',
@@ -60,6 +67,7 @@ const plan = {
     },
   ],
   totalPaid: 349.32,
+  nextAmountDue: 255.46,
 };
 
 const renderPage = () =>
@@ -89,6 +97,10 @@ describe('member financed plan page', () => {
     renderPage();
 
     expect(await screen.findByText('€349.32')).toBeInTheDocument();
+    expect(
+      (screen.getByText('Next payment due').parentElement as HTMLElement)
+        .textContent,
+    ).toContain('€255.46');
     expect(getPlan).toHaveBeenCalledWith({ id: 'plan-1' });
     expect(calledProcedures()).not.toContain(
       'trpc.financeApplication.list.query',

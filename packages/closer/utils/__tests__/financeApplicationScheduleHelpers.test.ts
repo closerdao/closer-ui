@@ -1,5 +1,8 @@
 import { FinanceApplication } from '../../types/subscriptions';
-import { getNextPaymentDueDateForFinance } from '../financeApplicationScheduleHelpers';
+import {
+  getNextPaymentAmountForFinance,
+  getNextPaymentDueDateForFinance,
+} from '../financeApplicationScheduleHelpers';
 
 const plan = (
   paymentsScheduled: FinanceApplication['paymentsScheduled'],
@@ -52,5 +55,49 @@ describe('getNextPaymentDueDateForFinance', () => {
         status: 'canceled',
       }),
     ).toBeNull();
+  });
+});
+
+describe('getNextPaymentAmountForFinance', () => {
+  const schedule = {
+    '2020-11': {
+      status: 'paid' as const,
+      amountPaid: 63.86,
+      paymentDate: '2020-11-01',
+    },
+    '2020-12': {
+      status: 'pending' as const,
+      amountDue: 63.86,
+      amountPaid: 0,
+      paymentDate: '2020-12-01',
+    },
+  };
+
+  it('is the amount the API says is due next, such as the down payment', () => {
+    expect(
+      getNextPaymentAmountForFinance({
+        ...plan(schedule),
+        nextAmountDue: 255.46,
+      }),
+    ).toBe(255.46);
+  });
+
+  it("falls back to the next month's scheduled amount without one", () => {
+    expect(getNextPaymentAmountForFinance(plan(schedule))).toBe(63.86);
+  });
+
+  it('falls back to the monthly payment when the month has no written due', () => {
+    expect(
+      getNextPaymentAmountForFinance({
+        ...plan({
+          '2020-12': {
+            status: 'pending',
+            amountPaid: 0,
+            paymentDate: '2020-12-01',
+          },
+        }),
+        monthlyPaymentAmount: 50,
+      }),
+    ).toBe(50);
   });
 });
