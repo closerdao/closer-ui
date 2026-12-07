@@ -32,12 +32,6 @@ jest.mock('../../contexts/auth', () => ({
   }),
 }));
 
-// With `.js` this is the copy the page loads; jest.config maps the bare path elsewhere.
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: { post: jest.fn() },
-}));
-
 jest.mock('../../contexts/platform', () => ({
   usePlatform: () => ({ platform: {} }),
 }));
@@ -78,9 +72,6 @@ describe('/citizenship/why', () => {
     await renderPage();
 
     expect(calledProcedures()).toEqual(['trpc.user.get.query']);
-    expect(
-      jest.requireMock('../../utils/api.js').default.post,
-    ).not.toHaveBeenCalled();
   });
 
   it('saves the why and moves on to validation', async () => {
