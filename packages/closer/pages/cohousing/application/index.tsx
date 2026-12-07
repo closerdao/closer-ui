@@ -68,12 +68,12 @@ const CohousingApplicationIndexPage = () => {
           <p className="text-gray-700 mb-6">
             {t('cohousing_app_login_prompt')}
           </p>
-          <a
+          <Link
             href={`/login?redirect=${encodeURIComponent('/cohousing/application')}`}
             className="text-accent font-medium underline"
           >
             {t('cohousing_app_login_cta')}
-          </a>
+          </Link>
         </main>
       </>
     );
