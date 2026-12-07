@@ -8,11 +8,9 @@ import {
   useLivePaymentConfig,
 } from '../useLivePaymentConfig';
 
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: {} })),
-  },
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: { config: { get: { query: jest.fn() } } },
 }));
 
 jest.mock('../../utils/cachedConfig.helpers', () => ({
@@ -23,8 +21,8 @@ const mockedGetCachedConfig = getCachedConfig as jest.MockedFunction<
   typeof getCachedConfig
 >;
 
-const mockedApiGet = jest.requireMock('../../utils/api.js').default
-  .get as jest.Mock;
+const mockedConfigGet = jest.requireMock('../../utils/trpc').trpc.config.get
+  .query as jest.Mock;
 
 const snapshotPayment: PaymentConfig = {
   cardPayment: false,
@@ -87,14 +85,12 @@ describe('overlayLivePaymentConfig', () => {
 describe('useLivePaymentConfig', () => {
   beforeEach(() => {
     mockedGetCachedConfig.mockReset();
-    mockedApiGet.mockReset();
+    mockedConfigGet.mockReset();
     mockedGetCachedConfig.mockReturnValue(snapshotPayment);
   });
 
   test('overlays live Connect fields on the snapshot', async () => {
-    mockedApiGet.mockResolvedValue({
-      data: { results: { value: livePayment } },
-    });
+    mockedConfigGet.mockResolvedValue({ value: livePayment });
 
     const { result } = renderHook(() => useLivePaymentConfig());
     expect(result.current).toEqual(snapshotPayment);
@@ -106,31 +102,28 @@ describe('useLivePaymentConfig', () => {
       ...snapshotPayment,
       ...livePayment,
     });
-    expect(mockedApiGet).toHaveBeenCalledWith(
-      '/config/payment',
-      expect.objectContaining({ cache: false }),
-    );
+    expect(mockedConfigGet).toHaveBeenCalledWith({ idOrSlug: 'payment' });
   });
 
   test('keeps the snapshot when the request fails', async () => {
-    mockedApiGet.mockRejectedValue(new Error('network'));
+    mockedConfigGet.mockRejectedValue(new Error('network'));
 
     const { result } = renderHook(() => useLivePaymentConfig());
     expect(result.current).toEqual(snapshotPayment);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalled();
+      expect(mockedConfigGet).toHaveBeenCalled();
     });
     expect(result.current).toEqual(snapshotPayment);
   });
 
   test('ignores a junk payload and keeps the snapshot', async () => {
-    mockedApiGet.mockResolvedValue({ data: { results: [] } });
+    mockedConfigGet.mockResolvedValue([]);
 
     const { result } = renderHook(() => useLivePaymentConfig());
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalled();
+      expect(mockedConfigGet).toHaveBeenCalled();
     });
     expect(result.current).toEqual(snapshotPayment);
   });

@@ -1,6 +1,5 @@
 import type { CohousingApplication } from '../types/cohousingApplication';
-import api from './api';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 
 type Platform = Record<string, any>;
 
@@ -28,25 +27,23 @@ export const loadCohousingApplications = (
   filter: CohousingApplicationFilter,
   opts: { force?: boolean } = {},
 ) =>
-  isTrpcEnabled()
-    ? platform.cohousingapplication.get(filter, {
-        ...opts,
-        load: () =>
-          trpc.cohousingApplication.list
-            .query({
-              ...(filter.where?.createdBy !== undefined && {
-                createdBy: filter.where.createdBy,
-              }),
-              ...(filter.where?.['cosigner.userId'] !== undefined && {
-                cosignerUserId: filter.where['cosigner.userId'],
-              }),
-              ...(filter.limit !== undefined && { limit: filter.limit }),
-              ...(filter.page !== undefined && { page: filter.page }),
-              sortBy: filter.sort_by ?? '-created',
-            })
-            .catch(throwApiError),
-      })
-    : platform.cohousingapplication.get(filter, opts);
+  platform.cohousingapplication.get(filter, {
+    ...opts,
+    load: () =>
+      trpc.cohousingApplication.list
+        .query({
+          ...(filter.where?.createdBy !== undefined && {
+            createdBy: filter.where.createdBy,
+          }),
+          ...(filter.where?.['cosigner.userId'] !== undefined && {
+            cosignerUserId: filter.where['cosigner.userId'],
+          }),
+          ...(filter.limit !== undefined && { limit: filter.limit }),
+          ...(filter.page !== undefined && { page: filter.page }),
+          sortBy: filter.sort_by ?? '-created',
+        })
+        .catch(throwApiError),
+  });
 
 // The store's `getOne(id)`; resolves the store's action, never rejects.
 export const loadCohousingApplication = (
@@ -54,13 +51,11 @@ export const loadCohousingApplication = (
   id: string,
   opts: { force?: boolean } = {},
 ) =>
-  isTrpcEnabled()
-    ? platform.cohousingapplication.getOne(id, {
-        ...opts,
-        load: () =>
-          trpc.cohousingApplication.get.query({ id }).catch(throwApiError),
-      })
-    : platform.cohousingapplication.getOne(id, opts);
+  platform.cohousingapplication.getOne(id, {
+    ...opts,
+    load: () =>
+      trpc.cohousingApplication.get.query({ id }).catch(throwApiError),
+  });
 
 // The store's `patch(id, data)`; resolves the store's action, never rejects.
 export const patchCohousingApplication = (
@@ -68,51 +63,35 @@ export const patchCohousingApplication = (
   id: string,
   data: Record<string, unknown>,
 ) =>
-  isTrpcEnabled()
-    ? platform.cohousingapplication.patch(id, data, {
-        load: () =>
-          trpc.cohousingApplication.update
-            .mutate({ id, data: data as WriteInput })
-            .catch(throwApiError),
-      })
-    : platform.cohousingapplication.patch(id, data);
+  platform.cohousingapplication.patch(id, data, {
+    load: () =>
+      trpc.cohousingApplication.update
+        .mutate({ id, data: data as WriteInput })
+        .catch(throwApiError),
+  });
 
-// Legacy `GET /my/CohousingApplication`.
 export const fetchMyCohousingApplications = async (): Promise<
   CohousingApplication[]
 > => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/my/CohousingApplication');
-    return data?.results ?? data;
-  }
   const result = await trpc.cohousingApplication.mine
     .query()
     .catch(throwApiError);
   return result as CohousingApplication[];
 };
 
-// Legacy `POST /CohousingApplication`.
 export const createCohousingApplication = async (
   data: Record<string, unknown>,
 ): Promise<CohousingApplication> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post('/CohousingApplication', data);
-    return res.data?.results;
-  }
   const result = await trpc.cohousingApplication.create
     .mutate(data as WriteInput)
     .catch(throwApiError);
   return result as CohousingApplication;
 };
 
-// Legacy `POST /admin/cohousingapplication`: a team member opens one for any user.
+// A team member opens one for any user.
 export const adminCreateCohousingApplication = async (
   data: Record<string, unknown>,
 ): Promise<CohousingApplication> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post('/admin/cohousingapplication', data);
-    return res.data?.results;
-  }
   const result = await trpc.cohousingApplication.adminCreate
     .mutate(data as AdminCreateInput)
     .catch(throwApiError);

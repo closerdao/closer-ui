@@ -46,6 +46,21 @@ const api = jest.requireMock('../../utils/api.js').default as {
   post: jest.Mock;
 };
 
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: {
+    booking: { mine: { query: jest.fn() } },
+    config: { get: { query: jest.fn() } },
+  },
+}));
+
+const { trpc } = jest.requireMock('../../utils/trpc') as {
+  trpc: {
+    booking: { mine: { query: jest.Mock } };
+    config: { get: { query: jest.Mock } };
+  };
+};
+
 const routerPush = jest.fn();
 
 jest.mock('next/router', () => ({
@@ -149,12 +164,14 @@ const mockApi = ({
     paymentIntentId: 'pi_1',
   },
 } = {}) => {
+  trpc.booking.mine.query.mockResolvedValue({
+    bookings,
+    total: bookings.length,
+  });
+  trpc.config.get.query.mockResolvedValue([]);
   api.get.mockImplementation((url: string) => {
     if (url.includes('/tickets/event/')) {
       return Promise.resolve({ data: { results: { ticketOptions } } });
-    }
-    if (url === '/booking') {
-      return Promise.resolve({ data: { results: bookings } });
     }
     if (url.startsWith('/tickets/')) {
       return Promise.resolve({
@@ -186,19 +203,9 @@ const deferLivePaymentConfig = () => {
   const livePayment = new Promise((resolve) => {
     resolveLive = resolve;
   });
-  const innerGet = api.get.getMockImplementation() as
-    ((url: string) => Promise<unknown>) | undefined;
-  api.get.mockImplementation((url: string) => {
-    if (url === '/config/payment') {
-      return livePayment;
-    }
-    return innerGet
-      ? innerGet(url)
-      : Promise.resolve({ data: { results: [] } });
-  });
+  trpc.config.get.query.mockReturnValue(livePayment);
   return {
-    resolve: (value: Record<string, unknown>) =>
-      resolveLive({ data: { results: { value } } }),
+    resolve: (value: Record<string, unknown>) => resolveLive({ value }),
   };
 };
 
@@ -720,8 +727,6 @@ describe('EventTicketModal', () => {
         if (url.includes('/tickets/event/')) {
           return Promise.resolve({ data: { results: { ticketOptions } } });
         }
-        if (url === '/booking')
-          return Promise.resolve({ data: { results: [] } });
         return Promise.reject(new Error('Ticket not found.'));
       });
       renderModal({ initialTicketId: 'ticket-gone' });

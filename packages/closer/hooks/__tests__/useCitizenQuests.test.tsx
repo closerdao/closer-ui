@@ -6,6 +6,7 @@ import { WalletState } from '../../contexts/wallet';
 // `.js` so the request resolves straight to the real module rather than through
 // the `utils/api` name mapper, which is how the rest of the suite mocks it.
 import api from '../../utils/api.js';
+import { trpc } from '../../utils/trpc';
 import { useCitizenQuests } from '../useCitizenQuests';
 
 /*
@@ -26,6 +27,21 @@ jest.mock('../../utils/api.js', () => ({
   invalidateGetCache: jest.fn(),
   cdn: '',
 }));
+
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: {
+    citizenship: {
+      hasStayedMinDuration: { query: jest.fn() },
+      isVouched: { query: jest.fn() },
+    },
+  },
+}));
+
+const citizenship = trpc.citizenship as unknown as {
+  hasStayedMinDuration: { query: jest.Mock };
+  isVouched: { query: jest.Mock };
+};
 
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => user && { user },
@@ -50,6 +66,12 @@ const respondWith = (responses: Record<string, any>) => {
     const match = Object.keys(responses).find((key) => url.includes(key));
     return Promise.resolve({ data: match ? responses[match] : {} });
   });
+  citizenship.hasStayedMinDuration.query.mockResolvedValue(
+    responses['check-has-stayed-for-min-duration'] ?? {},
+  );
+  citizenship.isVouched.query.mockResolvedValue(
+    responses['check-is-vouched'] ?? {},
+  );
 };
 
 const DISCONNECTED = {

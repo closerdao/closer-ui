@@ -10,7 +10,6 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import { ConfigProvider } from '../contexts/config';
-import api from '../utils/api.js';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -19,12 +18,20 @@ jest.mock('../contexts/auth', () => ({
 
 // jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
 // which is a different module than the "../../utils/api" the modal imports.
-// Mock the real file path so the POST resolves instead of hitting the network.
+// Mock the real file path so reads resolve instead of hitting the network.
 jest.mock('../utils/api.js', () => ({
   __esModule: true,
   default: {
     get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
+  },
+}));
+
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    application: {
+      create: { mutate: jest.fn(() => Promise.resolve({})) },
+    },
   },
 }));
 
@@ -59,7 +66,8 @@ const applicationsConfig = {
   ],
 };
 
-const mockedPost = (api as unknown as { post: jest.Mock }).post;
+const mockedCreate = jest.requireMock('../utils/trpc').trpc.application.create
+  .mutate as jest.Mock;
 
 // renderWithNextIntl already wraps in a ConfigProvider, but with the env
 // config only; the inner provider wins, carrying the applications fields.
@@ -168,8 +176,7 @@ describe('ApplicationModal next steps', () => {
     );
     await submitApplication();
 
-    expect(mockedPost).toHaveBeenCalledWith(
-      '/application',
+    expect(mockedCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         fields: { website: 'https://riverbank.pt/deck' },
       }),
@@ -197,8 +204,7 @@ describe('ApplicationModal next steps', () => {
     const user = userEvent.setup();
     await user.type(screen.getByPlaceholderText('https://'), 'riverbank.pt');
     await submitApplication();
-    expect(mockedPost).toHaveBeenCalledWith(
-      '/application',
+    expect(mockedCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         fields: { website: 'https://riverbank.pt/' },
       }),
@@ -232,15 +238,14 @@ describe('ApplicationModal next steps', () => {
     expect(
       await screen.findByText('Please enter a valid link'),
     ).toBeInTheDocument();
-    expect(mockedPost).not.toHaveBeenCalled();
+    expect(mockedCreate).not.toHaveBeenCalled();
 
     await user.clear(screen.getByPlaceholderText('https://'));
     await user.click(screen.getByRole('button', { name: 'Send application' }));
     await waitFor(() => {
       expect(screen.getByText('Next steps')).toBeInTheDocument();
     });
-    expect(mockedPost).toHaveBeenCalledWith(
-      '/application',
+    expect(mockedCreate).toHaveBeenCalledWith(
       expect.objectContaining({ fields: {} }),
     );
   });

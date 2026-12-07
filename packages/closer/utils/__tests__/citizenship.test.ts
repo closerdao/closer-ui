@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import {
   fetchHasStayedMinDuration,
   fetchIsVouched,
@@ -10,21 +9,10 @@ import {
   vouchForUser,
 } from '../citizenship';
 import { parseMessageFromError } from '../common';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
-    delete: jest.fn(),
-  },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpc: {
     citizenship: {
       submitApplication: { mutate: jest.fn() },
@@ -37,11 +25,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as Record<
-  'get' | 'post' | 'patch' | 'delete',
-  jest.Mock
->;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const citizenship = trpc.citizenship as unknown as {
   submitApplication: { mutate: jest.Mock };
   hasStayedMinDuration: { query: jest.Mock };
@@ -73,72 +56,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('posts the application and returns its body', async () => {
-    mockedApi.post.mockResolvedValue({ data: { status: 'success' } });
-
-    await expect(submitCitizenApplication()).resolves.toEqual({
-      status: 'success',
-    });
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/subscription/citizen/apply'],
-    ]);
-    expect(citizenship.submitApplication.mutate).not.toHaveBeenCalled();
-  });
-
-  it('passes a refused application through as legacy rejected it', async () => {
-    const refusal = {
-      response: {
-        status: 400,
-        data: { status: 'failed', error: 'User is not vouched' },
-      },
-    };
-    mockedApi.post.mockRejectedValue(refusal);
-
-    await expect(submitCitizenApplication()).rejects.toBe(refusal);
-  });
-
-  it('reads both checks off the response body', async () => {
-    mockedApi.get
-      .mockResolvedValueOnce({ data: stayed })
-      .mockResolvedValueOnce({ data: { isVouched: true } });
-
-    await expect(fetchHasStayedMinDuration()).resolves.toEqual(stayed);
-    await expect(fetchIsVouched()).resolves.toEqual({ isVouched: true });
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/subscription/citizen/check-has-stayed-for-min-duration'],
-      ['/subscription/citizen/check-is-vouched'],
-    ]);
-  });
-
-  it('makes the three /users/:id/vouch calls', async () => {
-    const body = { results: { user } };
-    mockedApi.post.mockResolvedValue({ data: body });
-    mockedApi.patch.mockResolvedValue({ data: body });
-    mockedApi.delete.mockResolvedValue({ data: body });
-
-    await expect(vouchForUser('u1', 'hi')).resolves.toBe(body);
-    await expect(updateVouchForUser('u1', 'hello')).resolves.toBe(body);
-    await expect(removeVouchForUser('u1')).resolves.toBe(body);
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/users/u1/vouch', { message: 'hi' }],
-    ]);
-    expect(mockedApi.patch.mock.calls).toEqual([
-      ['/users/u1/vouch', { message: 'hello' }],
-    ]);
-    expect(mockedApi.delete.mock.calls).toEqual([['/users/u1/vouch']]);
-    expect(citizenship.vouch.mutate).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('submits the application', async () => {
     citizenship.submitApplication.mutate.mockResolvedValue({
       status: 'success',
@@ -149,7 +67,6 @@ describe('on tRPC', () => {
     });
 
     expect(citizenship.submitApplication.mutate).toHaveBeenCalledWith();
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused application as a 400 with the refusal text', async () => {
@@ -172,8 +89,6 @@ describe('on tRPC', () => {
 
     await expect(fetchHasStayedMinDuration()).resolves.toEqual(stayed);
     await expect(fetchIsVouched()).resolves.toEqual({ isVouched: false });
-
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('wraps each vouch result in legacy `{ results: { user } }`', async () => {
@@ -202,7 +117,6 @@ describe('on tRPC', () => {
     expect(citizenship.removeVouch.mutate).toHaveBeenCalledWith({
       userId: 'u1',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused vouch with the refusal text', async () => {

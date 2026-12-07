@@ -1,6 +1,5 @@
-import axios from 'axios';
-
 import { refreshTokensProactively, setOnSessionInvalid } from '../api';
+import { refreshSession } from '../authSession';
 
 /**
  * The refresh token lives in localStorage, which is shared across tabs and can
@@ -37,6 +36,11 @@ jest.mock('../authStorage', () => ({
 const { setTokens, setStoredAccountId, clearTokens } =
   jest.requireMock('../authStorage');
 
+jest.mock('../authSession', () => ({
+  refreshSession: jest.fn(),
+  revokeSession: jest.fn(),
+}));
+
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
   ensureInteractionSession: jest.fn(async () => undefined),
@@ -44,13 +48,13 @@ jest.mock('../interactionSession', () => ({
   refreshInteractionSession: jest.fn(async () => undefined),
 }));
 
+const mockedRefreshSession = refreshSession as jest.Mock;
+
 const mockRefreshResponse = (userId: string) =>
-  jest.spyOn(axios, 'post').mockResolvedValue({
-    data: {
-      access_token: `access-${userId}`,
-      refresh_token: `refresh-${userId}`,
-      results: { _id: userId },
-    },
+  mockedRefreshSession.mockResolvedValue({
+    access_token: `access-${userId}`,
+    refresh_token: `refresh-${userId}`,
+    results: { _id: userId },
   });
 
 describe('silent refresh across accounts', () => {

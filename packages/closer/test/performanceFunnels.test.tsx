@@ -34,6 +34,8 @@ jest.mock('../utils/trpc', () => ({
       count: { query: jest.fn() },
       sumPoints: { query: jest.fn() },
     },
+    application: { count: { query: jest.fn() } },
+    booking: { funnelCounts: { query: jest.fn() } },
   },
 }));
 
@@ -60,20 +62,12 @@ describe('performance funnels render the counts the API returns', () => {
   });
 
   it('applications funnel shows the application count', async () => {
-    mockedApiGet.mockImplementation((url: string) => {
-      if (url === '/count/application') {
-        return Promise.resolve({ data: { results: 11 } });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    trpc.application.count.query.mockResolvedValue(11);
 
     renderInPlatform(<ApplicationsFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalledWith(
-        '/count/application',
-        expect.anything(),
-      );
+      expect(trpc.application.count.query).toHaveBeenCalled();
     });
 
     const totalRow = await screen.findByText('Total Applications');
@@ -115,20 +109,20 @@ describe('the other funnels read the same store', () => {
   });
 
   it('stays funnel shows the booking count', async () => {
-    mockedApiGet.mockImplementation((url: string) => {
-      if (url === '/count/booking') {
-        return Promise.resolve({ data: { results: 5 } });
-      }
-      return Promise.resolve({ data: { results: 4 } });
+    trpc.booking.funnelCounts.query.mockResolvedValue({
+      all: 5,
+      pendingOrBeyond: 4,
+      confirmedOrBeyond: 4,
+      paidOrBeyond: 4,
     });
+    mockedApiGet.mockImplementation(() =>
+      Promise.resolve({ data: { results: 4 } }),
+    );
 
     renderInPlatform(<StaysFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalledWith(
-        '/count/booking',
-        expect.anything(),
-      );
+      expect(trpc.booking.funnelCounts.query).toHaveBeenCalled();
     });
 
     const totalRow = await screen.findByText('Total Bookings');

@@ -15,23 +15,13 @@ jest.mock('../utils/metrics', () => ({
   logMetric: jest.fn(() => Promise.resolve()),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../utils/api" the page imports.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { affiliate: { submitApplication: { mutate: jest.fn() } } },
 }));
 
-const api = jest.requireMock('../utils/api.js').default as {
-  post: jest.Mock;
-};
+const submitApplication = jest.requireMock('../utils/trpc').trpc.affiliate
+  .submitApplication.mutate as jest.Mock;
 
 const refetchUser = jest.fn();
 
@@ -44,7 +34,7 @@ describe('AffiliateLandingPage', () => {
     // jsdom has no layout, so the hero's focus-the-form effect needs a stub.
     window.HTMLElement.prototype.scrollIntoView = jest.fn();
     process.env.NEXT_PUBLIC_FEATURE_AFFILIATE = 'true';
-    api.post.mockResolvedValue({ data: {} });
+    submitApplication.mockResolvedValue({});
   });
 
   it('applies through the apply endpoint instead of patching the user', async () => {
@@ -72,7 +62,7 @@ describe('AffiliateLandingPage', () => {
     );
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/affiliates/apply', {
+      expect(submitApplication).toHaveBeenCalledWith({
         reason: 'I run a regenerative travel newsletter',
         program: 'affiliate',
         audience: '12k readers',
@@ -100,7 +90,7 @@ describe('AffiliateLandingPage', () => {
     );
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/affiliates/apply', {
+      expect(submitApplication).toHaveBeenCalledWith({
         reason: 'Because',
         program: 'affiliate',
       }),
@@ -133,7 +123,7 @@ describe('AffiliateLandingPage', () => {
     expect(
       screen.getByRole('button', { name: /Go to Affiliate dashboard/i }),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(submitApplication).not.toHaveBeenCalled();
   });
 
   it('routes a logged out visitor to login rather than erroring', async () => {
@@ -147,6 +137,6 @@ describe('AffiliateLandingPage', () => {
     expect(
       screen.queryByLabelText(/Why do you want to join/i),
     ).not.toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(submitApplication).not.toHaveBeenCalled();
   });
 });
