@@ -1,10 +1,9 @@
 import type { User } from '../contexts/auth/types';
-import api from './api';
 import { applyInteractionIsHumanFromResponse } from './interactionSession';
-import { isTrpcEnabled, throwApiError, toApiError, trpc } from './trpc';
+import { throwApiError, toApiError, trpc } from './trpc';
 
 type LoginInput = Parameters<typeof trpc.auth.login.mutate>[0];
-// Form fields past the procedure's input go through as to legacy, which ignored them; the API strips them.
+// Form fields past the procedure's input go through; the API strips them.
 export type SignupInput = Parameters<typeof trpc.auth.signup.mutate>[0] &
   Record<string, unknown>;
 export type WalletSignature = Parameters<
@@ -32,54 +31,37 @@ const toLoginError = (error: unknown) => {
   return apiError;
 };
 
-// Legacy `POST /login`: an email (or slug) and password, or a Google ID token.
+// An email (or slug) and password, or a Google ID token.
 export const login = async (input: LoginInput): Promise<LoginResult> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/login', input);
-    return data;
-  }
   const { user, ...session } = await trpc.auth.login
     .mutate(input)
     .catch((error) => {
       throw toLoginError(error);
     });
-  // The axios response interceptor does this for legacy `/login`.
+  // tRPC skips the axios response interceptor that does this.
   applyInteractionIsHumanFromResponse(session);
   return { ...session, results: user as unknown as User };
 };
 
-// Legacy `POST /check-user-exists`.
 export const userExists = async (
   email: string | null | undefined,
 ): Promise<{ doesUserExist: boolean }> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/check-user-exists', { email });
-    return data;
-  }
   return trpc.auth.userExists
     .mutate({ email: email ?? undefined })
     .catch(throwApiError);
 };
 
-// Legacy `POST /auth/web3/pre-sign`: the nonce to sign as `Signing in with code <nonce>`.
+// The nonce to sign as `Signing in with code <nonce>`.
 export const walletNonce = async (
   walletAddress: string,
 ): Promise<{ nonce: string }> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/auth/web3/pre-sign', { walletAddress });
-    return data;
-  }
   return trpc.auth.walletNonce.mutate({ walletAddress }).catch(throwApiError);
 };
 
-// Legacy `POST /auth/web3/login`: a session for the wallet that signed walletNonce's nonce.
+// A session for the wallet that signed walletNonce's nonce.
 export const walletLogin = async (
   input: WalletSignature,
 ): Promise<Omit<LoginResult, 'isHuman' | 'warning'>> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/auth/web3/login', input);
-    return data;
-  }
   const { user, ...session } = await trpc.auth.walletLogin
     .mutate(input)
     .catch(throwApiError);
@@ -94,40 +76,28 @@ export type SignupResult = {
   isHuman?: true;
 };
 
-// Legacy `POST /signup`: a password or Google account, or an invite's signup_token.
+// A password or Google account, or an invite's signup_token.
 export const signup = async (input: SignupInput): Promise<SignupResult> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/signup', input);
-    return data;
-  }
   const { user, ...session } = await trpc.auth.signup
     .mutate(input)
     .catch(throwApiError);
-  // The axios response interceptor does this for legacy `/signup`.
+  // tRPC skips the axios response interceptor that does this.
   applyInteractionIsHumanFromResponse(session);
   return { ...session, results: user as unknown as User };
 };
 
-// Legacy `POST /reset-password`. The procedure takes only the email.
+// The procedure takes only the email.
 export const requestPasswordReset = async (input: {
   email: string;
   turnstileToken?: string | null;
 }): Promise<{ status: string }> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/reset-password', input);
-    return data;
-  }
   return trpc.auth.requestPasswordReset.mutate(input).catch(throwApiError);
 };
 
-// Legacy `POST /set-password`: a reset link's token and the new password.
+// A reset link's token and the new password.
 export const setPassword = async (input: {
   reset_token: string;
   password: string;
 }): Promise<{ status: string }> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/set-password', input);
-    return data;
-  }
   return trpc.auth.setPassword.mutate(input).catch(throwApiError);
 };

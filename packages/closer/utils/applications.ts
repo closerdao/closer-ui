@@ -1,5 +1,4 @@
-import api from './api';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 import type { Application } from './villageApplication.utils';
 
 type Platform = Record<string, any>;
@@ -51,34 +50,30 @@ export const loadApplications = (
   filter: ApplicationFilter,
   opts: { force?: boolean } = {},
 ) =>
-  isTrpcEnabled()
-    ? platform.application.get(filter, {
-        ...opts,
-        load: async () =>
-          trpc.application.list
-            .query({
-              ...toApplicationFilterInput(filter.where),
-              ...(filter.limit !== undefined && { limit: filter.limit }),
-              ...(filter.page !== undefined && { page: filter.page }),
-              sortBy: '-created',
-            })
-            .catch(throwApiError),
-      })
-    : platform.application.get(filter, opts);
+  platform.application.get(filter, {
+    ...opts,
+    load: async () =>
+      trpc.application.list
+        .query({
+          ...toApplicationFilterInput(filter.where),
+          ...(filter.limit !== undefined && { limit: filter.limit }),
+          ...(filter.page !== undefined && { page: filter.page }),
+          sortBy: '-created',
+        })
+        .catch(throwApiError),
+  });
 
 // The store's `getCount(filter)`, where `findCount(filter)` reads it.
 export const loadApplicationCount = (
   platform: Platform,
   filter: ApplicationFilter,
 ) =>
-  isTrpcEnabled()
-    ? platform.application.getCount(filter, {
-        load: async () =>
-          trpc.application.count
-            .query(toApplicationFilterInput(filter.where))
-            .catch(throwApiError),
-      })
-    : platform.application.getCount(filter);
+  platform.application.getCount(filter, {
+    load: async () =>
+      trpc.application.count
+        .query(toApplicationFilterInput(filter.where))
+        .catch(throwApiError),
+  });
 
 // The store's `patch(id, data)`; resolves the store's action, never rejects.
 export const patchApplication = (
@@ -86,35 +81,24 @@ export const patchApplication = (
   id: string,
   data: Record<string, unknown>,
 ) =>
-  isTrpcEnabled()
-    ? platform.application.patch(id, data, {
-        load: () =>
-          trpc.application.update
-            .mutate({ id, data: data as UpdateInput })
-            .catch(throwApiError),
-      })
-    : platform.application.patch(id, data);
+  platform.application.patch(id, data, {
+    load: () =>
+      trpc.application.update
+        .mutate({ id, data: data as UpdateInput })
+        .catch(throwApiError),
+  });
 
-// Legacy `GET /application/:id`.
 export const fetchApplicationById = async (
   id: string,
 ): Promise<Application> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get(`/application/${id}`);
-    return data?.results || data;
-  }
   const result = await trpc.application.get.query({ id }).catch(throwApiError);
   return result as Application;
 };
 
-// Legacy `POST /application`; tRPC ignores keys the model has no field for, as legacy did.
+// tRPC ignores keys the model has no field for.
 export const createApplication = async (
   data: Record<string, unknown>,
 ): Promise<Application> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post('/application', data);
-    return res.data?.results || res.data;
-  }
   const result = await trpc.application.create
     .mutate(data as CreateInput)
     .catch(throwApiError);

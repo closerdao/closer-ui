@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import {
   fetchProject,
   fetchProjects,
@@ -19,12 +18,7 @@ import {
   volunteerEditModelBackend,
 } from '../community';
 import { applyInteractionIsHumanFromResponse } from '../interactionSession';
-import { isTrpcEnabled, trpc, trpcFor } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-}));
+import { trpc, trpcFor } from '../trpc';
 
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
@@ -42,7 +36,6 @@ jest.mock('../trpc', () => {
   });
   return {
     ...jest.requireActual('../trpc'),
-    isTrpcEnabled: jest.fn(),
     trpcFor: jest.fn(() => ({
       project: { get: { query: mockServerGet } },
       role: { get: { query: mockServerGet } },
@@ -68,8 +61,6 @@ type Crud = {
   remove: { mutate: jest.Mock };
 };
 
-const mockedApi = api as unknown as Record<'get' | 'post' | 'patch', jest.Mock>;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const mockedTrpcFor = trpcFor as jest.Mock;
 const mockedIsHuman = applyInteractionIsHumanFromResponse as jest.Mock;
 const project = trpc.project as unknown as Crud;
@@ -98,7 +89,7 @@ const trpcError = (code: string, httpStatus: number, message: string) =>
   });
 
 const makePlatform = () => ({
-  volunteer: { get: jest.fn(), set: jest.fn() },
+  volunteer: { set: jest.fn() },
   resource: { get: jest.fn() },
   interaction: { get: jest.fn() },
 });
@@ -107,100 +98,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('makes the list calls it replaced', async () => {
-    mockedApi.get
-      .mockResolvedValueOnce({ data: { results: [garden] } })
-      .mockResolvedValueOnce({ data: { results: [cook] } })
-      .mockResolvedValueOnce({ data: { results: [weeding] } })
-      .mockResolvedValueOnce({ data: { results: [weeding] } });
-
-    await expect(fetchProjects()).resolves.toEqual([garden]);
-    await expect(fetchRoles()).resolves.toEqual([cook]);
-    await expect(fetchVolunteers()).resolves.toEqual([weeding]);
-    await expect(fetchVolunteers(500)).resolves.toEqual([weeding]);
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/project'],
-      ['/role'],
-      ['/volunteer'],
-      ['/volunteer?limit=500'],
-    ]);
-    expect(project.list.query).not.toHaveBeenCalled();
-  });
-
-  it('makes the GET /:model/:search calls it replaced, with the SSR bearer token', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: garden } });
-
-    await expect(fetchProject('garden')).resolves.toBe(garden);
-    await fetchRole('r1', { token: 'ssr-jwt' });
-    await fetchVolunteer('v1', { token: undefined });
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/project/garden', undefined],
-      ['/role/r1', { headers: { Authorization: 'Bearer ssr-jwt' } }],
-      ['/volunteer/v1', undefined],
-    ]);
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
-  });
-
-  it('keeps the store calls it replaced', async () => {
-    const platform = makePlatform();
-
-    await storeVolunteersByIds(platform, ['v1']);
-    await loadResources(platform, { sort_by: 'created' });
-    await loadLiveInteractions(platform, '2026-11-11T10:00:00.000Z');
-
-    expect(platform.volunteer.get.mock.calls).toEqual([
-      [{ where: { _id: { $in: ['v1'] } } }],
-    ]);
-    expect(platform.resource.get.mock.calls).toEqual([
-      [{ sort_by: 'created' }],
-    ]);
-    expect(platform.interaction.get.mock.calls).toEqual([
-      [
-        {
-          where: { lastactive: { $gte: '2026-11-11T10:00:00.000Z' } },
-          limit: 100,
-          sort_by: '-lastactive',
-        },
-        { force: true },
-      ],
-    ]);
-  });
-
-  it('posts the message, the webinar signup and the photo patch it replaced', async () => {
-    await postMessage('hi', ['u1']);
-    await registerForWebinar({
-      email: 'a@b.co',
-      tags: ['x'],
-      turnstileToken: 't',
-    });
-    await updateModelPhoto('project', 'p1', 'ph1');
-    await updateModelPhoto('volunteer', 'v1', null);
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/message', { content: 'hi', visibleBy: ['u1'] }],
-      ['/webinar', { email: 'a@b.co', tags: ['x'], turnstileToken: 't' }],
-    ]);
-    expect(mockedApi.patch.mock.calls).toEqual([
-      ['/project/p1', { photo: 'ph1' }],
-      ['/volunteer/v1', { photo: null }],
-    ]);
-  });
-
-  it('leaves EditModel on its axios calls', () => {
-    expect(projectEditModelBackend()).toEqual({});
-    expect(roleEditModelBackend()).toEqual({});
-    expect(volunteerEditModelBackend()).toEqual({});
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists with the API defaults, or the sitemap limit', async () => {
     project.list.query.mockResolvedValue([garden]);
     role.list.query.mockResolvedValue([cook]);
@@ -214,7 +112,6 @@ describe('on tRPC', () => {
     expect(project.list.query.mock.calls).toEqual([[{}]]);
     expect(role.list.query.mock.calls).toEqual([[{}]]);
     expect(volunteer.list.query.mock.calls).toEqual([[{}], [{ limit: 500 }]]);
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('rejects a failed list as the axios error callers read', async () => {
@@ -266,7 +163,6 @@ describe('on tRPC', () => {
       [{ ids: ['v1', 'v2'], sortBy: '-created' }],
     ]);
     expect(platform.volunteer.set.mock.calls).toEqual([[weeding]]);
-    expect(platform.volunteer.get).not.toHaveBeenCalled();
 
     volunteer.list.query.mockRejectedValueOnce(new Error('down'));
     await expect(storeVolunteersByIds(platform, ['v1'])).resolves.toBe(
@@ -328,7 +224,6 @@ describe('on tRPC', () => {
       [{ email: 'a@b.co', turnstileToken: 't' }],
     ]);
     expect(mockedIsHuman).toHaveBeenCalledWith({ isHuman: true });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('throws the axios-shaped error from a failed webinar signup or message', async () => {
@@ -391,7 +286,6 @@ describe('on tRPC', () => {
     expect(volunteer.update.mutate.mock.calls).toEqual([
       [{ idOrSlug: 'v1', data: { photo: null } }],
     ]);
-    expect(mockedApi.patch).not.toHaveBeenCalled();
 
     project.update.mutate.mockRejectedValue(
       trpcError('FORBIDDEN', 403, 'Forbidden'),

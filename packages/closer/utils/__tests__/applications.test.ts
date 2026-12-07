@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import {
   createApplication,
   fetchApplicationById,
@@ -10,16 +9,10 @@ import {
   toApplicationFilterInput,
 } from '../applications';
 import { parseMessageFromError } from '../common';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpc: {
     application: {
       list: { query: jest.fn() },
@@ -31,8 +24,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as { get: jest.Mock; post: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const application = trpc.application as unknown as Record<
   string,
   { query: jest.Mock; mutate: jest.Mock }
@@ -99,50 +90,7 @@ describe('toApplicationFilterInput', () => {
   });
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('loads the list, count and patch through the store', () => {
-    const platform = makePlatform();
-    const filter = { where: { status: 'open' }, limit: 20, page: 2 };
-
-    loadApplications(platform, filter, { force: true });
-    loadApplicationCount(platform, { where: filter.where });
-    patchApplication(platform, 'a1', { status: 'approved' });
-
-    expect(platform.application.get).toHaveBeenCalledWith(filter, {
-      force: true,
-    });
-    expect(platform.application.getCount).toHaveBeenCalledWith({
-      where: filter.where,
-    });
-    expect(platform.application.patch).toHaveBeenCalledWith('a1', {
-      status: 'approved',
-    });
-    expect(application.list.query).not.toHaveBeenCalled();
-  });
-
-  it('reads and posts one application', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: app } });
-    mockedApi.post.mockResolvedValue({ data: { results: app } });
-
-    await expect(fetchApplicationById('a1')).resolves.toEqual(app);
-    await expect(
-      createApplication({ name: 'Ada', referredBy: 'r1' }),
-    ).resolves.toEqual(app);
-
-    expect(mockedApi.get).toHaveBeenCalledWith('/application/a1');
-    expect(mockedApi.post).toHaveBeenCalledWith('/application', {
-      name: 'Ada',
-      referredBy: 'r1',
-    });
-    expect(application.create.mutate).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists newest first under the store filter', async () => {
     const platform = makePlatform();
     const filter = {
@@ -219,7 +167,6 @@ describe('on tRPC', () => {
 
     expect(application.get.query).toHaveBeenCalledWith({ id: 'a1' });
     expect(parseMessageFromError(error)).toBe('Application not found');
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('creates the application', async () => {
@@ -228,6 +175,5 @@ describe('on tRPC', () => {
     await expect(createApplication({ name: 'Ada' })).resolves.toEqual(app);
 
     expect(application.create.mutate).toHaveBeenCalledWith({ name: 'Ada' });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });

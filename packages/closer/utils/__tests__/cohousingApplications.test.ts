@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import {
   adminCreateCohousingApplication,
   createCohousingApplication,
@@ -10,16 +9,10 @@ import {
   patchCohousingApplication,
 } from '../cohousingApplications';
 import { parseMessageFromError } from '../common';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpc: {
     cohousingApplication: {
       list: { query: jest.fn() },
@@ -32,8 +25,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as { get: jest.Mock; post: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const cohousing = trpc.cohousingApplication as unknown as Record<
   string,
   { query: jest.Mock; mutate: jest.Mock }
@@ -69,57 +60,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('loads the list, one application and patch through the store', () => {
-    const platform = makePlatform();
-    const filter = {
-      where: { createdBy: 'u1' },
-      limit: 50,
-      sort_by: '-created',
-    };
-
-    loadCohousingApplications(platform, filter, { force: true });
-    loadCohousingApplication(platform, 'c1');
-    patchCohousingApplication(platform, 'c1', { currentStep: 2 });
-
-    expect(platform.cohousingapplication.get).toHaveBeenCalledWith(filter, {
-      force: true,
-    });
-    expect(platform.cohousingapplication.getOne).toHaveBeenCalledWith('c1', {});
-    expect(platform.cohousingapplication.patch).toHaveBeenCalledWith('c1', {
-      currentStep: 2,
-    });
-    expect(cohousing.list.query).not.toHaveBeenCalled();
-  });
-
-  it('reads mine and posts both creates', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [app] } });
-    mockedApi.post.mockResolvedValue({ data: { results: app } });
-
-    await expect(fetchMyCohousingApplications()).resolves.toEqual([app]);
-    await expect(
-      createCohousingApplication({ isDraft: true }),
-    ).resolves.toEqual(app);
-    await expect(
-      adminCreateCohousingApplication({ createdBy: 'u2' }),
-    ).resolves.toEqual(app);
-
-    expect(mockedApi.get).toHaveBeenCalledWith('/my/CohousingApplication');
-    expect(mockedApi.post).toHaveBeenCalledWith('/CohousingApplication', {
-      isDraft: true,
-    });
-    expect(mockedApi.post).toHaveBeenCalledWith('/admin/cohousingapplication', {
-      createdBy: 'u2',
-    });
-    expect(cohousing.create.mutate).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists under the applicant or co-signer filter', async () => {
     const platform = makePlatform();
     const filter = {
@@ -203,8 +144,6 @@ describe('on tRPC', () => {
       createdBy: 'u2',
       source: 'admin',
     });
-    expect(mockedApi.get).not.toHaveBeenCalled();
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused admin create with its text', async () => {
