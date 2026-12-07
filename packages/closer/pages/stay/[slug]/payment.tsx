@@ -45,11 +45,11 @@ import { useStayRouteId } from '../../../hooks/useStayRouteId';
 import { BookingSettings, GeneralConfig } from '../../../types/api';
 import { Listing } from '../../../types/booking';
 import { Stay } from '../../../types/stay';
-import { cdn } from '../../../utils/api';
 import {
   getBlockchainNetworkName,
   getStablecoinSymbol,
 } from '../../../utils/blockchainNetwork';
+import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchListing } from '../../../utils/listings';
 import { checkoutStayWithStripe } from '../../../utils/stayStripeCheckout';

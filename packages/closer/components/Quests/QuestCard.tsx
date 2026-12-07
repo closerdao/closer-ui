@@ -6,7 +6,7 @@ import { Pencil, Play, Ticket, Trophy, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { Quest } from '../../types/quest';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { parseMessageFromError } from '../../utils/common';
 import { publishQuest } from '../../utils/quests.api';
 import {

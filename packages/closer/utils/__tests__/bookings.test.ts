@@ -21,7 +21,6 @@ import {
   loadBookingsInRange,
   loadOwnBookings,
   pastBookingsList,
-  patchBookingFields,
   toInRangeInput,
   upcomingBookingsList,
   useBookingSearch,
@@ -407,26 +406,6 @@ describe('fetchBooking', () => {
 
     const error = await fetchBooking('b1').catch((e: unknown) => e);
     expect((error as any).response.status).toBe(404);
-  });
-});
-
-describe('patchBookingFields', () => {
-  const fields = [{ name: 'diet', value: 'vegan' }];
-
-  it('hands the store a booking.update load', async () => {
-    const platform = makePlatform();
-    booking.update.mutate.mockResolvedValue({ _id: 'b1', fields });
-
-    patchBookingFields(platform, 'b1', fields);
-    expect(platform.booking.patch.mock.calls[0].slice(0, 2)).toEqual([
-      'b1',
-      { fields },
-    ]);
-    await expect(runLoad(platform.booking.patch)).resolves.toEqual({
-      _id: 'b1',
-      fields,
-    });
-    expect(booking.update.mutate).toHaveBeenCalledWith({ id: 'b1', fields });
   });
 });
 

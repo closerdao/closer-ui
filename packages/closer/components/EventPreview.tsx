@@ -7,7 +7,7 @@ import { MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Event, VolunteerOpportunity } from '../types';
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 
 const stripHtml = (html: string): string =>
   html

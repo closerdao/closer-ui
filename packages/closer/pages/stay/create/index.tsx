@@ -38,7 +38,6 @@ import {
 import type { StaySearchListing } from '../../../types/durationDiscount';
 import { FoodOption } from '../../../types/food';
 import type { StayCreateQuery } from '../../../types/stay';
-import { cdn } from '../../../utils/api';
 import {
   getDefaultSelectedFoodOptionId,
   getFoodOptionsForBookingContext,
@@ -47,6 +46,7 @@ import {
 } from '../../../utils/booking.helpers';
 import { buildCreateStayGuestsPayload } from '../../../utils/bookingCoGuests.helpers';
 import { normalizeIsFriendsBooking } from '../../../utils/bookingUtils';
+import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchProject } from '../../../utils/community';
 import { normalizeDiscountCode } from '../../../utils/discountCode';

@@ -9,17 +9,8 @@ import {
   getPreviousRange,
   getStatDelta,
   parseStatResponse,
-  statQueryToPath,
-  sumMetricValues,
 } from '../dashboardStats.helpers';
 import { fetchUserCount } from '../users';
-
-const get = jest.fn();
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: (...args: unknown[]) => get(...args) },
-}));
 
 jest.mock('../users', () => ({ fetchUserCount: jest.fn() }));
 
@@ -156,25 +147,6 @@ describe('getDashboardStatSpecs', () => {
   });
 });
 
-describe('statQueryToPath', () => {
-  it('builds count, sum and metric paths', () => {
-    expect(statQueryToPath({ kind: 'count', model: 'user', where: {} })).toBe(
-      '/count/user',
-    );
-    expect(
-      statQueryToPath({
-        kind: 'sum',
-        model: 'booking',
-        field: 'duration',
-        where: {},
-      }),
-    ).toBe('/sum/booking/duration');
-    expect(statQueryToPath({ kind: 'metricSum', where: {}, limit: 10 })).toBe(
-      '/metric',
-    );
-  });
-});
-
 describe('parseStatResponse', () => {
   it('reads the results key the API actually returns', () => {
     expect(parseStatResponse({ results: 42 })).toBe(42);
@@ -191,24 +163,8 @@ describe('parseStatResponse', () => {
   });
 });
 
-describe('sumMetricValues', () => {
-  it('coerces the string-typed metric value', () => {
-    expect(sumMetricValues({ results: [{ value: '2' }, { value: '5' }] })).toBe(
-      7,
-    );
-  });
-
-  it('skips rows that are not numeric', () => {
-    expect(
-      sumMetricValues({ results: [{ value: 'great' }, { value: '3' }, {}] }),
-    ).toBe(3);
-    expect(sumMetricValues({})).toBe(0);
-  });
-});
-
 describe('fetchStatValue', () => {
   beforeEach(() => {
-    get.mockReset();
     mockedFetchUserCount.mockReset();
   });
 
@@ -224,22 +180,6 @@ describe('fetchStatValue', () => {
     expect(value).toBe(7);
     expect(mockedFetchUserCount).toHaveBeenCalledWith({
       roles: { $in: ['member'] },
-    });
-    expect(get).not.toHaveBeenCalled();
-  });
-
-  it('passes a limit for metric sums', async () => {
-    get.mockResolvedValue({ data: { results: [{ value: '4' }] } });
-
-    const value = await fetchStatValue({
-      kind: 'metricSum',
-      where: { event: 'token-sale' },
-      limit: 500,
-    });
-
-    expect(value).toBe(4);
-    expect(get).toHaveBeenCalledWith('/metric', {
-      params: { where: { event: 'token-sale' }, limit: 500 },
     });
   });
 

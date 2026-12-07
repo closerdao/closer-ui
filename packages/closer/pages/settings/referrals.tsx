@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
 import { useConfig } from '../../hooks/useConfig';
-import api, { cdn, formatSearch } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { fetchConfig } from '../../utils/configs';
 import { fetchReferralCredits } from '../../utils/credits';
 import { getNextMonthName } from '../../utils/helpers';
@@ -77,10 +77,9 @@ const ReferralsPage = () => {
   const [referralConfig, setReferralConfig] =
     useState<ReferralConfigValue | null>(null);
   const [citizensReferredByMe, setCitizensReferredByMe] = useState<number>();
-  const [tokenRewards, setTokenRewards] = useState<ReferralTokenReward[]>([]);
-  const [referralProgress, setReferralProgress] = useState<
-    ReferralProgressRow[]
-  >([]);
+  // No API serves token rewards or citizen progress yet; the block renders empty until one does.
+  const tokenRewards: ReferralTokenReward[] = [];
+  const referralProgress: ReferralProgressRow[] = [];
 
   const isCitizen = Boolean(user?.roles?.includes('member'));
 
@@ -146,18 +145,9 @@ const ReferralsPage = () => {
     if (user && isCitizen) {
       (async () => {
         try {
-          const res = await Promise.all([
-            fetchUserCount({ referredBy: user._id, roles: 'member' }),
-            api.get('/referralreward', {
-              params: {
-                where: formatSearch({ userId: user._id }),
-              },
-            }),
-            api.get('/referrals/citizen-progress'),
-          ]);
-          setCitizensReferredByMe(res[0]);
-          setTokenRewards(res[1].data.results || []);
-          setReferralProgress(res[2].data.results || []);
+          setCitizensReferredByMe(
+            await fetchUserCount({ referredBy: user._id, roles: 'member' }),
+          );
         } catch (err) {
           console.log('failed to load citizen referral stats', err);
         }

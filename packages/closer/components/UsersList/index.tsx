@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl';
 import { ACTIONS, USER_ROLE_OPTIONS } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { awardCreditsBatch } from '../../utils/credits';
 import { unlinkWallet } from '../../utils/user';
 import {

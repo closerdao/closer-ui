@@ -10,7 +10,6 @@ import {
   FIELD_SELECT_CARET_STYLE,
   FIELD_SELECT_CLASS,
 } from '../constants';
-import Autocomplete from './Autocomplete';
 import CancellationPolicyEditor from './CancellationPolicyEditor';
 import Checkbox from './Checkbox';
 import DiscountsEditor from './DiscountsEditor';
@@ -45,9 +44,6 @@ const FormField = ({
   type = /** @type {any} */ (undefined),
   required = /** @type {any} */ (false),
   options = /** @type {any} */ (undefined),
-  endpoint = /** @type {any} */ (undefined),
-  searchField = /** @type {any} */ (undefined),
-  multi = /** @type {any} */ (undefined),
   min = /** @type {any} */ (undefined),
   max = /** @type {any} */ (undefined),
   step = /** @type {any} */ (undefined),
@@ -338,46 +334,6 @@ const FormField = ({
                   }
                 }}
                 onChange={(e) => setAddTag(e.target.value)}
-              />
-            </div>
-          )}
-          {type === 'autocomplete' && (
-            <div className="autocomplete-container">
-              <div className="tags">
-                {objectPath.get(data, name).map(
-                  (item) =>
-                    item._id && (
-                      <span className="tag" key={item._id}>
-                        {item.screenname || item.name}
-                        <a
-                          href="#"
-                          className="remove"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            update(
-                              name,
-                              objectPath
-                                .get(data, name)
-                                .filter((el) => el._id !== item._id),
-                              item,
-                              'DELETE',
-                            );
-                          }}
-                        >
-                          X
-                        </a>
-                      </span>
-                    ),
-                )}
-              </div>
-              <Autocomplete
-                multi={multi}
-                endpoint={endpoint}
-                searchField={searchField}
-                value={objectPath.get(data, name)}
-                onChange={(value, option, actionType) =>
-                  update(name, value, option, actionType)
-                }
               />
             </div>
           )}

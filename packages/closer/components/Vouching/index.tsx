@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 import { Modal } from '../..';
 import { User, Vouched } from '../../contexts/auth/types';
 import { usePlatform } from '../../contexts/platform';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import {
   removeVouchForUser,
   updateVouchForUser,

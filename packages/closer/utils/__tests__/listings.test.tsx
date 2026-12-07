@@ -8,7 +8,6 @@ import {
   fetchListings,
   listingEditModelBackend,
   loadListings,
-  storeListing,
   storeListingsByIds,
   useListings,
 } from '../listings';
@@ -177,18 +176,6 @@ describe('listings', () => {
     ]);
     expect(platform.listing.set.mock.calls).toEqual([[dorm]]);
     expect(platform.listing.get).not.toHaveBeenCalled();
-  });
-
-  it('stores one listing, and nothing when the read fails', async () => {
-    const platform = makePlatform();
-    listing.get.query.mockResolvedValueOnce(dorm);
-    listing.get.query.mockRejectedValueOnce(notFound());
-
-    await storeListing(platform, 'l1');
-    await storeListing(platform, 'gone');
-
-    expect(platform.listing.set.mock.calls).toEqual([[dorm]]);
-    expect(platform.listing.getOne).not.toHaveBeenCalled();
   });
 
   describe('listingEditModelBackend', () => {

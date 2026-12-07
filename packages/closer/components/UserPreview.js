@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 import UserAvatarPlaceholder from './UserAvatarPlaceholder';
 import Heading from './ui/Heading';
 

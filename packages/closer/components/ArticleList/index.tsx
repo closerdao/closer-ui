@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { BLOG_POSTS_PER_PAGE, DEFAULT_BLOG_IMAGE_ID } from '../../constants';
 import { ArticleWithAuthorInfo } from '../../types/blog';
-import { cdn } from '../../utils/api';
 import { estimateReadingTime, getCleanString } from '../../utils/blog.utils';
+import { cdn } from '../../utils/cdn';
 import Pagination from '../Pagination';
 import UserAvatarPlaceholder from '../UserAvatarPlaceholder';
 

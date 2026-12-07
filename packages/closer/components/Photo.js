@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 
 /*
   Photo sizes:

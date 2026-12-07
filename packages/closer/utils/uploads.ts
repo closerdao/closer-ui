@@ -1,5 +1,5 @@
 import { UPLOAD_PHOTO_PATH } from '../constants/api.constants';
-import { doRefresh, notifySessionInvalid } from './api';
+import { doRefresh, notifySessionInvalid } from './authRefresh';
 import { getAccessToken } from './authStorage';
 
 export type UploadedPhoto = {

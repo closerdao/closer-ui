@@ -1,10 +1,10 @@
 const {
+  configPayloadToSlugMap,
   fetchWithRetry,
   getMissingExpectedSlugs,
   isStaleSnapshotAllowed,
   redactUrl,
-  resolveConfigApiUrl,
-  resolveConfigRequest,
+  resolveConfigUrl,
   EXPECTED_CONFIG_SLUGS,
   FETCH_TIMEOUT_MS,
   MAX_ATTEMPTS,
@@ -254,47 +254,6 @@ describe('fetchWithRetry URL redaction', () => {
   });
 });
 
-describe('resolveConfigApiUrl', () => {
-  it('prefers CONFIG_BUILD_API_URL over NEXT_PUBLIC_API_URL', () => {
-    expect(
-      resolveConfigApiUrl({
-        CONFIG_BUILD_API_URL: 'https://app.ondigitalocean.app',
-        NEXT_PUBLIC_API_URL: 'https://api.example.closer.earth',
-      }),
-    ).toEqual({ apiUrl: 'https://app.ondigitalocean.app', isOverride: true });
-  });
-
-  it('falls back to NEXT_PUBLIC_API_URL when no override is set', () => {
-    expect(
-      resolveConfigApiUrl({
-        NEXT_PUBLIC_API_URL: 'https://api.example.closer.earth',
-      }),
-    ).toEqual({
-      apiUrl: 'https://api.example.closer.earth',
-      isOverride: false,
-    });
-  });
-
-  it('returns null when neither variable is set', () => {
-    expect(resolveConfigApiUrl({})).toEqual({
-      apiUrl: null,
-      isOverride: false,
-    });
-  });
-
-  it('ignores an empty-string override', () => {
-    expect(
-      resolveConfigApiUrl({
-        CONFIG_BUILD_API_URL: '',
-        NEXT_PUBLIC_API_URL: 'https://api.example.closer.earth',
-      }),
-    ).toEqual({
-      apiUrl: 'https://api.example.closer.earth',
-      isOverride: false,
-    });
-  });
-});
-
 describe('isStaleSnapshotAllowed', () => {
   it('is allowed only when ALLOW_STALE_CONFIG_SNAPSHOT is exactly "1"', () => {
     expect(isStaleSnapshotAllowed({ ALLOW_STALE_CONFIG_SNAPSHOT: '1' })).toBe(
@@ -385,40 +344,44 @@ describe('touchTailwindConfigs', () => {
   });
 });
 
-describe('resolveConfigRequest', () => {
-  const rest = 'https://api.example.closer.earth';
+describe('resolveConfigUrl', () => {
   const trpc = 'https://trpc.example.closer.earth/trpc';
-  const rows = [{ slug: 'general', value: { appName: 'X' } }];
 
-  it('reads config.list when NEXT_PUBLIC_TRPC_URL is set, unwrapped to the REST shape', () => {
-    const request = resolveConfigRequest({
-      NEXT_PUBLIC_API_URL: rest,
-      NEXT_PUBLIC_TRPC_URL: `${trpc}/`,
-    });
-    expect(request.url).toBe(
+  it('reads config.list from NEXT_PUBLIC_TRPC_URL', () => {
+    expect(resolveConfigUrl({ NEXT_PUBLIC_TRPC_URL: `${trpc}/` })).toBe(
       `${trpc}/config.list?input=%7B%22limit%22%3A500%7D`,
     );
-    expect(request.toPayload({ result: { data: rows } })).toEqual({
-      results: rows,
+  });
+
+  it('returns null without a tRPC URL, whatever else is set', () => {
+    expect(resolveConfigUrl({})).toBeNull();
+    expect(
+      resolveConfigUrl({ NEXT_PUBLIC_API_URL: 'https://api.example.com' }),
+    ).toBeNull();
+  });
+});
+
+describe('configPayloadToSlugMap', () => {
+  it('maps the tRPC config.list rows by slug', () => {
+    const body = {
+      result: {
+        data: [
+          { slug: 'general', value: { name: 'TDF' } },
+          { slug: 'booking', value: null },
+          { value: { orphan: true } },
+        ],
+      },
+    };
+    expect(configPayloadToSlugMap(body)).toEqual({
+      general: { name: 'TDF' },
+      booking: {},
     });
   });
 
-  it('keeps the REST fetch without a tRPC URL', () => {
-    const request = resolveConfigRequest({ NEXT_PUBLIC_API_URL: `${rest}/` });
-    expect(request.url).toBe(`${rest}/config?limit=500`);
-    expect(request.toPayload({ results: rows })).toEqual({ results: rows });
-  });
-
-  it('lets CONFIG_BUILD_API_URL win over the tRPC URL', () => {
-    const request = resolveConfigRequest({
-      CONFIG_BUILD_API_URL: 'https://app.ondigitalocean.app',
-      NEXT_PUBLIC_TRPC_URL: trpc,
-    });
-    expect(request.url).toBe('https://app.ondigitalocean.app/config?limit=500');
-    expect(request.isOverride).toBe(true);
-  });
-
-  it('returns null when no URL is set', () => {
-    expect(resolveConfigRequest({})).toBeNull();
+  it('returns an empty map for a body without tRPC rows', () => {
+    expect(configPayloadToSlugMap({ results: [{ slug: 'general' }] })).toEqual(
+      {},
+    );
+    expect(configPayloadToSlugMap(undefined)).toEqual({});
   });
 });

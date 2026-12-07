@@ -1,5 +1,5 @@
 import { FoodOption } from '../../types/food';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import Slider from '../Slider';
 import { Heading } from '../ui';
 

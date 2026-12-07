@@ -34,7 +34,14 @@ describe('EditModel field updates from handlers captured before load', () => {
     );
 
     renderWithNextIntl(
-      <EditModel endpoint="/food" id="f1" fields={fields} load={load} />,
+      <EditModel
+        endpoint="/food"
+        id="f1"
+        fields={fields}
+        load={load}
+        save={jest.fn()}
+        remove={jest.fn()}
+      />,
     );
     const staleUpdate = firstUpdate.description;
 

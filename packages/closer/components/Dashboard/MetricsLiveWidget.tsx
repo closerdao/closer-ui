@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../../contexts/platform';
 import type { InteractionLiveRow } from '../../types/interaction';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { loadLiveInteractions } from '../../utils/community';
 import {
   embeddedUserFromInteraction,

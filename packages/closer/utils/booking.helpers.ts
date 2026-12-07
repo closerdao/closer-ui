@@ -26,7 +26,6 @@ import type {
   StayEditDateBounds,
 } from '../types/stay';
 import { parseMessageFromError } from './common';
-import { normalizeDiscountCode } from './discountCode';
 import { priceFormat } from './helpers';
 import {
   accommodationTokenTotalFromPriceLock,
@@ -250,15 +249,6 @@ export const getBookingAnswers = (
       ({ question, answer }) => Boolean(question) && answer.trim() !== '',
     );
 };
-
-export function bookingGuestNightsMetricPoint(
-  nights: number | string | undefined | null,
-  adults: number | string | undefined | null,
-): number {
-  const n = Math.round(Number(nights ?? 0)) || 0;
-  const a = Math.round(Number(adults ?? 0)) || 0;
-  return n * a;
-}
 
 export const getBookingType = (
   eventId: string | undefined,
@@ -1290,63 +1280,6 @@ export function getBookingTokenCurrency(
   return web3Config?.bookingToken || bookingConfig?.utilityTokenCur || '';
 }
 
-export interface BookingStepUrlParams {
-  start: string | Date;
-  end: string | Date;
-  adults: number;
-  children?: number;
-  infants?: number;
-  pets?: number;
-  useTokens?: boolean;
-  currency?: string;
-  eventId?: string;
-  volunteerId?: string;
-  volunteerInfo?: {
-    bookingType?: 'volunteer' | 'residence';
-    skills?: string[];
-    diet?: string[];
-    projectId?: string[];
-    suggestions?: string;
-  };
-  isFriendsBooking?: boolean;
-  friendEmails?: string;
-  discountCode?: string;
-}
-
-function formatStepDate(d: string | Date): string {
-  return dayjs(d).format('YYYY-MM-DD');
-}
-
-export function buildBookingDatesUrl(params: BookingStepUrlParams): string {
-  const q = new URLSearchParams();
-  if (params.start != null) q.set('start', formatStepDate(params.start));
-  if (params.end != null) q.set('end', formatStepDate(params.end));
-  if (params.adults != null) q.set('adults', String(params.adults));
-  if (params.children != null) q.set('kids', String(params.children));
-  if (params.infants != null) q.set('infants', String(params.infants));
-  if (params.pets != null) q.set('pets', String(params.pets));
-  if (params.currency != null && params.currency !== '')
-    q.set('currency', params.currency);
-  if (params.eventId != null && params.eventId !== '')
-    q.set('eventId', params.eventId);
-  if (params.volunteerId != null && params.volunteerId !== '')
-    q.set('volunteerId', params.volunteerId);
-  if (params.volunteerInfo?.bookingType)
-    q.set('bookingType', params.volunteerInfo.bookingType);
-  if (params.volunteerInfo?.skills?.length)
-    q.set('skills', params.volunteerInfo.skills.join(','));
-  if (params.volunteerInfo?.diet?.length)
-    q.set('diet', params.volunteerInfo.diet.join(','));
-  if (params.volunteerInfo?.suggestions)
-    q.set('suggestions', params.volunteerInfo.suggestions);
-  if (params.volunteerInfo?.projectId?.length)
-    q.set('projectId', params.volunteerInfo.projectId.join(','));
-  if (params.isFriendsBooking) q.set('isFriendsBooking', 'true');
-  if (params.friendEmails != null && params.friendEmails !== '')
-    q.set('friendEmails', params.friendEmails);
-  return `/stay/create?${q.toString()}`;
-}
-
 export function getBookingListingRefId(listingRef: unknown): string | null {
   if (listingRef == null) return null;
   if (typeof listingRef === 'string') return listingRef;
@@ -1526,42 +1459,6 @@ export function resolveBookingPreviewFinancials(
     duration,
     creditsDisplayVal,
   };
-}
-
-export function buildBookingAccomodationUrl(
-  params: BookingStepUrlParams,
-): string {
-  const q = new URLSearchParams();
-  if (params.start != null) q.set('start', formatStepDate(params.start));
-  if (params.end != null) q.set('end', formatStepDate(params.end));
-  if (params.adults != null) q.set('adults', String(params.adults));
-  if (params.children != null) q.set('kids', String(params.children));
-  if (params.infants != null) q.set('infants', String(params.infants));
-  if (params.pets != null) q.set('pets', String(params.pets));
-  if (params.currency != null && params.currency !== '')
-    q.set('currency', params.currency);
-  if (params.eventId != null && params.eventId !== '')
-    q.set('eventId', params.eventId);
-  if (params.volunteerId != null && params.volunteerId !== '')
-    q.set('volunteerId', params.volunteerId);
-  if (params.volunteerInfo?.bookingType)
-    q.set('bookingType', params.volunteerInfo.bookingType);
-  if (params.volunteerInfo?.skills?.length)
-    q.set('skills', params.volunteerInfo.skills.join(','));
-  if (params.volunteerInfo?.diet?.length)
-    q.set('diet', params.volunteerInfo.diet.join(','));
-  if (params.volunteerInfo?.suggestions)
-    q.set('suggestions', params.volunteerInfo.suggestions);
-  if (params.volunteerInfo?.projectId?.length)
-    q.set('projectId', params.volunteerInfo.projectId.join(','));
-  if (params.isFriendsBooking) q.set('isFriendsBooking', 'true');
-  if (params.friendEmails != null && params.friendEmails !== '')
-    q.set('friendEmails', params.friendEmails);
-  if (params.discountCode != null && params.discountCode !== '')
-    q.set('discountCode', normalizeDiscountCode(params.discountCode));
-  // Dates and accommodation used to be two pages; /stay/create is both, so the
-  // two steps resolve to the same href.
-  return `/stay/create?${q.toString()}`;
 }
 
 /**

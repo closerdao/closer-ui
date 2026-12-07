@@ -240,25 +240,6 @@ export const REFUND_PERIODS = {
   LASTDAY: 0,
 };
 
-export const BOOKING_STEPS = [
-  'dates',
-  'accomodation',
-  'food',
-  'rules',
-  'questions',
-  'summary',
-  'checkout',
-];
-
-export const BOOKING_STEP_TITLE_KEYS = [
-  'bookings_progress_step_dates',
-  'bookings_progress_step_accomodation',
-  'bookings_progress_step_food',
-  'bookings_progress_step_rules',
-  'bookings_progress_step_questions',
-  'bookings_progress_step_summary',
-  'bookings_progress_step_checkout',
-];
 export const PRODUCT_SALE_STEPS = ['learn', 'checkout', 'confirmation'];
 
 export const CURRENCIES: CloserCurrencies[] = [
