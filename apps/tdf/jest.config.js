@@ -32,8 +32,6 @@ const customJestConfig = {
     '^next-router-mock$': require.resolve('next-router-mock'),
     '^next/router$': require.resolve('next-router-mock'),
     '^next/dist/client/router$': require.resolve('next-router-mock'),
-    '^msw$': require.resolve('msw'),
-    '^msw/node$': require.resolve('msw/node'),
     '^@reown/appkit/react$':
       '<rootDir>/../../packages/closer/test/__mocks__/reown-appkit-react.js',
     '^@reown/appkit/networks$':

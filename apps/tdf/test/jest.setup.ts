@@ -3,8 +3,6 @@ import { cleanup, configure } from '@testing-library/react';
 import { resetTrpcMock } from 'closer/test/trpcMock';
 import { syncCurrencyLocaleFromCountryCode } from 'closer/utils/currencyFormat';
 
-import { server } from './server';
-
 // findBy*/waitFor default to 1s, which a starved worker blows through when the
 // whole monorepo's suites run in parallel.
 configure({ asyncUtilTimeout: 5000 });
@@ -21,7 +19,6 @@ afterEach(resetTrpcMock);
 const consoleError = console.error;
 
 beforeAll(() => {
-  server.listen();
   jest.spyOn(console, 'error').mockImplementation((message, ...args) => {
     if (
       typeof message === 'string' &&
@@ -34,10 +31,7 @@ beforeAll(() => {
   });
 });
 
-afterEach(() => server.resetHandlers());
-
 afterAll(() => {
   jest.restoreAllMocks();
   cleanup();
-  server.close();
 });

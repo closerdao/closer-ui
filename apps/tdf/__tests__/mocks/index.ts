@@ -105,35 +105,6 @@ export const adminUser = {
   _id: '641adda2f72ea12f5e9ab851',
 };
 
-export const bookingSettings = {
-  utilityFiat: { val: 10, cur: 'EUR' },
-  utilityToken: { val: 0.01, cur: 'ETH' },
-  checkinTime: 14,
-  checkoutTime: 11,
-  maxDuration: 180,
-  minDuration: 1,
-  conditions: {
-    member: { maxDuration: 180, maxBookingHorizon: 365 },
-    guest: { maxDuration: 14, maxBookingHorizon: 30 },
-  },
-  discounts: { daily: 0, weekly: 0.3, monthly: 0.5, highseason: 0.3 },
-  cancellationPolicy: {
-    lastday: 0.5,
-    lastweek: 0.5,
-    lastmonth: 0.75,
-    default: 1,
-  },
-  questions: [
-    { type: 'text', name: 'What brings you to Closer?', required: true },
-    { type: 'text', name: 'Do you have any dietary needs?' },
-    {
-      type: 'select',
-      name: 'How do you like your mattress?',
-      options: ['soft', 'medium', 'hard'],
-    },
-  ],
-};
-
 export const booking: Booking = {
   status: 'open',
   listing: '609d72f9a460e712c32a1c4b',
