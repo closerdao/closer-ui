@@ -10,7 +10,7 @@ const mockNotifySessionInvalid = jest.fn();
 jest.mock('../authStorage', () => ({
   getAccessToken: () => mockGetAccessToken(),
 }));
-jest.mock('../api', () => ({
+jest.mock('../authRefresh', () => ({
   doRefresh: () => mockDoRefresh(),
   notifySessionInvalid: () => mockNotifySessionInvalid(),
 }));

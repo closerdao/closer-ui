@@ -1,4 +1,4 @@
-import { revokeRefreshToken } from '../api';
+import { revokeRefreshToken } from '../authRefresh';
 import { revokeSession } from '../authSession';
 
 /**

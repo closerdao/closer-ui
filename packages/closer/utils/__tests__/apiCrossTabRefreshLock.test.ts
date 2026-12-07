@@ -1,4 +1,4 @@
-import { refreshTokensProactively } from '../api';
+import { refreshTokensProactively } from '../authRefresh';
 import { refreshSession } from '../authSession';
 
 /**

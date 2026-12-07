@@ -5,7 +5,7 @@ import {
 } from '../financeApplyPayment';
 
 const mockDoRefresh = jest.fn<Promise<unknown>, []>();
-jest.mock('../api', () => ({
+jest.mock('../authRefresh', () => ({
   __esModule: true,
   doRefresh: () => mockDoRefresh(),
   notifySessionInvalid: jest.fn(),

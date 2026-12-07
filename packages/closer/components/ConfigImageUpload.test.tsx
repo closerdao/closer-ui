@@ -5,8 +5,7 @@ import { fireEvent, waitFor } from '@testing-library/react';
 import { renderWithNextIntl } from '../test/utils';
 import ConfigImageUpload from './ConfigImageUpload';
 
-// utils/api.js is mapped by its .js path, so mock that path directly.
-jest.mock('../utils/api.js', () => ({
+jest.mock('../utils/authRefresh', () => ({
   __esModule: true,
   doRefresh: jest.fn(),
   notifySessionInvalid: jest.fn(),

@@ -15,17 +15,17 @@ import { useTranslations } from 'next-intl';
 import { REFERRAL_ID_LOCAL_STORAGE_KEY } from '../../constants';
 import { signInWithGooglePopup, signOutFirebase } from '../../firebaseLazy';
 import {
-  refreshTokensProactively,
-  revokeRefreshToken,
-  setOnSessionInvalid,
-} from '../../utils/api';
-import {
   type SignupInput,
   login as loginRequest,
   setPassword,
   signup as signupRequest,
   userExists,
 } from '../../utils/auth';
+import {
+  refreshTokensProactively,
+  revokeRefreshToken,
+  setOnSessionInvalid,
+} from '../../utils/authRefresh';
 import {
   clearTokens,
   getAccessToken,
