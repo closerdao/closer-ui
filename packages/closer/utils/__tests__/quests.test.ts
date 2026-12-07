@@ -2,7 +2,6 @@ import { TRPCClientError } from '@trpc/client';
 import type { NextApiRequest } from 'next';
 
 import { trpcForMock, trpcMock } from '../../test/trpcMock';
-import { invalidateGetCache } from '../api';
 import {
   createQuest,
   deleteQuest,
@@ -25,18 +24,12 @@ import {
 } from '../quests.api';
 import { trpcFor } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  invalidateGetCache: jest.fn(),
-}));
-
 jest.mock('../users', () => ({ fetchUsers: jest.fn() }));
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
 type Procedures = Record<string, { query: jest.Mock } & { mutate: jest.Mock }>;
 const mockQuest = trpcMock.quest;
-const mockedInvalidate = invalidateGetCache as jest.Mock;
 
 const req = {
   cookies: { access_token: 'cookie-token' },
@@ -144,7 +137,6 @@ describe('on tRPC', () => {
       sourceKey: 'manual',
       proof: undefined,
     });
-    expect(mockedInvalidate).toHaveBeenCalledWith('/quest');
   });
 
   it("reads the member's actions with quest.actions", async () => {
@@ -192,7 +184,6 @@ describe('on tRPC', () => {
     mockQuest.create.mutate.mockResolvedValue(raffle);
     await expect(createQuest({ title: 'Raffle' })).resolves.toEqual(normalized);
     expect(mockQuest.create.mutate).toHaveBeenCalledWith({ title: 'Raffle' });
-    expect(mockedInvalidate).toHaveBeenCalledWith('/quest');
   });
 
   it("surfaces a failed create's message", async () => {
@@ -227,7 +218,6 @@ describe('on tRPC', () => {
     mockQuest.remove.mutate.mockResolvedValue({ deleted: true });
     await deleteQuest('q1');
     expect(mockQuest.remove.mutate).toHaveBeenCalledWith({ id: 'q1' });
-    expect(mockedInvalidate).toHaveBeenCalledWith('/quest');
   });
 
   it('verifies with quest.verifyAction', async () => {

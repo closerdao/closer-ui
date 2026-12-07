@@ -107,26 +107,3 @@ export const appendBookingCoGuest = (
   }
   return [...current, userId];
 };
-
-export const buildMyBookingsAccessOr = (user: {
-  _id: string;
-  email?: string;
-}): Record<string, unknown>[] => {
-  const clauses: Record<string, unknown>[] = [
-    { createdBy: user._id },
-    { guests: { $in: [user._id] } },
-  ];
-
-  if (user.email) {
-    clauses.push({
-      $and: [
-        { isFriendsBooking: { $eq: true } },
-        { friendEmails: { $exists: true } },
-        { friendEmails: { $ne: [] } },
-        { friendEmails: { $in: [user.email] } },
-      ],
-    });
-  }
-
-  return clauses;
-};

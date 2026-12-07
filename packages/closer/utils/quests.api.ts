@@ -12,7 +12,6 @@ import type {
   QuestMe,
   QuestStatus,
 } from '../types/quest';
-import { invalidateGetCache } from './api';
 import { getBearerToken } from './authHeaders.helpers';
 import { normalizeQuestCurrency } from './quests.helpers';
 import {
@@ -39,8 +38,6 @@ type RequestOptions = {
 // A server render gets its own client with the cookie token; the browser's shared one cannot see it.
 const clientFor = ({ req }: RequestOptions = {}) =>
   req ? trpcFor(getBearerToken(req)) : trpc;
-
-const invalidateQuestReads = () => invalidateGetCache('/quest');
 
 /**
  * Quests created before the credits rename still store prize currency as
@@ -157,7 +154,6 @@ export const submitQuestAction = async (
   const action = await trpc.quest.submitAction
     .mutate({ idOrSlug: slug, sourceKey: sourceKey || undefined, proof })
     .catch(throwApiError);
-  invalidateQuestReads();
   return action as unknown as QuestAction;
 };
 
@@ -210,7 +206,6 @@ export const createQuest = async (
   const quest = await trpc.quest.create
     .mutate(payload as CreateInput)
     .catch(throwApiError);
-  invalidateQuestReads();
   return normalizeQuest(quest as unknown as Quest);
 };
 
@@ -225,14 +220,12 @@ export const updateQuest = async (
   const quest = await trpc.quest.update
     .mutate({ idOrSlug: slug, data: payload as UpdateInput })
     .catch(throwApiError);
-  invalidateQuestReads();
   return normalizeQuest(quest as unknown as Quest);
 };
 
 /** Only allowed while the quest is still draft/scheduled — cancel it otherwise. */
 export const deleteQuest = async (id: string): Promise<void> => {
   await trpc.quest.remove.mutate({ id }).catch(throwApiError);
-  invalidateQuestReads();
 };
 
 /* ── Admin: reviewing what members submitted ─────────────────────────── */
@@ -282,7 +275,6 @@ export const verifyQuestAction = async (
   const action = await trpc.quest.verifyAction
     .mutate({ idOrSlug: slug, actionId, decision, note: note || undefined })
     .catch(throwApiError);
-  invalidateQuestReads();
   return action as unknown as QuestAction;
 };
 
@@ -294,7 +286,6 @@ export const disqualifyQuestEntry = async (
   const entry = await trpc.quest.disqualify
     .mutate({ idOrSlug: slug, entryId, reason })
     .catch(throwApiError);
-  invalidateQuestReads();
   return entry as unknown as QuestEntry;
 };
 
@@ -331,7 +322,6 @@ export const lockQuest = async (
   const quest = await trpc.quest.lock
     .mutate({ idOrSlug: slug, force })
     .catch(throwApiError);
-  invalidateQuestReads();
   return normalizeQuest(quest as unknown as Quest);
 };
 
@@ -346,7 +336,6 @@ export const drawQuest = async (
   const quest = await trpc.quest.draw
     .mutate({ idOrSlug: slug, seed: seed || undefined })
     .catch(throwApiError);
-  invalidateQuestReads();
   return normalizeQuest(quest as unknown as Quest);
 };
 
@@ -355,6 +344,5 @@ export const settleQuest = async (slug: string): Promise<Quest | null> => {
   const quest = await trpc.quest.settle
     .mutate({ idOrSlug: slug })
     .catch(throwApiError);
-  invalidateQuestReads();
   return normalizeQuest(quest as unknown as Quest);
 };

@@ -23,7 +23,6 @@ import {
 jest.mock('../api.js', () => ({
   __esModule: true,
   formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  invalidateGetCache: jest.fn(),
 }));
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());

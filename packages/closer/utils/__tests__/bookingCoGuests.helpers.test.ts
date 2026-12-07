@@ -1,7 +1,6 @@
 import {
   appendBookingCoGuest,
   buildCreateStayGuestsPayload,
-  buildMyBookingsAccessOr,
   canEditBookingCoGuests,
   canViewBookingAsGuest,
   getBookingCoGuestIds,
@@ -133,30 +132,5 @@ describe('appendBookingCoGuest', () => {
     expect(
       appendBookingCoGuest(['guest-1'], 'guest-2', 'owner-1', 2),
     ).toBeNull();
-  });
-});
-
-describe('buildMyBookingsAccessOr', () => {
-  it('includes owned and co-guest bookings', () => {
-    expect(buildMyBookingsAccessOr({ _id: 'user-1' })).toEqual([
-      { createdBy: 'user-1' },
-      { guests: { $in: ['user-1'] } },
-    ]);
-  });
-
-  it('adds the friends-booking email clause when an email is present', () => {
-    const clauses = buildMyBookingsAccessOr({
-      _id: 'user-1',
-      email: 'ada@example.com',
-    });
-    expect(clauses).toHaveLength(3);
-    expect(clauses[2]).toEqual({
-      $and: [
-        { isFriendsBooking: { $eq: true } },
-        { friendEmails: { $exists: true } },
-        { friendEmails: { $ne: [] } },
-        { friendEmails: { $in: ['ada@example.com'] } },
-      ],
-    });
   });
 });
