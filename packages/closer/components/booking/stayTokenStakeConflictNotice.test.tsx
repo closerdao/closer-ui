@@ -3,20 +3,19 @@ import userEvent from '@testing-library/user-event';
 
 import { renderWithNextIntl } from '../../test/utils';
 import type { Stay } from '../../types/stay';
-import api from '../../utils/api.js';
 import StayTokenStakeConflictNotice from './stayTokenStakeConflictNotice';
 
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({ user: { _id: 'guest-1' } }),
 }));
 
-// The helper imports `./api`, which the moduleNameMapper does not redirect.
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: { booking: { mine: { query: jest.fn() } } },
 }));
 
-const mockGet = api.get as jest.Mock;
+const mockMine = jest.requireMock('../../utils/trpc').trpc.booking.mine
+  .query as jest.Mock;
 
 const stay = {
   _id: 'stay-new',
@@ -33,10 +32,10 @@ const holdingStay = {
 };
 
 describe('StayTokenStakeConflictNotice', () => {
-  beforeEach(() => mockGet.mockReset());
+  beforeEach(() => mockMine.mockReset());
 
   it('names and links the guest booking that already holds the nights', async () => {
-    mockGet.mockResolvedValue({ data: { results: [holdingStay] } });
+    mockMine.mockResolvedValue({ bookings: [holdingStay], total: 1 });
     renderWithNextIntl(<StayTokenStakeConflictNotice stay={stay} />);
 
     expect(
@@ -45,21 +44,13 @@ describe('StayTokenStakeConflictNotice', () => {
     expect(
       screen.getByRole('link', { name: /view that booking/i }),
     ).toHaveAttribute('href', '/stay/stay-held');
-    expect(mockGet).toHaveBeenCalledWith(
-      '/booking',
-      expect.objectContaining({
-        params: expect.objectContaining({
-          where: expect.objectContaining({
-            createdBy: 'guest-1',
-            _id: { $ne: 'stay-new' },
-          }),
-        }),
-      }),
+    expect(mockMine).toHaveBeenCalledWith(
+      expect.objectContaining({ createdOnly: true, excludeId: 'stay-new' }),
     );
   });
 
   it('falls back to the wallet copy when no own booking holds the nights', async () => {
-    mockGet.mockResolvedValue({ data: { results: [] } });
+    mockMine.mockResolvedValue({ bookings: [], total: 0 });
     renderWithNextIntl(<StayTokenStakeConflictNotice stay={stay} />);
 
     expect(
@@ -69,7 +60,7 @@ describe('StayTokenStakeConflictNotice', () => {
   });
 
   it('offers to pay accommodation in fiat', async () => {
-    mockGet.mockResolvedValue({ data: { results: [holdingStay] } });
+    mockMine.mockResolvedValue({ bookings: [holdingStay], total: 1 });
     const onPayInFiat = jest.fn();
     renderWithNextIntl(
       <StayTokenStakeConflictNotice stay={stay} onPayInFiat={onPayInFiat} />,
@@ -82,7 +73,7 @@ describe('StayTokenStakeConflictNotice', () => {
   });
 
   it('hides the fiat offer when the stay can no longer switch', async () => {
-    mockGet.mockResolvedValue({ data: { results: [holdingStay] } });
+    mockMine.mockResolvedValue({ bookings: [holdingStay], total: 1 });
     renderWithNextIntl(<StayTokenStakeConflictNotice stay={stay} />);
 
     await screen.findByRole('link', { name: /view that booking/i });

@@ -67,6 +67,14 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
 const mockedApiGet = jest.requireMock('../utils/api.js').default
   .get as jest.Mock;
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { booking: { citizenNights: { query: jest.fn() } } },
+}));
+
+const mockedCitizenNights = jest.requireMock('../utils/trpc').trpc.booking
+  .citizenNights.query as jest.Mock;
+
 const setTab = (tab: string) => {
   (useRouter as unknown as jest.Mock).mockReturnValue({
     query: { tab },
@@ -198,6 +206,7 @@ describe('CitizensFunnelPage', () => {
     process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = 'true';
     mockedApiGet.mockReset();
     mockedApiGet.mockResolvedValue({ data: { results: [] } });
+    mockedCitizenNights.mockReset();
     (useAuth as jest.Mock).mockReturnValue({
       user: { _id: 'me', roles: ['admin'] },
     });
@@ -243,17 +252,11 @@ describe('CitizensFunnelPage', () => {
     setTab('citizens');
     const platform = makePlatform({ applications: applicants, citizens });
     (usePlatform as jest.Mock).mockReturnValue({ platform });
+    mockedCitizenNights.mockResolvedValue({
+      nightsByUser: { 'citizen-1': 35, 'citizen-2': 0 },
+      bookings: 2,
+    });
     mockedApiGet.mockImplementation(async (url: string) => {
-      if (url === '/booking') {
-        return {
-          data: {
-            results: [
-              { createdBy: 'citizen-1', duration: 30 },
-              { createdBy: 'citizen-1', duration: 5 },
-            ],
-          },
-        };
-      }
       if (url === '/proposal') return { data: { results: [recentProposal] } };
       return { data: { results: [] } };
     });
@@ -262,10 +265,7 @@ describe('CitizensFunnelPage', () => {
 
     expect(await screen.findByText('Alan Turing')).toBeInTheDocument();
     await waitFor(() => {
-      const bookingCalls = mockedApiGet.mock.calls.filter(
-        ([url]) => url === '/booking',
-      );
-      expect(bookingCalls).toHaveLength(1);
+      expect(mockedCitizenNights).toHaveBeenCalledTimes(1);
     });
     // 35 nights clears the 28-night floor; the citizen with none is at risk.
     expect(screen.getByText('Met')).toBeInTheDocument();
@@ -401,8 +401,8 @@ describe('CitizensFunnelPage', () => {
     setTab('citizens');
     const platform = makePlatform({ applications: applicants, citizens });
     (usePlatform as jest.Mock).mockReturnValue({ platform });
+    mockedCitizenNights.mockRejectedValue(new Error('401'));
     mockedApiGet.mockImplementation(async (url: string) => {
-      if (url === '/booking') throw new Error('401');
       if (url === '/proposal') return { data: { results: [recentProposal] } };
       return { data: { results: [] } };
     });
