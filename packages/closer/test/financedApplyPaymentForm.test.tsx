@@ -40,14 +40,9 @@ const conflict = (message: string) =>
 const application = {
   _id: 'plan-1',
   status: 'paid',
-  paymentsScheduled: {
-    '2026-12': {
-      status: 'pending',
-      amountDue: 100,
-      amountPaid: 0,
-      paymentDate: '',
-    },
-  },
+  updated: '2026-12-01T00:00:00.000Z',
+  outstandingDownPayment: 0,
+  nextAmountDue: 100,
 } as unknown as FinanceApplication;
 
 const pdf = (name = 'proof.pdf') =>
@@ -66,19 +61,21 @@ afterAll(() => {
 const storedDraft = () =>
   JSON.parse(sessionStorage.getItem(STORAGE_KEY) as string);
 
-const renderForm = () => {
+const renderForm = (plan: FinanceApplication = application) => {
   const onApplied = jest.fn();
-  const { container, unmount } = renderWithNextIntl(
+  const form = (next: FinanceApplication) => (
     <FinancedApplyPaymentForm
       applicationId="plan-1"
-      application={application}
+      application={next}
       onApplied={onApplied}
-    />,
+    />
   );
+  const { container, unmount, rerender } = renderWithNextIntl(form(plan));
   const fileInput = container.querySelector(
     '#finance-payment-proof',
   ) as HTMLInputElement;
-  return { onApplied, fileInput, unmount };
+  const refetched = (next: FinanceApplication) => rerender(form(next));
+  return { onApplied, fileInput, unmount, refetched };
 };
 
 const submit = () =>
@@ -124,6 +121,49 @@ describe('FinancedApplyPaymentForm', () => {
     expect(
       await screen.findByText('Payment applied successfully.'),
     ).toBeInTheDocument();
+  });
+
+  it('suggests the amount the API says is due next', () => {
+    renderForm();
+
+    expect(screen.getByLabelText('Amount')).toHaveValue(100);
+  });
+
+  it('labels the suggestion as the down payment while one is outstanding', () => {
+    renderForm({
+      ...application,
+      outstandingDownPayment: 255.46,
+      nextAmountDue: 255.46,
+    });
+
+    expect(screen.getByLabelText('Amount (Down payment)')).toHaveValue(255.46);
+  });
+
+  it('suggests nothing when the API sent no amount due', () => {
+    renderForm({
+      ...application,
+      outstandingDownPayment: undefined,
+      nextAmountDue: undefined,
+    });
+
+    expect(screen.getByLabelText('Amount')).toHaveValue(null);
+  });
+
+  it('after a payment and the refetch, resets the amount to the new amount due', async () => {
+    apply.mockResolvedValue({ _id: 'plan-1' });
+    const plan = { ...application, nextAmountDue: 63.86 };
+    const { onApplied, fileInput, refetched } = renderForm(plan);
+
+    await userEvent.clear(screen.getByLabelText('Amount'));
+    await userEvent.type(screen.getByLabelText('Amount'), '127.72');
+    await userEvent.upload(fileInput, pdf());
+    await submit();
+    await waitFor(() => expect(onApplied).toHaveBeenCalledTimes(1));
+    expect(apply.mock.calls[0][0].amount).toBe(127.72);
+
+    refetched({ ...plan, updated: '2026-12-07T00:00:00.000Z' });
+
+    expect(screen.getByLabelText('Amount')).toHaveValue(63.86);
   });
 
   it('retries with the same key, proof and details without uploading again', async () => {

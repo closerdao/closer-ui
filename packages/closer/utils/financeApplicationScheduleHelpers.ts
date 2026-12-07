@@ -29,15 +29,11 @@ export function getNextPaymentDueDateForFinance(
   if (isFinanceApplicationCancelled(application)) {
     return null;
   }
-  const schedule = getFinanceScheduleRows(application.paymentsScheduled);
-  const now = new Date();
-  const pendingSorted = schedule.filter(
-    (item) => item.status === 'pending' && item.paymentDate,
-  );
-  const nextFuture = pendingSorted.find(
-    (item) => item.paymentDate && item.paymentDate >= now,
-  );
-  return nextFuture?.paymentDate || pendingSorted[0]?.paymentDate || null;
+  // An overdue month is still the next one due: the API fills months in order.
+  const firstUnpaid = getFinanceScheduleRows(
+    application.paymentsScheduled,
+  ).find((row) => row.status !== 'paid' && row.paymentDate);
+  return firstUnpaid?.paymentDate ?? null;
 }
 
 export type FinanceMenuHighlight =

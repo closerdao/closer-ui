@@ -1,11 +1,10 @@
-import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 
 import { FileText, Upload, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { FinanceApplication } from '../../types/subscriptions';
 import { parseMessageFromError } from '../../utils/common';
-import { getFinancedMonthlyAmountDue } from '../../utils/financeApplicationMonthlyDue';
 import {
   FINANCE_PAYMENT_METHODS,
   FinanceAppliedPlan,
@@ -13,7 +12,6 @@ import {
   applyFinancePayment,
   clearFinancePaymentDraft,
   dropFinancePaymentDraftProof,
-  getNextFinancePaymentRemainingDue,
   isAllowedFinancePaymentProofFile,
   isSpentFinancePaymentKey,
   loadFinancePaymentDraft,
@@ -45,15 +43,8 @@ const FinancedApplyPaymentForm = ({
   onApplied,
 }: FinancedApplyPaymentFormProps) => {
   const t = useTranslations();
-  const scheduleCount = Object.keys(application.paymentsScheduled || {}).length;
-  const fallbackMonthlyDue = getFinancedMonthlyAmountDue(
-    application,
-    scheduleCount,
-  );
-  const suggestedAmount = useMemo(
-    () => getNextFinancePaymentRemainingDue(application, fallbackMonthlyDue),
-    [application, fallbackMonthlyDue],
-  );
+  const suggestedAmount = application.nextAmountDue ?? 0;
+  const isDownPaymentDue = (application.outstandingDownPayment ?? 0) > 0;
 
   const [restored] = useState(() => loadFinancePaymentDraft(applicationId));
   const [amount, setAmount] = useState(
@@ -85,7 +76,7 @@ const FinancedApplyPaymentForm = ({
     if (suggestedAmount > 0 && !loadFinancePaymentDraft(applicationId)) {
       setAmount(String(suggestedAmount));
     }
-  }, [suggestedAmount, application._id]);
+  }, [suggestedAmount, application.updated]);
 
   useEffect(() => {
     return () => {
@@ -200,7 +191,11 @@ const FinancedApplyPaymentForm = ({
       </p>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <Input
-          label={t('token_sales_dashboard_financed_apply_payment_amount')}
+          label={
+            isDownPaymentDue
+              ? `${t('token_sales_dashboard_financed_apply_payment_amount')} (${t('token_finance_summary_down_payment')})`
+              : t('token_sales_dashboard_financed_apply_payment_amount')
+          }
           type="number"
           min={0}
           step="0.01"

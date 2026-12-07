@@ -129,6 +129,10 @@ export interface FinanceApplication {
     [key: string]: unknown;
   };
   charges: any[];
+  // From `financeApplication.get` for the owner and admins only.
+  totalPaid?: number;
+  outstandingDownPayment?: number;
+  nextAmountDue?: number;
   isCitizenApplication?: boolean;
   durationInMonths?: number;
   isDownPaymentMade?: boolean;

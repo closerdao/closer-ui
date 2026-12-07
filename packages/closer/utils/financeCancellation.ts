@@ -8,16 +8,17 @@ const CANCELLED_STATUSES = ['cancelled', 'canceled'];
  */
 const NON_CANCELLABLE_STATUSES = [...CANCELLED_STATUSES, 'completed'];
 
+// `null` where the API sent no paid total (an older API, or not the owner).
 export interface FinanceCancellationSummary {
   /** Everything the member has paid on this contract so far. */
-  totalPaid: number;
+  totalPaid: number | null;
   /** Down payment agreed on the contract — forfeited on cancellation. */
   depositAmount: number;
   isDepositPaid: boolean;
   /** Paid amount, minus the forfeited deposit, that converts into tokens. */
-  amountToConvert: number;
+  amountToConvert: number | null;
   /** Tokens that amount buys, pro-rated over the financed part of the contract. */
-  estimatedTokens: number;
+  estimatedTokens: number | null;
 }
 
 export function isFinanceDepositPaid(
@@ -30,18 +31,6 @@ export function isFinanceDepositPaid(
     (application.status !== 'pending-payment' &&
       application.status !== 'pending')
   );
-}
-
-export function getFinancePaidChargesTotal(
-  application: FinanceApplication | null | undefined,
-): number {
-  return (application?.charges || [])
-    .filter((charge: { status?: string }) => charge?.status === 'paid')
-    .reduce(
-      (total: number, charge: { amount?: { total?: { val?: number } } }) =>
-        total + (charge?.amount?.total?.val || 0),
-      0,
-    );
 }
 
 export function isFinanceApplicationCancelled(
@@ -61,9 +50,18 @@ export function canCancelFinanceApplication(
 export function getFinanceCancellationSummary(
   application: FinanceApplication | null | undefined,
 ): FinanceCancellationSummary {
-  const totalPaid = getFinancePaidChargesTotal(application);
+  const totalPaid = application?.totalPaid ?? null;
   const depositAmount = Number(application?.downPaymentAmount || 0);
   const isDepositPaid = isFinanceDepositPaid(application);
+  if (totalPaid === null) {
+    return {
+      totalPaid,
+      depositAmount,
+      isDepositPaid,
+      amountToConvert: null,
+      estimatedTokens: null,
+    };
+  }
   // The deposit is one of the paid charges, so it has to come off the total
   // before the rest can be converted — but never more than what was paid.
   const forfeitedDeposit = isDepositPaid
