@@ -31,6 +31,14 @@ const api = jest.requireMock('../utils/api.js').default as {
   post: jest.Mock;
 };
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { metric: { log: { mutate: jest.fn(() => Promise.resolve({})) } } },
+}));
+
+const logMetricCall = jest.requireMock('../utils/trpc').trpc.metric.log
+  .mutate as jest.Mock;
+
 const mockPlans = [
   {
     slug: 'basic',
@@ -264,11 +272,8 @@ describe('CustomSubscriptionPlans', () => {
       );
 
       expect(routerPush()).toHaveBeenCalledWith('/settings/subscription');
-      // No subscription action runs from here; the only POST this block makes
-      // is the funnel metric.
-      expect(
-        api.post.mock.calls.filter((call) => call[0] !== '/metric'),
-      ).toHaveLength(0);
+      // No subscription action runs from here.
+      expect(api.post).not.toHaveBeenCalled();
     });
   });
   /**
@@ -278,9 +283,7 @@ describe('CustomSubscriptionPlans', () => {
    */
   describe('performance funnel metrics', () => {
     const metricCalls = (event: string) =>
-      api.post.mock.calls.filter(
-        (call) => call[0] === '/metric' && call[1]?.event === event,
-      );
+      logMetricCall.mock.calls.filter(([body]) => body?.event === event);
 
     it('logs one page view when the plans are shown', async () => {
       setUser(null);
@@ -289,7 +292,7 @@ describe('CustomSubscriptionPlans', () => {
       await screen.findByText('Basic subscription');
 
       expect(metricCalls('page-view')).toHaveLength(1);
-      expect(metricCalls('page-view')[0][1]).toMatchObject({
+      expect(metricCalls('page-view')[0][0]).toMatchObject({
         category: 'subscriptions',
         value: 'view',
       });
@@ -304,7 +307,7 @@ describe('CustomSubscriptionPlans', () => {
       );
 
       expect(metricCalls('subscribe-button-click')).toHaveLength(1);
-      expect(metricCalls('subscribe-button-click')[0][1]).toMatchObject({
+      expect(metricCalls('subscribe-button-click')[0][0]).toMatchObject({
         category: 'subscriptions',
         value: 'subscribe',
       });

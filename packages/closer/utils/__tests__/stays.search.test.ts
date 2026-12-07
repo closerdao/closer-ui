@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import {
   checkStayListingAvailability,
   fetchEventAvailability,
@@ -8,16 +7,10 @@ import {
   searchStays,
   validateDiscountCode,
 } from '../stays.api';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpc: {
     stay: {
       search: { query: jest.fn() },
@@ -29,8 +22,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as { get: jest.Mock; post: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const stay = trpc.stay as unknown as Record<string, { query: jest.Mock }>;
 
 const searchPayload = {
@@ -91,82 +82,12 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('posts the search and returns its whole body', async () => {
-    mockedApi.post.mockResolvedValue({ data: searchBody });
-
-    await expect(searchStays(searchPayload)).resolves.toBe(searchBody);
-    expect(mockedApi.post).toHaveBeenCalledWith('/stays/search', searchPayload);
-    expect(stay.search.query).not.toHaveBeenCalled();
-  });
-
-  it('posts a listing availability check and returns its whole body', async () => {
-    mockedApi.post.mockResolvedValue({ data: availabilityBody });
-    const payload = { start: '2026-11-01', end: '2026-11-05', adults: 2 };
-
-    await expect(checkStayListingAvailability('l1', payload)).resolves.toBe(
-      availabilityBody,
-    );
-    expect(mockedApi.post).toHaveBeenCalledWith(
-      '/stays/listing/l1/availability',
-      payload,
-    );
-    expect(stay.listingAvailability.query).not.toHaveBeenCalled();
-  });
-
-  it('gets an event availability body', async () => {
-    mockedApi.get.mockResolvedValue({ data: eventBody });
-
-    await expect(fetchEventAvailability('e1')).resolves.toBe(eventBody);
-    expect(mockedApi.get).toHaveBeenCalledWith('/stays/event/e1/availability');
-    expect(stay.eventAvailability.query).not.toHaveBeenCalled();
-  });
-
-  it('gets a guest night count, cached or not', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: nights } });
-
-    await expect(fetchGuestNights('u1')).resolves.toBe(nights);
-    await fetchGuestNights('u1', { cache: false });
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/stays/nights/u1'],
-      ['/stays/nights/u1', { cache: false }],
-    ]);
-    expect(stay.nightsByUser.query).not.toHaveBeenCalled();
-  });
-
-  it('rejects a guest night count the caller may not read', async () => {
-    mockedApi.get.mockRejectedValue({ response: { status: 401 } });
-
-    await expect(fetchGuestNights('u2')).rejects.toEqual({
-      response: { status: 401 },
-    });
-  });
-
-  it('posts a discount probe and unwraps its results', async () => {
-    mockedApi.post.mockResolvedValue({ data: { results: probe } });
-    const payload = { discountCode: 'FRIEND', eventId: 'e1' };
-
-    await expect(validateDiscountCode(payload)).resolves.toBe(probe);
-    expect(mockedApi.post).toHaveBeenCalledWith(
-      '/stays/validate-discount-code',
-      payload,
-    );
-    expect(stay.validateDiscount.query).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('searches with the same payload and returns the same body', async () => {
     stay.search.query.mockResolvedValue(searchBody);
 
     await expect(searchStays(searchPayload)).resolves.toBe(searchBody);
     expect(stay.search.query).toHaveBeenCalledWith(searchPayload);
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('checks a listing with its id beside the payload', async () => {
@@ -185,7 +106,6 @@ describe('on tRPC', () => {
       listingId: 'l1',
       ...payload,
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('reads an event availability', async () => {
@@ -195,7 +115,6 @@ describe('on tRPC', () => {
     expect(stay.eventAvailability.query).toHaveBeenCalledWith({
       eventId: 'e1',
     });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads a guest night count', async () => {
@@ -205,7 +124,6 @@ describe('on tRPC', () => {
       nights,
     );
     expect(stay.nightsByUser.query).toHaveBeenCalledWith({ userId: 'u1' });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('rejects a guest night count the caller may not read', async () => {
@@ -222,6 +140,5 @@ describe('on tRPC', () => {
 
     await expect(validateDiscountCode(payload)).resolves.toBe(probe);
     expect(stay.validateDiscount.query).toHaveBeenCalledWith(payload);
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });

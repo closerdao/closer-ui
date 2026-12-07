@@ -93,18 +93,28 @@ describe('publishQuest', () => {
   const loadPublishQuest = async () => {
     jest.doMock('../api', () => ({
       __esModule: true,
-      default: {
-        get: jest.fn(),
-        post: jest.fn(),
-        patch: jest.fn((_url: string, body: { status: string }) =>
-          updateQuest(_url, body).then(() => ({
-            data: { results: { status: body.status } },
-          })),
-        ),
-      },
-      formatSearch: (w: unknown) => JSON.stringify(w),
-      cdn: '',
       invalidateGetCache: jest.fn(),
+    }));
+    jest.doMock('../trpc', () => ({
+      ...jest.requireActual('../trpc'),
+      trpc: {
+        quest: {
+          update: {
+            mutate: jest.fn(
+              ({
+                idOrSlug,
+                data,
+              }: {
+                idOrSlug: string;
+                data: { status: string };
+              }) =>
+                updateQuest(idOrSlug, data).then(() => ({
+                  status: data.status,
+                })),
+            ),
+          },
+        },
+      },
     }));
     return (await import('../quests.api')).publishQuest;
   };

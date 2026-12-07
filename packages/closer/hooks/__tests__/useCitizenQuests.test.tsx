@@ -35,6 +35,7 @@ jest.mock('../../utils/trpc', () => ({
       hasStayedMinDuration: { query: jest.fn() },
       isVouched: { query: jest.fn() },
     },
+    stay: { nightsByUser: { query: jest.fn() } },
   },
 }));
 
@@ -71,6 +72,9 @@ const respondWith = (responses: Record<string, any>) => {
   );
   citizenship.isVouched.query.mockResolvedValue(
     responses['check-is-vouched'] ?? {},
+  );
+  (trpc.stay.nightsByUser.query as unknown as jest.Mock).mockImplementation(
+    () => Promise.resolve(responses['stays/nights']?.results),
   );
 };
 

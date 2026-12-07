@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import { parseMessageFromError } from '../common';
 import {
   adjustStayFiat,
@@ -14,20 +13,10 @@ import {
   reverseStayPayment,
   saveHostNote,
 } from '../stays.api';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    put: jest.fn(),
-  },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(() => false),
   trpc: {
     stay: {
       exemptFromAutoCancel: { mutate: jest.fn() },
@@ -44,7 +33,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const stay = (
   trpc as unknown as {
     stay: Record<string, { query?: jest.Mock; mutate?: jest.Mock }>;
@@ -60,12 +48,6 @@ const adjustFiatMutate = stay.adjustFiat.mutate as jest.Mock;
 const unstakedNightsMutate = stay.setUnstakedNights.mutate as jest.Mock;
 const recordPaymentMutate = stay.recordPayment.mutate as jest.Mock;
 const reversePaymentMutate = stay.reversePayment.mutate as jest.Mock;
-
-const mockedApi = api as unknown as {
-  get: jest.Mock;
-  post: jest.Mock;
-  put: jest.Mock;
-};
 
 const note = {
   text: 'Late arrival',
@@ -90,121 +72,9 @@ const exemptStay = {
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `id${i}`);
 
-describe('host operations on legacy', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('exempts a stay from auto-cancel', async () => {
-    mockedApi.post.mockResolvedValue({
-      data: { results: { booking: { _id: 'stay_1' } } },
-    });
-
-    await expect(exemptStayFromAutoCancel('stay_1', 'VIP')).resolves.toEqual({
-      _id: 'stay_1',
-    });
-    expect(mockedApi.post).toHaveBeenCalledWith(
-      '/stays/stay_1/do-not-auto-cancel',
-      { reason: 'VIP' },
-    );
-  });
-
-  it('lists the auto-cancel exempt stays', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [exemptStay] } });
-
-    await expect(getAutoCancelExemptStays()).resolves.toEqual([exemptStay]);
-    expect(mockedApi.get).toHaveBeenCalledWith(
-      '/stays/host/auto-cancel-exempt',
-      { cache: false },
-    );
-  });
-
-  it('counts the stays charged awaiting settlement', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: { count: 3 } } });
-
-    await expect(getChargedAwaitingSettlementCount()).resolves.toBe(3);
-    expect(mockedApi.get).toHaveBeenCalledWith(
-      '/stays/host/charged-awaiting-settlement',
-      { cache: false },
-    );
-  });
-
-  it('reads a page of the change log', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: changes } });
-
-    await expect(getStayChanges('stay_1', 2)).resolves.toEqual(changes);
-    expect(mockedApi.get).toHaveBeenCalledWith('/stays/stay_1/changes', {
-      params: { page: 2 },
-      cache: false,
-    });
-  });
-
-  it('reads host notes in batches of 100', async () => {
-    mockedApi.get
-      .mockResolvedValueOnce({ data: { results: { id0: note } } })
-      .mockResolvedValueOnce({ data: { results: { id100: note } } });
-
-    await expect(getHostNotes(ids(101))).resolves.toEqual({
-      id0: note,
-      id100: note,
-    });
-    expect(mockedApi.get).toHaveBeenCalledTimes(2);
-    expect(mockedApi.get).toHaveBeenLastCalledWith('/stays/host/notes', {
-      params: { ids: 'id100' },
-      cache: false,
-    });
-  });
-
-  it('saves a host note', async () => {
-    mockedApi.put.mockResolvedValue({ data: { results: note } });
-
-    await expect(saveHostNote('stay_1', 'Late arrival', null)).resolves.toEqual(
-      note,
-    );
-    expect(mockedApi.put).toHaveBeenCalledWith('/stays/stay_1/host-note', {
-      text: 'Late arrival',
-      updatedAt: null,
-    });
-  });
-
-  it('posts the host payment adjustments to the legacy admin routes', async () => {
-    mockedApi.post.mockResolvedValue({
-      data: { results: { booking: { _id: 'stay_1' } } },
-    });
-    const payment = { method: 'cash' as const, amount: 50, reason: 'Paid' };
-
-    await expect(adjustStayFiat('stay_1', -20, 'Deal')).resolves.toEqual({
-      _id: 'stay_1',
-    });
-    await decideUnstakedNights('stay_1', 'waive', 'Deal');
-    await recordStayPayment('stay_1', payment);
-    await reverseStayPayment('stay_1', 'ch_1', 'Typo');
-
-    expect(mockedEnabled).toHaveBeenCalledWith('11.3a');
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/stays/stay_1/admin/adjust-fiat', { amount: -20, reason: 'Deal' }],
-      [
-        '/stays/stay_1/admin/unstaked-nights',
-        { decision: 'waive', reason: 'Deal' },
-      ],
-      ['/stays/stay_1/admin/record-payment', payment],
-      [
-        '/stays/stay_1/admin/reverse-payment',
-        { chargeId: 'ch_1', reason: 'Typo' },
-      ],
-    ]);
-    expect(adjustFiatMutate).not.toHaveBeenCalled();
-  });
-});
-
 describe('host operations with tRPC', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedEnabled.mockReturnValue(true);
-  });
-
-  afterEach(() => {
-    mockedEnabled.mockReturnValue(false);
   });
 
   it('exempts a stay through stay.exemptFromAutoCancel', async () => {
@@ -214,21 +84,18 @@ describe('host operations with tRPC', () => {
       _id: 'stay_1',
     });
     expect(exemptMutate).toHaveBeenCalledWith({ id: 'stay_1', reason: 'VIP' });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('lists the exempt stays through stay.autoCancelExempt', async () => {
     exemptQuery.mockResolvedValue([exemptStay]);
 
     await expect(getAutoCancelExemptStays()).resolves.toEqual([exemptStay]);
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('counts through stay.chargedAwaitingSettlement', async () => {
     settlementQuery.mockResolvedValue({ count: 3 });
 
     await expect(getChargedAwaitingSettlementCount()).resolves.toBe(3);
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads the change log through stay.changeLog', async () => {
@@ -236,7 +103,6 @@ describe('host operations with tRPC', () => {
 
     await expect(getStayChanges('stay_1', 2)).resolves.toEqual(changes);
     expect(changeLogQuery).toHaveBeenCalledWith({ id: 'stay_1', page: 2 });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads host notes through stay.hostNotes in batches of 100', async () => {
@@ -250,7 +116,6 @@ describe('host operations with tRPC', () => {
     });
     expect(hostNotesQuery).toHaveBeenCalledTimes(2);
     expect(hostNotesQuery).toHaveBeenLastCalledWith({ ids: ['id100'] });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('sends the next host-notes batch only after the previous one answers', async () => {
@@ -283,7 +148,6 @@ describe('host operations with tRPC', () => {
       text: 'Late arrival',
       updatedAt: note.updatedAt,
     });
-    expect(mockedApi.put).not.toHaveBeenCalled();
   });
 
   it('rejects a stale note with a 409 and the API message', async () => {
@@ -321,7 +185,6 @@ describe('host operations with tRPC', () => {
       amount: -20,
       reason: 'Deal',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('decides unstaked nights through stay.setUnstakedNights', async () => {
@@ -335,7 +198,6 @@ describe('host operations with tRPC', () => {
       decision: 'owe',
       reason: 'Deal',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('records a payment through stay.recordPayment', async () => {
@@ -356,7 +218,6 @@ describe('host operations with tRPC', () => {
       reference: 'REF1',
       reason: 'Paid',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('reverses a payment through stay.reversePayment', async () => {
@@ -370,7 +231,6 @@ describe('host operations with tRPC', () => {
       chargeId: 'ch_1',
       reason: 'Typo',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a payment adjustment with the API message', async () => {

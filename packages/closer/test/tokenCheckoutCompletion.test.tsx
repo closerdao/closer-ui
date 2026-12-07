@@ -12,12 +12,16 @@ import {
 
 import { useBuyTokens } from '../hooks/useBuyTokens';
 import TokenSaleCheckoutPage from '../pages/token/checkout';
-import api from '../utils/api.js';
+import { trpc } from '../utils/trpc';
 
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-  formatSearch: JSON.stringify,
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    sale: {
+      list: { query: jest.fn() },
+      confirmTokenSale: { mutate: jest.fn() },
+    },
+  },
 }));
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false }),
@@ -59,6 +63,8 @@ jest.mock('../components/ui', () => ({
   ProgressBar: () => null,
 }));
 
+const listSales = trpc.sale.list.query as unknown as jest.Mock;
+const confirmSale = trpc.sale.confirmTokenSale.mutate as unknown as jest.Mock;
 const TX_HASH = `0x${'a'.repeat(64)}`;
 const buyTokens = jest.fn();
 const approveCeur = jest.fn();
@@ -102,18 +108,14 @@ beforeEach(() => {
     isPending: false,
     isConfigReady: true,
   } as unknown as ReturnType<typeof useBuyTokens>);
-  jest.mocked(api.get).mockResolvedValue({
-    data: { results: [sale('pending-payment')] },
-  });
-  jest.mocked(api.post).mockResolvedValue({ data: {} });
+  listSales.mockResolvedValue([sale('pending-payment')]);
+  confirmSale.mockResolvedValue({});
 });
 
 it.each(['paid', 'completed'])(
   'blocks payment actions for a funded buyer with a %s sale during redirect',
   async (status) => {
-    jest.mocked(api.get).mockResolvedValue({
-      data: { results: [sale(status)] },
-    });
+    listSales.mockResolvedValue([sale(status)]);
 
     await act(async () => {
       render(<TokenSaleCheckoutPage generalConfig={null} />);
@@ -125,16 +127,16 @@ it.each(['paid', 'completed'])(
     }
     expect(buyTokens).not.toHaveBeenCalled();
     expect(approveCeur).not.toHaveBeenCalled();
-    expect(api.post).not.toHaveBeenCalled();
-    expect(api.get).toHaveBeenCalledTimes(2);
-    for (const [, options] of jest.mocked(api.get).mock.calls) {
-      expect(options).toEqual(expect.objectContaining({ cache: false }));
+    expect(confirmSale).not.toHaveBeenCalled();
+    expect(listSales).toHaveBeenCalledTimes(2);
+    for (const [input] of listSales.mock.calls) {
+      expect(input).toEqual({ id: 'sale-1', limit: 1 });
     }
   },
 );
 
 it('keeps payment actions unavailable while sale data is loading', async () => {
-  jest.mocked(api.get).mockReturnValue(new Promise(() => {}));
+  listSales.mockReturnValue(new Promise(() => {}));
   render(<TokenSaleCheckoutPage generalConfig={null} />);
 
   expect(screen.getByRole('status')).toBeInTheDocument();
@@ -148,7 +150,7 @@ it('keeps payment actions unavailable while sale data is loading', async () => {
 });
 
 it('keeps payment actions unavailable when the sale is missing', async () => {
-  jest.mocked(api.get).mockResolvedValue({ data: { results: [] } });
+  listSales.mockResolvedValue([]);
   render(<TokenSaleCheckoutPage generalConfig={null} />);
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -179,34 +181,27 @@ it('allows approval for a pending sale', async () => {
 it('allows purchase for a pending sale and waits for completed status', async () => {
   render(<TokenSaleCheckoutPage generalConfig={null} />);
   const button = await screen.findByRole('button', { name: purchaseLabel });
-  jest
-    .mocked(api.get)
-    .mockResolvedValue({ data: { results: [sale('completed')] } });
+  listSales.mockResolvedValue([sale('completed')]);
   fireEvent.click(button);
 
   await waitFor(() => expect(push).toHaveBeenCalledWith('/sale/sale-1'));
   expect(buyTokens).toHaveBeenCalledWith('3');
-  expect(api.post).toHaveBeenCalledWith('/sale/sale-1/confirm-token-sale', {
-    txHash: TX_HASH,
-  });
+  expect(confirmSale).toHaveBeenCalledWith({ id: 'sale-1', txHash: TX_HASH });
 });
 
 it('retries pending sale validation without purchasing tokens again', async () => {
-  jest
-    .mocked(api.post)
-    .mockRejectedValueOnce(new Error('Validation unavailable'));
+  confirmSale.mockRejectedValueOnce(new Error('Validation unavailable'));
   render(<TokenSaleCheckoutPage generalConfig={null} />);
   fireEvent.click(await screen.findByRole('button', { name: purchaseLabel }));
   const retry = await screen.findByRole('button', { name: retryLabel });
-  jest
-    .mocked(api.get)
-    .mockResolvedValue({ data: { results: [sale('completed')] } });
+  listSales.mockResolvedValue([sale('completed')]);
   fireEvent.click(retry);
 
   await waitFor(() => expect(push).toHaveBeenCalledWith('/sale/sale-1'));
   expect(buyTokens).toHaveBeenCalledTimes(1);
-  expect(api.post).toHaveBeenCalledTimes(2);
-  expect(api.post).toHaveBeenLastCalledWith('/sale/sale-1/confirm-token-sale', {
+  expect(confirmSale).toHaveBeenCalledTimes(2);
+  expect(confirmSale).toHaveBeenLastCalledWith({
+    id: 'sale-1',
     txHash: TX_HASH,
   });
 });

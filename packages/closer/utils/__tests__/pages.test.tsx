@@ -1,8 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
-import { fromJS } from 'immutable';
 
-import api from '../api';
 import { parseMessageFromError } from '../common';
 import {
   createPageRecord,
@@ -16,21 +14,10 @@ import {
   updatePageRecord,
   useEditorPages,
 } from '../pages';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
-    delete: jest.fn(),
-  },
-}));
+import { trpc } from '../trpc';
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpc: {
     page: {
       bySlug: { query: jest.fn() },
@@ -46,13 +33,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as {
-  get: jest.Mock;
-  post: jest.Mock;
-  patch: jest.Mock;
-  delete: jest.Mock;
-};
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const page = trpc.page as unknown as {
   bySlug: { query: jest.Mock };
   list: { query: jest.Mock };
@@ -93,168 +73,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('makes the GET /page slug lookups it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [about] } });
-
-    await expect(
-      fetchPageRecordBySlug('/about', { cache: false }),
-    ).resolves.toEqual(about);
-    await fetchPageRecordBySlug('/about');
-
-    expect(mockedApi.get).toHaveBeenNthCalledWith(1, '/page', {
-      params: { where: { slug: '/about' }, limit: 1 },
-      cache: false,
-    });
-    expect(mockedApi.get).toHaveBeenNthCalledWith(2, '/page', {
-      params: { where: { slug: '/about' }, limit: 1 },
-    });
-    expect(page.bySlug.query).not.toHaveBeenCalled();
-  });
-
-  it('answers null for an empty slug lookup', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [] } });
-
-    await expect(fetchPageRecordBySlug('/nope')).resolves.toBeNull();
-  });
-
-  it('reads by id uncached and lists with only a limit', async () => {
-    mockedApi.get.mockResolvedValueOnce({ data: { results: about } });
-    mockedApi.get.mockResolvedValueOnce({ data: { results: [about, {}] } });
-
-    await expect(fetchPageRecordById('p1')).resolves.toEqual(about);
-    await expect(fetchPages(200, { cache: false })).resolves.toEqual([
-      about,
-      {},
-    ]);
-
-    expect(mockedApi.get).toHaveBeenNthCalledWith(1, '/page/p1', {
-      cache: false,
-    });
-    expect(mockedApi.get).toHaveBeenNthCalledWith(2, '/page', {
-      params: { limit: 200 },
-      cache: false,
-    });
-  });
-
-  it('writes through the platform store and unwraps its results', async () => {
-    const platform = makePlatform();
-    platform.page.post.mockResolvedValue({ results: fromJS(about) });
-    platform.page.patch.mockResolvedValue({ results: fromJS(about) });
-
-    await expect(
-      createPageRecord(platform, { title: 'About' }),
-    ).resolves.toEqual(about);
-    await expect(
-      updatePageRecord(platform, 'p1', { title: 'About' }),
-    ).resolves.toEqual(about);
-
-    expect(platform.page.post).toHaveBeenCalledWith({ title: 'About' });
-    expect(platform.page.patch).toHaveBeenCalledWith(
-      'p1',
-      { title: 'About' },
-      { load: expect.any(Function) },
-    );
-    expect(page.create.mutate).not.toHaveBeenCalled();
-  });
-
-  it('rejects a store write that failed instead of resolving it as saved', async () => {
-    const platform = makePlatform();
-    const failure = Object.assign(new Error('Request failed'), {
-      response: { status: 401, data: { error: 'Unauthorized' } },
-    });
-    mockedApi.patch.mockRejectedValue(failure);
-    platform.page.patch.mockImplementation((_id, _data, opts) =>
-      opts.load().catch(() => undefined),
-    );
-    platform.page.post.mockResolvedValue(undefined);
-
-    await expect(updatePageRecord(platform, 'p1', {})).rejects.toBe(failure);
-    expect(mockedApi.patch).toHaveBeenCalledWith('/page/p1', {});
-    await expect(
-      createPageRecord(platform, { title: 'About' }),
-    ).resolves.toBeUndefined();
-  });
-
-  it('deletes with DELETE /page/:id', async () => {
-    mockedApi.delete.mockResolvedValue({});
-
-    await deletePageRecord('p1');
-
-    expect(mockedApi.delete).toHaveBeenCalledWith('/page/p1');
-  });
-
-  it('generates through the store and hands back its action', async () => {
-    const platform = makePlatform();
-    const action = { results: fromJS(about) };
-    platform.page.generate.mockResolvedValue(action);
-
-    await expect(generatePage(platform, 'An about page')).resolves.toBe(action);
-    expect(platform.page.generate).toHaveBeenCalledWith({
-      prompt: 'An about page',
-    });
-    expect(page.generate.mutate).not.toHaveBeenCalled();
-  });
-
-  it('edits and publishes with the POSTs and bodies it replaced', async () => {
-    const localization = { locales: ['pl'], errors: { pl: 'boom' } };
-    mockedApi.post.mockResolvedValueOnce({ data: { results: about } });
-    mockedApi.post.mockResolvedValueOnce({
-      data: { results: about, localization },
-    });
-    mockedApi.post.mockResolvedValueOnce({ data: { results: about } });
-
-    await expect(editPage('p1', 'Shorter')).resolves.toEqual({
-      results: about,
-    });
-    await expect(
-      publishPage('p1', { locales: ['pl'], localize: true }),
-    ).resolves.toEqual({ results: about, localization });
-    await publishPage('p1', { localize: false, locales: [] });
-
-    expect(mockedApi.post).toHaveBeenNthCalledWith(1, '/pages/p1/edit', {
-      prompt: 'Shorter',
-    });
-    expect(mockedApi.post).toHaveBeenNthCalledWith(2, '/pages/p1/publish', {
-      locales: ['pl'],
-      localize: true,
-    });
-    expect(JSON.stringify(mockedApi.post.mock.calls[2][1])).toBe(
-      '{"localize":false,"locales":[]}',
-    );
-    expect(page.edit.mutate).not.toHaveBeenCalled();
-    expect(page.publish.mutate).not.toHaveBeenCalled();
-  });
-
-  it('reads the editor list from the store and loads it there', async () => {
-    const platform = makePlatform();
-    platform.page.find.mockReturnValue(fromJS([about]));
-    const { result } = renderHook(() => useEditorPages(platform));
-
-    expect(result.current.pages).toEqual([about]);
-    await act(() => result.current.refresh({ force: true }));
-    await act(() => result.current.refresh());
-
-    expect(platform.page.find).toHaveBeenCalledWith({ limit: 200 });
-    expect(platform.page.get).toHaveBeenNthCalledWith(
-      1,
-      { limit: 200 },
-      { force: true },
-    );
-    expect(platform.page.get).toHaveBeenNthCalledWith(
-      2,
-      { limit: 200 },
-      undefined,
-    );
-    expect(page.list.query).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('looks a slug up with page.bySlug', async () => {
     page.bySlug.query.mockResolvedValue(null);
 
@@ -262,7 +81,6 @@ describe('on tRPC', () => {
       fetchPageRecordBySlug('/about', { cache: false }),
     ).resolves.toBeNull();
     expect(page.bySlug.query).toHaveBeenCalledWith({ slug: '/about' });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads by id and lists in the default order', async () => {
@@ -295,7 +113,6 @@ describe('on tRPC', () => {
     });
     expect(page.remove.mutate).toHaveBeenCalledWith({ id: 'p1' });
     expect(platform.page.post).not.toHaveBeenCalled();
-    expect(mockedApi.delete).not.toHaveBeenCalled();
   });
 
   it('rejects a failed write with the API error parseMessageFromError reads', async () => {
@@ -349,7 +166,6 @@ describe('on tRPC', () => {
       localize: true,
     });
     expect(platform.page.generate).not.toHaveBeenCalled();
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('shows a non-editor the 401 Unauthorized legacy answered', async () => {

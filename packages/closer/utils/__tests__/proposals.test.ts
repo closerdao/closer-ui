@@ -1,8 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
-import { fromJS } from 'immutable';
 
-import api from '../api';
 import { parseMessageFromError } from '../common';
 import {
   castProposalVote,
@@ -17,18 +15,12 @@ import {
   updateProposal,
   useProposals,
 } from '../proposals';
-import { isTrpcEnabled, trpc, trpcFor } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-}));
+import { trpc, trpcFor } from '../trpc';
 
 const mockServerGet = jest.fn();
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpcFor: jest.fn(() => ({ proposal: { get: { query: mockServerGet } } })),
   trpc: {
     proposal: {
@@ -44,8 +36,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as { get: jest.Mock; post: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const mockedTrpcFor = trpcFor as jest.Mock;
 const proposal = trpc.proposal as unknown as {
   list: { query: jest.Mock };
@@ -113,159 +103,13 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it("makes the citizens dashboard's GET /proposal?limit=N", async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [budget, {}] } });
-
-    await expect(fetchProposals(200)).resolves.toEqual([budget, {}]);
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/proposal', { params: { limit: 200 } }],
-    ]);
-    expect(proposal.list.query).not.toHaveBeenCalled();
-  });
-
-  it('makes the server render GET /proposal/:search with and without the cookie', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: budget } });
-
-    await expect(fetchProposal('budget', { token: 'ssr-jwt' })).resolves.toBe(
-      budget,
-    );
-    await fetchProposal('budget', { token: undefined });
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/proposal/budget', { headers: { Authorization: 'Bearer ssr-jwt' } }],
-      ['/proposal/budget', { headers: undefined }],
-    ]);
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
-  });
-
-  it("re-reads one through the store's forced getOne, undefined when it failed", async () => {
-    const platform = makePlatform();
-    platform.proposal.getOne.mockResolvedValueOnce({
-      results: fromJS(budget),
-    });
-
-    await expect(refetchProposal(platform, 'budget')).resolves.toEqual(budget);
-    await expect(refetchProposal(platform, 'budget')).resolves.toBeUndefined();
-
-    expect(platform.proposal.getOne).toHaveBeenCalledWith('budget', {
-      force: true,
-    });
-    expect(proposal.get.query).not.toHaveBeenCalled();
-  });
-
-  it('refreshes the store after a write', () => {
-    const platform = makePlatform();
-
-    refreshProposalCache(platform, 'budget');
-
-    expect(platform.proposal.getOne.mock.calls).toEqual([
-      ['budget', { force: true }],
-    ]);
-    expect(platform.proposal.get.mock.calls).toEqual([[{}]]);
-  });
-
-  it('loads the list into the store and reads it from there', async () => {
-    const platform = makePlatform();
-    const list = fromJS([budget]);
-    platform.proposal.find.mockReturnValue(list);
-    platform.proposal.areLoading.mockReturnValue(undefined);
-
-    const { result } = renderHook(() => useProposals(platform));
-    await act(() => result.current.loadProposals());
-
-    expect(platform.proposal.get.mock.calls).toEqual([[{}]]);
-    expect(result.current.proposals).toBe(list);
-    expect(result.current.isLoading).toBe(false);
-    expect(platform.proposal.find).toHaveBeenCalledWith({});
-    expect(proposal.list.query).not.toHaveBeenCalled();
-  });
-
-  it("posts a create through the store's post, unchanged", async () => {
-    const platform = makePlatform();
-
-    await createProposal(platform, createData);
-
-    expect(platform.proposal.post).toHaveBeenCalledWith(createData);
-    expect(proposal.create.mutate).not.toHaveBeenCalled();
-  });
-
-  it("patches through the store and answers no proposal, as the store's action never held one", async () => {
-    const platform = makePlatform();
-
-    await expect(
-      updateProposal(platform, 'p1', { title: 'Budget 2' }),
-    ).resolves.toBeUndefined();
-
-    expect(platform.proposal.patch).toHaveBeenCalledWith('p1', {
-      title: 'Budget 2',
-    });
-    expect(proposal.update.mutate).not.toHaveBeenCalled();
-  });
-
-  it('makes POST /proposals/:id/vote and answers its body', async () => {
-    mockedApi.post.mockResolvedValue({ data: voteAnswer });
-
-    await expect(castProposalVote('p1', voteData)).resolves.toBe(voteAnswer);
-
-    expect(mockedApi.post).toHaveBeenCalledWith('/proposals/p1/vote', voteData);
-    expect(proposal.vote.mutate).not.toHaveBeenCalled();
-  });
-
-  it('makes POST /proposals/:id/publish and answers its {proposal}', async () => {
-    mockedApi.post.mockResolvedValue({ data: { proposal: budget } });
-
-    await expect(publishProposal('p1', publishData)).resolves.toEqual({
-      proposal: budget,
-    });
-
-    expect(mockedApi.post).toHaveBeenCalledWith(
-      '/proposals/p1/publish',
-      publishData,
-    );
-    expect(proposal.publish.mutate).not.toHaveBeenCalled();
-  });
-
-  it('makes POST /proposals/:id/finalize and answers its {proposal}', async () => {
-    mockedApi.post.mockResolvedValue({ data: { proposal: budget } });
-
-    await expect(finalizeProposalResult('p1')).resolves.toEqual({
-      proposal: budget,
-    });
-
-    expect(mockedApi.post.mock.calls).toEqual([['/proposals/p1/finalize']]);
-    expect(proposal.finalize.mutate).not.toHaveBeenCalled();
-  });
-
-  it('reads GET /sum/user/wallet into the voting power supply', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: { results: { tdf: 10, presence: 5, sweat: 2 } },
-    });
-
-    await expect(fetchVotingPowerSupply()).resolves.toEqual({
-      tdf: 10,
-      presence: 5,
-      sweat: 2,
-    });
-
-    expect(mockedApi.get.mock.calls).toEqual([['/sum/user/wallet']]);
-    expect(proposal.votingPowerSupply.query).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it("lists the citizens dashboard's proposals with only its limit", async () => {
     proposal.list.query.mockResolvedValue([budget, {}]);
 
     await expect(fetchProposals(200)).resolves.toEqual([budget, {}]);
 
     expect(proposal.list.query).toHaveBeenCalledWith({ limit: 200 });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads one on a server render client of its own', async () => {
@@ -278,7 +122,6 @@ describe('on tRPC', () => {
 
     expect(mockedTrpcFor.mock.calls).toEqual([['ssr-jwt'], [undefined]]);
     expect(mockServerGet).toHaveBeenCalledWith({ idOrSlug: 'budget' });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('rejects a missing proposal so the server render falls back to null', async () => {
@@ -380,7 +223,6 @@ describe('on tRPC', () => {
       id: 'p1',
       ...voteData,
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it("puts a vote error's code where the page's switch reads it", async () => {
@@ -404,7 +246,6 @@ describe('on tRPC', () => {
       id: 'p1',
       ...publishData,
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('finalizes and wraps the proposal in legacy {proposal}', async () => {
@@ -415,7 +256,6 @@ describe('on tRPC', () => {
     });
 
     expect(proposal.finalize.mutate).toHaveBeenCalledWith({ id: 'p1' });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('reads the voting power supply from the procedure', async () => {
@@ -430,6 +270,5 @@ describe('on tRPC', () => {
       presence: 5,
       sweat: 2,
     });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 });
