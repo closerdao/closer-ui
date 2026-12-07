@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl';
 import { REFERRAL_ID_LOCAL_STORAGE_KEY } from '../../constants';
 import { useNewsletter } from '../../contexts/newsletter';
 import { usePlatform } from '../../contexts/platform';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { loadUser } from '../../utils/users';
 
 const Signup = () => {

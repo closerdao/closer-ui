@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl';
 
 import { DEFAULT_BLOG_IMAGE_ID } from '../../constants';
 import { ArticleWithAuthorInfo } from '../../types/blog';
-import { cdn } from '../../utils/api';
 import { estimateReadingTime, getCleanString } from '../../utils/blog.utils';
+import { cdn } from '../../utils/cdn';
 import UserAvatarPlaceholder from '../UserAvatarPlaceholder';
 
 interface Props {

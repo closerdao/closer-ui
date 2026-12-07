@@ -5,8 +5,8 @@ import { ChevronDown, ChevronUp, Image as ImageIcon, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
-import { cdn } from '../../utils/api';
 import { saveArticle } from '../../utils/articles';
+import { cdn } from '../../utils/cdn';
 import { parseMessageFromError, slugify } from '../../utils/common';
 import { uploadPhoto } from '../../utils/uploads';
 import RichTextEditor from '../RichTextEditor';

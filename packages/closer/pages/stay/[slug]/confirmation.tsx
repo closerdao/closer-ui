@@ -28,7 +28,7 @@ import { BookingSettings, GeneralConfig } from '../../../types/api';
 import { Listing } from '../../../types/booking';
 import { Event } from '../../../types/event';
 import { Stay } from '../../../types/stay';
-import { cdn } from '../../../utils/api';
+import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
 import { fetchListing } from '../../../utils/listings';

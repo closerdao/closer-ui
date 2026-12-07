@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 
 const ProfilePhoto = ({ user, size = '12', stack }) => {
   const hasPhoto = Boolean(user?.photo);

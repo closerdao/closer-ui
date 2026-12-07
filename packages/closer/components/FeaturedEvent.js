@@ -4,7 +4,7 @@ import React from 'react';
 
 import dayjs from 'dayjs';
 
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 
 const FeaturedEvent = ({ event }) => {
   const start = event.get('start') && dayjs(event.get('start'));

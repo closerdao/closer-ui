@@ -11,10 +11,10 @@ import { useTranslations } from 'next-intl';
 
 import { DEFAULT_BLOG_IMAGE_ID } from '../../../constants';
 import { Article, Author } from '../../../types/blog';
-import { cdn } from '../../../utils/api';
 import { fetchArticleTags, searchArticles } from '../../../utils/articles';
 import { estimateReadingTime, getCleanString } from '../../../utils/blog.utils';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
+import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { capitalizeFirstLetter } from '../../../utils/learn.helpers';
 import { fetchAuthors } from '../../../utils/users';

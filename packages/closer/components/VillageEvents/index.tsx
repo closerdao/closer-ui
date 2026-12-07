@@ -5,7 +5,7 @@ import { MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { VillageEvent } from '../../types/village';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { fetchVillageEvents } from '../../utils/village.utils';
 import { Panel } from '../VillageUI';
 

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Listing } from '../types';
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 import ListingPrice from './ListingPrice';
 import Button from './ui/Button';
 import Heading from './ui/Heading';

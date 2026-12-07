@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { userRolesCanManageProjects } from '../../constants/projectAccess';
 import { useAuth } from '../../contexts/auth';
 import { Project } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { priceFormat } from '../../utils/helpers';
 import EventDescription from '../EventDescription';
 import EventPhoto from '../EventPhoto';

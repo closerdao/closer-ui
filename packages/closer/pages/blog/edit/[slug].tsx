@@ -14,9 +14,9 @@ import { useTranslations } from 'next-intl';
 
 import { HOME_PAGE_CATEGORY } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
-import { cdn } from '../../../utils/api';
 import { deleteArticle, fetchArticle } from '../../../utils/articles';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
+import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import PageNotFound from '../../not-found';
 

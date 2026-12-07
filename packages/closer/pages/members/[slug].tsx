@@ -51,9 +51,9 @@ import {
   GeneralConfig,
 } from '../../types/api';
 import { UpcomingVisit, UserHome } from '../../types/userPlaces';
-import { cdn } from '../../utils/api';
 import { getBearerToken } from '../../utils/authHeaders.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { cdn } from '../../utils/cdn';
 import { parseMessageFromError } from '../../utils/common';
 import { postMessage } from '../../utils/community';
 import { getUrlDisplayString } from '../../utils/display.helpers';

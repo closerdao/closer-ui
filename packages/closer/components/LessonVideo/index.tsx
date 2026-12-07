@@ -2,7 +2,7 @@ import Image from 'next/image';
 
 import { Dispatch, SetStateAction } from 'react';
 
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import LearnVimeoEmbed from '../LearnVimeoEmbed';
 import LearnYoutubeEmbed from '../LearnYoutubeEmbed';
 

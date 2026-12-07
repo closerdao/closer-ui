@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 import { priceFormat } from '../utils/helpers';
 import { buildStayCreateListingHref } from '../utils/stayRouting.helpers';
 import Slider from './Slider';

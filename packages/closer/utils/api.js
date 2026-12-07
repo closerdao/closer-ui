@@ -20,7 +20,6 @@ import {
 
 export const formatSearch = (where) =>
   encodeURIComponent(JSON.stringify(where));
-export const cdn = process.env.NEXT_PUBLIC_CDN_URL;
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL;
 const api = axios.create({ baseURL });

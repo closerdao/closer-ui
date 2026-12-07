@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
 import { useConfig } from '../../hooks/useConfig';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { fetchConfig } from '../../utils/configs';
 import { fetchReferralCredits } from '../../utils/credits';
 import { getNextMonthName } from '../../utils/helpers';

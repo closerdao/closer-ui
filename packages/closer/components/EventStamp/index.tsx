@@ -5,7 +5,7 @@ import { FC } from 'react';
 import dayjs from 'dayjs';
 
 import { Event } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 
 interface EventStampProps {
   event: Event;

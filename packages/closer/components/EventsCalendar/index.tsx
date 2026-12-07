@@ -11,7 +11,7 @@ import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { useRBAC } from '../../hooks/useRBAC';
 import { Event } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { loadEvents } from '../../utils/events';
 import Heading from '../ui/Heading';
 
