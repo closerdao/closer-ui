@@ -1,27 +1,16 @@
 /**
  * sync-build-config
  *
- * Fetches the platform config from the API at build time and writes it to
+ * Fetches the platform config from the API at build time, over tRPC
+ * (`<NEXT_PUBLIC_TRPC_URL>/config.list`), and writes it to
  * generated/appConfig.snapshot.json.
- *
- * Environment variables:
- * - CONFIG_BUILD_API_URL: optional override for the API base URL used ONLY by
- *   this build-time fetch. When set, config is fetched from
- *   `<CONFIG_BUILD_API_URL>/config?limit=500` instead of NEXT_PUBLIC_API_URL.
- *   Provisioning sets this to the app's default ingress hostname
- *   (e.g. https://<app>.ondigitalocean.app), which is immune to the DNS
- *   churn a freshly provisioned custom domain goes through.
- * - NEXT_PUBLIC_API_URL: the default API base URL (also used at runtime).
- * - NEXT_PUBLIC_TRPC_URL: when set (and CONFIG_BUILD_API_URL is not), config is
- *   read from `<NEXT_PUBLIC_TRPC_URL>/config.list` instead. Both APIs return
- *   the same documents; apps without a tRPC API keep the fetch above.
  *
  * The fetch is retried with exponential backoff (see RETRY_DELAYS_MS) on both
  * network-level errors and non-200 responses, because Vercel build containers
  * have transiently failed to resolve/route to freshly provisioned domains.
  *
- * A build that cannot fetch real config fails loudly: when neither API URL
- * env var is set the script exits 1 instead of silently keeping whatever
+ * A build that cannot fetch real config fails loudly: when NEXT_PUBLIC_TRPC_URL
+ * is not set the script exits 1 instead of silently keeping whatever
  * snapshot is on disk (which is how TDF's production config used to ship in
  * other builds). Deliberate offline work can opt back into the old behaviour
  * with ALLOW_STALE_CONFIG_SNAPSHOT=1.
@@ -81,7 +70,7 @@ function touchTailwindConfigs(log = console) {
 
 /**
  * Config buckets that closer-api's ensureConfigs seeds on boot for every
- * deployment, so their absence from a /config response always indicates a
+ * deployment, so their absence from a config response always indicates a
  * broken or misconfigured API rather than a legitimately empty platform.
  */
 const EXPECTED_CONFIG_SLUGS = [
@@ -160,8 +149,7 @@ function describeFetchError(err) {
 
 /**
  * Strip userinfo (user:pass@) from a URL before logging so credentials
- * embedded in CONFIG_BUILD_API_URL / NEXT_PUBLIC_API_URL never reach
- * build logs or error output.
+ * embedded in NEXT_PUBLIC_TRPC_URL never reach build logs or error output.
  */
 function redactUrl(url) {
   try {
@@ -233,37 +221,13 @@ async function fetchWithRetry(
 }
 
 /**
- * Pick the API base URL for the build-time config fetch:
- * CONFIG_BUILD_API_URL wins over NEXT_PUBLIC_API_URL; null when neither is
- * set. Returns { apiUrl, isOverride }.
+ * The build-time config request: tRPC `config.list` on NEXT_PUBLIC_TRPC_URL;
+ * null when it is not set.
  */
-function resolveConfigApiUrl(env) {
-  const overrideUrl = env.CONFIG_BUILD_API_URL;
-  const apiUrl = overrideUrl || env.NEXT_PUBLIC_API_URL || null;
-  return { apiUrl, isOverride: Boolean(overrideUrl) };
-}
-
-/**
- * The build-time config request: CONFIG_BUILD_API_URL, then the tRPC API when
- * NEXT_PUBLIC_TRPC_URL is set, then NEXT_PUBLIC_API_URL; null when none is
- * set. `toPayload` turns the response body into the `{ results }` shape.
- */
-function resolveConfigRequest(env) {
-  const { apiUrl, isOverride } = resolveConfigApiUrl(env);
-  if (!isOverride && env.NEXT_PUBLIC_TRPC_URL) {
-    const input = encodeURIComponent(JSON.stringify({ limit: 500 }));
-    return {
-      url: `${env.NEXT_PUBLIC_TRPC_URL.replace(/\/$/, '')}/config.list?input=${input}`,
-      isOverride,
-      toPayload: (data) => ({ results: data?.result?.data }),
-    };
-  }
-  if (!apiUrl) return null;
-  return {
-    url: `${apiUrl.replace(/\/$/, '')}/config?limit=500`,
-    isOverride,
-    toPayload: (data) => data,
-  };
+function resolveConfigUrl(env) {
+  if (!env.NEXT_PUBLIC_TRPC_URL) return null;
+  const input = encodeURIComponent(JSON.stringify({ limit: 500 }));
+  return `${env.NEXT_PUBLIC_TRPC_URL.replace(/\/$/, '')}/config.list?input=${input}`;
 }
 
 /**
@@ -288,26 +252,20 @@ async function main() {
   loadEnvFromDir(packageRoot);
   loadEnvFromDir(process.cwd(), { override: true });
 
-  const request = resolveConfigRequest(process.env);
-  if (!request) {
+  const url = resolveConfigUrl(process.env);
+  if (!url) {
     if (isStaleSnapshotAllowed(process.env)) {
       console.warn(
-        '[sync-build-config] Neither CONFIG_BUILD_API_URL nor NEXT_PUBLIC_API_URL is set; ALLOW_STALE_CONFIG_SNAPSHOT=1, keeping existing snapshot.',
+        '[sync-build-config] NEXT_PUBLIC_TRPC_URL is not set; ALLOW_STALE_CONFIG_SNAPSHOT=1, keeping existing snapshot.',
       );
       process.exit(0);
     }
     console.error(
-      '[sync-build-config] Neither CONFIG_BUILD_API_URL nor NEXT_PUBLIC_API_URL is set. ' +
+      '[sync-build-config] NEXT_PUBLIC_TRPC_URL is not set. ' +
         'Refusing to build with a stale config snapshot. ' +
-        'Set NEXT_PUBLIC_API_URL (or CONFIG_BUILD_API_URL), or set ALLOW_STALE_CONFIG_SNAPSHOT=1 for deliberate offline work.',
+        'Set NEXT_PUBLIC_TRPC_URL, or set ALLOW_STALE_CONFIG_SNAPSHOT=1 for deliberate offline work.',
     );
     process.exit(1);
-  }
-  const { url, isOverride, toPayload } = request;
-  if (isOverride) {
-    console.log(
-      '[sync-build-config] Using CONFIG_BUILD_API_URL override instead of NEXT_PUBLIC_API_URL.',
-    );
   }
 
   console.log('[sync-build-config] fetching', redactUrl(url));
@@ -329,7 +287,7 @@ async function main() {
     );
     process.exit(1);
   }
-  const bySlug = configPayloadToSlugMap(toPayload(data));
+  const bySlug = configPayloadToSlugMap({ results: data?.result?.data });
   const missingSlugs = getMissingExpectedSlugs(bySlug);
   if (missingSlugs.length > 0) {
     console.error(
@@ -369,8 +327,7 @@ module.exports = {
   getMissingExpectedSlugs,
   isStaleSnapshotAllowed,
   redactUrl,
-  resolveConfigApiUrl,
-  resolveConfigRequest,
+  resolveConfigUrl,
   EXPECTED_CONFIG_SLUGS,
   FETCH_TIMEOUT_MS,
   MAX_ATTEMPTS,
