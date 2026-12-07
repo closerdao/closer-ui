@@ -1214,9 +1214,8 @@ export const removeStayGuest = async (
   id: string,
   userId: string,
 ): Promise<Stay> => {
-  // Matches the existing request as the server reads it: no userId.
-  const result = await trpc.stay.removeGuest
-    .mutate({ id })
+  const result = await trpc.stay.removeGuestById
+    .mutate({ id, userId })
     .catch(throwApiError);
   return unwrapStay(result);
 };

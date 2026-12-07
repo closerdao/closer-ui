@@ -132,8 +132,8 @@ const cases: Case[] = [
   {
     name: 'removeStayGuest',
     call: () => stays.removeStayGuest('s1', 'u1'),
-    procedure: proc.removeGuest.mutate,
-    input: { id: 's1' },
+    procedure: proc.removeGuestById.mutate,
+    input: { id: 's1', userId: 'u1' },
   },
   {
     name: 'approveStayRequest',
