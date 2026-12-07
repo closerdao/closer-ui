@@ -26,20 +26,6 @@ jest.mock('../hooks/useRBAC', () => ({
   default: () => ({ hasAccess: () => true }),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../../utils/api" the page imports.
-// Mocking the real file path gives us the instance it actually calls.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(() => Promise.resolve({ data: { results: [] } })) },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-}));
-
-const api = jest.requireMock('../utils/api.js').default as { get: jest.Mock };
-
 jest.mock('../utils/trpc', () => ({
   ...jest.requireActual('../utils/trpc'),
   trpc: {
@@ -48,13 +34,18 @@ jest.mock('../utils/trpc', () => ({
       sum: { query: jest.fn() },
       count: { query: jest.fn() },
     },
+    incomeTracking: { entries: { query: jest.fn() } },
+    village: { list: { query: jest.fn() } },
   },
 }));
 
-const charge = jest.requireMock('../utils/trpc').trpc.charge as Record<
+const { trpc } = jest.requireMock('../utils/trpc');
+const charge = trpc.charge as Record<
   'list' | 'sum' | 'count',
   { query: jest.Mock }
 >;
+const incomeEntries = trpc.incomeTracking.entries.query as jest.Mock;
+const villageList = trpc.village.list.query as jest.Mock;
 
 const platformFeeCharges = [
   {
@@ -120,16 +111,9 @@ const routeApi = () => {
     Promise.resolve(isPlatformFee(input) ? 150 : 49),
   );
   charge.count.query.mockResolvedValue(3);
-  api.get.mockImplementation((path: string) => {
-    if (path === '/village') {
-      return Promise.resolve({ data: { results: villages } });
-    }
-    return Promise.resolve({ data: { results: [] } });
-  });
+  villageList.mockResolvedValue(villages);
 };
 
-const callsTo = (path: string) =>
-  api.get.mock.calls.filter((call) => call[0] === path);
 const chargeListCalls = () => charge.list.query.mock.calls;
 
 describe('RevenuePage on a federation hub', () => {
@@ -157,7 +141,7 @@ describe('RevenuePage on a federation hub', () => {
     expect(types).toEqual(
       expect.arrayContaining(['villagePlatformFee', 'subscription']),
     );
-    expect(callsTo('/income-tracking/combined-entries')).toHaveLength(0);
+    expect(incomeEntries).not.toHaveBeenCalled();
   });
 
   it('shows subscriptions and platform fee as the only two categories', async () => {
@@ -198,11 +182,11 @@ describe('RevenuePage on a federation hub', () => {
   it('looks villages up only for the ones that earned something', async () => {
     renderWithNextIntl(<RevenuePage />);
 
-    await waitFor(() => expect(callsTo('/village').length).toBeGreaterThan(0));
+    await waitFor(() => expect(villageList).toHaveBeenCalled());
 
-    const where = callsTo('/village')[0][1]?.params?.where;
-    expect(where.$or[0]._id.$in).toEqual(['village-tdf', 'village-amagi']);
-    expect(where.$or[1].createdBy.$in).toEqual(['founder-tdf']);
+    const { anyOf } = villageList.mock.calls[0][0];
+    expect(anyOf.ids).toEqual(['village-tdf', 'village-amagi']);
+    expect(anyOf.createdBy).toEqual(['founder-tdf']);
   });
 
   it('keeps the operator view when federation is off', async () => {

@@ -25,11 +25,16 @@ jest.mock('../utils/api.js', () => ({
 
 jest.mock('../utils/trpc', () => ({
   ...jest.requireActual('../utils/trpc'),
-  trpc: { page: { create: { mutate: jest.fn().mockResolvedValue({}) } } },
+  trpc: {
+    page: { create: { mutate: jest.fn().mockResolvedValue({}) } },
+    user: { list: { query: jest.fn() } },
+  },
 }));
 
 const createPage = jest.requireMock('../utils/trpc').trpc.page.create
   .mutate as jest.Mock;
+const userList = jest.requireMock('../utils/trpc').trpc.user.list
+  .query as jest.Mock;
 
 const api = jest.requireMock('../utils/api.js').default as {
   get: jest.Mock;
@@ -106,6 +111,7 @@ beforeEach(() => {
   window.localStorage.clear();
   api.get.mockResolvedValue({ data: { results: [] } });
   api.post.mockResolvedValue({ data: {} });
+  userList.mockResolvedValue([]);
   delete process.env.NEXT_PUBLIC_FEATURE_BOOKING;
 });
 
@@ -248,12 +254,7 @@ describe('the pages step', () => {
 describe('the team step', () => {
   const staff = (
     users: { _id: string; screenname: string; roles: string[] }[],
-  ) =>
-    api.get.mockImplementation((url: string) =>
-      Promise.resolve({
-        data: url === '/user' ? { results: users } : { results: [] },
-      }),
-    );
+  ) => userList.mockResolvedValue(users);
 
   it('lists who holds each role, marking the viewer', async () => {
     setup({ step: 'team' });
@@ -277,10 +278,7 @@ describe('the team step', () => {
       screen.getByTestId('first-steps-role-accounting').textContent,
     ).toContain('Nobody yet');
 
-    const [, options] = api.get.mock.calls.find(
-      ([url]: [string]) => url === '/user',
-    );
-    expect(JSON.parse(options.params.where).roles.$in).toContain('space-host');
+    expect(userList.mock.calls[0][0].roles).toContain('space-host');
   });
 
   it('is done once two people besides the viewer hold a role', async () => {

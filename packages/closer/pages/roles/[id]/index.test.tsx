@@ -153,8 +153,13 @@ jest.mock('../../../utils/api.js', () => ({
   setOnSessionInvalid: jest.fn(),
 }));
 
-const post = jest.requireMock('../../../utils/api.js').default
-  .post as jest.Mock;
+jest.mock('../../../utils/trpc', () => ({
+  ...jest.requireActual('../../../utils/trpc'),
+  trpc: { residency: { submitApplication: { mutate: jest.fn() } } },
+}));
+
+const submitApplication = jest.requireMock('../../../utils/trpc').trpc.residency
+  .submitApplication.mutate as jest.Mock;
 
 /**
  * The room calendar. Kept a mock rather than left to run through the api mock
@@ -185,9 +190,7 @@ const allRoomsFree = async (listingId: string) => ({
   availabilityReason: null,
 });
 
-/** Only the apply calls — the availability round posts too. */
-const applyCalls = () =>
-  post.mock.calls.filter(([url]) => url === '/residencies/apply');
+const applyCalls = () => submitApplication.mock.calls;
 
 /*
  * There is no fallback token price, so the curve has to answer: the allocation
@@ -364,7 +367,8 @@ describe('RoleResidencyPage', () => {
         'clearInterval',
       ],
     } as any);
-    post.mockClear();
+    submitApplication.mockReset();
+    submitApplication.mockResolvedValue({});
     checkAvailability.mockReset();
     checkAvailability.mockImplementation(allRoomsFree);
     mockChain.presence = '9999';
@@ -610,7 +614,7 @@ describe('RoleResidencyPage', () => {
 
     await waitFor(() => expect(applyCalls()).toHaveLength(1));
     // One call: the endpoint books the stay and files the agreement together.
-    const [, payload] = applyCalls()[0];
+    const [payload] = applyCalls()[0];
     expect(payload.roleId).toBe('role-1');
     expect(payload.stay.listingId).toBe('dorm');
     // The stay and the selection must name the same room, or it is a 400.
@@ -651,48 +655,44 @@ describe('RoleResidencyPage', () => {
   it('confirms the season the association filed, not the one it drew', async () => {
     // The curve moved between the read that drew the page and the write that
     // filed the agreement: what comes back is what was signed.
-    post.mockResolvedValueOnce({
-      data: {
-        results: {
-          agreement: {
-            _id: 'agr-1',
-            roleId: 'role-1',
-            roleTitle: 'Mushroom Farm Lead',
-            agreementVersion: '1.0',
-            agreementBody: '# Filed',
-            acceptedAt: '2026-08-31T00:00:00.000Z',
-            acknowledgedIds: ['unpaid', 'conduct'],
-            stayId: 'stay-1',
-            status: 'pending',
-            createdBy: 'u1',
-            created: '2026-08-31T00:00:00.000Z',
-            selection: {},
-            standing: {},
-            program: {
-              seasonId: 'fall',
-              seasonLabel: 'Fall',
-              startDate: '2026-09-01T00:00:00.000Z',
-              endDate: '2026-11-30T00:00:00.000Z',
-              months: 3,
-              halfDaysPerWeek: 5,
-              includedAccommodationId: 'dorm',
-              accommodationId: 'dorm',
-              needsAccommodation: true,
-              isUpgrade: false,
-              upgradeFiatMonthly: 0,
-              upgradeTokensMonthly: 0,
-              upgradeFiatSeason: 0,
-              seasonFiatOwed: 0,
-              seasonTokensSpent: 0,
-              presenceEarned: 91,
-              seasonTokensDistributed: 41.5,
-              seasonTokensWithheld: 0,
-              tokenFairValue: 0,
-            },
-          },
-          stay: { _id: 'stay-1', status: 'draft' },
+    submitApplication.mockResolvedValueOnce({
+      agreement: {
+        _id: 'agr-1',
+        roleId: 'role-1',
+        roleTitle: 'Mushroom Farm Lead',
+        agreementVersion: '1.0',
+        agreementBody: '# Filed',
+        acceptedAt: '2026-08-31T00:00:00.000Z',
+        acknowledgedIds: ['unpaid', 'conduct'],
+        stayId: 'stay-1',
+        status: 'pending',
+        createdBy: 'u1',
+        created: '2026-08-31T00:00:00.000Z',
+        selection: {},
+        standing: {},
+        program: {
+          seasonId: 'fall',
+          seasonLabel: 'Fall',
+          startDate: '2026-09-01T00:00:00.000Z',
+          endDate: '2026-11-30T00:00:00.000Z',
+          months: 3,
+          halfDaysPerWeek: 5,
+          includedAccommodationId: 'dorm',
+          accommodationId: 'dorm',
+          needsAccommodation: true,
+          isUpgrade: false,
+          upgradeFiatMonthly: 0,
+          upgradeTokensMonthly: 0,
+          upgradeFiatSeason: 0,
+          seasonFiatOwed: 0,
+          seasonTokensSpent: 0,
+          presenceEarned: 91,
+          seasonTokensDistributed: 41.5,
+          seasonTokensWithheld: 0,
+          tokenFairValue: 0,
         },
       },
+      stay: { _id: 'stay-1', status: 'draft' },
     });
 
     await renderPage();

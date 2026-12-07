@@ -149,9 +149,11 @@ function SubscriptionCheckoutForm({
     };
 
     // 3d secure required for this payment
-    if (created.status === 'requires_action' && created.clientSecret) {
+    if (created.status === 'requires_action') {
       onReadyFor3ds?.();
       try {
+        if (!created.clientSecret)
+          throw new Error('3D Secure needs a client secret');
         const confirmationResult = await stripe?.confirmCardPayment(
           created.clientSecret,
         );

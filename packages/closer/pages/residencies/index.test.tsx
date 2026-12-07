@@ -27,9 +27,23 @@ jest.mock('../../utils/api.js', () => ({
   setOnSessionInvalid: jest.fn(),
 }));
 
-const api = jest.requireMock('../../utils/api.js').default;
-const get = api.get as jest.Mock;
-const post = api.post as jest.Mock;
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: {
+    residency: {
+      list: { query: jest.fn() },
+      approve: { mutate: jest.fn(() => Promise.resolve(undefined)) },
+      cancel: { mutate: jest.fn(() => Promise.resolve(undefined)) },
+    },
+    stay: { get: { query: jest.fn(() => Promise.resolve(null)) } },
+  },
+}));
+
+const { trpc } = jest.requireMock('../../utils/trpc');
+const list = trpc.residency.list.query as jest.Mock;
+const approve = trpc.residency.approve.mutate as jest.Mock;
+const cancel = trpc.residency.cancel.mutate as jest.Mock;
+const stayGet = trpc.stay.get.query as jest.Mock;
 
 jest.mock('../../utils/cachedConfig.helpers', () => ({
   getCachedConfig: (slug: string) =>
@@ -123,13 +137,11 @@ const buildAgreement = (
   }) as ResidencyAgreement;
 
 const serve = (agreements: ResidencyAgreement[]) =>
-  get.mockImplementation(() =>
-    Promise.resolve({ data: { results: agreements } }),
-  );
+  list.mockResolvedValue(agreements);
 
 const renderPage = async () => {
   const result = renderWithNextIntl(<ResidenciesPage />);
-  await waitFor(() => expect(get).toHaveBeenCalled());
+  await waitFor(() => expect(list).toHaveBeenCalled());
   return result;
 };
 
@@ -198,27 +210,19 @@ describe('Residencies page', () => {
         { isUpgrade: true, seasonTokensSpent: 9, seasonFiatOwed: 0 },
       ),
     ]);
-    get.mockImplementation((url: string) =>
-      Promise.resolve({
-        data: {
-          results:
-            url === '/stays/s1'
-              ? {
-                  _id: 's1',
-                  status: 'confirmed',
-                  residencyAgreementId: 'a1',
-                  tokensTarget: { val: 9, cur: 'TDF' },
-                  tokensStaked: { val: 0, cur: 'TDF' },
-                }
-              : [
-                  buildAgreement(
-                    { status: 'countersigned' },
-                    { isUpgrade: true, seasonTokensSpent: 9 },
-                  ),
-                ],
-        },
-      }),
-    );
+    serve([
+      buildAgreement(
+        { status: 'countersigned' },
+        { isUpgrade: true, seasonTokensSpent: 9 },
+      ),
+    ]);
+    stayGet.mockResolvedValue({
+      _id: 's1',
+      status: 'confirmed',
+      residencyAgreementId: 'a1',
+      tokensTarget: { val: 9, cur: 'TDF' },
+      tokensStaked: { val: 0, cur: 'TDF' },
+    });
     await renderPage();
 
     expect(
@@ -235,27 +239,19 @@ describe('Residencies page', () => {
   });
 
   it('says the room is settled once the stay reads paid', async () => {
-    get.mockImplementation((url: string) =>
-      Promise.resolve({
-        data: {
-          results:
-            url === '/stays/s1'
-              ? {
-                  _id: 's1',
-                  status: 'paid',
-                  residencyAgreementId: 'a1',
-                  tokensTarget: { val: 9, cur: 'TDF' },
-                  tokensStaked: { val: 9, cur: 'TDF' },
-                }
-              : [
-                  buildAgreement(
-                    { status: 'countersigned' },
-                    { isUpgrade: true, seasonTokensSpent: 9 },
-                  ),
-                ],
-        },
-      }),
-    );
+    serve([
+      buildAgreement(
+        { status: 'countersigned' },
+        { isUpgrade: true, seasonTokensSpent: 9 },
+      ),
+    ]);
+    stayGet.mockResolvedValue({
+      _id: 's1',
+      status: 'paid',
+      residencyAgreementId: 'a1',
+      tokensTarget: { val: 9, cur: 'TDF' },
+      tokensStaked: { val: 9, cur: 'TDF' },
+    });
     await renderPage();
 
     expect(
@@ -287,7 +283,8 @@ describe('Residencies page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'End season' }));
 
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/residencies/a1/cancel', {
+      expect(cancel).toHaveBeenCalledWith({
+        id: 'a1',
         reason: 'Visa fell through.',
       }),
     );
@@ -306,9 +303,7 @@ describe('Residencies page', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'End season' }));
 
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/residencies/a1/cancel', {}),
-    );
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith({ id: 'a1' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
@@ -346,7 +341,7 @@ describe('Residencies page', () => {
         'Countersigned. No room was reserved — the volunteer houses themselves.',
       ),
     ).toBeInTheDocument();
-    expect(post).toHaveBeenCalledWith('/residencies/a1/approve', {});
+    expect(approve).toHaveBeenCalledWith({ id: 'a1' });
   });
 
   /*
@@ -358,13 +353,9 @@ describe('Residencies page', () => {
   it('says the room is confirmed and nothing owed when the stay came back paid', async () => {
     mockUser = { _id: 'u9', screenname: 'Host', roles: ['space-host'] };
     serve([buildAgreement({ createdBy: 'u2' })]);
-    post.mockResolvedValueOnce({
-      data: {
-        results: {
-          agreement: buildAgreement({ status: 'countersigned' }),
-          stay: { _id: 's1', status: 'paid' },
-        },
-      },
+    approve.mockResolvedValueOnce({
+      agreement: buildAgreement({ status: 'countersigned' }),
+      stay: { _id: 's1', status: 'paid' },
     });
     await renderPage();
 
@@ -380,19 +371,15 @@ describe('Residencies page', () => {
   it('names what the volunteer still has to settle when the stay stays confirmed', async () => {
     mockUser = { _id: 'u9', screenname: 'Host', roles: ['space-host'] };
     serve([buildAgreement({ createdBy: 'u2' })]);
-    post.mockResolvedValueOnce({
-      data: {
-        results: {
-          agreement: buildAgreement({ status: 'countersigned' }),
-          stay: {
-            _id: 's1',
-            status: 'confirmed',
-            tokensTarget: { val: 9, cur: 'TDF' },
-            tokensStaked: { val: 0, cur: 'TDF' },
-            fiatTarget: { val: 120, cur: 'EUR' },
-            fiatPaid: { val: 0, cur: 'EUR' },
-          },
-        },
+    approve.mockResolvedValueOnce({
+      agreement: buildAgreement({ status: 'countersigned' }),
+      stay: {
+        _id: 's1',
+        status: 'confirmed',
+        tokensTarget: { val: 9, cur: 'TDF' },
+        tokensStaked: { val: 0, cur: 'TDF' },
+        fiatTarget: { val: 120, cur: 'EUR' },
+        fiatPaid: { val: 0, cur: 'EUR' },
       },
     });
     await renderPage();
@@ -412,13 +399,9 @@ describe('Residencies page', () => {
         { needsAccommodation: false },
       ),
     ]);
-    post.mockResolvedValueOnce({
-      data: {
-        results: {
-          agreement: buildAgreement({ status: 'countersigned', stayId: null }),
-          stay: null,
-        },
-      },
+    approve.mockResolvedValueOnce({
+      agreement: buildAgreement({ status: 'countersigned', stayId: null }),
+      stay: null,
     });
     await renderPage();
 
@@ -439,7 +422,7 @@ describe('Residencies page', () => {
         'Countersigned. No room was reserved — the volunteer houses themselves.',
       ),
     ).toBeInTheDocument();
-    expect(post).toHaveBeenCalledWith('/residencies/a1/approve', {});
+    expect(approve).toHaveBeenCalledWith({ id: 'a1' });
   });
 
   it('lets a space host end a season that has already started', async () => {
@@ -456,20 +439,17 @@ describe('Residencies page', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'End season' }));
 
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/residencies/a1/cancel', {}),
-    );
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith({ id: 'a1' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
   });
 
-  const lastQuery = () => get.mock.calls[get.mock.calls.length - 1][1].params;
+  const lastQuery = () => list.mock.calls[list.mock.calls.length - 1][0];
 
   it('reads the caller-scoped list without asking for a scope', async () => {
     await renderPage();
 
-    expect(get.mock.calls[0][0]).toBe('/residencies');
     // A plain member is scoped to their own by the endpoint; nothing to ask.
     expect(lastQuery()).toEqual({ limit: 50 });
   });
@@ -514,6 +494,6 @@ describe('Residencies page', () => {
     expect(
       await screen.findByText('Sign in to see your volunteer seasons.'),
     ).toBeInTheDocument();
-    expect(get).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
   });
 });

@@ -36,6 +36,10 @@ jest.mock('../../utils/trpc', () => ({
       isVouched: { query: jest.fn() },
     },
     stay: { nightsByUser: { query: jest.fn() } },
+    user: {
+      count: { query: jest.fn(() => Promise.resolve(0)) },
+      adminCount: { query: jest.fn(() => Promise.resolve(0)) },
+    },
   },
 }));
 

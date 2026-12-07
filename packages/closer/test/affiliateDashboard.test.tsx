@@ -35,6 +35,7 @@ jest.mock('../utils/trpc', () => ({
       remove: { mutate: jest.fn() },
     },
     charge: { affiliate: { query: jest.fn() } },
+    metricDashboard: { count: { query: jest.fn(() => Promise.resolve(0)) } },
   },
 }));
 
@@ -96,6 +97,7 @@ const makePlatform = () => ({
   metric: {
     getCount: jest.fn().mockResolvedValue({ results: 0 }),
     findCount: jest.fn(() => 0),
+    setCount: jest.fn(),
   },
 });
 
@@ -137,7 +139,7 @@ describe('AffiliateDashboardPage', () => {
       expect.objectContaining({
         where: { 'affiliateApplication.status': 'pending' },
       }),
-      { force: true },
+      expect.objectContaining({ force: true }),
     );
   });
 
@@ -164,9 +166,11 @@ describe('AffiliateDashboardPage', () => {
     await userEvent.click(approve);
 
     await waitFor(() =>
-      expect(platform.user.patch).toHaveBeenCalledWith('user-pending', {
-        roles: ['member', 'ambassador'],
-      }),
+      expect(platform.user.patch).toHaveBeenCalledWith(
+        'user-pending',
+        { roles: ['member', 'ambassador'] },
+        expect.anything(),
+      ),
     );
     await waitFor(() =>
       expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument(),

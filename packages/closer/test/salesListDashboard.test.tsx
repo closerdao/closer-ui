@@ -41,6 +41,7 @@ jest.mock('../utils/trpc', () => ({
     onchainAdmin: { recipients: { query: jest.fn() } },
     safe: { distributionBatches: { query: jest.fn() } },
     sale: { createManual: { mutate: jest.fn() } },
+    user: { list: { query: jest.fn() } },
   },
 }));
 
@@ -49,6 +50,7 @@ const chargeList = trpc.charge.list.query as jest.Mock;
 const recipients = trpc.onchainAdmin.recipients.query as jest.Mock;
 const distributionBatches = trpc.safe.distributionBatches.query as jest.Mock;
 const createManualSale = trpc.sale.createManual.mutate as jest.Mock;
+const userList = trpc.user.list.query as jest.Mock;
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
@@ -370,22 +372,9 @@ describe('SalesListDashboard', () => {
 
   it('lets a team member record a manual token sale', async () => {
     const onRefetch = jest.fn();
-    api.get.mockImplementation((url: string) => {
-      if (url === '/user') {
-        return Promise.resolve({
-          data: {
-            results: [
-              {
-                _id: 'user-9',
-                screenname: 'Jeppe',
-                email: 'jeppe@example.net',
-              },
-            ],
-          },
-        });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    userList.mockResolvedValue([
+      { _id: 'user-9', screenname: 'Jeppe', email: 'jeppe@example.net' },
+    ]);
     createManualSale.mockResolvedValue({ saleId: SALE_ID });
 
     renderDashboard(['team'], onRefetch);

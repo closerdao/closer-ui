@@ -15,10 +15,8 @@ import ProposalComments from '../ProposalComments';
 
 jest.mock('../../../contexts/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('../../../contexts/platform', () => ({ usePlatform: jest.fn() }));
-// utils/posts still checks the switch; drop this once it no longer does.
 jest.mock('../../../utils/trpc', () => ({
   ...jest.requireActual('../../../utils/trpc'),
-  isTrpcEnabled: jest.fn(() => true),
   trpc: {
     post: { list: { query: jest.fn() }, create: { mutate: jest.fn() } },
   },

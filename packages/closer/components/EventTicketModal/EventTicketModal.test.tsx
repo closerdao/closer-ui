@@ -41,16 +41,19 @@ jest.mock('@stripe/react-stripe-js', () => ({
   ),
 }));
 
-const api = jest.requireMock('../../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
-
 jest.mock('../../utils/trpc', () => ({
   ...jest.requireActual('../../utils/trpc'),
   trpc: {
     booking: { mine: { query: jest.fn() } },
     config: { get: { query: jest.fn() } },
+    ticket: {
+      availability: { query: jest.fn() },
+      get: { query: jest.fn() },
+      quote: { mutate: jest.fn() },
+      init: { mutate: jest.fn() },
+      confirmCard: { mutate: jest.fn() },
+      cancel: { mutate: jest.fn() },
+    },
   },
 }));
 
@@ -58,6 +61,14 @@ const { trpc } = jest.requireMock('../../utils/trpc') as {
   trpc: {
     booking: { mine: { query: jest.Mock } };
     config: { get: { query: jest.Mock } };
+    ticket: {
+      availability: { query: jest.Mock };
+      get: { query: jest.Mock };
+      quote: { mutate: jest.Mock };
+      init: { mutate: jest.Mock };
+      confirmCard: { mutate: jest.Mock };
+      cancel: { mutate: jest.Mock };
+    };
   };
 };
 
@@ -169,33 +180,19 @@ const mockApi = ({
     total: bookings.length,
   });
   trpc.config.get.query.mockResolvedValue([]);
-  api.get.mockImplementation((url: string) => {
-    if (url.includes('/tickets/event/')) {
-      return Promise.resolve({ data: { results: { ticketOptions } } });
-    }
-    if (url.startsWith('/tickets/')) {
-      return Promise.resolve({
-        data: {
-          results: { ticket, event: { _id: 'event-1' }, refundQuote: null },
-        },
-      });
-    }
-    return Promise.resolve({ data: { results: [] } });
+  trpc.ticket.availability.query.mockResolvedValue({ ticketOptions });
+  trpc.ticket.get.query.mockResolvedValue({
+    ticket,
+    event: { _id: 'event-1' },
+    refundQuote: null,
   });
-  api.post.mockImplementation((url: string) => {
-    if (url === '/tickets/quote') {
-      return Promise.resolve({ data: { results: quote } });
-    }
-    if (url === '/tickets/init') {
-      return Promise.resolve({ data: { results: init } });
-    }
-    if (url.includes('/confirm-card')) {
-      return Promise.resolve({
-        data: { results: { status: 'success', ticketId: 'ticket-9' } },
-      });
-    }
-    return Promise.resolve({ data: { results: {} } });
+  trpc.ticket.quote.mutate.mockResolvedValue(quote);
+  trpc.ticket.init.mutate.mockResolvedValue(init);
+  trpc.ticket.confirmCard.mutate.mockResolvedValue({
+    status: 'success',
+    ticketId: 'ticket-9',
   });
+  trpc.ticket.cancel.mutate.mockResolvedValue({});
 };
 
 const deferLivePaymentConfig = () => {
@@ -249,7 +246,7 @@ describe('EventTicketModal', () => {
     await pickTicket('3-day Ticket (At Cost)');
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/tickets/quote', {
+      expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
         eventId: 'event-1',
         ticketOption: '3-day Ticket (At Cost)',
         quantity: 1,
@@ -349,7 +346,7 @@ describe('EventTicketModal', () => {
     await clickButton(/pay now/i);
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/tickets/init', {
+      expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
         eventId: 'event-1',
         ticketOption: 'Day Ticket - Saturday',
         quantity: 1,
@@ -362,7 +359,8 @@ describe('EventTicketModal', () => {
       expect.anything(),
     );
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/tickets/ticket-9/confirm-card', {
+      expect(trpc.ticket.confirmCard.mutate).toHaveBeenCalledWith({
+        id: 'ticket-9',
         paymentIntentId: 'pi_1',
       }),
     );
@@ -389,7 +387,7 @@ describe('EventTicketModal', () => {
     await clickButton(/get my ticket/i);
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/tickets/init', {
+      expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
         eventId: 'event-1',
         ticketOption: 'Day Ticket - Saturday',
         quantity: 1,
@@ -410,13 +408,8 @@ describe('EventTicketModal', () => {
 
     it('claims a free event in one click, with no option to name', async () => {
       mockApi({ quote: quoteFor(0), init: freeInit });
-      api.get.mockImplementation((url: string) => {
-        // A free event that never had ticket options of its own.
-        if (url.includes('/tickets/event/')) {
-          return Promise.resolve({ data: { results: { ticketOptions: [] } } });
-        }
-        return Promise.resolve({ data: { results: [] } });
-      });
+      // A free event that never had ticket options of its own.
+      trpc.ticket.availability.query.mockResolvedValue({ ticketOptions: [] });
       renderModal({
         event: {
           ...event,
@@ -433,7 +426,7 @@ describe('EventTicketModal', () => {
       );
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/init', {
+        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           quantity: 1,
           email: 'guest@example.com',
@@ -509,7 +502,8 @@ describe('EventTicketModal', () => {
     await clickButton(/back to tickets/i);
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/tickets/ticket-9/cancel', {
+      expect(trpc.ticket.cancel.mutate).toHaveBeenCalledWith({
+        id: 'ticket-9',
         reason: 'checkout abandoned',
       }),
     );
@@ -549,7 +543,7 @@ describe('EventTicketModal', () => {
       renderModal({ initialTicketOption: 'Day Ticket - Saturday' });
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/quote', {
+        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -565,7 +559,7 @@ describe('EventTicketModal', () => {
       renderModal({ initialTicketOption: 'day_ticket_-_saturday' });
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/quote', {
+        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -581,7 +575,7 @@ describe('EventTicketModal', () => {
       });
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/quote', {
+        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -598,14 +592,14 @@ describe('EventTicketModal', () => {
         await screen.findByText(/pay for your ticket/i),
       ).toBeInTheDocument();
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/quote', {
+        expect(trpc.ticket.quote.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 2,
           discountCode: 'EARLYBIRD',
         }),
       );
-      expect(api.get).toHaveBeenCalledWith('/tickets/ticket-7');
+      expect(trpc.ticket.get.query).toHaveBeenCalledWith({ id: 'ticket-7' });
       expect(screen.getByText('Day Ticket - Saturday × 2')).toBeInTheDocument();
     });
 
@@ -691,7 +685,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/init', {
+        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 2,
@@ -723,12 +717,7 @@ describe('EventTicketModal', () => {
 
     it('falls back to choosing a ticket when the link points at nothing', async () => {
       mockApi();
-      api.get.mockImplementation((url: string) => {
-        if (url.includes('/tickets/event/')) {
-          return Promise.resolve({ data: { results: { ticketOptions } } });
-        }
-        return Promise.reject(new Error('Ticket not found.'));
-      });
+      trpc.ticket.get.query.mockRejectedValue(new Error('Ticket not found.'));
       renderModal({ initialTicketId: 'ticket-gone' });
 
       expect(
@@ -780,7 +769,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith('/tickets/init', {
+        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith({
           eventId: 'event-1',
           ticketOption: 'Day Ticket - Saturday',
           quantity: 1,
@@ -808,8 +797,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith(
-          '/tickets/init',
+        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith(
           expect.objectContaining({
             fields: [{ name: 'Telegram handle', value: '@sam' }],
           }),
@@ -842,12 +830,7 @@ describe('EventTicketModal', () => {
           total: { val: 0, cur: 'EUR' },
         } as any,
       });
-      api.get.mockImplementation((url: string) => {
-        if (url.includes('/tickets/event/')) {
-          return Promise.resolve({ data: { results: { ticketOptions: [] } } });
-        }
-        return Promise.resolve({ data: { results: [] } });
-      });
+      trpc.ticket.availability.query.mockResolvedValue({ ticketOptions: [] });
       renderModal({
         event: {
           ...questionEvent,
@@ -868,8 +851,7 @@ describe('EventTicketModal', () => {
       await clickButton(/get my ticket/i);
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith(
-          '/tickets/init',
+        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith(
           expect.objectContaining({
             fields: [{ name: 'Telegram handle', value: '@sam' }],
           }),
@@ -926,8 +908,7 @@ describe('EventTicketModal', () => {
       await clickButton(/pay now/i);
 
       await waitFor(() =>
-        expect(api.post).toHaveBeenCalledWith(
-          '/tickets/init',
+        expect(trpc.ticket.init.mutate).toHaveBeenCalledWith(
           expect.objectContaining({
             fields: [{ name: 'Telegram handle', value: '@sam' }],
           }),

@@ -13,10 +13,8 @@ jest.mock('../../../utils/api.js', () => ({
   __esModule: true,
   default: { get: jest.fn() },
 }));
-// utils/onchainAdmin still checks the switch for the writes (group 13.0d); the reads stay on the mocked axios.
 jest.mock('../../../utils/trpc', () => ({
   ...jest.requireActual('../../../utils/trpc'),
-  isTrpcEnabled: jest.fn((group?: string) => group === '13.0d'),
   trpc: {
     safe: {
       propose: { mutate: jest.fn() },

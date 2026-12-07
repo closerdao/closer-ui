@@ -28,7 +28,6 @@ jest.mock('../utils/api.js', () => ({
 
 jest.mock('../utils/trpc', () => ({
   ...jest.requireActual('../utils/trpc'),
-  isTrpcEnabled: jest.fn(() => false),
   trpc: {
     metricDashboard: {
       count: { query: jest.fn() },
@@ -42,7 +41,7 @@ jest.mock('../utils/trpc', () => ({
 
 const mockedApiGet = jest.requireMock('../utils/api.js').default
   .get as jest.Mock;
-const { isTrpcEnabled, trpc } = jest.requireMock('../utils/trpc');
+const { trpc } = jest.requireMock('../utils/trpc');
 const metricCount = trpc.metricDashboard.count.query as jest.Mock;
 const metricInputs = () =>
   metricCount.mock.calls.map((call) => JSON.stringify(call[0]));
@@ -370,14 +369,9 @@ describe('subscriptions funnel counts steps without tiers', () => {
   });
 });
 
-describe('token sales funnel with tRPC on', () => {
+describe('token sales funnel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    isTrpcEnabled.mockReturnValue(true);
-  });
-
-  afterEach(() => {
-    isTrpcEnabled.mockReturnValue(false);
   });
 
   it('shows the server counts and token sums from the store', async () => {
