@@ -17,7 +17,6 @@ import {
 import { trackEvent } from './posthog';
 
 export {
-  isTrpcEnabled,
   throwApiError,
   throwApiErrorWithLegacy404,
   toApiError,

@@ -30,7 +30,6 @@ const TRPC_URL = 'http://api.test/trpc';
 process.env.NEXT_PUBLIC_TRPC_URL = TRPC_URL;
 // The client reads the URL once at import, so the env has to be set first.
 const {
-  isTrpcEnabled,
   throwApiErrorWithLegacy404,
   toApiError,
   trpc,
@@ -71,47 +70,6 @@ beforeEach(() => {
   mockSessionKey.mockReturnValue(null);
   mockEnsureSession.mockClear();
   process.env.NEXT_PUBLIC_TRPC_URL = TRPC_URL;
-});
-
-describe('isTrpcEnabled', () => {
-  it('is on when NEXT_PUBLIC_TRPC_URL is set', () => {
-    expect(isTrpcEnabled()).toBe(true);
-  });
-
-  it('is off when NEXT_PUBLIC_TRPC_URL is unset or empty', () => {
-    delete process.env.NEXT_PUBLIC_TRPC_URL;
-    expect(isTrpcEnabled()).toBe(false);
-    process.env.NEXT_PUBLIC_TRPC_URL = '';
-    expect(isTrpcEnabled()).toBe(false);
-  });
-
-  describe('per group', () => {
-    afterEach(() => {
-      delete process.env.NEXT_PUBLIC_TRPC_GROUPS;
-    });
-
-    it('is off for a group while NEXT_PUBLIC_TRPC_GROUPS is unset', () => {
-      expect(isTrpcEnabled('8.2a')).toBe(false);
-    });
-
-    it('is off for a group NEXT_PUBLIC_TRPC_GROUPS does not list', () => {
-      process.env.NEXT_PUBLIC_TRPC_GROUPS = '7.4a,8.1a';
-      expect(isTrpcEnabled('8.2a')).toBe(false);
-    });
-
-    it('is on for a listed group, and for any group under `all`', () => {
-      process.env.NEXT_PUBLIC_TRPC_GROUPS = '7.4a, 8.2a';
-      expect(isTrpcEnabled('8.2a')).toBe(true);
-      process.env.NEXT_PUBLIC_TRPC_GROUPS = 'all';
-      expect(isTrpcEnabled('8.3a')).toBe(true);
-    });
-
-    it('is off for every group when NEXT_PUBLIC_TRPC_URL is unset', () => {
-      delete process.env.NEXT_PUBLIC_TRPC_URL;
-      process.env.NEXT_PUBLIC_TRPC_GROUPS = 'all';
-      expect(isTrpcEnabled('8.2a')).toBe(false);
-    });
-  });
 });
 
 describe('trpc client', () => {
