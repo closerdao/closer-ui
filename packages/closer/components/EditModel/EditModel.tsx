@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import objectPath from 'object-path';
 
 import { useAuth } from '../../contexts/auth';
-import api, { invalidateGetCache } from '../../utils/api';
 import { parseMessageFromError, slugify } from '../../utils/common';
 import { getSample } from '../../utils/helpers';
 import { trackEvent } from '../Analytics';
@@ -39,12 +38,6 @@ interface Props {
   endpoint: string;
   onSave?: (data: any) => void;
   onErrorClear?: () => void;
-  onUpdate?: (
-    name: string,
-    value: any,
-    option?: any,
-    actionType?: string,
-  ) => void;
   onError?: (error: string) => void;
   onDelete?: () => void;
   allowDelete?: boolean;
@@ -57,10 +50,9 @@ interface Props {
   transformDataBeforeSave?: (data: any) => any;
   timeZone?: string;
   currencyConfig?: { fiatCur: string; tokenCur: string };
-  // Replace the axios calls on `endpoint` for a model served by another API.
-  load?: (id: string) => Promise<any>;
-  save?: (payload: any, id?: string) => Promise<any>;
-  remove?: (id: string) => Promise<void>;
+  load: (id: string) => Promise<any>;
+  save: (payload: any, id?: string) => Promise<any>;
+  remove: (id: string) => Promise<void>;
 }
 
 const EditModel: FC<Props> = ({
@@ -70,7 +62,6 @@ const EditModel: FC<Props> = ({
   endpoint,
   onSave,
   onErrorClear,
-  onUpdate,
   onError,
   onDelete,
   allowDelete,
@@ -156,13 +147,7 @@ const EditModel: FC<Props> = ({
       errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [error]);
-  // Name: visibleBy, value: [1], option: 1, actionType: ADD
-  const update = (
-    name: string,
-    value: any,
-    option?: string,
-    actionType?: string,
-  ) => {
+  const update = (name: string, value: any) => {
     if (name === 'slug') {
       setSlugManuallyEdited(true);
     }
@@ -172,10 +157,6 @@ const EditModel: FC<Props> = ({
       objectPath.set(copy, name, value);
       return copy;
     });
-
-    if (onUpdate) {
-      onUpdate(name, value, option, actionType);
-    }
   };
 
   const validate = (updatedData: any) => {
@@ -212,15 +193,8 @@ const EditModel: FC<Props> = ({
       });
 
       const method = id ? 'patch' : 'post';
-      const route = id ? `${endpoint}/${id}` : endpoint;
       trackEvent(`EditModel:${endpoint}:${id ? id : 'new'}`, method);
-      const savedData = saveModel
-        ? await saveModel(payload, id)
-        : (await api[method](route, payload)).data.results;
-      // The list this save came from is a cached GET on the same endpoint, and
-      // onSave usually navigates straight back to it. Without this the caller
-      // reads the pre-save list for the rest of the cache TTL.
-      invalidateGetCache(endpoint);
+      const savedData = await saveModel(payload, id);
       if (onSave) {
         onSave(savedData);
       }
@@ -239,12 +213,7 @@ const EditModel: FC<Props> = ({
         );
       }
       trackEvent(`EditModel:${endpoint}:${id ? id : 'new'}`, 'delete');
-      if (removeModel) {
-        await removeModel(data._id);
-      } else {
-        await api.delete(`${endpoint}/${data._id}`);
-      }
-      invalidateGetCache(endpoint);
+      await removeModel(data._id);
       if (onDelete) {
         onDelete();
       }
@@ -256,11 +225,7 @@ const EditModel: FC<Props> = ({
   const loadData = async () => {
     try {
       if (id && !initialData) {
-        const modelData = loadModel
-          ? await loadModel(id)
-          : (await api.get(`${endpoint}/${id}`)).data.results;
-
-        setData(modelData);
+        setData(await loadModel(id));
       }
     } catch (err) {
       propagateError(err);
