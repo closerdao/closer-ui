@@ -2,7 +2,6 @@ import { createContext, useContext, useMemo, useReducer, useRef } from 'react';
 
 import { Map, fromJS } from 'immutable';
 
-import api, { formatSearch } from '../../utils/api';
 import {
   createConfig,
   fetchConfig,
@@ -62,9 +61,11 @@ export const models = [
 ];
 
 const filterToKey = (filter) => JSON.stringify(filter) || '__';
-// `load` stands in for the legacy request (tRPC), resolving to what its `results` held.
-const request = (load, legacy) =>
-  load ? load().then((results) => ({ data: { results } })) : legacy();
+// `load` reads or writes over tRPC; only config and engagement opportunities have a built-in one.
+const request = (load, fallback) =>
+  load ? load().then((results) => ({ data: { results } })) : fallback();
+const noLoad = (model) =>
+  Promise.reject(new Error(`platform.${model}: pass a tRPC load`));
 const CACHE_DURATION_MS = 5 * 60 * 1000;
 const init = (state) => {
   return state.withMutations((map) => {
@@ -284,29 +285,6 @@ const reducer = (state, action) => {
           receivedAt: Date.now(),
         }),
       );
-    case constants.GET_AGGREGATE_INIT:
-      return state.setIn(
-        [action.model, 'aggregate', action.filterKey, 'loading'],
-        true,
-      );
-    case constants.GET_AGGREGATE_ERROR:
-      return state.mergeIn(
-        [action.model, 'aggregate', action.filterKey],
-        Map({
-          error: action.error,
-          loading: false,
-        }),
-      );
-    case constants.GET_AGGREGATE_SUCCESS:
-      return state.setIn(
-        [action.model, 'aggregate', action.filterKey],
-        Map({
-          data: action.results,
-          loading: false,
-          error: null,
-          receivedAt: Date.now(),
-        }),
-      );
     case constants.GET_SUM_SUCCESS:
       return state.setIn(
         [action.model, 'sum', action.filterKey],
@@ -396,11 +374,7 @@ export const PlatformProvider = ({ children }) => {
             );
           }
           return request(opts.load, () =>
-            model === 'config'
-              ? fetchConfig(id, opts.force)
-              : api.get(`/${model}/${id}`, {
-                  ...(opts.force ? { cache: false } : {}),
-                }),
+            model === 'config' ? fetchConfig(id) : noLoad(model),
           )
             .then((res) => {
               const results = fromJS(res.data.results);
@@ -462,15 +436,7 @@ export const PlatformProvider = ({ children }) => {
 
           dispatch({ type: constants.GET_INIT, model, filterKey });
           return request(opts.load, () =>
-            model === 'config'
-              ? fetchConfigs(options, opts.force)
-              : api.get(`/${model}`, {
-                  params: {
-                    ...options,
-                    where: options.where && formatSearch(options.where),
-                  },
-                  ...(opts.force ? { cache: false } : {}),
-                }),
+            model === 'config' ? fetchConfigs(options) : noLoad(model),
           )
             .then((res) => {
               const action = {
@@ -494,9 +460,6 @@ export const PlatformProvider = ({ children }) => {
         },
         getCount: (params, opts = {}) => {
           const filterKey = filterToKey(params);
-          // if (params && params.where) {
-          //   params.where = formatSearch(params.where);
-          // }
           dispatch({ type: constants.GET_COUNT_INIT, model, filterKey });
           if (
             stateRef.current.getIn([model, 'count', filterKey, 'receivedAt']) >
@@ -515,9 +478,7 @@ export const PlatformProvider = ({ children }) => {
               }),
             );
           }
-          return request(opts.load, () =>
-            api.get(`/count/${model}`, { params }),
-          )
+          return request(opts.load, () => noLoad(model))
             .then((res) => {
               const results = fromJS(res.data.results);
               const action = {
@@ -535,53 +496,6 @@ export const PlatformProvider = ({ children }) => {
                 filterKey,
                 model,
                 type: constants.GET_COUNT_ERROR,
-              }),
-            );
-        },
-        getAggregate: (params) => {
-          const filterKey = filterToKey(params);
-          dispatch({ type: constants.GET_AGGREGATE_INIT, model, filterKey });
-          if (
-            stateRef.current.getIn([
-              model,
-              'aggregate',
-              filterKey,
-              'receivedAt',
-            ]) >
-            Date.now() - CACHE_DURATION_MS
-          ) {
-            return new Promise((resolve) =>
-              resolve({
-                type: constants.GET_AGGREGATE_SUCCESS,
-                fromCache: true,
-                results: stateRef.current.getIn([
-                  model,
-                  'aggregate',
-                  filterKey,
-                  'data',
-                ]),
-              }),
-            );
-          }
-          return api
-            .get(`/a/${model}`, { params })
-            .then((res) => {
-              const results = fromJS(res.data.results);
-              const action = {
-                results,
-                filterKey,
-                model,
-                type: constants.GET_AGGREGATE_SUCCESS,
-              };
-              dispatch(action);
-              return action;
-            })
-            .catch((error) =>
-              dispatch({
-                error,
-                filterKey,
-                model,
-                type: constants.GET_AGGREGATE_ERROR,
               }),
             );
         },
@@ -603,11 +517,7 @@ export const PlatformProvider = ({ children }) => {
         post: (data) => {
           const filterKey = filterToKey(data);
           dispatch({ type: constants.POST_INIT, model, filterKey });
-          return (
-            model === 'config'
-              ? createConfig(data)
-              : api.post(`/${model}`, data)
-          )
+          return (model === 'config' ? createConfig(data) : noLoad(model))
             .then((res) => {
               const results = fromJS(res.data.results);
               const action = {
@@ -639,7 +549,7 @@ export const PlatformProvider = ({ children }) => {
                 ? patchEngagementOpportunity(_id, data).then((body) => ({
                     data: body,
                   }))
-                : api.patch(`/${model}/${_id}`, data),
+                : noLoad(model),
           )
             .then((res) => {
               const results = fromJS(res.data.results);
@@ -665,11 +575,7 @@ export const PlatformProvider = ({ children }) => {
         },
         put: (_id, data) => {
           dispatch({ type: constants.PUT_INIT, model, _id, data });
-          return (
-            model === 'config'
-              ? replaceConfig(_id, data)
-              : api.put(`/${model}/${_id}`, data)
-          )
+          return (model === 'config' ? replaceConfig(_id, data) : noLoad(model))
             .then((res) => {
               const results = fromJS(res.data.results);
               const action = {
@@ -694,34 +600,6 @@ export const PlatformProvider = ({ children }) => {
         },
       };
     });
-
-    nextPlatform.page.generate = (data) => {
-      const filterKey = filterToKey(data);
-      dispatch({ type: constants.POST_INIT, model: 'page', filterKey });
-      return api
-        .post('/pages/generate', data)
-        .then((res) => {
-          const results = fromJS(res.data.results);
-          const action = {
-            results,
-            id: results.get('_id'),
-            filterKey,
-            model: 'page',
-            type: constants.POST_SUCCESS,
-          };
-          dispatch(action);
-          return action;
-        })
-        .catch((error) =>
-          dispatch({
-            error,
-            data,
-            filterKey,
-            model: 'page',
-            type: constants.POST_ERROR,
-          }),
-        );
-    };
 
     nextPlatform.engagementopportunity.fetchList = (filter, _opts = {}) => {
       const filterKey = filterToKey(filter);
@@ -795,60 +673,6 @@ export const PlatformProvider = ({ children }) => {
       appendEngagementHistory(_id, data);
 
     nextPlatform.bookings = {
-      creditPayment: (_id, data) =>
-        api.post(`/bookings/${_id}/credit-payment`, data).then((res) => {
-          const results = fromJS(res.data.results);
-          const action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return res;
-        }),
-      payment: (data) => api.post('/bookings/payment', data),
-      updatePayment: (_id, data) =>
-        api.post(`/bookings/${_id}/update-payment`, data).then((res) => {
-          const results = fromJS(res.data.results);
-          const action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return res;
-        }),
-      update: (_id, data) =>
-        api
-          .post('/bookings/update', {
-            ...data,
-            bookingId: _id,
-          })
-          .then((res) => {
-            const results = fromJS(res.data.results);
-            const action = {
-              results,
-              _id,
-              model: 'booking',
-              type: constants.PATCH_SUCCESS,
-            };
-            dispatch(action);
-            return res;
-          }),
-      paymentConfirmation: (data) =>
-        api.post('/bookings/payment/confirmation', data).then((res) => {
-          const results = fromJS(res.data.results);
-          const action = {
-            results,
-            _id: results.get('_id'),
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return res;
-        }),
       confirm: (_id, reason) =>
         approveStayRequest(_id, reason).then((stay) => {
           const results = fromJS(stay);
