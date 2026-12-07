@@ -129,7 +129,7 @@ export interface FinanceApplication {
     [key: string]: unknown;
   };
   charges: any[];
-  // From `financeApplication.get` for the owner and admins only.
+  // Sent by `financeApplication.get`; absent on `list` and older APIs.
   totalPaid?: number;
   outstandingDownPayment?: number;
   nextAmountDue?: number;

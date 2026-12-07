@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { render, screen } from '@testing-library/react';
+import { TRPCClientError } from '@trpc/client';
 import { NextIntlClientProvider } from 'next-intl';
 
 import { PlatformProvider } from '../contexts/platform';
@@ -107,8 +108,12 @@ describe('member financed plan page', () => {
     );
   });
 
-  it("treats another member's plan as not found", async () => {
-    getPlan.mockResolvedValue({ ...plan, userId: 'member-2' });
+  it('shows not found when the server answers not found', async () => {
+    getPlan.mockRejectedValue(
+      Object.assign(new TRPCClientError('Finance application not found'), {
+        data: { code: 'NOT_FOUND', httpStatus: 404 },
+      }),
+    );
     renderPage();
 
     expect(

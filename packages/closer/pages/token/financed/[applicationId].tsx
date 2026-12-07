@@ -164,13 +164,12 @@ const FinancedTokenApplicationPage = () => {
       setError(null);
       setIsLoadingApplication(true);
       try {
-        // `get` answers the owner with the plan's charges and paid totals; `list` sends charge ids only.
+        // `get` sends the plan's charges and paid totals; `list` sends charge ids only.
         const action = await loadFinanceApplication(platformRef.current, id, {
           force: true,
         });
-        const plan = (action?.results?.toJS?.() ??
+        const first = (action?.results?.toJS?.() ??
           null) as FinanceApplication | null;
-        const first = plan?.userId === user._id ? plan : null;
         if (!cancelled && seq === detailFetchSeq.current) {
           if (!first) {
             setError(t('token_financed_not_found'));

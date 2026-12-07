@@ -115,11 +115,11 @@ const FinancedApplicationDetailPage = () => {
     : applicationRaw || null;
 
   useEffect(() => {
-    if (!applicationId || !platform?.financeapplication) {
+    if (!user || !applicationId || !platform?.financeapplication) {
       return;
     }
     loadFinanceApplication(platform, applicationId as string);
-  }, [applicationId]);
+  }, [applicationId, user?._id]);
 
   const paymentScheduleRows = useMemo(
     () => getScheduleRows(application?.paymentsScheduled || {}),

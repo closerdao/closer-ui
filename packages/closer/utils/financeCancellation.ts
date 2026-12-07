@@ -8,7 +8,7 @@ const CANCELLED_STATUSES = ['cancelled', 'canceled'];
  */
 const NON_CANCELLABLE_STATUSES = [...CANCELLED_STATUSES, 'completed'];
 
-// `null` where the API sent no paid total (an older API, or not the owner).
+// `null` where the plan came without `totalPaid` (from `list` or an older API).
 export interface FinanceCancellationSummary {
   /** Everything the member has paid on this contract so far. */
   totalPaid: number | null;

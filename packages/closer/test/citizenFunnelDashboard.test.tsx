@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import useRBAC from '../hooks/useRBAC';
 import CitizensFunnelPage from '../pages/dashboard/citizens/[tab]';
-import { trpcMock } from './trpcMock';
+import { calledProcedures, trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../components/Dashboard/AdminLayout', () => ({
@@ -55,6 +55,7 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
 const mockedCitizenNights = trpcMock.booking.citizenNights.query;
+const citizenTotals = trpcMock.financeApplication.citizenTotals.query;
 
 const setTab = (tab: string) => {
   (useRouter as unknown as jest.Mock).mockReturnValue({
@@ -175,9 +176,6 @@ const makePlatform = (
     }),
     getCount: jest.fn().mockResolvedValue({ results: citizens.length }),
   },
-  financeapplication: {
-    get: jest.fn().mockResolvedValue({ results: { toJS: () => [] } }),
-  },
 });
 
 describe('CitizensFunnelPage', () => {
@@ -186,6 +184,7 @@ describe('CitizensFunnelPage', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = 'true';
     trpcMock.proposal.list.query.mockResolvedValue([]);
+    citizenTotals.mockResolvedValue({ financedTokens: {}, delinquent: [] });
     mockedCitizenNights.mockReset();
     (useAuth as jest.Mock).mockReturnValue({
       user: { _id: 'me', roles: ['admin'] },
@@ -209,7 +208,45 @@ describe('CitizensFunnelPage', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(platform.user.get).toHaveBeenCalledTimes(1);
     expect(platform.user.getCount).toHaveBeenCalledTimes(1);
-    expect(platform.financeapplication.get).toHaveBeenCalledTimes(1);
+    expect(citizenTotals).toHaveBeenCalledTimes(1);
+    expect(citizenTotals).toHaveBeenCalledWith({
+      userIds: ['user-1', 'user-2'],
+    });
+    expect(calledProcedures()).not.toContain(
+      'trpc.financeApplication.list.query',
+    );
+  });
+
+  it('shows financed tokens and overdue plans from citizenTotals', async () => {
+    setTab('applications');
+    const platform = makePlatform({ applications: applicants });
+    (usePlatform as jest.Mock).mockReturnValue({ platform });
+    citizenTotals.mockResolvedValue({
+      financedTokens: { 'user-1': 0, 'user-2': 12 },
+      delinquent: ['user-1'],
+    });
+
+    renderWithNextIntl(<CitizensFunnelPage />);
+
+    expect(await screen.findByText('+12 financed')).toBeInTheDocument();
+    expect(screen.getAllByText('Finance overdue')).toHaveLength(1);
+  });
+
+  it('asks citizenTotals for the members each tab shows', async () => {
+    setTab('citizens');
+    const platform = makePlatform({ applications: applicants, citizens });
+    (usePlatform as jest.Mock).mockReturnValue({ platform });
+    mockedCitizenNights.mockResolvedValue({ nightsByUser: {}, bookings: 0 });
+
+    renderWithNextIntl(<CitizensFunnelPage />);
+
+    expect(await screen.findByText('Alan Turing')).toBeInTheDocument();
+    expect(citizenTotals).toHaveBeenCalledWith({
+      userIds: ['user-1', 'user-2'],
+    });
+    expect(citizenTotals).toHaveBeenCalledWith({
+      userIds: ['citizen-1', 'citizen-2'],
+    });
   });
 
   it('counts every application in the stage strip, not just one page', async () => {
