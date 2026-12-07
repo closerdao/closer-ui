@@ -1,4 +1,4 @@
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import {
   clearPendingStayCryptoPayment,
   readPendingStayCryptoPayment,
@@ -10,20 +10,13 @@ import {
   quoteStayTokenPayment,
 } from '../stays.api';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  cdn: '',
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockedPost = api.post as jest.Mock;
+const mockedPay = trpcMock.stay.payWithTokens.mutate;
 
 describe('quoteStayTokenPayment', () => {
   beforeEach(() => {
-    mockedPost.mockReset();
+    mockedPay.mockReset();
   });
 
   it('posts an empty body and unwraps the quote', async () => {
@@ -35,45 +28,28 @@ describe('quoteStayTokenPayment', () => {
       stablecoinSymbol: 'CEUR',
       stablecoinAddresses: ['0xdef'],
     };
-    mockedPost.mockResolvedValueOnce({ data: { results: quote } });
+    mockedPay.mockResolvedValueOnce(quote);
 
     const result = await quoteStayTokenPayment('stay_1');
 
-    expect(mockedPost).toHaveBeenCalledWith('/stays/stay_1/token-payment', {});
+    expect(mockedPay).toHaveBeenCalledWith({ id: 'stay_1' });
     expect(result).toEqual(quote);
   });
 });
 
 describe('confirmStayTokenPayment', () => {
   beforeEach(() => {
-    mockedPost.mockReset();
+    mockedPay.mockReset();
   });
 
   it('posts the tx hash and unwraps booking + verified', async () => {
     const booking = { _id: 'stay_1', status: 'paid' };
-    mockedPost.mockResolvedValueOnce({
-      data: { results: { booking, verified: true } },
-    });
+    mockedPay.mockResolvedValueOnce({ booking, verified: true });
 
     const result = await confirmStayTokenPayment('stay_1', '0x123');
 
-    expect(mockedPost).toHaveBeenCalledWith('/stays/stay_1/token-payment', {
-      txHash: '0x123',
-    });
+    expect(mockedPay).toHaveBeenCalledWith({ id: 'stay_1', txHash: '0x123' });
     expect(result.booking).toEqual(booking);
-    expect(result.verified).toBe(true);
-  });
-
-  it('falls back to fetching the stay when no booking is returned', async () => {
-    const mockedGet = api.get as jest.Mock;
-    mockedPost.mockResolvedValueOnce({ data: { results: { verified: true } } });
-    mockedGet.mockResolvedValueOnce({
-      data: { results: { _id: 'stay_1', status: 'paid' } },
-    });
-
-    const result = await confirmStayTokenPayment('stay_1', '0x123');
-
-    expect(result.booking._id).toBe('stay_1');
     expect(result.verified).toBe(true);
   });
 });

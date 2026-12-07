@@ -1,66 +1,24 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   confirmStayTokenPayment,
   quoteStayTokenPayment,
   stakeStayTokens,
 } from '../stays.api';
-import { isTrpcEnabled, trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(() => false),
-  trpc: {
-    stay: {
-      payWithTokens: { mutate: jest.fn() },
-      stakeTokens: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const mockedApi = api as unknown as { get: jest.Mock; post: jest.Mock };
-const stay = (
-  trpc as unknown as { stay: Record<string, { mutate: jest.Mock }> }
-).stay;
+const stay = trpcMock.stay;
 const payMutate = stay.payWithTokens.mutate;
 const stakeMutate = stay.stakeTokens.mutate;
 
 const booking = { _id: 'stay_1' };
 
-describe('token checkout on legacy', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockedEnabled.mockReturnValue(false);
-  });
-
-  it('posts to /token-payment', async () => {
-    mockedApi.post.mockResolvedValue({
-      data: { results: { booking, verified: true } },
-    });
-
-    await quoteStayTokenPayment('stay_1');
-    await confirmStayTokenPayment('stay_1', '0xabc');
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/stays/stay_1/token-payment', {}],
-      ['/stays/stay_1/token-payment', { txHash: '0xabc' }],
-    ]);
-    expect(payMutate).not.toHaveBeenCalled();
-  });
-});
-
 describe('token checkout over tRPC', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedEnabled.mockImplementation((group?: string) => group === '11.5a');
   });
 
   it('quotes without a txHash', async () => {
@@ -69,7 +27,6 @@ describe('token checkout over tRPC', () => {
 
     await expect(quoteStayTokenPayment('stay_1')).resolves.toBe(quote);
     expect(payMutate).toHaveBeenCalledWith({ id: 'stay_1' });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('confirms with the txHash', async () => {
@@ -106,26 +63,7 @@ describe('token checkout over tRPC', () => {
 describe('token stake', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('posts to /token-stake on legacy', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({
-      data: { results: { booking, verified: true } },
-    });
-
-    await stakeStayTokens('stay_1', '0xabc');
-    await expect(
-      stakeStayTokens('stay_1', '', { syncBookingAlreadyOnChain: true }),
-    ).resolves.toEqual({ booking, verified: true });
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/stays/stay_1/token-stake', { transactionId: '0xabc' }],
-      ['/stays/stay_1/token-stake', { syncBookingAlreadyOnChain: true }],
-    ]);
-    expect(stakeMutate).not.toHaveBeenCalled();
-  });
-
   it('stakes through the procedure on tRPC', async () => {
-    mockedEnabled.mockImplementation((group?: string) => group === '12.8a');
     const result = { booking, verified: true };
     stakeMutate.mockResolvedValue(result);
 
@@ -136,6 +74,5 @@ describe('token stake', () => {
       [{ id: 'stay_1', transactionId: '0xabc' }],
       [{ id: 'stay_1', syncBookingAlreadyOnChain: true }],
     ]);
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });

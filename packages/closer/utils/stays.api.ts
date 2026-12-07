@@ -38,10 +38,9 @@ import type {
   UnstakedNights,
   UnstakedNightsDecision,
 } from '../types/stay';
-import api from './api';
 import { fetchCreditsAvailability, fetchCreditsBalance } from './credits';
 import { priceFormat } from './helpers';
-import { isTrpcEnabled, throwApiError, trpc, trpcFor } from './trpc';
+import { throwApiError, trpc, trpcFor } from './trpc';
 
 dayjs.extend(utc);
 dayjs.extend(dayOfYear);
@@ -653,8 +652,6 @@ export const stayUsesTokenAccommodation = (stay: Stay): boolean => {
   return choice === 'full-tokens' || choice === 'partial-tokens';
 };
 
-type ApiOk<T> = { results: T };
-
 export type StayBookingType = 'volunteer' | 'residence';
 
 export type StaySearchPayload = {
@@ -681,10 +678,6 @@ export type StaySearchPayload = {
 export const searchStays = async (
   payload: StaySearchPayload,
 ): Promise<StaySearchResponse> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/stays/search', payload);
-    return data as StaySearchResponse;
-  }
   const result = await trpc.stay.search.query(payload).catch(throwApiError);
   return result as unknown as StaySearchResponse;
 };
@@ -715,13 +708,6 @@ export const checkStayListingAvailability = async (
   availability: any[];
   availabilityReason: string | null;
 }> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post(
-      `/stays/listing/${listingId}/availability`,
-      payload,
-    );
-    return data;
-  }
   return trpc.stay.listingAvailability
     .query({ listingId, ...payload })
     .catch(throwApiError);
@@ -736,10 +722,6 @@ export type EventAvailability = {
 export const fetchEventAvailability = async (
   eventId: string,
 ): Promise<EventAvailability> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get(`/stays/event/${eventId}/availability`);
-    return data;
-  }
   const result = await trpc.stay.eventAvailability
     .query({ eventId })
     .catch(throwApiError);
@@ -759,13 +741,6 @@ export const fetchGuestNights = async (
   userId: string,
   options?: { cache: false },
 ): Promise<GuestNights> => {
-  if (!isTrpcEnabled()) {
-    const path = `/stays/nights/${userId}`;
-    const { data } = options
-      ? await api.get(path, options as any)
-      : await api.get(path);
-    return (data as ApiOk<GuestNights>).results;
-  }
   return trpc.stay.nightsByUser.query({ userId }).catch(throwApiError);
 };
 
@@ -804,19 +779,9 @@ export type CreateStayPayload = {
   parentBookingId?: string | null;
 };
 
-const STAY_GROUP = '11.1a';
-const stayFlowOn = () => isTrpcEnabled(STAY_GROUP);
-const hostPaymentsOn = () => isTrpcEnabled('11.3a');
-const stakedNightsOn = () => isTrpcEnabled('11.5a');
-const stayCheckoutOn = () => isTrpcEnabled('12.1a');
-
 type StayCreateInput = Parameters<typeof trpc.stay.create.mutate>[0];
 
 export const createStay = async (payload: CreateStayPayload): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post('/stays', payload);
-    return (data as ApiOk<Stay>).results;
-  }
   const stay = await trpc.stay.create
     .mutate(payload as StayCreateInput)
     .catch(throwApiError);
@@ -825,13 +790,6 @@ export const createStay = async (payload: CreateStayPayload): Promise<Stay> => {
 
 // `token` is the server render's bearer token; the browser client carries its own.
 export const getStay = async (id: string, token?: string): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.get(`/stays/${id}`, {
-      cache: false,
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    } as any);
-    return (data as ApiOk<Stay>).results;
-  }
   const stay = await (token ? trpcFor(token) : trpc).stay.get
     .query({ id })
     .catch(throwApiError);
@@ -854,10 +812,6 @@ export type CreateAdminStayPayload = {
 export const createAdminStay = async (
   payload: CreateAdminStayPayload,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post('/stays/admin', payload);
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.adminCreate.mutate(payload).catch(throwApiError);
   return unwrapStay(stay);
 };
@@ -943,10 +897,6 @@ export const updateStayOptions = async (
   id: string,
   payload: StayOptionsPayload,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.patch(`/stays/${id}/options`, payload);
-    return (data as ApiOk<Stay>).results;
-  }
   const stay = await trpc.stay.setOptions
     .mutate({ id, ...payload } as Parameters<
       typeof trpc.stay.setOptions.mutate
@@ -966,10 +916,6 @@ export const setStayPaymentMethod = async (
   id: string,
   payload: StayPaymentMethodPayload,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/payment-method`, payload);
-    return (data as ApiOk<Stay>).results;
-  }
   const stay = await trpc.stay.setPaymentMethod
     .mutate({ id, ...payload })
     .catch(throwApiError);
@@ -995,10 +941,6 @@ export const quoteStay = async (
   id: string,
   payload: StayQuotePayload,
 ): Promise<StayQuoteResponse> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/quote`, payload);
-    return (data as ApiOk<StayQuoteResponse>).results;
-  }
   const quote = await trpc.stay.quote
     .mutate({ id, ...payload })
     .catch(throwApiError);
@@ -1030,10 +972,6 @@ export function computeFiatDiscountFromStayQuote(
 }
 
 export const submitStay = async (id: string): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/submit`, {});
-    return (data as ApiOk<Stay>).results;
-  }
   const stay = await trpc.stay.submit.mutate({ id }).catch(throwApiError);
   return stay as Stay;
 };
@@ -1043,33 +981,20 @@ export const checkoutStay = async (
   paymentMethod?: string,
 ): Promise<StayCheckoutResponse> => {
   const trimmed = typeof paymentMethod === 'string' ? paymentMethod.trim() : '';
-  if (stayCheckoutOn()) {
-    const result = await trpc.stay.checkout
-      .mutate(trimmed ? { id, paymentMethod: trimmed } : { id })
-      .catch(throwApiError);
-    return result as StayCheckoutResponse;
-  }
-  const { data } = await api.post(
-    `/stays/${id}/checkout`,
-    trimmed ? { paymentMethod: trimmed } : {},
-  );
-  return (data as ApiOk<StayCheckoutResponse>).results;
+  const result = await trpc.stay.checkout
+    .mutate(trimmed ? { id, paymentMethod: trimmed } : { id })
+    .catch(throwApiError);
+  return result as StayCheckoutResponse;
 };
 
 export const confirmStayCheckout = async (
   id: string,
   paymentIntentId: string,
 ): Promise<Stay> => {
-  if (stayCheckoutOn()) {
-    const stay = await trpc.stay.confirmCheckout
-      .mutate({ id, paymentIntentId })
-      .catch(throwApiError);
-    return stay as Stay;
-  }
-  const { data } = await api.post(`/stays/${id}/checkout/confirm`, {
-    paymentIntentId,
-  });
-  return (data as ApiOk<Stay>).results;
+  const stay = await trpc.stay.confirmCheckout
+    .mutate({ id, paymentIntentId })
+    .catch(throwApiError);
+  return stay as Stay;
 };
 
 /**
@@ -1080,14 +1005,10 @@ export const confirmStayCheckout = async (
 export const quoteStayTokenPayment = async (
   id: string,
 ): Promise<StayTokenPaymentQuote> => {
-  if (stakedNightsOn()) {
-    const quote = await trpc.stay.payWithTokens
-      .mutate({ id })
-      .catch(throwApiError);
-    return quote as StayTokenPaymentQuote;
-  }
-  const { data } = await api.post(`/stays/${id}/token-payment`, {});
-  return (data as ApiOk<StayTokenPaymentQuote>).results;
+  const quote = await trpc.stay.payWithTokens
+    .mutate({ id })
+    .catch(throwApiError);
+  return quote as StayTokenPaymentQuote;
 };
 
 /**
@@ -1099,20 +1020,10 @@ export const confirmStayTokenPayment = async (
   id: string,
   txHash: string,
 ): Promise<StayTokenPaymentConfirmResponse> => {
-  if (stakedNightsOn()) {
-    const result = await trpc.stay.payWithTokens
-      .mutate({ id, txHash })
-      .catch(throwApiError);
-    return result as StayTokenPaymentConfirmResponse;
-  }
-  const { data } = await api.post(`/stays/${id}/token-payment`, { txHash });
-  const results = (data as ApiOk<{ booking?: Stay | null; verified?: boolean }>)
-    ?.results;
-  if (results?.booking) {
-    return { booking: results.booking, verified: Boolean(results.verified) };
-  }
-  const booking = await getStay(id);
-  return { booking, verified: Boolean(results?.verified) };
+  const result = await trpc.stay.payWithTokens
+    .mutate({ id, txHash })
+    .catch(throwApiError);
+  return result as StayTokenPaymentConfirmResponse;
 };
 
 /** True for the 400 the server answers while the block explorer has not
@@ -1133,29 +1044,15 @@ export const stakeStayTokens = async (
     options?.syncBookingAlreadyOnChain === true
       ? { syncBookingAlreadyOnChain: true }
       : { transactionId };
-  if (isTrpcEnabled('12.8a')) {
-    const result = await trpc.stay.stakeTokens
-      .mutate({ id, ...body })
-      .catch(throwApiError);
-    return result as { booking: Stay; verified: boolean };
-  }
-  const { data } = await api.post(`/stays/${id}/token-stake`, body);
-  const results = (data as ApiOk<{ booking?: Stay | null; verified?: boolean }>)
-    ?.results;
-  if (results?.booking) {
-    return { booking: results.booking, verified: Boolean(results.verified) };
-  }
-  const booking = await getStay(id);
-  return { booking, verified: Boolean(results?.verified) };
+  const result = await trpc.stay.stakeTokens
+    .mutate({ id, ...body })
+    .catch(throwApiError);
+  return result as { booking: Stay; verified: boolean };
 };
 
 export const cancelStay = async (
   id: string,
 ): Promise<{ booking: Stay; refund: any }> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/cancel`, {});
-    return (data as ApiOk<{ booking: Stay; refund: any }>).results;
-  }
   const result = await trpc.stay.cancel.mutate({ id }).catch(throwApiError);
   return result as { booking: Stay; refund: any };
 };
@@ -1165,10 +1062,6 @@ export const cancelStay = async (
  * the record is deleted outright instead of moving to `cancelled`.
  */
 export const deleteDraftStay = async (id: string): Promise<void> => {
-  if (!isTrpcEnabled()) {
-    await api.delete(`/booking/${id}`);
-    return;
-  }
   const { deleted } = await trpc.booking.removeDraft
     .mutate({ id })
     .catch(throwApiError);
@@ -1179,10 +1072,6 @@ export const deleteDraftStay = async (id: string): Promise<void> => {
     });
   }
 };
-
-function unwrapStayMutationResult(data: { results?: unknown }): Stay {
-  return unwrapStay(data?.results);
-}
 
 function unwrapStay(results: unknown): Stay {
   const r = results as { booking?: Stay } | Stay;
@@ -1254,10 +1143,6 @@ export const proposeStayModification = async (
   id: string,
   payload: StayModificationRequest,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/modification`, payload);
-    return unwrapStayMutationResult(data);
-  }
   const result = await trpc.stay.proposeChange
     .mutate({ id, ...payload })
     .catch(throwApiError);
@@ -1268,11 +1153,6 @@ export const proposeStayModification = async (
 export const getStayModification = async (
   id: string,
 ): Promise<PendingModification | null> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.get(`/stays/${id}/modification`);
-    return (data?.results?.pendingModification ??
-      null) as PendingModification | null;
-  }
   const result = await trpc.stay.pendingChange
     .query({ id })
     .catch(throwApiError);
@@ -1287,16 +1167,6 @@ export const confirmStayModification = async (
   id: string,
   reason?: string,
 ): Promise<{ stay: Stay; refund: StayModificationRefund | null }> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(
-      `/stays/${id}/modification/confirm`,
-      hostReasonBody(reason),
-    );
-    return {
-      stay: unwrapStayMutationResult(data),
-      refund: (data?.results?.refund ?? null) as StayModificationRefund | null,
-    };
-  }
   const result = await trpc.stay.confirmChange
     .mutate({ id, ...hostReasonBody(reason) })
     .catch(throwApiError);
@@ -1311,12 +1181,6 @@ export const approveStayModification = async (
   id: string,
   reason: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/modification/approve`, {
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const result = await trpc.stay.approveChange
     .mutate({ id, reason })
     .catch(throwApiError);
@@ -1327,13 +1191,6 @@ export const discardStayModification = async (
   id: string,
   reason?: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(
-      `/stays/${id}/modification/discard`,
-      hostReasonBody(reason),
-    );
-    return unwrapStayMutationResult(data);
-  }
   const result = await trpc.stay.discardChange
     .mutate({ id, ...hostReasonBody(reason) })
     .catch(throwApiError);
@@ -1348,10 +1205,6 @@ export const addStayGuest = async (
   id: string,
   userId: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/guests`, { userId });
-    return unwrapStayMutationResult(data);
-  }
   const result = await trpc.stay.addGuest
     .mutate({ id, userId })
     .catch(throwApiError);
@@ -1362,12 +1215,6 @@ export const removeStayGuest = async (
   id: string,
   userId: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.delete(`/stays/${id}/guests`, {
-      data: { userId },
-    });
-    return unwrapStayMutationResult(data);
-  }
   // Matches the existing request as the server reads it: no userId.
   const result = await trpc.stay.removeGuest
     .mutate({ id })
@@ -1379,10 +1226,6 @@ export const approveStayRequest = async (
   id: string,
   reason: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/approve`, { reason });
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.approve
     .mutate({ id, reason })
     .catch(throwApiError);
@@ -1393,10 +1236,6 @@ export const rejectStayRequest = async (
   id: string,
   reason: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/reject`, { reason });
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.reject
     .mutate({ id, reason })
     .catch(throwApiError);
@@ -1410,14 +1249,6 @@ export const setStayStatus = async (
   status: StayStatus,
   reason: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/set-status`, {
-      from,
-      status,
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.setStatus
     .mutate({ id, from, status, reason })
     .catch(throwApiError);
@@ -1428,12 +1259,6 @@ export const exemptStayFromAutoCancel = async (
   id: string,
   reason: string,
 ): Promise<Stay> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post(`/stays/${id}/do-not-auto-cancel`, {
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const booking = await trpc.stay.exemptFromAutoCancel
     .mutate({ id, reason })
     .catch(throwApiError);
@@ -1443,24 +1268,12 @@ export const exemptStayFromAutoCancel = async (
 export const getAutoCancelExemptStays = async (): Promise<
   AutoCancelExemptStay[]
 > => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/stays/host/auto-cancel-exempt', {
-      cache: false,
-    } as Parameters<typeof api.get>[1]);
-    return (data as ApiOk<AutoCancelExemptStay[]>).results;
-  }
   const stays = await trpc.stay.autoCancelExempt.query().catch(throwApiError);
   return stays as unknown as AutoCancelExemptStay[];
 };
 
 /** Stays Stripe charged whose paid Charge is not recorded yet: the settlement invariant, 0 when healthy. */
 export const getChargedAwaitingSettlementCount = async (): Promise<number> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/stays/host/charged-awaiting-settlement', {
-      cache: false,
-    } as Parameters<typeof api.get>[1]);
-    return (data as ApiOk<ChargedAwaitingSettlement>).results.count;
-  }
   const { count } = await trpc.stay.chargedAwaitingSettlement
     .query()
     .catch(throwApiError);
@@ -1473,13 +1286,6 @@ export const adjustStayFiat = async (
   amount: number,
   reason: string,
 ): Promise<Stay> => {
-  if (!hostPaymentsOn()) {
-    const { data } = await api.post(`/stays/${id}/admin/adjust-fiat`, {
-      amount,
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.adjustFiat
     .mutate({ id, amount, reason })
     .catch(throwApiError);
@@ -1491,13 +1297,6 @@ export const decideUnstakedNights = async (
   decision: UnstakedNightsDecision,
   reason: string,
 ): Promise<Stay> => {
-  if (!hostPaymentsOn()) {
-    const { data } = await api.post(`/stays/${id}/admin/unstaked-nights`, {
-      decision,
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.setUnstakedNights
     .mutate({ id, decision, reason })
     .catch(throwApiError);
@@ -1528,13 +1327,6 @@ export const recordStayPayment = async (
   id: string,
   payment: OffPlatformPayment,
 ): Promise<Stay> => {
-  if (!hostPaymentsOn()) {
-    const { data } = await api.post(
-      `/stays/${id}/admin/record-payment`,
-      payment,
-    );
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.recordPayment
     .mutate({ id, ...payment })
     .catch(throwApiError);
@@ -1546,13 +1338,6 @@ export const reverseStayPayment = async (
   chargeId: string,
   reason: string,
 ): Promise<Stay> => {
-  if (!hostPaymentsOn()) {
-    const { data } = await api.post(`/stays/${id}/admin/reverse-payment`, {
-      chargeId,
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.reversePayment
     .mutate({ id, chargeId, reason })
     .catch(throwApiError);
@@ -1563,20 +1348,13 @@ export const getStayChanges = async (
   id: string,
   page = 1,
 ): Promise<HostChangesPage> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get(`/stays/${id}/changes`, {
-      params: { page },
-      cache: false,
-    } as Parameters<typeof api.get>[1]);
-    return (data as ApiOk<HostChangesPage>).results;
-  }
   const changes = await trpc.stay.changeLog
     .query({ id, page })
     .catch(throwApiError);
   return changes as HostChangesPage;
 };
 
-// Both APIs answer at most this many stays per host-notes read.
+// The API answers at most this many stays per host-notes read.
 const HOST_NOTES_BATCH = 100;
 
 /** Host notes by stay id, for the stays that have one. Hosts and admins only. */
@@ -1586,18 +1364,6 @@ export const getHostNotes = async (
   const batches: string[][] = [];
   for (let i = 0; i < ids.length; i += HOST_NOTES_BATCH) {
     batches.push(ids.slice(i, i + HOST_NOTES_BATCH));
-  }
-  if (!isTrpcEnabled()) {
-    const pages = await Promise.all(
-      batches.map(async (batch) => {
-        const { data } = await api.get('/stays/host/notes', {
-          params: { ids: batch.join(',') },
-          cache: false,
-        } as Parameters<typeof api.get>[1]);
-        return (data as ApiOk<Record<string, HostNote>>).results;
-      }),
-    );
-    return Object.assign({}, ...pages);
   }
   const notes: Record<string, HostNote> = {};
   // One at a time: httpBatchLink would merge concurrent batches into one GET whose URL outgrows the header limit.
@@ -1616,13 +1382,6 @@ export const saveHostNote = async (
   text: string,
   updatedAt: string | null,
 ): Promise<HostNote | null> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.put(`/stays/${id}/host-note`, {
-      text,
-      updatedAt,
-    });
-    return (data as ApiOk<HostNote | null>).results;
-  }
   const note = await trpc.stay.setHostNote
     .mutate({ id, text, updatedAt })
     .catch(throwApiError);
@@ -1632,16 +1391,10 @@ export const saveHostNote = async (
 export const getStayStripeIntents = async (
   id: string,
 ): Promise<StayStripeIntent[]> => {
-  if (stayCheckoutOn()) {
-    const { intents } = await trpc.stay.stripeIntents
-      .query({ id })
-      .catch(throwApiError);
-    return intents as StayStripeIntent[];
-  }
-  const { data } = await api.get(`/stays/${id}/admin/stripe-intents`, {
-    cache: false,
-  } as Parameters<typeof api.get>[1]);
-  return (data as ApiOk<{ intents: StayStripeIntent[] }>).results.intents;
+  const { intents } = await trpc.stay.stripeIntents
+    .query({ id })
+    .catch(throwApiError);
+  return intents as StayStripeIntent[];
 };
 
 /** Settles every intent the dry run marked `settle`. */
@@ -1649,16 +1402,10 @@ export const settleStayStripe = async (
   id: string,
   reason: string,
 ): Promise<Stay> => {
-  if (stayCheckoutOn()) {
-    const result = await trpc.stay.settleStripe
-      .mutate({ id, reason })
-      .catch(throwApiError);
-    return unwrapStay(result);
-  }
-  const { data } = await api.post(`/stays/${id}/admin/settle-stripe`, {
-    reason,
-  });
-  return unwrapStayMutationResult(data);
+  const result = await trpc.stay.settleStripe
+    .mutate({ id, reason })
+    .catch(throwApiError);
+  return unwrapStay(result);
 };
 
 /** Clears a change stuck settling: finishes it if Stripe refunded, else hands it back. */
@@ -1666,12 +1413,6 @@ export const releaseStayModification = async (
   id: string,
   reason: string,
 ): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/modification/release`, {
-      reason,
-    });
-    return unwrapStayMutationResult(data);
-  }
   const result = await trpc.stay.releaseChange
     .mutate({ id, reason })
     .catch(throwApiError);
@@ -1705,10 +1446,6 @@ export const validateDiscountCode = async (payload: {
   stayId?: string;
   ticketOption?: unknown;
 }): Promise<DiscountProbeResult> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.post('/stays/validate-discount-code', payload);
-    return (data as ApiOk<DiscountProbeResult>).results;
-  }
   const result = await trpc.stay.validateDiscount
     .query(payload as Parameters<typeof trpc.stay.validateDiscount.query>[0])
     .catch(throwApiError);
@@ -1741,13 +1478,6 @@ export const sendStayToFriends = async (
           .map((email) => email.trim())
           .filter(Boolean)
       : (friendEmails ?? undefined);
-  if (!stayFlowOn()) {
-    const { data } = await api.post(
-      `/stays/${id}/send-to-friend`,
-      emails?.length ? { friendEmails: emails } : {},
-    );
-    return (data as ApiOk<SendStayToFriendsResult>).results;
-  }
   const result = await trpc.stay.sendToFriend
     .mutate({ id, ...(emails?.length ? { friendEmails: emails } : {}) })
     .catch(throwApiError);
@@ -1760,10 +1490,6 @@ export const sendStayToFriends = async (
  * is not on the invite list.
  */
 export const claimStayAsFriend = async (id: string): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/claim-as-friend`, {});
-    return (data as ApiOk<Stay>).results;
-  }
   const stay = await trpc.stay.claimAsFriend
     .mutate({ id })
     .catch(throwApiError);
@@ -1771,19 +1497,11 @@ export const claimStayAsFriend = async (id: string): Promise<Stay> => {
 };
 
 export const checkInStay = async (id: string): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/check-in`, {});
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.checkIn.mutate({ id }).catch(throwApiError);
   return stay as Stay;
 };
 
 export const checkOutStay = async (id: string): Promise<Stay> => {
-  if (!stayFlowOn()) {
-    const { data } = await api.post(`/stays/${id}/check-out`, {});
-    return unwrapStayMutationResult(data);
-  }
   const stay = await trpc.stay.checkOut.mutate({ id }).catch(throwApiError);
   return stay as Stay;
 };

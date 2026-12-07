@@ -1,8 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
-import { fromJS } from 'immutable';
 
-import api from '../api';
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   BookingListQuery,
   bookingListFilter,
@@ -27,58 +26,20 @@ import {
   useBookingSearch,
 } from '../bookings';
 import { parseMessageFromError } from '../common';
-import { fetchUsersBySearchQuery } from '../searchUser';
-import { isTrpcEnabled, trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-  formatSearch: (where: unknown) => JSON.stringify(where),
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../searchUser', () => ({
-  fetchUsersBySearchQuery: jest.fn().mockResolvedValue([]),
-}));
-
-const mockServerGet = jest.fn();
-
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpcFor: jest.fn(() => ({ booking: { get: { query: mockServerGet } } })),
-  trpc: {
-    booking: {
-      mine: { query: jest.fn() },
-      hostList: { query: jest.fn() },
-      inRange: { query: jest.fn() },
-      onSiteNow: { query: jest.fn() },
-      citizenNights: { query: jest.fn() },
-      get: { query: jest.fn() },
-      update: { mutate: jest.fn() },
-      funnelCounts: { query: jest.fn() },
-      stats: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedApi = api as unknown as { get: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const mockedTrpcFor = trpcFor as jest.Mock;
-const booking = trpc.booking as unknown as Record<
-  string,
-  { query: jest.Mock; mutate: jest.Mock }
->;
+const booking = trpcMock.booking;
 
 const guest = { _id: 'u1', email: 'ada@example.com' };
 const stay = { _id: 'b1', start: '2026-05-01', end: '2026-05-05' };
 
 const makePlatform = () => ({
   booking: {
-    find: jest.fn(),
     findCount: jest.fn(),
     get: jest.fn().mockResolvedValue(undefined),
     getOne: jest.fn().mockResolvedValue(undefined),
-    getCount: jest.fn().mockResolvedValue(undefined),
     patch: jest.fn().mockResolvedValue(undefined),
     setCount: jest.fn(),
   },
@@ -155,32 +116,13 @@ const filter = { where: { status: 'pending' }, limit: 15 };
 const query: BookingListQuery = { hostList: { needsHostAction: true } };
 
 describe('bookingListFilter', () => {
-  it('keys the store by the legacy filter with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    expect(bookingListFilter(filter, query)).toBe(filter);
-  });
-
-  it('keys the store by the query with the flag on', () => {
-    mockedEnabled.mockReturnValue(true);
+  it('keys the store by the query', () => {
     expect(bookingListFilter(filter, query)).toEqual({ query });
   });
 });
 
 describe('loadBookingList', () => {
-  it('reads the page and the capped copy it counts with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-
-    loadBookingList(platform, filter, query);
-    expect(platform.booking.get).toHaveBeenNthCalledWith(1, filter);
-    expect(platform.booking.get).toHaveBeenNthCalledWith(2, {
-      where: filter.where,
-      limit: 3000,
-    });
-  });
-
-  it('reads hostList once and stores its total with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads hostList once and stores its total', async () => {
     const platform = makePlatform();
     booking.hostList.query.mockResolvedValue({
       bookings: [{ _id: 'b1' }],
@@ -199,8 +141,7 @@ describe('loadBookingList', () => {
     expect(platform.booking.setCount).toHaveBeenCalledWith({ query }, 40);
   });
 
-  it('reads mine for a guest list with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads mine for a guest list', async () => {
     const platform = makePlatform();
     booking.mine.query.mockResolvedValue({ bookings: [], total: 0 });
 
@@ -210,7 +151,6 @@ describe('loadBookingList', () => {
   });
 
   it('maps a tRPC error to the legacy error shape', async () => {
-    mockedEnabled.mockReturnValue(true);
     const platform = makePlatform();
     booking.hostList.query.mockRejectedValue(
       trpcError('FORBIDDEN', 403, 'Forbidden'),
@@ -224,20 +164,7 @@ describe('loadBookingList', () => {
 });
 
 describe('findBookingListTotal', () => {
-  it('counts the capped copy with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-    platform.booking.find.mockReturnValue(fromJS([{}, {}, {}]));
-
-    expect(findBookingListTotal(platform, filter, query)).toBe(3);
-    expect(platform.booking.find).toHaveBeenCalledWith({
-      where: filter.where,
-      limit: 3000,
-    });
-  });
-
-  it('reads the stored total with the flag on', () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads the stored total', () => {
     const platform = makePlatform();
     platform.booking.findCount.mockReturnValue(40);
 
@@ -247,21 +174,7 @@ describe('findBookingListTotal', () => {
 });
 
 describe('useBookingSearch', () => {
-  it('resolves guests into a `where` with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    (fetchUsersBySearchQuery as jest.Mock).mockResolvedValue([{ _id: 'u9' }]);
-
-    const { result } = renderHook(() => useBookingSearch('Ana'));
-    await waitFor(() => expect(result.current.searchWhere).not.toBeNull());
-    expect(result.current.searchWhere).toEqual({
-      $or: [{ createdBy: { $in: ['u9'] } }, { paidBy: { $in: ['u9'] } }],
-    });
-    expect(result.current.search).toBeUndefined();
-  });
-
-  it('sends the debounced term without a guest lookup with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
-
+  it('sends the debounced term', async () => {
     const { result, rerender } = renderHook(
       ({ term }) => useBookingSearch(term),
       { initialProps: { term: '' } },
@@ -271,7 +184,6 @@ describe('useBookingSearch', () => {
     await waitFor(() => expect(result.current.search).toBe('Ana'));
     expect(result.current.searchWhere).toBeNull();
     expect(result.current.isSearching).toBe(false);
-    expect(fetchUsersBySearchQuery).not.toHaveBeenCalled();
   });
 });
 
@@ -328,16 +240,7 @@ describe('loadBookingsInRange', () => {
     limit: 3000,
   };
 
-  it('calls the store get with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-
-    loadBookingsInRange(platform, rangeFilter);
-    expect(platform.booking.get).toHaveBeenCalledWith(rangeFilter);
-  });
-
-  it('hands the store an inRange load with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('hands the store an inRange load', async () => {
     const platform = makePlatform();
     booking.inRange.query.mockResolvedValue([{ _id: 'b1' }]);
 
@@ -360,16 +263,7 @@ describe('loadOwnBookings', () => {
   const ownFilter = { where: { createdBy: 'u1' }, limit: 50 };
   const input = { createdOnly: true, statuses: ['paid'], limit: 50 };
 
-  it('calls the store get with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-
-    loadOwnBookings(platform, ownFilter, input);
-    expect(platform.booking.get).toHaveBeenCalledWith(ownFilter);
-  });
-
-  it('hands the store the mine bookings with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('hands the store the mine bookings', async () => {
     const platform = makePlatform();
     booking.mine.query.mockResolvedValue({
       bookings: [{ _id: 'b1' }],
@@ -385,34 +279,7 @@ describe('loadOwnBookings', () => {
 });
 
 describe('fetchOnSiteUserIds', () => {
-  it('collects createdBy and paidBy from the store read with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-    platform.booking.get.mockResolvedValue({
-      results: fromJS([
-        { createdBy: 'u1', paidBy: 'u2' },
-        { createdBy: 'u2' },
-        { createdBy: 'u3' },
-      ]),
-    });
-
-    await expect(fetchOnSiteUserIds(platform)).resolves.toEqual([
-      'u1',
-      'u2',
-      'u3',
-    ]);
-    expect(platform.booking.get).toHaveBeenCalledWith({
-      where: {
-        status: { $in: ['paid', 'checked-in'] },
-        start: { $lte: expect.any(Date) },
-        end: { $gte: expect.any(Date) },
-      },
-      limit: 500,
-    });
-  });
-
-  it('reads onSiteNow with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads onSiteNow', async () => {
     booking.onSiteNow.query.mockResolvedValue(['u1', 'u2']);
 
     await expect(fetchOnSiteUserIds(makePlatform())).resolves.toEqual([
@@ -421,8 +288,7 @@ describe('fetchOnSiteUserIds', () => {
     ]);
   });
 
-  it('answers none when onSiteNow fails, as the store did', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('answers none when onSiteNow fails', async () => {
     booking.onSiteNow.query.mockRejectedValue(
       trpcError('UNAUTHORIZED', 401, 'Unauthorized'),
     );
@@ -432,22 +298,7 @@ describe('fetchOnSiteUserIds', () => {
 });
 
 describe('fetchBookingsEndingFrom', () => {
-  it('sends the access `where` with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({ data: { results: [{ _id: 'b1' }] } });
-
-    await expect(
-      fetchBookingsEndingFrom(guest, '2026-05-01T00:00:00.000Z'),
-    ).resolves.toEqual([{ _id: 'b1' }]);
-    const [path, { params }] = mockedApi.get.mock.calls[0];
-    expect(path).toBe('/booking');
-    expect(params.limit).toBe(50);
-    expect(params.where.end).toEqual({ $gte: '2026-05-01T00:00:00.000Z' });
-    expect(params.where.$or[0]).toEqual({ createdBy: 'u1' });
-  });
-
-  it('reads mine with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads mine', async () => {
     booking.mine.query.mockResolvedValue({
       bookings: [{ _id: 'b1' }],
       total: 1,
@@ -465,27 +316,7 @@ describe('fetchBookingsEndingFrom', () => {
 });
 
 describe('fetchAttendedEventBookings', () => {
-  it('sends the member `where` with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({ data: { results: [{ eventId: 'e1' }] } });
-
-    await expect(
-      fetchAttendedEventBookings('m1', ['paid'], 200),
-    ).resolves.toEqual([{ eventId: 'e1' }]);
-    expect(mockedApi.get).toHaveBeenCalledWith('/booking', {
-      params: {
-        where: {
-          createdBy: 'm1',
-          eventId: { $exists: true },
-          status: { $in: ['paid'] },
-        },
-        limit: 200,
-      },
-    });
-  });
-
-  it('reads mine for the member with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads mine for the member', async () => {
     booking.mine.query.mockResolvedValue({
       bookings: [{ eventId: 'e1' }],
       total: 1,
@@ -505,27 +336,7 @@ describe('fetchAttendedEventBookings', () => {
 });
 
 describe('fetchOverlappingOwnStays', () => {
-  it('sends the overlap `where` with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({ data: { results: [{ _id: 'b2' }] } });
-
-    await expect(fetchOverlappingOwnStays(stay, 'u1')).resolves.toEqual([
-      { _id: 'b2' },
-    ]);
-    const [, { params }] = mockedApi.get.mock.calls[0];
-    expect(params).toEqual({
-      where: expect.objectContaining({
-        createdBy: 'u1',
-        _id: { $ne: 'b1' },
-        start: { $lt: '2026-05-05' },
-        end: { $gt: '2026-05-01' },
-      }),
-      limit: 20,
-    });
-  });
-
-  it('reads mine with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads mine', async () => {
     booking.mine.query.mockResolvedValue({
       bookings: [{ _id: 'b2' }],
       total: 1,
@@ -549,39 +360,7 @@ describe('fetchCitizenNights', () => {
   const windowStart = new Date('2024-01-01T00:00:00.000Z');
   const now = new Date('2026-01-01T00:00:00.000Z');
 
-  it('pages the window bookings and sums them with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({
-      data: {
-        results: [
-          { createdBy: 'u1', duration: 3 },
-          { createdBy: 'u1', duration: 2 },
-        ],
-      },
-    });
-
-    await expect(
-      fetchCitizenNights(['u1', 'u2'], windowStart, now),
-    ).resolves.toEqual({ u1: 5, u2: 0 });
-    expect(mockedApi.get).toHaveBeenCalledTimes(1);
-    expect(mockedApi.get.mock.calls[0][1].params).toMatchObject({
-      limit: 300,
-      page: 1,
-      sort_by: '-end',
-    });
-  });
-
-  it('answers null when legacy shows no booking', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({ data: { results: [] } });
-
-    await expect(fetchCitizenNights(['u1'], windowStart, now)).resolves.toBe(
-      null,
-    );
-  });
-
-  it('reads citizenNights with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads citizenNights', async () => {
     booking.citizenNights.query.mockResolvedValue({
       nightsByUser: { u1: 5, u2: 0 },
       bookings: 2,
@@ -597,7 +376,6 @@ describe('fetchCitizenNights', () => {
   });
 
   it('answers null when tRPC counts no booking or fails', async () => {
-    mockedEnabled.mockReturnValue(true);
     booking.citizenNights.query.mockResolvedValueOnce({
       nightsByUser: { u1: 0 },
       bookings: 0,
@@ -616,16 +394,7 @@ describe('fetchCitizenNights', () => {
 });
 
 describe('loadBooking', () => {
-  it('calls the store getOne with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-
-    loadBooking(platform, 'b1', { force: true });
-    expect(platform.booking.getOne).toHaveBeenCalledWith('b1', { force: true });
-  });
-
-  it('hands the store a booking.get load with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('hands the store a booking.get load', async () => {
     const platform = makePlatform();
     booking.get.query.mockResolvedValue({ _id: 'b1' });
 
@@ -639,31 +408,17 @@ describe('loadBooking', () => {
 });
 
 describe('fetchBooking', () => {
-  it('sends the cookie token as a Bearer header with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({ data: { results: { _id: 'b1' } } });
+  it('reads booking.get as the token holder', async () => {
+    trpcForMock.booking.get.query.mockResolvedValue({ _id: 'b1' });
 
     await expect(fetchBooking('b1', { token: 'tok' })).resolves.toEqual({
       _id: 'b1',
     });
-    expect(mockedApi.get).toHaveBeenCalledWith('/booking/b1', {
-      headers: { Authorization: 'Bearer tok' },
-    });
-  });
-
-  it('reads booking.get as the token holder with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
-    mockServerGet.mockResolvedValue({ _id: 'b1' });
-
-    await expect(fetchBooking('b1', { token: 'tok' })).resolves.toEqual({
-      _id: 'b1',
-    });
-    expect(mockedTrpcFor).toHaveBeenCalledWith('tok');
-    expect(mockServerGet).toHaveBeenCalledWith({ id: 'b1' });
+    expect(trpcFor).toHaveBeenCalledWith('tok');
+    expect(trpcForMock.booking.get.query).toHaveBeenCalledWith({ id: 'b1' });
   });
 
   it('rejects NOT_FOUND with the legacy 404 text', async () => {
-    mockedEnabled.mockReturnValue(true);
     booking.get.query.mockRejectedValue(
       trpcError('NOT_FOUND', 404, 'Booking not found'),
     );
@@ -676,16 +431,7 @@ describe('fetchBooking', () => {
 describe('patchBookingFields', () => {
   const fields = [{ name: 'diet', value: 'vegan' }];
 
-  it('calls the store patch with the flag off', () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-
-    patchBookingFields(platform, 'b1', fields);
-    expect(platform.booking.patch).toHaveBeenCalledWith('b1', { fields });
-  });
-
-  it('hands the store a booking.update load with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('hands the store a booking.update load', async () => {
     const platform = makePlatform();
     booking.update.mutate.mockResolvedValue({ _id: 'b1', fields });
 
@@ -716,21 +462,7 @@ describe('loadBookingFunnelCounts', () => {
     paidOrBeyondFilter: { where: { status: { $in: ['paid'] }, created } },
   };
 
-  it('runs the four store counts with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    const platform = makePlatform();
-
-    await loadBookingFunnelCounts(platform, filters);
-    expect(platform.booking.getCount.mock.calls.map(([f]) => f)).toEqual([
-      filters.allBookingsFilter,
-      filters.pendingOrBeyondFilter,
-      filters.confirmedOrBeyondFilter,
-      filters.paidOrBeyondFilter,
-    ]);
-  });
-
-  it('stores funnelCounts under each filter with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('stores funnelCounts under each filter', async () => {
     const platform = makePlatform();
     booking.funnelCounts.query.mockResolvedValue({
       all: 10,
@@ -753,7 +485,6 @@ describe('loadBookingFunnelCounts', () => {
   });
 
   it('sends no bounds for all time and leaves the store on failure', async () => {
-    mockedEnabled.mockReturnValue(true);
     const platform = makePlatform();
     booking.funnelCounts.query.mockRejectedValue(
       trpcError('UNAUTHORIZED', 401, 'Unauthorized'),

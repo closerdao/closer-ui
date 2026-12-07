@@ -1,6 +1,8 @@
+import { user } from '@/__tests__/mocks';
 import { renderWithAuth } from '@/test/utils';
 
 import { screen } from '@testing-library/react';
+import { trpcMock } from 'closer/test/trpcMock';
 
 import PreferencesSettingsPage from '../../../pages/settings/preferences';
 
@@ -8,6 +10,12 @@ jest.mock('js-cookie', () => ({
   ...jest.requireActual('js-cookie'),
   get: () => '123456789',
 }));
+jest.mock('closer/utils/trpc', () =>
+  require('closer/test/trpcMock').mockTrpcModule(),
+);
+beforeEach(() => {
+  trpcMock.user.me.query.mockResolvedValue(user);
+});
 
 describe('PreferencesSettingsPage', () => {
   it('should render successfully', async () => {

@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 
 import { WalletState } from '../../../contexts/wallet';
+import { trpcMock } from '../../../test/trpcMock';
 import { renderWithNextIntl } from '../../../test/utils';
 import { Role } from '../../../types/api';
 import { formatIsoFiatAmount } from '../../../utils/currencyFormat';
@@ -132,35 +133,13 @@ jest.mock('../../../contexts/wallet', () => {
   };
 });
 
-/**
- * The page's `../../../utils/api` resolves to the real module, so it needs its
- * own mock — the `.js` suffix is what the repo uses to sidestep the bare
- * `utils/api` moduleNameMapper entry (see test/eventReport.test.tsx).
- */
-jest.mock('../../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-  cdn: '',
-  invalidateGetCache: jest.fn(),
-  refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-  setOnSessionInvalid: jest.fn(),
-}));
+jest.mock('../../../utils/trpc', () =>
+  require('../../../test/trpcMock').mockTrpcModule(),
+);
 
-const post = jest.requireMock('../../../utils/api.js').default
-  .post as jest.Mock;
+const submitApplication = trpcMock.residency.submitApplication.mutate;
 
-/**
- * The room calendar. Kept a mock rather than left to run through the api mock
- * so the availability round and the apply call cannot be confused for each
- * other — they both go out as a POST.
- */
+// The room calendar, kept apart from the apply call.
 jest.mock('../../../utils/stays.api', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   ...jest.requireActual('../../../utils/stays.api'),
@@ -185,9 +164,7 @@ const allRoomsFree = async (listingId: string) => ({
   availabilityReason: null,
 });
 
-/** Only the apply calls — the availability round posts too. */
-const applyCalls = () =>
-  post.mock.calls.filter(([url]) => url === '/residencies/apply');
+const applyCalls = () => submitApplication.mock.calls;
 
 /*
  * There is no fallback token price, so the curve has to answer: the allocation
@@ -364,7 +341,8 @@ describe('RoleResidencyPage', () => {
         'clearInterval',
       ],
     } as any);
-    post.mockClear();
+    submitApplication.mockReset();
+    submitApplication.mockResolvedValue({});
     checkAvailability.mockReset();
     checkAvailability.mockImplementation(allRoomsFree);
     mockChain.presence = '9999';
@@ -610,7 +588,7 @@ describe('RoleResidencyPage', () => {
 
     await waitFor(() => expect(applyCalls()).toHaveLength(1));
     // One call: the endpoint books the stay and files the agreement together.
-    const [, payload] = applyCalls()[0];
+    const [payload] = applyCalls()[0];
     expect(payload.roleId).toBe('role-1');
     expect(payload.stay.listingId).toBe('dorm');
     // The stay and the selection must name the same room, or it is a 400.
@@ -651,48 +629,44 @@ describe('RoleResidencyPage', () => {
   it('confirms the season the association filed, not the one it drew', async () => {
     // The curve moved between the read that drew the page and the write that
     // filed the agreement: what comes back is what was signed.
-    post.mockResolvedValueOnce({
-      data: {
-        results: {
-          agreement: {
-            _id: 'agr-1',
-            roleId: 'role-1',
-            roleTitle: 'Mushroom Farm Lead',
-            agreementVersion: '1.0',
-            agreementBody: '# Filed',
-            acceptedAt: '2026-08-31T00:00:00.000Z',
-            acknowledgedIds: ['unpaid', 'conduct'],
-            stayId: 'stay-1',
-            status: 'pending',
-            createdBy: 'u1',
-            created: '2026-08-31T00:00:00.000Z',
-            selection: {},
-            standing: {},
-            program: {
-              seasonId: 'fall',
-              seasonLabel: 'Fall',
-              startDate: '2026-09-01T00:00:00.000Z',
-              endDate: '2026-11-30T00:00:00.000Z',
-              months: 3,
-              halfDaysPerWeek: 5,
-              includedAccommodationId: 'dorm',
-              accommodationId: 'dorm',
-              needsAccommodation: true,
-              isUpgrade: false,
-              upgradeFiatMonthly: 0,
-              upgradeTokensMonthly: 0,
-              upgradeFiatSeason: 0,
-              seasonFiatOwed: 0,
-              seasonTokensSpent: 0,
-              presenceEarned: 91,
-              seasonTokensDistributed: 41.5,
-              seasonTokensWithheld: 0,
-              tokenFairValue: 0,
-            },
-          },
-          stay: { _id: 'stay-1', status: 'draft' },
+    submitApplication.mockResolvedValueOnce({
+      agreement: {
+        _id: 'agr-1',
+        roleId: 'role-1',
+        roleTitle: 'Mushroom Farm Lead',
+        agreementVersion: '1.0',
+        agreementBody: '# Filed',
+        acceptedAt: '2026-08-31T00:00:00.000Z',
+        acknowledgedIds: ['unpaid', 'conduct'],
+        stayId: 'stay-1',
+        status: 'pending',
+        createdBy: 'u1',
+        created: '2026-08-31T00:00:00.000Z',
+        selection: {},
+        standing: {},
+        program: {
+          seasonId: 'fall',
+          seasonLabel: 'Fall',
+          startDate: '2026-09-01T00:00:00.000Z',
+          endDate: '2026-11-30T00:00:00.000Z',
+          months: 3,
+          halfDaysPerWeek: 5,
+          includedAccommodationId: 'dorm',
+          accommodationId: 'dorm',
+          needsAccommodation: true,
+          isUpgrade: false,
+          upgradeFiatMonthly: 0,
+          upgradeTokensMonthly: 0,
+          upgradeFiatSeason: 0,
+          seasonFiatOwed: 0,
+          seasonTokensSpent: 0,
+          presenceEarned: 91,
+          seasonTokensDistributed: 41.5,
+          seasonTokensWithheld: 0,
+          tokenFairValue: 0,
         },
       },
+      stay: { _id: 'stay-1', status: 'draft' },
     });
 
     await renderPage();

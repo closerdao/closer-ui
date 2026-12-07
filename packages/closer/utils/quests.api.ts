@@ -12,11 +12,10 @@ import type {
   QuestMe,
   QuestStatus,
 } from '../types/quest';
-import api, { formatSearch, invalidateGetCache } from './api';
-import { getBearerAuthHeaders, getBearerToken } from './authHeaders.helpers';
+import { invalidateGetCache } from './api';
+import { getBearerToken } from './authHeaders.helpers';
 import { normalizeQuestCurrency } from './quests.helpers';
 import {
-  isTrpcEnabled,
   throwApiError,
   throwApiErrorWithLegacy404,
   trpc,
@@ -37,21 +36,9 @@ type RequestOptions = {
   req?: NextApiRequest;
 };
 
-const withHeaders = ({ req }: RequestOptions = {}) => {
-  const headers = getBearerAuthHeaders(req);
-  return headers ? { headers } : {};
-};
-
 // A server render gets its own client with the cookie token; the browser's shared one cannot see it.
 const clientFor = ({ req }: RequestOptions = {}) =>
   req ? trpcFor(getBearerToken(req)) : trpc;
-
-/**
- * Client GETs are cached for five minutes. Anything that moves while a member
- * watches — their entry, the standings, an action queue — has to skip that, and
- * anything that writes has to drop what it invalidated.
- */
-const noCache = { cache: false } as const;
 
 const invalidateQuestReads = () => invalidateGetCache('/quest');
 
@@ -93,7 +80,7 @@ const normalizeQuest = (quest: Quest): Quest => {
 };
 
 export interface GetQuestsParams extends RequestOptions {
-  /** Skip the client GET cache — use after a write, or when polling. */
+  /** Unused: tRPC reads have no client cache to skip. */
   force?: boolean;
   status?: QuestStatus | QuestStatus[];
   category?: ListInput['category'];
@@ -102,39 +89,14 @@ export interface GetQuestsParams extends RequestOptions {
   sortBy?: string;
 }
 
-/**
- * Quests are a standard CRUD model, so this is the usual
- * where/limit/page/sort_by query.
- */
 export const getQuests = async ({
   status,
   category,
   limit = 50,
   page,
   sortBy = '-start',
-  force,
   req,
 }: GetQuestsParams = {}): Promise<Quest[]> => {
-  if (!isTrpcEnabled()) {
-    const filter: Record<string, unknown> = {};
-    if (status) {
-      filter.status = Array.isArray(status) ? { $in: status } : status;
-    }
-    if (category) {
-      filter.category = category;
-    }
-    const res = await api.get('/quest', {
-      params: {
-        where: formatSearch(filter),
-        limit,
-        sort_by: sortBy,
-        ...(page ? { page } : {}),
-      },
-      ...(force ? noCache : {}),
-      ...withHeaders({ req }),
-    });
-    return (res?.data?.results || []).map(normalizeQuest);
-  }
   const results = await clientFor({ req })
     .quest.list.query({
       status: status as ListInput['status'],
@@ -150,16 +112,8 @@ export const getQuests = async ({
 /** :slug accepts a slug or an ObjectId on every quest route. */
 export const getQuest = async (
   slug: string,
-  { force, ...options }: RequestOptions & { force?: boolean } = {},
+  options: RequestOptions & { force?: boolean } = {},
 ): Promise<Quest | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(`/quest/${slug}`, {
-      ...(force ? noCache : {}),
-      ...withHeaders(options),
-    });
-    const quest = res?.data?.results;
-    return quest ? normalizeQuest(quest) : null;
-  }
   const quest = await clientFor(options)
     .quest.get.query({ idOrSlug: slug })
     .catch(throwApiErrorWithLegacy404);
@@ -171,13 +125,6 @@ export const getQuestMe = async (
   slug: string,
   options: RequestOptions = {},
 ): Promise<QuestMe | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(`/quest/${slug}/me`, {
-      ...noCache,
-      ...withHeaders(options),
-    });
-    return res?.data?.results || null;
-  }
   const me = await clientFor(options)
     .quest.mine.query({ idOrSlug: slug })
     .catch(throwApiError);
@@ -192,17 +139,6 @@ export const getQuestLeaderboard = async (
     ...options
   }: RequestOptions & { limit?: number; includeMe?: boolean } = {},
 ): Promise<QuestLeaderboard | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(`/quest/${slug}/leaderboard`, {
-      params: {
-        ...(limit ? { limit } : {}),
-        ...(includeMe ? {} : { includeMe: false }),
-      },
-      ...noCache,
-      ...withHeaders(options),
-    });
-    return res?.data?.results || null;
-  }
   const board = await clientFor(options)
     .quest.leaderboard.query({ idOrSlug: slug, limit, includeMe })
     .catch(throwApiError);
@@ -220,14 +156,6 @@ export const submitQuestAction = async (
   slug: string,
   { sourceKey, proof }: { sourceKey?: string; proof?: QuestActionProof } = {},
 ): Promise<QuestAction | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post(`/quest/${slug}/action`, {
-      ...(sourceKey ? { sourceKey } : {}),
-      ...(proof ? { proof } : {}),
-    });
-    invalidateQuestReads();
-    return res?.data?.results || null;
-  }
   const action = await trpc.quest.submitAction
     .mutate({ idOrSlug: slug, sourceKey: sourceKey || undefined, proof })
     .catch(throwApiError);
@@ -240,18 +168,6 @@ export const getMyQuestActions = async (
   questId: string,
   options: RequestOptions = {},
 ): Promise<QuestAction[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/questaction', {
-      params: {
-        where: formatSearch({ questId }),
-        limit: 100,
-        sort_by: '-created',
-      },
-      ...noCache,
-      ...withHeaders(options),
-    });
-    return res?.data?.results || [];
-  }
   const actions = await clientFor(options)
     .quest.actions.query({ questId, limit: 100, sortBy: '-created' })
     .catch(throwApiError);
@@ -280,10 +196,6 @@ export const getQuestAudit = async (
   slug: string,
   options: RequestOptions = {},
 ): Promise<QuestAudit | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(`/quest/${slug}/audit`, withHeaders(options));
-    return res?.data?.results || null;
-  }
   const audit = await clientFor(options)
     .quest.audit.query({ idOrSlug: slug })
     .catch(throwApiError);
@@ -297,12 +209,6 @@ export const getQuestAudit = async (
 export const createQuest = async (
   payload: Partial<Quest>,
 ): Promise<Quest | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post('/quest', payload);
-    invalidateQuestReads();
-    const quest = res?.data?.results;
-    return quest ? normalizeQuest(quest) : null;
-  }
   const quest = await trpc.quest.create
     .mutate(payload as CreateInput)
     .catch(throwApiError);
@@ -318,12 +224,6 @@ export const updateQuest = async (
   slug: string,
   payload: Partial<Quest>,
 ): Promise<Quest | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.patch(`/quest/${slug}`, payload);
-    invalidateQuestReads();
-    const quest = res?.data?.results;
-    return quest ? normalizeQuest(quest) : null;
-  }
   const quest = await trpc.quest.update
     .mutate({ idOrSlug: slug, data: payload as UpdateInput })
     .catch(throwApiError);
@@ -333,11 +233,6 @@ export const updateQuest = async (
 
 /** Only allowed while the quest is still draft/scheduled — cancel it otherwise. */
 export const deleteQuest = async (id: string): Promise<void> => {
-  if (!isTrpcEnabled()) {
-    await api.delete(`/quest/${id}`);
-    invalidateQuestReads();
-    return;
-  }
   await trpc.quest.remove.mutate({ id }).catch(throwApiError);
   invalidateQuestReads();
 };
@@ -356,18 +251,6 @@ export const getQuestActions = async (
     ...options
   }: RequestOptions & { status?: QuestActionStatus; limit?: number } = {},
 ): Promise<QuestAction[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/questaction', {
-      params: {
-        where: formatSearch({ questId, ...(status ? { status } : {}) }),
-        limit,
-        sort_by: '-created',
-      },
-      ...noCache,
-      ...withHeaders(options),
-    });
-    return res?.data?.results || [];
-  }
   const actions = await clientFor(options)
     .quest.actions.query({
       questId,
@@ -383,18 +266,6 @@ export const getQuestEntries = async (
   questId: string,
   { limit = 200, ...options }: RequestOptions & { limit?: number } = {},
 ): Promise<QuestEntry[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/questentry', {
-      params: {
-        where: formatSearch({ questId }),
-        limit,
-        sort_by: '-ticketCount',
-      },
-      ...noCache,
-      ...withHeaders(options),
-    });
-    return res?.data?.results || [];
-  }
   const entries = await clientFor(options)
     .quest.entries.query({ questId, limit, sortBy: '-ticketCount' })
     .catch(throwApiError);
@@ -410,14 +281,6 @@ export const verifyQuestAction = async (
   actionId: string,
   { decision, note }: { decision: 'verified' | 'rejected'; note?: string },
 ): Promise<QuestAction | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post(`/quest/${slug}/action/${actionId}/verify`, {
-      decision,
-      ...(note ? { note } : {}),
-    });
-    invalidateQuestReads();
-    return res?.data?.results || null;
-  }
   const action = await trpc.quest.verifyAction
     .mutate({ idOrSlug: slug, actionId, decision, note: note || undefined })
     .catch(throwApiError);
@@ -430,13 +293,6 @@ export const disqualifyQuestEntry = async (
   entryId: string,
   reason: string,
 ): Promise<QuestEntry | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post(`/quest/${slug}/entry/${entryId}/disqualify`, {
-      reason,
-    });
-    invalidateQuestReads();
-    return res?.data?.results || null;
-  }
   const entry = await trpc.quest.disqualify
     .mutate({ idOrSlug: slug, entryId, reason })
     .catch(throwApiError);
@@ -474,12 +330,6 @@ export const lockQuest = async (
   slug: string,
   { force }: { force?: boolean } = {},
 ): Promise<Quest | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post(`/quest/${slug}/lock`, force ? { force } : {});
-    invalidateQuestReads();
-    const quest = res?.data?.results;
-    return quest ? normalizeQuest(quest) : null;
-  }
   const quest = await trpc.quest.lock
     .mutate({ idOrSlug: slug, force })
     .catch(throwApiError);
@@ -495,12 +345,6 @@ export const drawQuest = async (
   slug: string,
   { seed }: { seed?: string } = {},
 ): Promise<Quest | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post(`/quest/${slug}/draw`, seed ? { seed } : {});
-    invalidateQuestReads();
-    const quest = res?.data?.results;
-    return quest ? normalizeQuest(quest) : null;
-  }
   const quest = await trpc.quest.draw
     .mutate({ idOrSlug: slug, seed: seed || undefined })
     .catch(throwApiError);
@@ -510,12 +354,6 @@ export const drawQuest = async (
 
 /** Re-running settle retries only what failed; anything paid is left alone. */
 export const settleQuest = async (slug: string): Promise<Quest | null> => {
-  if (!isTrpcEnabled('12.5a')) {
-    const res = await api.post(`/quest/${slug}/settle`);
-    invalidateQuestReads();
-    const quest = res?.data?.results;
-    return quest ? normalizeQuest(quest) : null;
-  }
   const quest = await trpc.quest.settle
     .mutate({ idOrSlug: slug })
     .catch(throwApiError);

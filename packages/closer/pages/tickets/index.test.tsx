@@ -2,28 +2,20 @@ import React from 'react';
 
 import { screen, waitFor } from '@testing-library/react';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import type { Ticket } from '../../types/ticket';
 import MyTicketsPage from './index';
 
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-  cdn: '',
-  invalidateGetCache: jest.fn(),
-  refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-  setOnSessionInvalid: jest.fn(),
-}));
+jest.mock('../../utils/events', () => ({ fetchEventsByIds: jest.fn() }));
+const fetchEvents = jest.requireMock('../../utils/events')
+  .fetchEventsByIds as jest.Mock;
 
-const api = jest.requireMock('../../utils/api.js').default;
-const get = api.get as jest.Mock;
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
+
+const mine = trpcMock.ticket.mine.query;
 
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({
@@ -87,16 +79,10 @@ const TICKETS: Ticket[] = [
 describe('/tickets', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW });
-    get.mockReset();
-    get.mockImplementation((url: string) => {
-      if (url === '/tickets/mine') {
-        return Promise.resolve({ data: { results: TICKETS } });
-      }
-      if (url === '/event') {
-        return Promise.resolve({ data: { results: EVENTS } });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    mine.mockReset();
+    mine.mockResolvedValue(TICKETS);
+    fetchEvents.mockReset();
+    fetchEvents.mockResolvedValue(EVENTS);
   });
 
   afterEach(() => {
@@ -118,13 +104,12 @@ describe('/tickets', () => {
     renderWithNextIntl(<MyTicketsPage />);
 
     await waitFor(() => {
-      expect(get).toHaveBeenCalledWith('/event', expect.anything());
+      expect(fetchEvents).toHaveBeenCalled();
     });
-    const eventCall = get.mock.calls.find(([url]) => url === '/event');
-    const where = decodeURIComponent(eventCall?.[1]?.params?.where);
-    expect(where).toContain('e-live');
-    expect(where).toContain('e-fresh');
-    expect(where).not.toContain('e-stale');
-    expect(where).not.toContain('e-stay');
+    const [ids] = fetchEvents.mock.calls[0];
+    expect(ids).toContain('e-live');
+    expect(ids).toContain('e-fresh');
+    expect(ids).not.toContain('e-stale');
+    expect(ids).not.toContain('e-stay');
   });
 });

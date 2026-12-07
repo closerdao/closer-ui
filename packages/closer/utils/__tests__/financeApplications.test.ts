@@ -1,30 +1,16 @@
 import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import {
   loadFinanceApplication,
   loadFinanceApplicationCount,
   loadFinanceApplications,
   toFinanceApplicationFilterInput,
 } from '../financeApplications';
-import { isTrpcEnabled, trpc } from '../trpc';
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpc: {
-    financeApplication: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      get: { query: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const finance = trpc.financeApplication as unknown as Record<
-  string,
-  { query: jest.Mock }
->;
+const finance = trpcMock.financeApplication;
 
 const makePlatform = () => ({
   financeapplication: {
@@ -75,31 +61,7 @@ describe('toFinanceApplicationFilterInput', () => {
   });
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('loads the list, count and one plan through the store', () => {
-    const platform = makePlatform();
-    const filter = { where: { status: 'paid' }, limit: 20, page: 2 };
-
-    loadFinanceApplications(platform, filter, { force: true });
-    loadFinanceApplicationCount(platform, filter);
-    loadFinanceApplication(platform, 'f1', { force: true });
-
-    expect(platform.financeapplication.get).toHaveBeenCalledWith(filter, {
-      force: true,
-    });
-    expect(platform.financeapplication.getCount).toHaveBeenCalledWith(filter);
-    expect(platform.financeapplication.getOne).toHaveBeenCalledWith('f1', {
-      force: true,
-    });
-    expect(finance.list.query).not.toHaveBeenCalled();
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists newest first under the store filter', async () => {
     const platform = makePlatform();
     const filter = {

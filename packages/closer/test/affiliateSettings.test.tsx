@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import AffiliatePage from '../pages/settings/affiliate';
+import { fetchStoreCharges } from '../utils/charges';
 import { loadMetricCount } from '../utils/dashboardMetrics';
 import { renderWithNextIntl } from './utils';
 
@@ -26,10 +27,14 @@ jest.mock('../contexts/platform', () => ({
   usePlatform: jest.fn(),
 }));
 
-jest.mock('../utils/dashboardMetrics', () => {
-  const actual = jest.requireActual('../utils/dashboardMetrics');
-  return { ...actual, loadMetricCount: jest.fn(actual.loadMetricCount) };
-});
+jest.mock('../utils/dashboardMetrics', () => ({
+  ...jest.requireActual('../utils/dashboardMetrics'),
+  loadMetricCount: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('../utils/charges', () => ({
+  ...jest.requireActual('../utils/charges'),
+  fetchStoreCharges: jest.fn(),
+}));
 jest.mock('../utils/metrics', () => ({
   logMetric: jest.fn(() => Promise.resolve()),
 }));
@@ -93,12 +98,6 @@ const makePlatform = () => ({
     find: jest.fn(() => ({ toJS: () => [] })),
     findCount: jest.fn(() => 2),
   },
-  charge: {
-    get: jest.fn().mockResolvedValue({}),
-    find: jest.fn((filter: { where?: { type?: string } }) => ({
-      toJS: () => (filter?.where?.type === 'affiliatePayout' ? [] : charges),
-    })),
-  },
   metric: {
     getCount: jest.fn().mockResolvedValue({}),
     findCount: jest.fn(() => 7),
@@ -117,6 +116,10 @@ describe('AffiliatePage (settings)', () => {
       user: { _id: 'user-1', affiliate: '2026-01-01T00:00:00.000Z' },
     });
     (usePlatform as jest.Mock).mockReturnValue({ platform: makePlatform() });
+    (fetchStoreCharges as jest.Mock).mockImplementation(
+      async (_platform: unknown, filter: { where?: { type?: string } }) =>
+        filter?.where?.type === 'affiliatePayout' ? [] : charges,
+    );
   });
 
   afterEach(() => {
@@ -167,7 +170,7 @@ describe('AffiliatePage (settings)', () => {
     ).toHaveAttribute('href', '/ambassadors');
   });
 
-  it('counts its referral views through loadMetricCount, the legacy request unchanged', async () => {
+  it('counts its referral views through loadMetricCount', async () => {
     const platform = makePlatform();
     (usePlatform as jest.Mock).mockReturnValue({ platform });
     renderWithNextIntl(<AffiliatePage />);
@@ -181,7 +184,6 @@ describe('AffiliatePage (settings)', () => {
     await waitFor(() =>
       expect(loadMetricCount).toHaveBeenCalledWith(platform, traffic),
     );
-    expect(platform.metric.getCount).toHaveBeenCalledWith(traffic);
   });
 
   it('builds referral links for the platform it runs on', async () => {

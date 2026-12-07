@@ -1,25 +1,13 @@
-import api from '../api';
-import { isTrpcEnabled, trpc } from '../trpc';
+import { trpcMock } from '../../test/trpcMock';
 import {
   applicationToVillage,
   fetchVillagesByApplicationIds,
   getApplicationLinkHrefs,
 } from '../villageApplication.utils';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  isTrpcEnabled: jest.fn(),
-  trpc: { village: { list: { query: jest.fn() } } },
-}));
-
-const mockGet = api.get as jest.Mock;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const mockList = trpc.village.list.query as unknown as jest.Mock;
+const mockList = trpcMock.village.list.query;
 
 describe('applicationToVillage', () => {
   it('prefills the listing from the free-form answers', () => {
@@ -117,13 +105,10 @@ describe('applicationToVillage', () => {
 
 describe('fetchVillagesByApplicationIds', () => {
   beforeEach(() => {
-    mockGet.mockReset();
     mockList.mockReset();
-    mockedEnabled.mockReturnValue(false);
   });
 
-  it('flag on: asks village.list for the page and keys by application', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('asks village.list for the page and keys by application', async () => {
     mockList.mockResolvedValue([{ _id: 'v1', applicationId: 'app-1' }]);
 
     const byApplication = await fetchVillagesByApplicationIds(['app-1']);
@@ -133,49 +118,16 @@ describe('fetchVillagesByApplicationIds', () => {
       limit: 1,
     });
     expect(byApplication['app-1']._id).toBe('v1');
-    expect(mockGet).not.toHaveBeenCalled();
   });
 
-  it('flag on: returns nothing when the lookup fails', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('returns nothing when the lookup fails', async () => {
     mockList.mockRejectedValue(new Error('offline'));
     expect(await fetchVillagesByApplicationIds(['app-1'])).toEqual({});
   });
 
-  it('looks the whole page up in one request and keys by application', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        results: [
-          { _id: 'v1', slug: 'riverbank', applicationId: 'app-1' },
-          { _id: 'v2', applicationId: 'app-2' },
-        ],
-      },
-    });
-
-    const byApplication = await fetchVillagesByApplicationIds([
-      'app-1',
-      'app-2',
-    ]);
-
-    expect(mockGet).toHaveBeenCalledTimes(1);
-    expect(mockGet.mock.calls[0][0]).toBe(
-      `/village?where=${encodeURIComponent(
-        JSON.stringify({ applicationId: { $in: ['app-1', 'app-2'] } }),
-      )}`,
-    );
-    expect(byApplication['app-1'].slug).toBe('riverbank');
-    expect(byApplication['app-2']._id).toBe('v2');
-  });
-
   it('does not call the API for an empty page', async () => {
     expect(await fetchVillagesByApplicationIds([])).toEqual({});
-    expect(mockGet).not.toHaveBeenCalled();
-  });
-
-  it('returns nothing rather than throwing when the lookup fails', async () => {
-    mockGet.mockRejectedValue(new Error('offline'));
-
-    expect(await fetchVillagesByApplicationIds(['app-1'])).toEqual({});
+    expect(mockList).not.toHaveBeenCalled();
   });
 });
 

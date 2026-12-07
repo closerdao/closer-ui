@@ -7,12 +7,7 @@ import type {
   TicketQuote,
   TicketQuoteRequest,
 } from '../types/ticket';
-import api from './api';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
-
-const ticketsOn = () => isTrpcEnabled('12.1a');
-
-type ApiOk<T> = { results: T };
+import { throwApiError, trpc } from './trpc';
 
 /**
  * `GET /tickets/event/:id/availability` — public, so the event page can call it
@@ -21,16 +16,10 @@ type ApiOk<T> = { results: T };
 export const getEventTicketAvailability = async (
   eventIdOrSlug: string,
 ): Promise<TicketAvailability> => {
-  if (ticketsOn()) {
-    const result = await trpc.ticket.availability
-      .query({ id: eventIdOrSlug })
-      .catch(throwApiError);
-    return result as unknown as TicketAvailability;
-  }
-  const { data } = await api.get(
-    `/tickets/event/${eventIdOrSlug}/availability`,
-  );
-  return (data as ApiOk<TicketAvailability>).results;
+  const result = await trpc.ticket.availability
+    .query({ id: eventIdOrSlug })
+    .catch(throwApiError);
+  return result as unknown as TicketAvailability;
 };
 
 /**
@@ -40,12 +29,8 @@ export const getEventTicketAvailability = async (
 export const quoteTicket = async (
   payload: TicketQuoteRequest,
 ): Promise<TicketQuote> => {
-  if (ticketsOn()) {
-    const result = await trpc.ticket.quote.mutate(payload).catch(throwApiError);
-    return result as unknown as TicketQuote;
-  }
-  const { data } = await api.post('/tickets/quote', payload);
-  return (data as ApiOk<TicketQuote>).results;
+  const result = await trpc.ticket.quote.mutate(payload).catch(throwApiError);
+  return result as unknown as TicketQuote;
 };
 
 /**
@@ -55,12 +40,8 @@ export const quoteTicket = async (
 export const initTicket = async (
   payload: TicketInitRequest,
 ): Promise<TicketInitResult> => {
-  if (ticketsOn()) {
-    const result = await trpc.ticket.init.mutate(payload).catch(throwApiError);
-    return result as unknown as TicketInitResult;
-  }
-  const { data } = await api.post('/tickets/init', payload);
-  return (data as ApiOk<TicketInitResult>).results;
+  const result = await trpc.ticket.init.mutate(payload).catch(throwApiError);
+  return result as unknown as TicketInitResult;
 };
 
 /** Idempotent: an already-settled ticket answers `alreadyPaid` instead of erroring. */
@@ -68,30 +49,18 @@ export const confirmTicketCard = async (
   ticketId: string,
   paymentIntentId: string,
 ): Promise<TicketConfirmResult> => {
-  if (ticketsOn()) {
-    return trpc.ticket.confirmCard
-      .mutate({ id: ticketId, paymentIntentId })
-      .catch(throwApiError);
-  }
-  const { data } = await api.post(`/tickets/${ticketId}/confirm-card`, {
-    paymentIntentId,
-  });
-  return (data as ApiOk<TicketConfirmResult>).results;
+  return trpc.ticket.confirmCard
+    .mutate({ id: ticketId, paymentIntentId })
+    .catch(throwApiError);
 };
 
 export const confirmTicketCrypto = async (
   ticketId: string,
   txHash: string,
 ): Promise<TicketConfirmResult> => {
-  if (isTrpcEnabled('12.8a')) {
-    return trpc.ticket.confirmCrypto
-      .mutate({ id: ticketId, txHash })
-      .catch(throwApiError);
-  }
-  const { data } = await api.post(`/tickets/${ticketId}/confirm-crypto`, {
-    txHash,
-  });
-  return (data as ApiOk<TicketConfirmResult>).results;
+  return trpc.ticket.confirmCrypto
+    .mutate({ id: ticketId, txHash })
+    .catch(throwApiError);
 };
 
 /**
@@ -102,17 +71,10 @@ export const cancelTicket = async (
   ticketId: string,
   reason?: string,
 ): Promise<TicketCancelResult> => {
-  if (ticketsOn()) {
-    const result = await trpc.ticket.cancel
-      .mutate({ id: ticketId, ...(reason && { reason }) })
-      .catch(throwApiError);
-    return result as unknown as TicketCancelResult;
-  }
-  const { data } = await api.post(
-    `/tickets/${ticketId}/cancel`,
-    reason ? { reason } : {},
-  );
-  return (data as ApiOk<TicketCancelResult>).results;
+  const result = await trpc.ticket.cancel
+    .mutate({ id: ticketId, ...(reason && { reason }) })
+    .catch(throwApiError);
+  return result as unknown as TicketCancelResult;
 };
 
 /**

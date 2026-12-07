@@ -1,35 +1,9 @@
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import { fetchFoodOptions, foodEditModelBackend } from '../food';
-import { isTrpcEnabled, trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpc: {
-    food: {
-      list: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const mockedApi = api as unknown as { get: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const food = trpc.food as unknown as {
-  list: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-};
+const food = trpcMock.food;
 
 const basic = { _id: 'f1', name: 'Basic', price: 12 };
 
@@ -37,43 +11,12 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('fetchFoodOptions on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('makes the GET /food call it replaced and returns its results', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [basic] } });
-
-    await expect(fetchFoodOptions()).resolves.toEqual([basic]);
-    expect(mockedApi.get).toHaveBeenCalledWith('/food', { params: undefined });
-    expect(food.list.query).not.toHaveBeenCalled();
-  });
-
-  it('passes the limit as a query param', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [] } });
-
-    await fetchFoodOptions({ limit: 1 });
-
-    expect(mockedApi.get).toHaveBeenCalledWith('/food', {
-      params: { limit: 1 },
-    });
-  });
-
-  it('rejects when the request fails, so callers keep their fallbacks', async () => {
-    mockedApi.get.mockRejectedValue(new Error('boom'));
-
-    await expect(fetchFoodOptions()).rejects.toThrow('boom');
-  });
-});
-
-describe('fetchFoodOptions on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
+describe('fetchFoodOptions', () => {
   it('returns food.list in the legacy results shape', async () => {
     food.list.query.mockResolvedValue([basic, {}]);
 
     await expect(fetchFoodOptions({ limit: 1 })).resolves.toEqual([basic, {}]);
     expect(food.list.query).toHaveBeenCalledWith({ limit: 1 });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('rejects when the request fails', async () => {
@@ -84,15 +27,7 @@ describe('fetchFoodOptions on tRPC', () => {
 });
 
 describe('foodEditModelBackend', () => {
-  it('is empty on the legacy API, leaving EditModel on axios', () => {
-    mockedEnabled.mockReturnValue(false);
-
-    expect(foodEditModelBackend()).toEqual({});
-  });
-
   describe('on tRPC', () => {
-    beforeEach(() => mockedEnabled.mockReturnValue(true));
-
     it('loads by id or slug', async () => {
       food.get.query.mockResolvedValue(basic);
 

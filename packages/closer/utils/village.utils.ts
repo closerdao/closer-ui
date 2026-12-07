@@ -29,9 +29,9 @@ import {
   VillageSearchResponse,
   VillageSocialNetwork,
 } from '../types/village';
-import api, { formatSearch, invalidateGetCache } from './api';
+import { formatSearch, invalidateGetCache } from './api';
 import { isSubscriptionActive } from './subscriptions.helpers';
-import { isTrpcEnabled, throwApiError, toApiError, trpc } from './trpc';
+import { throwApiError, toApiError, trpc } from './trpc';
 import { fetchUsersWhere } from './users';
 
 const isFiniteNumber = (value: unknown): value is number =>
@@ -169,24 +169,6 @@ export function isVillageDraft(
   return village?.visibility === 'private';
 }
 
-function buildVillageWhere(
-  params: VillageSearchParams = {},
-): Record<string, unknown> {
-  const where: Record<string, unknown> = {};
-  // The API already hides drafts from anyone who is not theirs; this keeps
-  // them off the map for the people who *can* read them, too.
-  if (!params.includeDrafts) where.visibility = 'public';
-  if (params.status) where.status = params.status;
-  if (params.country) where.country = params.country;
-  if (params.deployedOnly) where.onboardingStatus = VILLAGE_DEPLOYED_STATUS;
-  if (params.tags) {
-    where.tags = { $in: params.tags.split(',').map((tag) => tag.trim()) };
-  }
-  return where;
-}
-
-const on = () => isTrpcEnabled('9.2a');
-
 // The list procedure takes the filters the pages use, not a `where`.
 function buildVillageListInput(params: VillageSearchParams) {
   return {
@@ -204,22 +186,7 @@ export async function fetchVillages(
   params: VillageSearchParams = {},
 ): Promise<Village[]> {
   try {
-    const data = on()
-      ? await trpc.village.list.query(buildVillageListInput(params))
-      : (
-          await api.get(`/${VILLAGE_COLLECTION}`, {
-            params: {
-              ...(Object.keys(buildVillageWhere(params)).length > 0
-                ? { where: formatSearch(buildVillageWhere(params)) }
-                : {}),
-              limit: params.limit || 100,
-              page: params.page,
-              sort: params.sort,
-            },
-          })
-        ).data;
-    if (Array.isArray(data?.results)) return data.results as Village[];
-    if (Array.isArray(data?.villages)) return data.villages as Village[];
+    const data = await trpc.village.list.query(buildVillageListInput(params));
     if (Array.isArray(data)) return data as Village[];
     return [];
   } catch {
@@ -244,10 +211,7 @@ export async function searchVillages(
 
 export async function getVillage(idOrSlug: string): Promise<Village | null> {
   try {
-    const data = on()
-      ? await trpc.village.get.query({ idOrSlug })
-      : (await api.get(`/${VILLAGE_COLLECTION}/${idOrSlug}`)).data;
-    return (data?.results || data) as Village;
+    return (await trpc.village.get.query({ idOrSlug })) as Village;
   } catch {
     return null;
   }
@@ -271,11 +235,9 @@ export async function createVillage(
     onboardingStatus: payload.onboardingStatus || 'map_only',
     visibility: payload.visibility || 'public',
   };
-  const data = on()
-    ? await trpc.village.create.mutate(body).catch(throwApiError)
-    : (await api.post(`/${VILLAGE_COLLECTION}`, body)).data;
+  const data = await trpc.village.create.mutate(body).catch(throwApiError);
   invalidateVillageReads();
-  return (data?.results || data) as Village;
+  return data as Village;
 }
 
 /**
@@ -284,9 +246,7 @@ export async function createVillage(
  * ruled out on the match criteria; its message is the one to show.
  */
 export async function approveVillage(id: string): Promise<Village | null> {
-  const data = on()
-    ? await trpc.village.approve.mutate({ id }).catch(throwApiError)
-    : (await api.post(`/villages/${id}/approve`, {})).data;
+  const data = await trpc.village.approve.mutate({ id }).catch(throwApiError);
   invalidateVillageReads();
   return (data?.results as Village) ?? null;
 }
@@ -321,13 +281,11 @@ export async function updateVillage(
   if (coords) {
     body.coords = toApiCoords(coords);
   }
-  const data = on()
-    ? await trpc.village.update
-        .mutate({ idOrSlug: id, data: body })
-        .catch(throwApiError)
-    : (await api.patch(`/${VILLAGE_COLLECTION}/${id}`, body)).data;
+  const data = await trpc.village.update
+    .mutate({ idOrSlug: id, data: body })
+    .catch(throwApiError);
   invalidateVillageReads();
-  return (data?.results || data) as Village;
+  return data as Village;
 }
 
 /**
@@ -416,23 +374,12 @@ export async function isVillageSubdomainTaken(
   excludeVillageId?: string,
 ): Promise<boolean> {
   try {
-    const data = on()
-      ? await trpc.village.list.query({
-          slug: subdomain,
-          excludeId: excludeVillageId,
-          limit: 1,
-        })
-      : (
-          await api.get(
-            `/${VILLAGE_COLLECTION}?where=${formatSearch({
-              slug: subdomain,
-              ...(excludeVillageId ? { _id: { $ne: excludeVillageId } } : {}),
-            })}`,
-            { params: { limit: 1 } },
-          )
-        ).data;
-    const results = data?.results || data;
-    return Array.isArray(results) && results.length > 0;
+    const data = await trpc.village.list.query({
+      slug: subdomain,
+      excludeId: excludeVillageId,
+      limit: 1,
+    });
+    return Array.isArray(data) && data.length > 0;
   } catch {
     return false;
   }
@@ -465,26 +412,15 @@ export async function deployVillage(
   notes?: string,
 ): Promise<DeployVillageResult> {
   try {
-    const data = on()
-      ? await trpc.village.deploy
-          .mutate({ id, notes: notes || undefined })
-          .catch(throwDeployError)
-      : (
-          await api.post(
-            `/${VILLAGE_COLLECTION}/${id}/deploy`,
-            notes ? { notes } : {},
-          )
-        ).data;
+    const data = await trpc.village.deploy
+      .mutate({ id, notes: notes || undefined })
+      .catch(throwDeployError);
     invalidateVillageReads();
     const body = data?.results || data || {};
-    // Only adopt something that actually looks like a Village. The old
-    // `body.village || body.results || body` chain ended in the raw response
-    // body, so a 202 that carried only a `warning` handed the page an object
-    // with no name or slug to render.
-    const candidate = body.village || body.results || body;
+    // Only adopt something that looks like a Village: a 202 with only a `warning` carries none.
     const village =
-      candidate && typeof candidate === 'object' && '_id' in candidate
-        ? (candidate as Village)
+      body && typeof body === 'object' && '_id' in body
+        ? (body as Village)
         : undefined;
     return {
       village,
@@ -540,11 +476,11 @@ function toDeployVillageError(err: unknown): DeployVillageError {
  */
 export async function resetVillageDeploy(id: string): Promise<Village> {
   try {
-    const data = on()
-      ? await trpc.village.resetDeploy.mutate({ id }).catch(throwDeployError)
-      : (await api.post(`/${VILLAGE_COLLECTION}/${id}/reset-deploy`)).data;
+    const data = await trpc.village.resetDeploy
+      .mutate({ id })
+      .catch(throwDeployError);
     invalidateVillageReads();
-    return (data?.results || data) as Village;
+    return data as Village;
   } catch (err) {
     throw toDeployVillageError(err);
   }
@@ -723,19 +659,14 @@ async function postVillageLifecycleAction(
   body?: { confirmSlug: string },
 ): Promise<DeployVillageResult> {
   try {
-    const data = on()
-      ? await trpc.village[action]
-          .mutate({ id, ...body })
-          .catch(throwDeployError)
-      : (await api.post(`/${VILLAGE_COLLECTION}/${id}/${action}`, body || {}))
-          .data;
+    const data = await trpc.village[action]
+      .mutate({ id, ...body })
+      .catch(throwDeployError);
     invalidateVillageReads();
     const responseBody = data?.results || data || {};
-    const candidate =
-      responseBody.village || responseBody.results || responseBody;
     const village =
-      candidate && typeof candidate === 'object' && '_id' in candidate
-        ? (candidate as Village)
+      responseBody && typeof responseBody === 'object' && '_id' in responseBody
+        ? (responseBody as Village)
         : undefined;
     return {
       village,
@@ -803,19 +734,11 @@ export async function fetchVillageCreatedBy(
 ): Promise<Village | null> {
   if (!userId) return null;
   try {
-    const data = on()
-      ? await trpc.village.list.query({
-          createdBy: userId,
-          limit: 1,
-        })
-      : (
-          await api.get(
-            `/${VILLAGE_COLLECTION}?where=${formatSearch({ createdBy: userId })}`,
-            { params: { limit: 1 } },
-          )
-        ).data;
-    const results = data?.results || data;
-    if (Array.isArray(results)) return (results[0] as Village) || null;
+    const data = await trpc.village.list.query({
+      createdBy: userId,
+      limit: 1,
+    });
+    if (Array.isArray(data)) return (data[0] as Village) || null;
     return null;
   } catch {
     return null;
@@ -832,11 +755,7 @@ export async function inviteVillageOwner(
   id: string,
   email: string,
 ): Promise<void> {
-  if (on()) {
-    await trpc.village.inviteOwner.mutate({ id, email }).catch(throwApiError);
-  } else {
-    await api.post(`/villages/${id}/invite-owner`, { email });
-  }
+  await trpc.village.inviteOwner.mutate({ id, email }).catch(throwApiError);
   invalidateVillageReads();
 }
 
@@ -1031,25 +950,11 @@ export async function fetchFederationVillages(
   limit: number,
 ): Promise<{ results: Village[] } | null> {
   try {
-    if (on()) {
-      const data = await trpc.village.list.query({
-        anyOf: { ids: billedIds, createdBy: founderIds },
-        limit,
-      });
-      return { results: data as Village[] };
-    }
-    const { data } = await api.get(`/${VILLAGE_COLLECTION}`, {
-      params: {
-        where: {
-          $or: [
-            { _id: { $in: billedIds } },
-            { createdBy: { $in: founderIds } },
-          ],
-        },
-        limit,
-      },
+    const data = await trpc.village.list.query({
+      anyOf: { ids: billedIds, createdBy: founderIds },
+      limit,
     });
-    return data;
+    return { results: data as Village[] };
   } catch {
     return null;
   }

@@ -1,6 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import {
   channelEditModelBackend,
   fetchChannel,
@@ -9,45 +9,10 @@ import {
   subscribeToChannel,
   updateChannel,
 } from '../channels';
-import { isTrpcEnabled, trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  formatSearch: jest.requireActual('../api').formatSearch,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpc: {
-    channel: {
-      list: { query: jest.fn() },
-      byIds: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-      subscribe: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const mockedApi = api as unknown as Record<'get' | 'post' | 'patch', jest.Mock>;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const channel = trpc.channel as unknown as {
-  list: { query: jest.Mock };
-  byIds: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-  subscribe: { mutate: jest.Mock };
-};
+const channel = trpcMock.channel;
 
 const general = { _id: 'c1', slug: 'general', name: 'General' };
 const garden = { _id: 'c2', slug: 'garden', name: 'Garden' };
@@ -67,83 +32,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('makes the GET /channel calls it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [general, {}] } });
-
-    await expect(
-      fetchChannels({ limit: 200, sort_by: 'name' }),
-    ).resolves.toEqual([general, {}]);
-    await fetchChannelsByIds(['c1', 'c2']);
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/channel', { params: { limit: 200, sort_by: 'name' } }],
-      [
-        '/channel',
-        {
-          params: {
-            where: encodeURIComponent('{"_id":{"$in":["c1","c2"]}}'),
-          },
-        },
-      ],
-    ]);
-    expect(channel.list.query).not.toHaveBeenCalled();
-    expect(channel.byIds.query).not.toHaveBeenCalled();
-  });
-
-  it('makes the GET /channel/:slug call it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: general } });
-
-    await expect(fetchChannel('general')).resolves.toBe(general);
-
-    expect(mockedApi.get.mock.calls).toEqual([['/channel/general']]);
-    expect(channel.get.query).not.toHaveBeenCalled();
-  });
-
-  it('makes the PATCH /channel/:id call it replaced', async () => {
-    mockedApi.patch.mockResolvedValue({ data: { results: general } });
-
-    await expect(
-      updateChannel('c1', { pendingUserIds: [], visibleBy: ['u1'] }),
-    ).resolves.toBeUndefined();
-
-    expect(mockedApi.patch.mock.calls).toEqual([
-      ['/channel/c1', { pendingUserIds: [], visibleBy: ['u1'] }],
-    ]);
-    expect(channel.update.mutate).not.toHaveBeenCalled();
-  });
-
-  it('makes the POST /channel/:id/subscribe call it replaced', async () => {
-    mockedApi.post.mockResolvedValue({
-      data: { message: 'Successfully subscribed to channel.' },
-    });
-
-    await expect(subscribeToChannel('c1')).resolves.toEqual({
-      message: 'Successfully subscribed to channel.',
-    });
-
-    expect(mockedApi.post.mock.calls).toEqual([['/channel/c1/subscribe']]);
-    expect(channel.subscribe.mutate).not.toHaveBeenCalled();
-  });
-
-  it('rejects when the request fails, so callers keep their fallbacks', async () => {
-    mockedApi.get.mockRejectedValue(new Error('Request failed with 404'));
-
-    await expect(fetchChannel('gone')).rejects.toThrow(
-      'Request failed with 404',
-    );
-  });
-
-  it('leaves EditModel on axios', () => {
-    expect(channelEditModelBackend()).toEqual({});
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists with the caller limit and sort', async () => {
     channel.list.query.mockResolvedValue([general, {}]);
 
@@ -154,7 +43,6 @@ describe('on tRPC', () => {
     expect(channel.list.query.mock.calls).toEqual([
       [{ limit: 200, sortBy: 'name' }],
     ]);
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads channels by id', async () => {
@@ -196,7 +84,6 @@ describe('on tRPC', () => {
       id: 'c1',
       data: { pendingUserIds: ['u2'] },
     });
-    expect(mockedApi.patch).not.toHaveBeenCalled();
   });
 
   it('subscribes and hands back the message callers match on', async () => {
@@ -209,7 +96,6 @@ describe('on tRPC', () => {
     });
 
     expect(channel.subscribe.mutate).toHaveBeenCalledWith({ id: 'c1' });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused subscribe with the API message as err.message', async () => {

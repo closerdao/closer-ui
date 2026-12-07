@@ -1,6 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import {
   countCharges,
   fetchAffiliateCharges,
@@ -11,39 +11,10 @@ import {
   sumCharges,
 } from '../charges';
 import { parseMessageFromError } from '../common';
-import { isTrpcEnabled, trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  default: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpc: {
-    charge: {
-      list: { query: jest.fn() },
-      count: { query: jest.fn() },
-      sum: { query: jest.fn() },
-      affiliate: { query: jest.fn() },
-      remove: { mutate: jest.fn() },
-      recordPayout: { mutate: jest.fn() },
-    },
-  },
-}));
-
-const mockedApi = api as unknown as {
-  get: jest.Mock;
-  post: jest.Mock;
-  delete: jest.Mock;
-};
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const charge = trpc.charge as unknown as Record<
-  string,
-  { query?: jest.Mock; mutate?: jest.Mock }
->;
+const charge = trpcMock.charge;
 
 const badRequest = (message: string) =>
   new TRPCClientError(message, {
@@ -58,83 +29,7 @@ const badRequest = (message: string) =>
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('lists charges with the where as sent', async () => {
-    const res = { data: { results: [{ _id: 'c1' }] } };
-    mockedApi.get.mockResolvedValue(res);
-    const where = { method: 'stripe', date: { $gte: '2026-01-01' } };
-
-    await expect(
-      listCharges(where, { limit: 5, sortBy: '-date' }),
-    ).resolves.toBe(res);
-    expect(mockedApi.get).toHaveBeenCalledWith('/charge', {
-      params: { where, limit: 5, page: undefined, sort_by: '-date' },
-    });
-  });
-
-  it('sends the where pre-encoded when asked to', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [] } });
-    await listCharges({ saleId: 's1' }, { encodeWhere: true });
-    expect(mockedApi.get.mock.calls[0][1].params.where).toBe(
-      encodeURIComponent(JSON.stringify({ saleId: 's1' })),
-    );
-  });
-
-  it('bypasses the GET cache when asked to', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [] } });
-    await listCharges({ saleId: 's1' }, { cache: false });
-    expect(mockedApi.get.mock.calls[0][1]).toMatchObject({ cache: false });
-  });
-
-  it('sums, counts and removes through the CRUD routes', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: 3 } });
-    await sumCharges('amount.total.val', { status: 'paid' });
-    await countCharges({ status: 'paid' });
-    await removeCharge('c1');
-    expect(mockedApi.get.mock.calls).toEqual([
-      [
-        '/sum/charge/amount.total.val',
-        { params: { where: { status: 'paid' } } },
-      ],
-      ['/count/charge', { params: { where: { status: 'paid' } } }],
-    ]);
-    expect(mockedApi.delete).toHaveBeenCalledWith('/charge/c1');
-    expect(charge.list.query).not.toHaveBeenCalled();
-  });
-
-  it('reads the store and unwraps its rows', async () => {
-    const get = jest
-      .fn()
-      .mockResolvedValue({ results: { toJS: () => [{ _id: 'c1' }] } });
-    const filter = { where: { type: 'product' }, limit: 10 };
-    await expect(
-      fetchStoreCharges({ charge: { get } }, filter),
-    ).resolves.toEqual([{ _id: 'c1' }]);
-    expect(get).toHaveBeenCalledWith(filter);
-  });
-
-  it('unwraps the affiliate ledger and posts the payout', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: { results: { affiliateData: [], payoutData: [] } },
-    });
-    mockedApi.post.mockResolvedValue({ data: { results: 'ok' } });
-    await expect(fetchAffiliateCharges()).resolves.toEqual({
-      affiliateData: [],
-      payoutData: [],
-    });
-    await recordAffiliatePayout('u1', 12);
-    expect(mockedApi.post).toHaveBeenCalledWith('/charges/record-payout', {
-      amount: 12,
-      userId: 'u1',
-    });
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('turns the where into typed filters', async () => {
     charge.list.query!.mockResolvedValue([{ _id: 'c1' }]);
     const res = await listCharges(
@@ -165,7 +60,6 @@ describe('on tRPC', () => {
       page: 2,
       sortBy: '-date',
     });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('maps the exclusions', async () => {
@@ -222,6 +116,5 @@ describe('on tRPC', () => {
       amount: 12,
       userId: 'u1',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import {
   login,
   requestPasswordReset,
@@ -11,45 +11,14 @@ import {
   walletNonce,
 } from '../auth';
 import { applyInteractionIsHumanFromResponse } from '../interactionSession';
-import { isTrpcEnabled, trpc } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { post: jest.fn() },
-}));
 
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
 }));
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpc: {
-    auth: {
-      login: { mutate: jest.fn() },
-      userExists: { mutate: jest.fn() },
-      walletNonce: { mutate: jest.fn() },
-      walletLogin: { mutate: jest.fn() },
-      signup: { mutate: jest.fn() },
-      requestPasswordReset: { mutate: jest.fn() },
-      setPassword: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockedApi = api as unknown as { post: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const auth = trpc.auth as unknown as Record<
-  | 'login'
-  | 'userExists'
-  | 'walletNonce'
-  | 'walletLogin'
-  | 'signup'
-  | 'requestPasswordReset'
-  | 'setPassword',
-  { mutate: jest.Mock }
->;
+const auth = trpcMock.auth;
 const mockedLogin = auth.login.mutate;
 const mockedApplyIsHuman = applyInteractionIsHumanFromResponse as jest.Mock;
 
@@ -87,25 +56,7 @@ beforeEach(() => {
 });
 
 describe('login', () => {
-  it('posts to legacy /login with the flag off and returns its body', async () => {
-    mockedEnabled.mockReturnValue(false);
-    const body = {
-      results: user,
-      access_token: 'a',
-      refresh_token: 'r',
-      isHuman: true,
-    };
-    mockedApi.post.mockResolvedValue({ data: body });
-
-    await expect(login(credentials)).resolves.toBe(body);
-    expect(mockedApi.post).toHaveBeenCalledWith('/login', credentials);
-    expect(mockedLogin).not.toHaveBeenCalled();
-    // The axios response interceptor applies isHuman on this path.
-    expect(mockedApplyIsHuman).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.login with the flag on, renames user to results and applies isHuman', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.login, renames user to results and applies isHuman', async () => {
     mockedLogin.mockResolvedValue({
       user,
       access_token: 'a',
@@ -125,13 +76,11 @@ describe('login', () => {
       refresh_token: 'r',
       isHuman: true,
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it.each(['User not found.', 'Invalid password.'])(
     'turns "%s" into legacy 401',
     async (message) => {
-      mockedEnabled.mockReturnValue(true);
       mockedLogin.mockRejectedValue(badRequest(message));
 
       const error = await failureOf(login(credentials));
@@ -141,7 +90,6 @@ describe('login', () => {
   );
 
   it('keeps other failures as their status and text', async () => {
-    mockedEnabled.mockReturnValue(true);
     mockedLogin.mockRejectedValue(badRequest('Missing Turnstile token.'));
 
     const error = await failureOf(login(credentials));
@@ -154,50 +102,22 @@ describe('login', () => {
 });
 
 describe('userExists', () => {
-  it('posts to legacy /check-user-exists with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { doesUserExist: true } });
-
-    await expect(userExists('ada@example.com')).resolves.toEqual({
-      doesUserExist: true,
-    });
-    expect(mockedApi.post).toHaveBeenCalledWith('/check-user-exists', {
-      email: 'ada@example.com',
-    });
-    expect(auth.userExists.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.userExists with the flag on, a missing email as undefined', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.userExists, a missing email as undefined', async () => {
     auth.userExists.mutate.mockResolvedValue({ doesUserExist: false });
 
     await expect(userExists(null)).resolves.toEqual({ doesUserExist: false });
     expect(auth.userExists.mutate).toHaveBeenCalledWith({ email: undefined });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });
 
 describe('walletNonce', () => {
-  it('posts to legacy /auth/web3/pre-sign with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { nonce: 'n1' } });
-
-    await expect(walletNonce('0xabc')).resolves.toEqual({ nonce: 'n1' });
-    expect(mockedApi.post).toHaveBeenCalledWith('/auth/web3/pre-sign', {
-      walletAddress: '0xabc',
-    });
-    expect(auth.walletNonce.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.walletNonce with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.walletNonce', async () => {
     auth.walletNonce.mutate.mockResolvedValue({ nonce: 'n1' });
 
     await expect(walletNonce('0xabc')).resolves.toEqual({ nonce: 'n1' });
     expect(auth.walletNonce.mutate).toHaveBeenCalledWith({
       walletAddress: '0xabc',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });
 
@@ -208,18 +128,7 @@ describe('walletLogin', () => {
     message: 'Signing in with code n1',
   };
 
-  it('posts to legacy /auth/web3/login with the flag off and returns its body', async () => {
-    mockedEnabled.mockReturnValue(false);
-    const body = { results: user, access_token: 'a', refresh_token: 'r' };
-    mockedApi.post.mockResolvedValue({ data: body });
-
-    await expect(walletLogin(signature)).resolves.toBe(body);
-    expect(mockedApi.post).toHaveBeenCalledWith('/auth/web3/login', signature);
-    expect(auth.walletLogin.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.walletLogin with the flag on and renames user to results', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.walletLogin and renames user to results', async () => {
     auth.walletLogin.mutate.mockResolvedValue({
       user,
       access_token: 'a',
@@ -235,7 +144,6 @@ describe('walletLogin', () => {
   });
 
   it('rejects a refused signature in legacy error shape', async () => {
-    mockedEnabled.mockReturnValue(true);
     auth.walletLogin.mutate.mockRejectedValue(
       badRequest('Invalid or expired nonce. Request a new one.'),
     );
@@ -258,24 +166,7 @@ describe('signup', () => {
     turnstileToken: 'tt',
   };
 
-  it('posts the whole form to legacy /signup with the flag off and returns its body', async () => {
-    mockedEnabled.mockReturnValue(false);
-    const body = {
-      results: user,
-      access_token: 'a',
-      refresh_token: 'r',
-      claimedVillages: [],
-    };
-    mockedApi.post.mockResolvedValue({ data: body });
-
-    await expect(signup(form)).resolves.toBe(body);
-    expect(mockedApi.post).toHaveBeenCalledWith('/signup', form);
-    expect(auth.signup.mutate).not.toHaveBeenCalled();
-    expect(mockedApplyIsHuman).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.signup with the flag on, renames user to results and applies isHuman', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.signup, renames user to results and applies isHuman', async () => {
     auth.signup.mutate.mockResolvedValue({
       user,
       access_token: 'a',
@@ -295,11 +186,9 @@ describe('signup', () => {
     expect(mockedApplyIsHuman).toHaveBeenCalledWith(
       expect.objectContaining({ isHuman: true }),
     );
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused signup in legacy error shape', async () => {
-    mockedEnabled.mockReturnValue(true);
     auth.signup.mutate.mockRejectedValue(badRequest('Email already in use.'));
 
     const error = await failureOf(signup(form));
@@ -311,24 +200,7 @@ describe('signup', () => {
 });
 
 describe('requestPasswordReset', () => {
-  it('posts email and Turnstile token to legacy /reset-password with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({
-      data: { status: 'Password reset email sent.' },
-    });
-
-    await expect(
-      requestPasswordReset({ email: 'ada@example.com', turnstileToken: 'tt' }),
-    ).resolves.toEqual({ status: 'Password reset email sent.' });
-    expect(mockedApi.post).toHaveBeenCalledWith('/reset-password', {
-      email: 'ada@example.com',
-      turnstileToken: 'tt',
-    });
-    expect(auth.requestPasswordReset.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.requestPasswordReset with the form with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.requestPasswordReset with the form', async () => {
     auth.requestPasswordReset.mutate.mockResolvedValue({
       status: 'Password reset email sent.',
     });
@@ -341,32 +213,18 @@ describe('requestPasswordReset', () => {
       email: 'ada@example.com',
       turnstileToken: 'tt',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });
 
 describe('setPassword', () => {
   const input = { reset_token: 'rt', password: 'secret1' };
 
-  it('posts to legacy /set-password with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { status: 'Password reset.' } });
-
-    await expect(setPassword(input)).resolves.toEqual({
-      status: 'Password reset.',
-    });
-    expect(mockedApi.post).toHaveBeenCalledWith('/set-password', input);
-    expect(auth.setPassword.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.setPassword with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls auth.setPassword', async () => {
     auth.setPassword.mutate.mockResolvedValue({ status: 'Password reset.' });
 
     await expect(setPassword(input)).resolves.toEqual({
       status: 'Password reset.',
     });
     expect(auth.setPassword.mutate).toHaveBeenCalledWith(input);
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });

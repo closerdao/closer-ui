@@ -13,33 +13,18 @@ import { NextIntlClientProvider } from 'next-intl';
 import { PlatformProvider } from '../contexts/platform';
 import messagesBase from '../locales/base-en.json';
 import fixture from '../utils/__tests__/metricFilters.json';
+import { trpcMock } from './trpcMock';
 
-// jest.config maps the bare "../utils/api" specifier to a different module than
-// the "../../utils/api" the platform store imports, so mock the real path.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  cdn: '',
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-jest.mock('../utils/trpc', () => ({
-  ...jest.requireActual('../utils/trpc'),
-  isTrpcEnabled: jest.fn(() => false),
-  trpc: {
-    metricDashboard: {
-      count: { query: jest.fn() },
-      sumPoints: { query: jest.fn() },
-    },
-  },
-}));
+const metricCount = trpcMock.metricDashboard.count.query;
+const metricInputs = () =>
+  metricCount.mock.calls.map((call) => JSON.stringify(call[0]));
 
-const mockedApiGet = jest.requireMock('../utils/api.js').default
-  .get as jest.Mock;
-const { isTrpcEnabled, trpc } = jest.requireMock('../utils/trpc');
+beforeEach(() => {
+  metricCount.mockResolvedValue(0);
+  trpcMock.metricDashboard.sumPoints.query.mockResolvedValue(0);
+});
 
 const renderInPlatform = (ui: React.ReactElement) =>
   render(
@@ -60,20 +45,12 @@ describe('performance funnels render the counts the API returns', () => {
   });
 
   it('applications funnel shows the application count', async () => {
-    mockedApiGet.mockImplementation((url: string) => {
-      if (url === '/count/application') {
-        return Promise.resolve({ data: { results: 11 } });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    trpcMock.application.count.query.mockResolvedValue(11);
 
     renderInPlatform(<ApplicationsFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalledWith(
-        '/count/application',
-        expect.anything(),
-      );
+      expect(trpcMock.application.count.query).toHaveBeenCalled();
     });
 
     const totalRow = await screen.findByText('Total Applications');
@@ -83,23 +60,13 @@ describe('performance funnels render the counts the API returns', () => {
   });
 
   it('subscriptions funnel shows the metric counts', async () => {
-    mockedApiGet.mockImplementation((url: string) => {
-      if (url === '/count/metric') {
-        return Promise.resolve({ data: { results: 7 } });
-      }
-      if (url === '/count/user') {
-        return Promise.resolve({ data: { results: 3 } });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    metricCount.mockResolvedValue(7);
+    trpcMock.user.adminCount.query.mockResolvedValue(3);
 
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalledWith(
-        '/count/metric',
-        expect.anything(),
-      );
+      expect(metricCount).toHaveBeenCalled();
     });
 
     const pageViews = await screen.findByText('Page Views');
@@ -115,20 +82,16 @@ describe('the other funnels read the same store', () => {
   });
 
   it('stays funnel shows the booking count', async () => {
-    mockedApiGet.mockImplementation((url: string) => {
-      if (url === '/count/booking') {
-        return Promise.resolve({ data: { results: 5 } });
-      }
-      return Promise.resolve({ data: { results: 4 } });
+    trpcMock.booking.funnelCounts.query.mockResolvedValue({
+      all: 5,
+      pendingOrBeyond: 4,
+      confirmedOrBeyond: 4,
+      paidOrBeyond: 4,
     });
-
     renderInPlatform(<StaysFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalledWith(
-        '/count/booking',
-        expect.anything(),
-      );
+      expect(trpcMock.booking.funnelCounts.query).toHaveBeenCalled();
     });
 
     const totalRow = await screen.findByText('Total Bookings');
@@ -138,17 +101,12 @@ describe('the other funnels read the same store', () => {
   });
 
   it('citizenship funnel shows the metric count', async () => {
-    mockedApiGet.mockImplementation(() =>
-      Promise.resolve({ data: { results: 6 } }),
-    );
+    metricCount.mockResolvedValue(6);
 
     renderInPlatform(<CitizenshipFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(mockedApiGet).toHaveBeenCalledWith(
-        '/count/metric',
-        expect.anything(),
-      );
+      expect(metricCount).toHaveBeenCalled();
     });
 
     const pageViews = await screen.findByText('Page Views');
@@ -167,30 +125,20 @@ describe('every filter a funnel reads is also fetched', () => {
     jest.clearAllMocks();
   });
 
-  const whereOf = (call: any[]) => JSON.stringify(call[1]?.params?.where ?? {});
-
   it('subscriptions fetches the subscribe-button clicks its conversion rate divides by', async () => {
-    mockedApiGet.mockImplementation(() =>
-      Promise.resolve({ data: { results: 4 } }),
-    );
-
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
     await waitFor(() => {
       expect(
-        mockedApiGet.mock.calls.some(
-          (call) =>
-            call[0] === '/count/metric' &&
-            whereOf(call).includes('subscribe-button-click'),
+        metricInputs().some((input) =>
+          input.includes('subscribe-button-click'),
         ),
       ).toBe(true);
     });
   });
 
   it('subscriptions fetches the 3+ months subscriber count', async () => {
-    mockedApiGet.mockImplementation((url: string) =>
-      Promise.resolve({ data: { results: url === '/count/user' ? 2 : 0 } }),
-    );
+    trpcMock.user.adminCount.query.mockResolvedValue(2);
 
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
@@ -201,53 +149,33 @@ describe('every filter a funnel reads is also fetched', () => {
   });
 
   it('the 3+ months window is not also bounded by the selected period', async () => {
-    mockedApiGet.mockImplementation(() =>
-      Promise.resolve({ data: { results: 0 } }),
-    );
+    trpcMock.user.adminCount.query.mockResolvedValue(0);
 
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
+    // A subscribedAfter alongside it would ask for a subscribeDate both inside
+    // the window and older than three months, which never matches.
     await waitFor(() => {
-      expect(
-        mockedApiGet.mock.calls.some((call) => call[0] === '/count/user'),
-      ).toBe(true);
+      expect(trpcMock.user.adminCount.query).toHaveBeenCalledWith({
+        subscribedBefore: expect.any(String),
+      });
     });
-
-    const threeMonthCall = mockedApiGet.mock.calls.find(
-      (call) => call[0] === '/count/user' && whereOf(call).includes('$lte'),
-    );
-    expect(threeMonthCall).toBeDefined();
-    // A $gte alongside it would ask for a subscribeDate both inside the window
-    // and older than three months, which never matches.
-    expect(whereOf(threeMonthCall as any[])).not.toContain('$gte');
   });
 
   it('citizenship fetches the become-citizen button clicks', async () => {
-    mockedApiGet.mockImplementation(() =>
-      Promise.resolve({ data: { results: 0 } }),
-    );
-
     renderInPlatform(<CitizenshipFunnel {...funnelProps} />);
 
     await waitFor(() => {
       expect(
-        mockedApiGet.mock.calls.some(
-          (call) =>
-            call[0] === '/count/metric' &&
-            whereOf(call).includes('become-citizen-button-click'),
+        metricInputs().some((input) =>
+          input.includes('become-citizen-button-click'),
         ),
       ).toBe(true);
     });
   });
 
   it('token sales fetches the baskets it sums tokens from', async () => {
-    mockedApiGet.mockImplementation((url: string) =>
-      Promise.resolve({
-        data: {
-          results: url === '/metric' ? [{ point: 3 }, { point: 4 }] : 0,
-        },
-      }),
-    );
+    trpcMock.metricDashboard.sumPoints.query.mockResolvedValue(7);
 
     renderInPlatform(<TokenSalesFunnel {...funnelProps} />);
 
@@ -258,51 +186,42 @@ describe('every filter a funnel reads is also fetched', () => {
   });
 
   it('token sales fetches the financed-purchase-started count', async () => {
-    mockedApiGet.mockImplementation((url: string) =>
-      Promise.resolve({ data: { results: url === '/metric' ? [] : 0 } }),
-    );
-
     renderInPlatform(<TokenSalesFunnel {...funnelProps} />);
 
     await waitFor(() => {
       expect(
-        mockedApiGet.mock.calls.some(
-          (call) =>
-            call[0] === '/count/metric' &&
-            whereOf(call).includes('financed-token-purchase-started'),
+        metricInputs().some((input) =>
+          input.includes('financed-token-purchase-started'),
         ),
       ).toBe(true);
     });
   });
 
   it('token sales sends the success where the API fixture captured', async () => {
-    mockedApiGet.mockImplementation((url: string) =>
-      Promise.resolve({ data: { results: url === '/metric' ? [] : 0 } }),
-    );
-    const { sent } = fixture.filters.find(
+    const { input } = fixture.filters.find(
       (row) => row.builder === 'successFilter',
     )!;
-    const { created: _sentCreated, ...sentRest } = sent;
+    const {
+      createdAfter: _sentAfter,
+      createdBefore: _sentBefore,
+      ...inputRest
+    } = input as Record<string, unknown>;
 
     renderInPlatform(<TokenSalesFunnel {...funnelProps} />);
 
     await waitFor(() => {
       expect(
-        mockedApiGet.mock.calls.some(
-          (call) =>
-            call[0] === '/count/metric' &&
-            whereOf(call).includes('purchase-complete-crypto'),
+        metricInputs().some((sent) =>
+          sent.includes('purchase-complete-crypto'),
         ),
       ).toBe(true);
     });
-    const where = mockedApiGet.mock.calls.find(
-      (call) =>
-        call[0] === '/count/metric' &&
-        whereOf(call).includes('purchase-complete-crypto'),
-    )![1].params.where;
-    const { created: _created, ...rest } = where;
-    expect(Object.keys(where)).toEqual(Object.keys(sent));
-    expect(JSON.stringify(rest)).toBe(JSON.stringify(sentRest));
+    const sent = metricCount.mock.calls.find((call) =>
+      JSON.stringify(call[0]).includes('purchase-complete-crypto'),
+    )![0];
+    const { createdAfter: _after, createdBefore: _before, ...rest } = sent;
+    expect(Object.keys(sent)).toEqual(Object.keys(input));
+    expect(rest).toEqual(inputRest);
   });
 });
 
@@ -316,25 +235,16 @@ describe('subscriptions funnel counts steps without tiers', () => {
     jest.clearAllMocks();
   });
 
-  const eventsOf = (call: any[]) =>
-    (call[1]?.params?.where?.event?.$in ?? []) as string[];
+  const eventsOf = (call: any[]) => (call[0]?.events ?? []) as string[];
 
   it('counts the new and the retired event names as one step', async () => {
-    mockedApiGet.mockImplementation(() =>
-      Promise.resolve({ data: { results: 0 } }),
-    );
-
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(
-        mockedApiGet.mock.calls.some((call) => call[0] === '/count/metric'),
-      ).toBe(true);
+      expect(metricCount).toHaveBeenCalled();
     });
 
-    const metricCalls = mockedApiGet.mock.calls.filter(
-      (call) => call[0] === '/count/metric',
-    );
+    const metricCalls = metricCount.mock.calls;
 
     const step = (newEvent: string) =>
       metricCalls.map(eventsOf).find((events) => events.includes(newEvent));
@@ -357,31 +267,23 @@ describe('subscriptions funnel counts steps without tiers', () => {
   });
 
   it('never counts a checkout twice through the event that shadowed it', async () => {
-    mockedApiGet.mockImplementation(() =>
-      Promise.resolve({ data: { results: 0 } }),
-    );
-
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
     await waitFor(() => {
-      expect(
-        mockedApiGet.mock.calls.some((call) => call[0] === '/count/metric'),
-      ).toBe(true);
+      expect(metricCount).toHaveBeenCalled();
     });
 
     // It was logged on the same mount as tier-*-checkout, so counting it
     // alongside them would double every checkout in that span.
     expect(
-      mockedApiGet.mock.calls.some((call) =>
+      metricCount.mock.calls.some((call) =>
         eventsOf(call).includes('subscription-checkout-started'),
       ),
     ).toBe(false);
   });
 
   it('shows one plan-views figure rather than a tier pair', async () => {
-    mockedApiGet.mockImplementation((url: string) =>
-      Promise.resolve({ data: { results: url === '/count/metric' ? 9 : 0 } }),
-    );
+    metricCount.mockResolvedValue(9);
 
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
@@ -392,22 +294,17 @@ describe('subscriptions funnel counts steps without tiers', () => {
   });
 });
 
-describe('token sales funnel with tRPC on', () => {
+describe('token sales funnel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    isTrpcEnabled.mockReturnValue(true);
-  });
-
-  afterEach(() => {
-    isTrpcEnabled.mockReturnValue(false);
   });
 
   it('shows the server counts and token sums from the store', async () => {
-    trpc.metricDashboard.count.query.mockImplementation(
+    trpcMock.metricDashboard.count.query.mockImplementation(
       async ({ events }: { events?: string[] }) =>
         events?.includes('page-view') ? 13 : 2,
     );
-    trpc.metricDashboard.sumPoints.query.mockImplementation(
+    trpcMock.metricDashboard.sumPoints.query.mockImplementation(
       async ({ events }: { events?: string[] }) =>
         events?.includes('financed-token-purchase-completed') ? 5 : 30,
     );
@@ -424,12 +321,7 @@ describe('token sales funnel with tRPC on', () => {
     expect(screen.getByText('Financed Tokens').parentElement).toHaveTextContent(
       '5',
     );
-    expect(trpc.metricDashboard.count.query).toHaveBeenCalledTimes(8);
-    expect(trpc.metricDashboard.sumPoints.query).toHaveBeenCalledTimes(2);
-    expect(
-      mockedApiGet.mock.calls.some((call) =>
-        ['/count/metric', '/metric'].includes(call[0]),
-      ),
-    ).toBe(false);
+    expect(trpcMock.metricDashboard.count.query).toHaveBeenCalledTimes(8);
+    expect(trpcMock.metricDashboard.sumPoints.query).toHaveBeenCalledTimes(2);
   });
 });

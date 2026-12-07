@@ -2,7 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { fromJS } from 'immutable';
 
-import api from '../api';
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   EventFilter,
   emailEventAttendees,
@@ -21,61 +21,11 @@ import {
   updateEventPhoto,
   useEvents,
 } from '../events';
-import { isTrpcEnabled, trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockServerGet = jest.fn();
-const mockServerReport = jest.fn();
-
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpcFor: jest.fn(() => ({
-    event: {
-      get: { query: mockServerGet },
-      report: { query: mockServerReport },
-    },
-  })),
-  trpc: {
-    event: {
-      list: { query: jest.fn() },
-      attendedBy: { query: jest.fn() },
-      get: { query: jest.fn() },
-      create: { mutate: jest.fn() },
-      update: { mutate: jest.fn() },
-      remove: { mutate: jest.fn() },
-      attend: { mutate: jest.fn() },
-      sendInvite: { mutate: jest.fn() },
-      emailAttendees: { mutate: jest.fn() },
-      report: { query: jest.fn() },
-    },
-  },
-}));
-
-const mockedApi = api as unknown as {
-  get: jest.Mock;
-  post: jest.Mock;
-  patch: jest.Mock;
-};
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const mockedTrpcFor = trpcFor as jest.Mock;
-const event = trpc.event as unknown as {
-  list: { query: jest.Mock };
-  attendedBy: { query: jest.Mock };
-  get: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-  update: { mutate: jest.Mock };
-  remove: { mutate: jest.Mock };
-  attend: { mutate: jest.Mock };
-  sendInvite: { mutate: jest.Mock };
-  emailAttendees: { mutate: jest.Mock };
-  report: { query: jest.Mock };
-};
+const event = trpcMock.event;
 
 const NOW = new Date('2026-10-07T12:00:00.000Z');
 const ISO = '2026-10-07T12:00:00.000Z';
@@ -176,183 +126,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('makes the plain GET /event calls it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [fest, {}] } });
-
-    await expect(fetchEvents(500)).resolves.toEqual([fest, {}]);
-    await fetchEventsByIds(['e1', 'e2'], 100);
-    await fetchEventsEndingAfter(NOW, 100);
-    await fetchEventsByStartEndingAfter(NOW, 100);
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/event?limit=500'],
-      [
-        '/event',
-        {
-          params: {
-            where: encodeURIComponent('{"_id":{"$in":["e1","e2"]}}'),
-            limit: 100,
-          },
-        },
-      ],
-      [`/event?where={"end":{"$gt":"${ISO}"}}&limit=100`],
-      [
-        '/event',
-        {
-          params: {
-            where: encodeURIComponent(`{"end":{"$gt":"${ISO}"}}`),
-            limit: 100,
-            sort_by: 'start',
-          },
-        },
-      ],
-    ]);
-    expect(event.list.query).not.toHaveBeenCalled();
-  });
-
-  it('makes the GET /event/:idOrSlug calls it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: fest } });
-
-    await expect(fetchEvent('fest')).resolves.toBe(fest);
-    await fetchEvent('fest', { token: 'ssr-jwt' });
-    await fetchEvent('fest', { token: undefined });
-
-    // The SSR pair is `{ headers: getBearerAuthHeaders(req) }`, with and without the cookie.
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/event/fest'],
-      ['/event/fest', { headers: { Authorization: 'Bearer ssr-jwt' } }],
-      ['/event/fest', { headers: undefined }],
-    ]);
-    expect(event.get.query).not.toHaveBeenCalled();
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
-  });
-
-  it('rejects when the read fails, so callers keep their fallbacks', async () => {
-    mockedApi.get.mockRejectedValue(new Error('Request failed with 404'));
-
-    await expect(fetchEvent('gone')).rejects.toThrow('Request failed with 404');
-  });
-
-  it('posts the RSVP and patches the photo as before', async () => {
-    mockedApi.post.mockResolvedValue({ data: { results: fest } });
-    mockedApi.patch.mockResolvedValue({ data: { results: fest } });
-
-    await expect(setEventAttendance('e1', true)).resolves.toBe(fest);
-    await setEventAttendance('e1', false);
-    await updateEventPhoto('e1', 'p1');
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/attend/event/e1', { attend: true }],
-      ['/attend/event/e1', { attend: false }],
-    ]);
-    expect(mockedApi.patch.mock.calls).toEqual([
-      ['/event/e1', { photo: 'p1' }],
-    ]);
-    expect(event.attend.mutate).not.toHaveBeenCalled();
-    expect(event.update.mutate).not.toHaveBeenCalled();
-  });
-
-  it("reads calendars through the store's get() with the caller's filter", async () => {
-    const platform = makePlatform();
-    platform.event.get.mockResolvedValueOnce({ results: fromJS([fest]) });
-
-    await expect(loadEvents(platform, upcomingFilter)).resolves.toEqual([fest]);
-    // The store resolves undefined on a failed read.
-    await expect(loadEvents(platform, pastFilter)).resolves.toBeUndefined();
-
-    expect(platform.event.get.mock.calls).toEqual([
-      [upcomingFilter],
-      [pastFilter],
-    ]);
-    expect(event.list.query).not.toHaveBeenCalled();
-  });
-
-  it('loads and finds through the store under the same filter', () => {
-    const platform = makePlatform();
-    const stored = fromJS([fest]);
-    platform.event.find.mockReturnValue(stored);
-
-    const { result, rerender } = renderHook(
-      ({ filter }) => useEvents(platform, filter),
-      { initialProps: { filter: profileFilter } },
-    );
-    rerender({ filter: { ...profileFilter } });
-
-    expect(result.current).toBe(stored);
-    expect(platform.event.get).toHaveBeenCalledTimes(1);
-    expect(platform.event.get).toHaveBeenCalledWith(profileFilter);
-    expect(platform.event.find).toHaveBeenCalledWith(profileFilter);
-    expect(event.attendedBy.query).not.toHaveBeenCalled();
-  });
-
-  it('waits for the platform before loading', () => {
-    const { result } = renderHook(() => useEvents(undefined, pastFilter));
-
-    expect(result.current).toBeUndefined();
-  });
-
-  it("fills the store with the bookings tables' `_id $in` and getOne reads", async () => {
-    const platform = makePlatform();
-
-    await storeEventsByIds(platform, ['e1', 'e2']);
-    await storeEvent(platform, 'e1');
-
-    expect(platform.event.get.mock.calls).toEqual([
-      [{ where: { _id: { $in: ['e1', 'e2'] } } }],
-    ]);
-    expect(platform.event.getOne.mock.calls).toEqual([['e1']]);
-    expect(platform.event.set).not.toHaveBeenCalled();
-  });
-
-  it('posts the invite and the attendee email as before', async () => {
-    mockedApi.post
-      .mockResolvedValueOnce({ data: { success: true } })
-      .mockResolvedValueOnce({ data: {} })
-      .mockResolvedValueOnce({ data: { sent: 12 } })
-      .mockResolvedValueOnce({ data: {} });
-
-    await expect(sendEventInvite('e1', 'u1')).resolves.toBe(undefined);
-    await sendEventInvite('e1', undefined);
-    await expect(emailEventAttendees('e1', draft)).resolves.toBe(12);
-    await expect(emailEventAttendees('e1', draft)).resolves.toBe(0);
-
-    expect(mockedApi.post.mock.calls).toEqual([
-      ['/events/e1/notifications', { userId: 'u1' }],
-      ['/events/e1/notifications', { userId: undefined }],
-      ['/events/e1/email-attendees', draft],
-      ['/events/e1/email-attendees', draft],
-    ]);
-    expect(event.sendInvite.mutate).not.toHaveBeenCalled();
-    expect(event.emailAttendees.mutate).not.toHaveBeenCalled();
-  });
-
-  it('gets the report with the server render token, or none', async () => {
-    mockedApi.get
-      .mockResolvedValueOnce({ data: { results: report } })
-      .mockResolvedValueOnce({ data: {} });
-
-    await expect(fetchEventReport('e1', 'ssr-jwt')).resolves.toBe(report);
-    await expect(fetchEventReport('e1', undefined)).resolves.toBeNull();
-
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/events/e1/report', { headers: { Authorization: 'Bearer ssr-jwt' } }],
-      ['/events/e1/report', { headers: undefined }],
-    ]);
-    expect(event.report.query).not.toHaveBeenCalled();
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
-  });
-
-  it('leaves EditModel on axios', () => {
-    expect(eventEditModelBackend()).toEqual({});
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists with the inputs each legacy read stood for', async () => {
     event.list.query.mockResolvedValue([fest, {}]);
 
@@ -367,12 +141,11 @@ describe('on tRPC', () => {
       [{ endAfter: ISO, limit: 100 }],
       [{ endAfter: ISO, limit: 100, sortBy: 'start' }],
     ]);
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads one on the browser client, or a server render token on its own', async () => {
     event.get.query.mockResolvedValue(fest);
-    mockServerGet.mockResolvedValue(camp);
+    trpcForMock.event.get.query.mockResolvedValue(camp);
 
     await expect(fetchEvent('fest')).resolves.toBe(fest);
     await fetchEvent('fest', { token: undefined });
@@ -382,9 +155,10 @@ describe('on tRPC', () => {
       [{ idOrSlug: 'fest' }],
       [{ idOrSlug: 'fest' }],
     ]);
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerGet).toHaveBeenCalledWith({ idOrSlug: 'camp' });
-    expect(mockedApi.get).not.toHaveBeenCalled();
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.event.get.query).toHaveBeenCalledWith({
+      idOrSlug: 'camp',
+    });
   });
 
   it("rejects a missing event with legacy's bare 404", async () => {
@@ -413,8 +187,6 @@ describe('on tRPC', () => {
       idOrSlug: 'e1',
       data: { photo: 'p1' },
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
-    expect(mockedApi.patch).not.toHaveBeenCalled();
   });
 
   it('rejects a failed RSVP with the API message', async () => {
@@ -442,7 +214,6 @@ describe('on tRPC', () => {
       id: 'e1',
       ...draft,
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it("rejects an invite without a user with legacy's 400", async () => {
@@ -467,15 +238,14 @@ describe('on tRPC', () => {
 
   it('passes the report through unchanged, on the server render token when there is one', async () => {
     event.report.query.mockResolvedValue(report);
-    mockServerReport.mockResolvedValue(report);
+    trpcForMock.event.report.query.mockResolvedValue(report);
 
     await expect(fetchEventReport('e1', undefined)).resolves.toBe(report);
     await expect(fetchEventReport('e1', 'ssr-jwt')).resolves.toBe(report);
 
     expect(event.report.query.mock.calls).toEqual([[{ id: 'e1' }]]);
-    expect(mockedTrpcFor).toHaveBeenCalledWith('ssr-jwt');
-    expect(mockServerReport).toHaveBeenCalledWith({ id: 'e1' });
-    expect(mockedApi.get).not.toHaveBeenCalled();
+    expect(trpcFor).toHaveBeenCalledWith('ssr-jwt');
+    expect(trpcForMock.event.report.query).toHaveBeenCalledWith({ id: 'e1' });
   });
 
   it('rejects a forbidden report with a status the page shows as not allowed', async () => {

@@ -1,69 +1,19 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import * as stays from '../stays.api';
-import { isTrpcEnabled, trpc, trpcFor } from '../trpc';
+import { trpcFor } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
-    delete: jest.fn(),
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const mockServerGet = jest.fn();
-
-jest.mock('../trpc', () => {
-  const mk = () => ({ mutate: jest.fn(), query: jest.fn() });
-  const names = [
-    'create',
-    'get',
-    'setOptions',
-    'quote',
-    'setPaymentMethod',
-    'submit',
-    'approve',
-    'reject',
-    'cancel',
-    'setStatus',
-    'checkIn',
-    'checkOut',
-    'adminCreate',
-    'proposeChange',
-    'pendingChange',
-    'confirmChange',
-    'discardChange',
-    'releaseChange',
-    'approveChange',
-    'addGuest',
-    'removeGuest',
-    'sendToFriend',
-    'claimAsFriend',
-  ];
-  const stay = Object.fromEntries(names.map((n) => [n, mk()]));
-  return {
-    ...jest.requireActual('../trpc'),
-    isTrpcEnabled: jest.fn(),
-    trpc: { stay },
-    trpcFor: jest.fn(() => ({ stay: { get: { query: mockServerGet } } })),
-  };
-});
-
-const mockedApi = api as unknown as Record<string, jest.Mock>;
-const proc = trpc.stay as unknown as Record<string, Record<string, jest.Mock>>;
+const proc = trpcMock.stay;
 
 const stay = { _id: 's1', status: 'paid' };
 
 type Case = {
   name: string;
   call: () => Promise<unknown>;
-  legacy: [string, string, ...unknown[]];
-  legacyData?: unknown;
-  procedure: string;
-  kind: 'mutate' | 'query';
+  procedure: jest.Mock;
   input: unknown;
   result?: unknown;
   expected?: unknown;
@@ -73,17 +23,13 @@ const cases: Case[] = [
   {
     name: 'createStay',
     call: () => stays.createStay({ start: 'a', end: 'b' } as never),
-    legacy: ['post', '/stays', { start: 'a', end: 'b' }],
-    procedure: 'create',
-    kind: 'mutate',
+    procedure: proc.create.mutate,
     input: { start: 'a', end: 'b' },
   },
   {
     name: 'getStay',
     call: () => stays.getStay('s1'),
-    legacy: ['get', '/stays/s1', { cache: false, headers: undefined }],
-    procedure: 'get',
-    kind: 'query',
+    procedure: proc.get.query,
     input: { id: 's1' },
   },
   {
@@ -95,62 +41,44 @@ const cases: Case[] = [
         end: 'b',
         adults: 1,
       }),
-    legacy: [
-      'post',
-      '/stays/admin',
-      { listingId: 'l', start: 'a', end: 'b', adults: 1 },
-    ],
-    procedure: 'adminCreate',
-    kind: 'mutate',
+    procedure: proc.adminCreate.mutate,
     input: { listingId: 'l', start: 'a', end: 'b', adults: 1 },
   },
   {
     name: 'updateStayOptions',
     call: () => stays.updateStayOptions('s1', { message: 'hi' }),
-    legacy: ['patch', '/stays/s1/options', { message: 'hi' }],
-    procedure: 'setOptions',
-    kind: 'mutate',
+    procedure: proc.setOptions.mutate,
     input: { id: 's1', message: 'hi' },
   },
   {
     name: 'setStayPaymentMethod',
     call: () => stays.setStayPaymentMethod('s1', { method: 'fiat' } as never),
-    legacy: ['post', '/stays/s1/payment-method', { method: 'fiat' }],
-    procedure: 'setPaymentMethod',
-    kind: 'mutate',
+    procedure: proc.setPaymentMethod.mutate,
     input: { id: 's1', method: 'fiat' },
   },
   {
     name: 'quoteStay',
     call: () => stays.quoteStay('s1', { adults: 2 }),
-    legacy: ['post', '/stays/s1/quote', { adults: 2 }],
-    procedure: 'quote',
-    kind: 'mutate',
+    procedure: proc.quote.mutate,
     input: { id: 's1', adults: 2 },
   },
   {
     name: 'submitStay',
     call: () => stays.submitStay('s1'),
-    legacy: ['post', '/stays/s1/submit', {}],
-    procedure: 'submit',
-    kind: 'mutate',
+    procedure: proc.submit.mutate,
     input: { id: 's1' },
   },
   {
     name: 'cancelStay',
     call: () => stays.cancelStay('s1'),
-    legacy: ['post', '/stays/s1/cancel', {}],
-    procedure: 'cancel',
-    kind: 'mutate',
+    procedure: proc.cancel.mutate,
     input: { id: 's1' },
     result: { booking: stay, refund: null },
   },
   {
     name: 'proposeStayModification',
     call: () => stays.proposeStayModification('s1', { adults: 2 }),
-    legacy: ['post', '/stays/s1/modification', { adults: 2 }],
-    procedure: 'proposeChange',
-    kind: 'mutate',
+    procedure: proc.proposeChange.mutate,
     input: { id: 's1', adults: 2 },
     result: { booking: stay },
     expected: stay,
@@ -158,10 +86,7 @@ const cases: Case[] = [
   {
     name: 'getStayModification',
     call: () => stays.getStayModification('s1'),
-    legacy: ['get', '/stays/s1/modification'],
-    legacyData: { pendingModification: { quote: 1 } },
-    procedure: 'pendingChange',
-    kind: 'query',
+    procedure: proc.pendingChange.query,
     input: { id: 's1' },
     result: { pendingModification: { quote: 1 } },
     expected: { quote: 1 },
@@ -169,10 +94,7 @@ const cases: Case[] = [
   {
     name: 'confirmStayModification',
     call: () => stays.confirmStayModification('s1', 'why'),
-    legacy: ['post', '/stays/s1/modification/confirm', { reason: 'why' }],
-    legacyData: { booking: stay, refund: { x: 1 } },
-    procedure: 'confirmChange',
-    kind: 'mutate',
+    procedure: proc.confirmChange.mutate,
     input: { id: 's1', reason: 'why' },
     result: { booking: stay, refund: { x: 1 } },
     expected: { stay, refund: { x: 1 } },
@@ -180,9 +102,7 @@ const cases: Case[] = [
   {
     name: 'approveStayModification',
     call: () => stays.approveStayModification('s1', 'ok'),
-    legacy: ['post', '/stays/s1/modification/approve', { reason: 'ok' }],
-    procedure: 'approveChange',
-    kind: 'mutate',
+    procedure: proc.approveChange.mutate,
     input: { id: 's1', reason: 'ok' },
     result: { booking: stay },
     expected: stay,
@@ -190,9 +110,7 @@ const cases: Case[] = [
   {
     name: 'discardStayModification',
     call: () => stays.discardStayModification('s1'),
-    legacy: ['post', '/stays/s1/modification/discard', {}],
-    procedure: 'discardChange',
-    kind: 'mutate',
+    procedure: proc.discardChange.mutate,
     input: { id: 's1' },
     result: { booking: stay },
     expected: stay,
@@ -200,9 +118,7 @@ const cases: Case[] = [
   {
     name: 'releaseStayModification',
     call: () => stays.releaseStayModification('s1', 'stuck'),
-    legacy: ['post', '/stays/s1/modification/release', { reason: 'stuck' }],
-    procedure: 'releaseChange',
-    kind: 'mutate',
+    procedure: proc.releaseChange.mutate,
     input: { id: 's1', reason: 'stuck' },
     result: { booking: stay },
     expected: stay,
@@ -210,91 +126,63 @@ const cases: Case[] = [
   {
     name: 'addStayGuest',
     call: () => stays.addStayGuest('s1', 'u1'),
-    legacy: ['post', '/stays/s1/guests', { userId: 'u1' }],
-    procedure: 'addGuest',
-    kind: 'mutate',
+    procedure: proc.addGuest.mutate,
     input: { id: 's1', userId: 'u1' },
   },
   {
     name: 'removeStayGuest',
     call: () => stays.removeStayGuest('s1', 'u1'),
-    legacy: ['delete', '/stays/s1/guests', { data: { userId: 'u1' } }],
-    procedure: 'removeGuest',
-    kind: 'mutate',
+    procedure: proc.removeGuest.mutate,
     input: { id: 's1' },
   },
   {
     name: 'approveStayRequest',
     call: () => stays.approveStayRequest('s1', 'ok'),
-    legacy: ['post', '/stays/s1/approve', { reason: 'ok' }],
-    procedure: 'approve',
-    kind: 'mutate',
+    procedure: proc.approve.mutate,
     input: { id: 's1', reason: 'ok' },
   },
   {
     name: 'rejectStayRequest',
     call: () => stays.rejectStayRequest('s1', 'no'),
-    legacy: ['post', '/stays/s1/reject', { reason: 'no' }],
-    procedure: 'reject',
-    kind: 'mutate',
+    procedure: proc.reject.mutate,
     input: { id: 's1', reason: 'no' },
   },
   {
     name: 'setStayStatus',
     call: () => stays.setStayStatus('s1', 'pending', 'confirmed', 'r'),
-    legacy: [
-      'post',
-      '/stays/s1/set-status',
-      { from: 'pending', status: 'confirmed', reason: 'r' },
-    ],
-    procedure: 'setStatus',
-    kind: 'mutate',
+    procedure: proc.setStatus.mutate,
     input: { id: 's1', from: 'pending', status: 'confirmed', reason: 'r' },
   },
   {
     name: 'sendStayToFriends (string)',
     call: () => stays.sendStayToFriends('s1', 'a@x.io, b@x.io'),
-    legacy: [
-      'post',
-      '/stays/s1/send-to-friend',
-      { friendEmails: ['a@x.io', 'b@x.io'] },
-    ],
-    procedure: 'sendToFriend',
-    kind: 'mutate',
+    procedure: proc.sendToFriend.mutate,
     input: { id: 's1', friendEmails: ['a@x.io', 'b@x.io'] },
     result: { emailsSent: 2 },
   },
   {
     name: 'sendStayToFriends (none)',
     call: () => stays.sendStayToFriends('s1'),
-    legacy: ['post', '/stays/s1/send-to-friend', {}],
-    procedure: 'sendToFriend',
-    kind: 'mutate',
+    procedure: proc.sendToFriend.mutate,
     input: { id: 's1' },
     result: { emailsSent: 0 },
   },
   {
     name: 'claimStayAsFriend',
     call: () => stays.claimStayAsFriend('s1'),
-    legacy: ['post', '/stays/s1/claim-as-friend', {}],
-    procedure: 'claimAsFriend',
-    kind: 'mutate',
+    procedure: proc.claimAsFriend.mutate,
     input: { id: 's1' },
   },
   {
     name: 'checkInStay',
     call: () => stays.checkInStay('s1'),
-    legacy: ['post', '/stays/s1/check-in', {}],
-    procedure: 'checkIn',
-    kind: 'mutate',
+    procedure: proc.checkIn.mutate,
     input: { id: 's1' },
   },
   {
     name: 'checkOutStay',
     call: () => stays.checkOutStay('s1'),
-    legacy: ['post', '/stays/s1/check-out', {}],
-    procedure: 'checkOut',
-    kind: 'mutate',
+    procedure: proc.checkOut.mutate,
     input: { id: 's1' },
   },
 ];
@@ -304,37 +192,17 @@ describe('stay flow helpers', () => {
     jest.clearAllMocks();
   });
 
-  it.each(cases)(
-    '$name calls the legacy route with the group off',
-    async (c) => {
-      (isTrpcEnabled as jest.Mock).mockReturnValue(false);
-      const [method, url, ...rest] = c.legacy;
-      mockedApi[method].mockResolvedValue({
-        data: { results: c.legacyData ?? c.result ?? stay },
-      });
-
-      await c.call();
-
-      expect(mockedApi[method]).toHaveBeenCalledWith(url, ...rest);
-      expect(proc[c.procedure][c.kind]).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each(cases)('$name calls the procedure with the group on', async (c) => {
-    (isTrpcEnabled as jest.Mock).mockReturnValue(true);
+  it.each(cases)('$name calls its stay procedure', async (c) => {
     const result = c.result ?? stay;
-    proc[c.procedure][c.kind].mockResolvedValue(result);
+    c.procedure.mockResolvedValue(result);
 
     const out = await c.call();
 
-    expect(isTrpcEnabled).toHaveBeenCalledWith('11.1a');
-    expect(proc[c.procedure][c.kind]).toHaveBeenCalledWith(c.input);
+    expect(c.procedure).toHaveBeenCalledWith(c.input);
     expect(out).toEqual(c.expected ?? result);
-    Object.values(mockedApi).forEach((fn) => expect(fn).not.toHaveBeenCalled());
   });
 
   it('maps a procedure error to the legacy error shape', async () => {
-    (isTrpcEnabled as jest.Mock).mockReturnValue(true);
     proc.approve.mutate.mockRejectedValue(
       new TRPCClientError(
         'Only pending stays can be approved (current: paid).',
@@ -352,25 +220,12 @@ describe('stay flow helpers', () => {
   });
 
   it('reads a stay on the server render with the request token', async () => {
-    (isTrpcEnabled as jest.Mock).mockReturnValue(true);
-    mockServerGet.mockResolvedValue(stay);
+    trpcForMock.stay.get.query.mockResolvedValue(stay);
 
     await stays.getStay('s1', 'tok');
 
     expect(trpcFor).toHaveBeenCalledWith('tok');
-    expect(mockServerGet).toHaveBeenCalledWith({ id: 's1' });
+    expect(trpcForMock.stay.get.query).toHaveBeenCalledWith({ id: 's1' });
     expect(proc.get.query).not.toHaveBeenCalled();
-  });
-
-  it('sends the request token to the legacy route on the server render', async () => {
-    (isTrpcEnabled as jest.Mock).mockReturnValue(false);
-    mockedApi.get.mockResolvedValue({ data: { results: stay } });
-
-    await stays.getStay('s1', 'tok');
-
-    expect(mockedApi.get).toHaveBeenCalledWith('/stays/s1', {
-      cache: false,
-      headers: { Authorization: 'Bearer tok' },
-    });
   });
 });

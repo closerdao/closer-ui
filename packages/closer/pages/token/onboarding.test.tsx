@@ -157,14 +157,18 @@ describe('/token/onboarding', () => {
       }),
     );
     await waitFor(() =>
-      expect(patch).toHaveBeenCalledWith('user-1', {
-        settings: {
-          token_onboarding_progress: { completed: ['why-web3'] },
-          token_onboarding_quiz_scores: {
-            'why-web3': { correct: 1, total: 1 },
+      expect(patch).toHaveBeenCalledWith(
+        'user-1',
+        {
+          settings: {
+            token_onboarding_progress: { completed: ['why-web3'] },
+            token_onboarding_quiz_scores: {
+              'why-web3': { correct: 1, total: 1 },
+            },
           },
         },
-      }),
+        { load: expect.any(Function) },
+      ),
     );
     expect(
       window.localStorage.getItem('token-onboarding-progress-user-1'),
@@ -331,6 +335,7 @@ describe('/token/onboarding', () => {
               },
             }),
           }),
+          { load: expect.any(Function) },
         ),
       );
     });

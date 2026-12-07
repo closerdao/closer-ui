@@ -57,7 +57,6 @@ import {
   finalizeProposalResult,
   publishProposal,
   refetchProposal,
-  refreshProposalCache,
   updateProposal,
 } from '../../utils/proposals';
 import { fetchUser, loadUser } from '../../utils/users';
@@ -632,8 +631,6 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
         setCurrentProposal({ ...currentProposal, ...updatedData });
       }
 
-      refreshProposalCache(platform, currentProposal.slug);
-
       setIsEditing(false);
     } catch (err) {
       setError(
@@ -695,8 +692,6 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       if (published) {
         setCurrentProposal(published);
       }
-
-      refreshProposalCache(platform, currentProposal.slug);
     } catch (err) {
       setError(
         err instanceof Error

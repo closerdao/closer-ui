@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithNextIntl } from '../test/utils';
+import { emailEventAttendees } from '../utils/events';
 import EventEmailAttendeesModal from './EventEmailAttendeesModal';
 
 jest.mock('../utils/api.js', () => ({
@@ -13,8 +14,9 @@ jest.mock('../utils/api.js', () => ({
   formatSearch: (where: unknown) => JSON.stringify(where),
 }));
 
-const mockedPost = jest.requireMock('../utils/api.js').default
-  .post as jest.Mock;
+jest.mock('../utils/events', () => ({ emailEventAttendees: jest.fn() }));
+
+const mockedPost = emailEventAttendees as jest.Mock;
 
 const EVENT_ID = 'event123';
 const DRAFT_KEY = `event-email-draft-${EVENT_ID}`;
@@ -74,7 +76,7 @@ describe('EventEmailAttendeesModal', () => {
         linkUrl: 'https://example.com/info',
       }),
     );
-    mockedPost.mockResolvedValue({ data: { sent: 12 } });
+    mockedPost.mockResolvedValue(12);
 
     renderWithNextIntl(
       <EventEmailAttendeesModal eventId={EVENT_ID} closeModal={jest.fn()} />,
@@ -83,15 +85,12 @@ describe('EventEmailAttendeesModal', () => {
     fireEvent.click(screen.getByText('Send email'));
 
     await waitFor(() =>
-      expect(mockedPost).toHaveBeenCalledWith(
-        `/events/${EVENT_ID}/email-attendees`,
-        {
-          subject: 'Hello',
-          body: 'See you soon',
-          linkText: 'Details',
-          linkUrl: 'https://example.com/info',
-        },
-      ),
+      expect(mockedPost).toHaveBeenCalledWith(EVENT_ID, {
+        subject: 'Hello',
+        body: 'See you soon',
+        linkText: 'Details',
+        linkUrl: 'https://example.com/info',
+      }),
     );
 
     expect(

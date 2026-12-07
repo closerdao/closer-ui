@@ -13,7 +13,7 @@ import models from '../../../models';
 import api from '../../../utils/api';
 import { parseMessageFromError } from '../../../utils/common';
 import { foodEditModelBackend } from '../../../utils/food';
-import { isTrpcEnabled, trpc } from '../../../utils/trpc';
+import { trpc } from '../../../utils/trpc';
 
 interface Props {
   food: any;
@@ -81,9 +81,9 @@ EditFood.getInitialProps = async (context: NextPageContext) => {
     }
 
     const slug = String(query.slug);
-    const food = isTrpcEnabled()
-      ? await trpc.food.get.query({ idOrSlug: slug }).catch(() => undefined)
-      : (await api.get(`/food/${slug}`).catch(() => null))?.data?.results;
+    const food = await trpc.food.get
+      .query({ idOrSlug: slug })
+      .catch(() => undefined);
     const bookingConfig = config.booking;
 
     return { food, bookingConfig };

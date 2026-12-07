@@ -1,7 +1,3 @@
-export type InteractionInitApiResponse = {
-  results: { sessionkey: string };
-};
-
 export type InteractionEmbeddedUser = {
   _id?: string;
   screenname?: string;

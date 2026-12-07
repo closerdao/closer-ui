@@ -1,9 +1,6 @@
-import api, { formatSearch } from './api';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 
 type Platform = Record<string, any>;
-
-const salesOn = () => isTrpcEnabled('12.8a');
 
 type FilterInput = NonNullable<Parameters<typeof trpc.sale.count.query>[0]>;
 type ManualSaleInput = Parameters<typeof trpc.sale.createManual.mutate>[0];
@@ -67,13 +64,6 @@ export const fetchSales = async (
   params: SaleListParams,
   config: { cache?: false; signal?: AbortSignal } = {},
 ): Promise<unknown> => {
-  if (!salesOn()) {
-    const res = await api.get('/sale', {
-      params: { ...params, where: params.where && formatSearch(params.where) },
-      ...config,
-    } as Parameters<typeof api.get>[1]);
-    return res?.data?.results;
-  }
   return trpc.sale.list
     .query(toListInput(params), { signal: config.signal })
     .catch(throwApiError);
@@ -85,33 +75,25 @@ export const loadSales = (
   filter: SaleListParams,
   opts: { force?: boolean } = {},
 ) =>
-  salesOn()
-    ? platform.sale.get(filter, {
-        ...opts,
-        load: () =>
-          trpc.sale.list
-            .query(toListInput({ sort_by: '-created', ...filter }))
-            .catch(throwApiError),
-      })
-    : platform.sale.get(filter, opts);
+  platform.sale.get(filter, {
+    ...opts,
+    load: () =>
+      trpc.sale.list
+        .query(toListInput({ sort_by: '-created', ...filter }))
+        .catch(throwApiError),
+  });
 
 // The store's `getCount(filter)`, where `findCount(filter)` reads it.
 export const loadSaleCount = (platform: Platform, filter: SaleListParams) =>
-  salesOn()
-    ? platform.sale.getCount(filter, {
-        load: () =>
-          trpc.sale.count
-            .query(toSaleFilterInput(filter.where))
-            .catch(throwApiError),
-      })
-    : platform.sale.getCount(filter);
+  platform.sale.getCount(filter, {
+    load: () =>
+      trpc.sale.count
+        .query(toSaleFilterInput(filter.where))
+        .catch(throwApiError),
+  });
 
 // Legacy `GET /count/sale`; resolves to the legacy body `{ results }`.
 export const countSales = async (where: Record<string, unknown>) => {
-  if (!salesOn()) {
-    const res = await api.get('/count/sale', { params: { where } });
-    return res.data;
-  }
   const results = await trpc.sale.count
     .query(toSaleFilterInput(where))
     .catch(throwApiError);
@@ -123,10 +105,6 @@ export const sumSales = async (
   field: string,
   where: Record<string, unknown>,
 ) => {
-  if (!salesOn()) {
-    const res = await api.get(`/sum/sale/${field}`, { params: { where } });
-    return res.data;
-  }
   const results = await trpc.sale.sum
     .query({ ...toSaleFilterInput(where), field })
     .catch(throwApiError);
@@ -135,10 +113,6 @@ export const sumSales = async (
 
 // Legacy `POST /sale/manual`; resolves to its `results`.
 export const createManualSale = async (body: ManualSaleInput) => {
-  if (!salesOn()) {
-    const { data } = await api.post('/sale/manual', body);
-    return data?.results;
-  }
   return trpc.sale.createManual.mutate(body).catch(throwApiError);
 };
 
@@ -147,19 +121,11 @@ export const matchSaleBuyer = async (body: {
   saleId: string;
   matchedSaleId: string;
 }): Promise<void> => {
-  if (!salesOn()) {
-    await api.post('/sale/buyer-match', body);
-    return;
-  }
   await trpc.sale.matchBuyer.mutate(body).catch(throwApiError);
 };
 
 // Legacy `POST /sale/init`; resolves to its `results`.
 export const initSale = async (body: SaleInitInput): Promise<unknown> => {
-  if (!salesOn()) {
-    const { data } = await api.post('/sale/init', body);
-    return data?.results;
-  }
   return trpc.sale.init.mutate(body).catch(throwApiError);
 };
 
@@ -168,12 +134,6 @@ export const confirmSaleCard = async (
   saleId: string,
   paymentId: string,
 ): Promise<unknown> => {
-  if (!salesOn()) {
-    const { data } = await api.post(`/sale/${saleId}/confirm-card`, {
-      paymentId,
-    });
-    return data?.results;
-  }
   return trpc.sale.confirmCard
     .mutate({ id: saleId, paymentId })
     .catch(throwApiError);
@@ -184,10 +144,6 @@ export const confirmSaleCrypto = async (
   saleId: string,
   txHash: string,
 ): Promise<void> => {
-  if (!salesOn()) {
-    await api.post(`/sale/${saleId}/confirm-crypto`, { txHash });
-    return;
-  }
   await trpc.sale.confirmCrypto
     .mutate({ id: saleId, txHash })
     .catch(throwApiError);
@@ -198,12 +154,6 @@ export const confirmTokenSale = async (
   saleId: string,
   txHash: unknown,
 ): Promise<void> => {
-  if (!salesOn()) {
-    await api.post(`/sale/${encodeURIComponent(saleId)}/confirm-token-sale`, {
-      txHash,
-    });
-    return;
-  }
   await trpc.sale.confirmTokenSale
     .mutate({ id: saleId, txHash })
     .catch(throwApiError);

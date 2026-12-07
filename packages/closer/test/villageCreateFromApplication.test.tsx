@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import CreateVillagePage from '../pages/villages/create';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -19,27 +20,17 @@ jest.mock('../components/CommunityMap', () => ({
   default: () => <div data-testid="community-map" />,
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the utils import.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  // Every village write drops the cached reads; without this the create
-  // throws after the POST and the redirect never happens.
-  invalidateGetCache: jest.fn(),
-}));
-
 const push = jest.fn();
 const mockQuery = (query: Record<string, string>) =>
   (useRouter as jest.Mock).mockReturnValue({ query, push, isReady: true });
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
-const mockGet = api.get;
-const mockPost = api.post;
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+
+const mockGetApplication = trpcMock.application.get.query;
+const mockCreateVillage = trpcMock.village.create.mutate;
+
+jest.mock('../utils/leads.utils', () => ({ fetchLead: jest.fn() }));
+const { fetchLead } = jest.requireMock('../utils/leads.utils');
 
 const application = {
   _id: 'app-1',
@@ -63,10 +54,10 @@ const labelled = (label: string) =>
 
 describe('CreateVillagePage from an application', () => {
   beforeEach(() => {
-    mockGet.mockReset();
-    mockPost.mockReset();
-    mockGet.mockResolvedValue({ data: { results: application } });
-    mockPost.mockResolvedValue({ data: { results: { _id: 'v1' } } });
+    mockCreateVillage.mockReset();
+    mockGetApplication.mockReset();
+    mockGetApplication.mockResolvedValue(application);
+    mockCreateVillage.mockResolvedValue({ _id: 'v1' });
     (useAuth as jest.Mock).mockReturnValue({
       isAuthenticated: true,
       user: { _id: 'user-1', roles: ['admin'] },
@@ -90,7 +81,7 @@ describe('CreateVillagePage from an application', () => {
     expect(labelled('Latitude *')).toHaveValue('41.15');
     expect(labelled('Longitude *')).toHaveValue('-8.61');
 
-    expect(mockGet).toHaveBeenCalledWith('/application/app-1');
+    expect(mockGetApplication).toHaveBeenCalledWith({ id: 'app-1' });
   });
 
   it('records the application on the created village', async () => {
@@ -105,8 +96,7 @@ describe('CreateVillagePage from an application', () => {
     );
 
     await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith(
-        '/village',
+      expect(mockCreateVillage).toHaveBeenCalledWith(
         expect.objectContaining({
           applicationId: 'app-1',
           name: 'Riverbank',
@@ -117,7 +107,7 @@ describe('CreateVillagePage from an application', () => {
   });
 
   it('still links the village when the application cannot be loaded', async () => {
-    mockGet.mockRejectedValue(new Error('gone'));
+    mockGetApplication.mockRejectedValue(new Error('gone'));
 
     renderWithNextIntl(<CreateVillagePage />);
 
@@ -133,7 +123,7 @@ describe('CreateVillagePage from an application', () => {
     await waitFor(() => {
       expect(labelled('Village name *')).toHaveValue('');
     });
-    expect(mockGet).not.toHaveBeenCalled();
+    expect(mockGetApplication).not.toHaveBeenCalled();
   });
 });
 
@@ -148,16 +138,12 @@ describe('CreateVillagePage from a lead', () => {
   };
 
   beforeEach(() => {
-    mockGet.mockReset();
-    mockPost.mockReset();
-    mockGet.mockImplementation(async (url: string) => {
-      if (url === '/leads/lead-1') return { data: { results: lead } };
-      if (url === '/application/app-1') {
-        return { data: { results: application } };
-      }
-      throw new Error(`unexpected GET ${url}`);
-    });
-    mockPost.mockResolvedValue({ data: { results: { _id: 'v1' } } });
+    mockCreateVillage.mockReset();
+    mockGetApplication.mockReset();
+    mockGetApplication.mockResolvedValue(application);
+    mockCreateVillage.mockResolvedValue({ _id: 'v1' });
+    fetchLead.mockReset();
+    fetchLead.mockResolvedValue(lead);
     (useAuth as jest.Mock).mockReturnValue({
       isAuthenticated: true,
       user: { _id: 'user-1', roles: ['team'] },
@@ -172,8 +158,8 @@ describe('CreateVillagePage from a lead', () => {
     await waitFor(() => {
       expect(labelled('Village name *')).toHaveValue('Riverbank');
     });
-    expect(mockGet).toHaveBeenCalledWith('/leads/lead-1', expect.anything());
-    expect(mockGet).toHaveBeenCalledWith('/application/app-1');
+    expect(fetchLead).toHaveBeenCalledWith('lead-1');
+    expect(mockGetApplication).toHaveBeenCalledWith({ id: 'app-1' });
     expect(screen.getByLabelText(/Keep as a draft/)).toBeChecked();
 
     await userEvent.click(
@@ -181,8 +167,7 @@ describe('CreateVillagePage from a lead', () => {
     );
 
     await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith(
-        '/village',
+      expect(mockCreateVillage).toHaveBeenCalledWith(
         expect.objectContaining({
           applicationId: 'app-1',
           name: 'Riverbank',
@@ -214,8 +199,7 @@ describe('CreateVillagePage from a lead', () => {
     );
 
     await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith(
-        '/village',
+      expect(mockCreateVillage).toHaveBeenCalledWith(
         expect.objectContaining({ visibility: 'public' }),
       );
     });

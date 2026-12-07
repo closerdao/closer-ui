@@ -133,7 +133,7 @@ describe('ApplicationsDashboardPage', () => {
     await waitFor(() => {
       expect(platform.application.get).toHaveBeenCalledWith(
         expect.objectContaining({ where: undefined }),
-        { force: true },
+        expect.objectContaining({ force: true }),
       );
     });
   });
@@ -396,7 +396,7 @@ describe('ApplicationsDashboardPage', () => {
           expect.objectContaining({
             where: { managedBy: { $in: [null, []] } },
           }),
-          { force: true },
+          expect.objectContaining({ force: true }),
         ),
       );
 
@@ -404,7 +404,7 @@ describe('ApplicationsDashboardPage', () => {
       await waitFor(() =>
         expect(platform.application.get).toHaveBeenCalledWith(
           expect.objectContaining({ where: { managedBy: 'user-1' } }),
-          { force: true },
+          expect.objectContaining({ force: true }),
         ),
       );
     });

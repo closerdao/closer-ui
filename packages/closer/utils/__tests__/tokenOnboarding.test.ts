@@ -1,8 +1,10 @@
+import { TRPCClientError } from '@trpc/client';
+
 import {
   TOKEN_ONBOARDING_TOTAL_CARROTS,
   getTokenOnboardingQuests,
 } from '../../constants/tokenOnboardingQuests';
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import { submitOnboardingStep } from '../tokenOnboarding.api';
 import {
   carrotsEarned,
@@ -14,12 +16,20 @@ import {
   parseOnboardingProgress,
 } from '../tokenOnboarding.helpers';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    post: jest.fn(),
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
+
+const claimOnboarding = trpcMock.credit.claimOnboarding.mutate;
+
+const trpcError = (code: string, httpStatus: number) =>
+  new TRPCClientError(code, {
+    result: {
+      error: {
+        message: code,
+        code: -32000,
+        data: { code, httpStatus, zodError: null },
+      },
+    },
+  });
 
 const buildQuests = (canConnectWallet = true) =>
   getTokenOnboardingQuests({
@@ -162,14 +172,14 @@ describe('submitOnboardingStep', () => {
   });
 
   it('sends the step id and the member response, not an amount', async () => {
-    (api.post as jest.Mock).mockResolvedValue({ data: { results: {} } });
+    claimOnboarding.mockResolvedValue({});
 
     const result = await submitOnboardingStep(quests[0], {
       picked: 1,
       score: { correct: 1, total: 1 },
     });
 
-    expect(api.post).toHaveBeenCalledWith('/credits/claim/onboarding', {
+    expect(claimOnboarding).toHaveBeenCalledWith({
       step: 'why-web3',
       response: { picked: 1, score: { correct: 1, total: 1 } },
     });
@@ -177,14 +187,14 @@ describe('submitOnboardingStep', () => {
   });
 
   it('treats a conflict as an existing award', async () => {
-    (api.post as jest.Mock).mockRejectedValue({ response: { status: 409 } });
+    claimOnboarding.mockRejectedValue(trpcError('CONFLICT', 409));
     await expect(submitOnboardingStep(quests[0], {})).resolves.toEqual({
       status: 'already-awarded',
     });
   });
 
   it('reports unavailable when the endpoint is missing', async () => {
-    (api.post as jest.Mock).mockRejectedValue({ response: { status: 404 } });
+    claimOnboarding.mockRejectedValue(trpcError('NOT_FOUND', 404));
     await expect(submitOnboardingStep(quests[0], {})).resolves.toEqual({
       status: 'unavailable',
     });

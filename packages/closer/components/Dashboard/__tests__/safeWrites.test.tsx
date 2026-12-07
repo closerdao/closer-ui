@@ -2,28 +2,15 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
 import { blockchainConfig } from '../../../config_blockchain';
-import api from '../../../utils/api.js';
-import { isTrpcEnabled, trpc } from '../../../utils/trpc';
+import { trpcMock } from '../../../test/trpcMock';
 import BurnSweatModal from '../BurnSweatModal';
 import MintSweatModal from '../MintSweatModal';
 import SalesListDashboard from '../SalesListDashboard';
 import TransferTdfModal from '../TransferTdfModal';
 
-jest.mock('../../../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-}));
-jest.mock('../../../utils/trpc', () => ({
-  ...jest.requireActual('../../../utils/trpc'),
-  isTrpcEnabled: jest.fn(),
-  trpc: {
-    safe: {
-      propose: { mutate: jest.fn() },
-      createDistributionBatch: { mutate: jest.fn() },
-      syncDistributionBatches: { mutate: jest.fn() },
-    },
-  },
-}));
+jest.mock('../../../utils/trpc', () =>
+  require('../../../test/trpcMock').mockTrpcModule(),
+);
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -51,10 +38,7 @@ jest.mock('../TokenUserSearchInput', () => ({
   ),
 }));
 
-const post = api.post as jest.Mock;
-const get = api.get as jest.Mock;
-const enabled = isTrpcEnabled as jest.Mock;
-const safe = trpc.safe as unknown as Record<string, { mutate: jest.Mock }>;
+const safe = trpcMock.safe;
 const chainId = blockchainConfig.BLOCKCHAIN_NETWORK_ID;
 const today = new Date().toISOString().slice(0, 10);
 
@@ -69,10 +53,6 @@ const PROPOSAL = {
   skipped: [],
 };
 
-// The write flag is group 13.0d; the reads these components make stay on the old API here.
-const flag = (on: boolean) =>
-  enabled.mockImplementation((group?: string) => on && group === '13.0d');
-
 const trpcFailure = (message: string, debug?: Record<string, unknown>) =>
   new TRPCClientError(message, {
     result: {
@@ -83,11 +63,6 @@ const trpcFailure = (message: string, debug?: Record<string, unknown>) =>
       },
     },
   });
-const legacyFailure = (message: string, extra?: Record<string, unknown>) =>
-  Object.assign(new Error('Request failed with status code 422'), {
-    isAxiosError: true,
-    response: { status: 422, data: { error: message, ...extra } },
-  });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -95,7 +70,6 @@ beforeEach(() => {
     configurable: true,
     value: { randomUUID: () => 'request-1' },
   });
-  get.mockResolvedValue({ data: { results: [] } });
 });
 
 const amount = (value: string) =>
@@ -158,42 +132,24 @@ const MODALS = [
 describe.each(MODALS)('$name', ({ fill, submit, payload }) => {
   const send = () => fireEvent.click(screen.getByText(submit));
 
-  it('flag on: safe.propose gets the whole payload', async () => {
-    flag(true);
+  it('safe.propose gets the whole payload', async () => {
     safe.propose.mutate.mockResolvedValue(PROPOSAL);
     fill();
     send();
     await screen.findByText('token_sales_dashboard_safe_proposal_created');
     expect(safe.propose.mutate.mock.calls).toEqual([[payload]]);
-    expect(post).not.toHaveBeenCalled();
     expect(screen.getByText('token_sales_dashboard_open_safe')).toHaveAttribute(
       'href',
       PROPOSAL.safeUrl,
     );
   });
 
-  it('flag off: POST /safe/proposals unchanged', async () => {
-    flag(false);
-    post.mockResolvedValue({ data: { results: PROPOSAL } });
-    fill();
-    send();
-    await screen.findByText('token_sales_dashboard_safe_proposal_created');
-    expect(post.mock.calls).toEqual([['/safe/proposals', payload]]);
-    expect(safe.propose.mutate).not.toHaveBeenCalled();
-  });
-
   it('shows a tRPC failure as it showed the old one', async () => {
     const message = 'Safe transaction 1 cannot be executed: reverted';
-    flag(false);
-    post.mockRejectedValue(legacyFailure(message));
-    fill();
-    send();
-    await screen.findByText(message);
-
-    flag(true);
     safe.propose.mutate.mockRejectedValue(
       trpcFailure(message, { code: 'SAFE_TRANSACTION_SIMULATION_FAILED' }),
     );
+    fill();
     send();
     await waitFor(() => expect(safe.propose.mutate).toHaveBeenCalled());
     await screen.findByText(message);
@@ -201,7 +157,6 @@ describe.each(MODALS)('$name', ({ fill, submit, payload }) => {
 });
 
 it('error details beside the message survive the tRPC shape', async () => {
-  flag(true);
   safe.propose.mutate.mockRejectedValue(
     trpcFailure('Could not propose', {
       code: 'X',
@@ -264,56 +219,34 @@ describe('SalesListDashboard', () => {
     window.open = jest.fn();
   });
 
-  it('flag on: safe.createDistributionBatch gets the whole payload', async () => {
-    flag(true);
+  it('safe.createDistributionBatch gets the whole payload', async () => {
     safe.createDistributionBatch.mutate.mockResolvedValue(BATCHES);
     await open('token_sales_dashboard_create_batch_safe_tx');
     await screen.findByText(created);
     expect(safe.createDistributionBatch.mutate.mock.calls).toEqual([
       [{ requestId: 'request-1', chainId }],
     ]);
-    expect(post).not.toHaveBeenCalled();
   });
 
-  it('flag off: POST /safe/token-distribution-batches unchanged', async () => {
-    flag(false);
-    post.mockResolvedValue({ data: { results: BATCHES } });
-    await open('token_sales_dashboard_create_batch_safe_tx');
-    await screen.findByText(created);
-    expect(post.mock.calls).toEqual([
-      ['/safe/token-distribution-batches', { requestId: 'request-1', chainId }],
-    ]);
-  });
-
-  it('flag on: safe.syncDistributionBatches gets the whole payload', async () => {
-    flag(true);
+  it('safe.syncDistributionBatches gets the whole payload', async () => {
     safe.syncDistributionBatches.mutate.mockResolvedValue(SYNC);
     await open('token_sales_dashboard_safe_sync_now');
     await screen.findByText(synced);
     expect(safe.syncDistributionBatches.mutate.mock.calls).toEqual([
       [{ chainId }],
     ]);
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it('flag off: POST /safe/token-distribution-batches/sync unchanged', async () => {
-    flag(false);
-    post.mockResolvedValue({ data: { results: SYNC } });
-    await open('token_sales_dashboard_safe_sync_now');
-    await screen.findByText(synced);
-    expect(post.mock.calls).toEqual([
-      ['/safe/token-distribution-batches/sync', { chainId }],
-    ]);
   });
 
   it.each([
     ['token_sales_dashboard_create_batch_safe_tx', 'createDistributionBatch'],
     ['token_sales_dashboard_safe_sync_now', 'syncDistributionBatches'],
-  ])('%s shows a tRPC failure as it showed the old one', async (item, name) => {
-    const message = 'PRIVATE_KEY is not configured';
-    flag(true);
-    safe[name].mutate.mockRejectedValue(trpcFailure(message));
-    await open(item);
-    await screen.findByText(message);
-  });
+  ] as const)(
+    '%s shows a tRPC failure as it showed the old one',
+    async (item, name) => {
+      const message = 'PRIVATE_KEY is not configured';
+      safe[name].mutate.mockRejectedValue(trpcFailure(message));
+      await open(item);
+      await screen.findByText(message);
+    },
+  );
 });

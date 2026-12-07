@@ -19,15 +19,10 @@ import {
   LeadStartResult,
   LeadsBoardParams,
 } from '../types/lead';
-import api, { invalidateGetCache } from './api';
 import { fitCheckFromResponse, leadsFromResponse } from './leads.helpers';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 import { fetchUsersWhere } from './users';
 import { approveVillage } from './village.utils';
-
-export const LEADS_ENDPOINT = '/leads';
-
-const on = () => isTrpcEnabled('9.1a');
 
 // update, emailDraft and sendEmail return the bare payload; callers parse legacy's `{ results }`.
 const wrap = <T>(results: T) => ({ results });
@@ -38,16 +33,10 @@ const wrap = <T>(results: T) => ({ results });
  */
 export const LEAD_OWNER_ROLES = [AMBASSADOR_ROLE, 'team', 'admin'];
 
-/** Drops the cached board reads so the next load sees a mutation. */
-const refreshBoard = () => invalidateGetCache(LEADS_ENDPOINT);
-
 /** One lead by id. Used when a deep link points at a row the page has not loaded. */
 export async function fetchLead(id: string): Promise<Lead | null> {
   try {
-    const data = on()
-      ? await trpc.lead.get.query({ id })
-      : (await api.get(`${LEADS_ENDPOINT}/${id}`, { cache: false } as any))
-          .data;
+    const data = await trpc.lead.get.query({ id });
     const raw = data?.results ?? data;
     const result = Array.isArray(raw) ? raw[0] : raw;
     return result && typeof result === 'object' && result._id
@@ -76,18 +65,9 @@ export async function fetchLeadsBoard(
   params: LeadsBoardParams,
 ): Promise<{ rows: Lead[]; total: number }> {
   const input = dropEmpty(params as unknown as Record<string, unknown>);
-  if (on()) {
-    return leadsFromResponse(
-      await trpc.lead.list.query(input).catch(throwApiError),
-    );
-  }
-  const { data } = await api.get(LEADS_ENDPOINT, {
-    params: input,
-    // Skips the shared GET cache: the board has to reflect a mutation made a
-    // moment ago rather than the five-minute-old copy.
-    cache: false,
-  } as any);
-  return leadsFromResponse(data);
+  return leadsFromResponse(
+    await trpc.lead.list.query(input).catch(throwApiError),
+  );
 }
 
 /**
@@ -101,14 +81,7 @@ export async function fetchLeadsCounts(
 ): Promise<LeadCounts> {
   try {
     const input = dropEmpty(params as unknown as Record<string, unknown>);
-    const data = on()
-      ? await trpc.lead.counts.query(input)
-      : (
-          await api.get(`${LEADS_ENDPOINT}/counts`, {
-            params: input,
-            cache: false,
-          } as any)
-        ).data;
+    const data = await trpc.lead.counts.query(input);
     const body = data?.results ?? data;
     if (!body || typeof body !== 'object') return {};
     return Object.fromEntries(
@@ -125,14 +98,9 @@ export async function patchLead(
   id: string,
   payload: Record<string, unknown>,
 ): Promise<Lead | null> {
-  const data = on()
-    ? wrap(
-        await trpc.lead.update
-          .mutate({ id, data: payload })
-          .catch(throwApiError),
-      )
-    : (await api.patch(`${LEADS_ENDPOINT}/${id}`, payload)).data;
-  refreshBoard();
+  const data: any = wrap(
+    await trpc.lead.update.mutate({ id, data: payload }).catch(throwApiError),
+  );
   return (data?.results as Lead) ?? null;
 }
 
@@ -171,15 +139,12 @@ export async function contactLead(
   id: string,
   params: LeadContactParams,
 ): Promise<LeadContactResult> {
-  const data = on()
-    ? await trpc.lead.contact
-        .mutate({
-          id,
-          ...params,
-        })
-        .catch(throwApiError)
-    : (await api.post(`${LEADS_ENDPOINT}/${id}/contact`, params)).data;
-  refreshBoard();
+  const data: any = await trpc.lead.contact
+    .mutate({
+      id,
+      ...params,
+    })
+    .catch(throwApiError);
   const contact = data?.contact ?? {};
   return {
     lead: (data?.results as Lead) ?? null,
@@ -196,10 +161,7 @@ export async function contactLead(
 export async function startLeadConversation(
   id: string,
 ): Promise<LeadStartResult> {
-  const data = on()
-    ? await trpc.lead.start.mutate({ id }).catch(throwApiError)
-    : (await api.post(`${LEADS_ENDPOINT}/${id}/start`, {})).data;
-  refreshBoard();
+  const data: any = await trpc.lead.start.mutate({ id }).catch(throwApiError);
   return {
     lead: (data?.results as Lead) ?? null,
     claimed: data?.started?.claimed,
@@ -214,10 +176,9 @@ export async function startLeadConversation(
 export async function startConversationFromApplication(
   applicationId: string,
 ): Promise<LeadStartResult> {
-  const data = on()
-    ? await trpc.lead.startBatch.mutate({ applicationId }).catch(throwApiError)
-    : (await api.post(`${LEADS_ENDPOINT}/start`, { applicationId })).data;
-  refreshBoard();
+  const data: any = await trpc.lead.startBatch
+    .mutate({ applicationId })
+    .catch(throwApiError);
   return {
     lead: (data?.results as Lead) ?? null,
     claimed: data?.started?.claimed,
@@ -237,15 +198,12 @@ export async function inviteLeadToProgram(
   text: { message?: string; subject?: string } = {},
 ): Promise<LeadInviteResult> {
   const body = { program, ...dropEmpty(text) };
-  const data = on()
-    ? await trpc.lead.invite
-        .mutate({
-          id,
-          ...body,
-        })
-        .catch(throwApiError)
-    : (await api.post(`${LEADS_ENDPOINT}/${id}/invite`, body)).data;
-  refreshBoard();
+  const data: any = await trpc.lead.invite
+    .mutate({
+      id,
+      ...body,
+    })
+    .catch(throwApiError);
   const invited = data?.invited ?? {};
   return {
     lead: (data?.results as Lead) ?? null,
@@ -255,27 +213,19 @@ export async function inviteLeadToProgram(
   };
 }
 
-/**
- * Puts the lead's draft village on the map. The village route does the work;
- * the board is dropped from the cache because the card reads the draft flag.
- */
+/** Puts the lead's draft village on the map. The village route does the work. */
 export async function publishLeadVillage(villageId: string): Promise<void> {
   await approveVillage(villageId);
-  refreshBoard();
 }
 
 /** Re-runs the enrichment job for one lead. Admin and team only. */
 export async function enrichLead(id: string): Promise<void> {
-  if (on()) await trpc.lead.enrich.mutate({ id }).catch(throwApiError);
-  else await api.post(`${LEADS_ENDPOINT}/${id}/enrich`, {});
-  refreshBoard();
+  await trpc.lead.enrich.mutate({ id }).catch(throwApiError);
 }
 
 /** Rebuilds the links between leads and the records they point at. */
 export async function syncLeads(): Promise<void> {
-  if (on()) await trpc.lead.sync.mutate({}).catch(throwApiError);
-  else await api.post(`${LEADS_ENDPOINT}/sync`, {});
-  refreshBoard();
+  await trpc.lead.sync.mutate({}).catch(throwApiError);
 }
 
 /**
@@ -287,14 +237,7 @@ export async function fetchVillageFit(
   villageId: string,
 ): Promise<LeadFitCheck | null> {
   try {
-    const data = on()
-      ? await trpc.lead.fit.query({ id: villageId })
-      : (
-          await api.get(`/village/${villageId}/fit`, {
-            // The questionnaire may have changed since the board was cached.
-            cache: false,
-          } as any)
-        ).data;
+    const data = await trpc.lead.fit.query({ id: villageId });
     return fitCheckFromResponse(data);
   } catch {
     return null;
@@ -325,24 +268,11 @@ export async function fetchLeadOwners(ids: string[]): Promise<User[]> {
  * page never hard-codes an enum the API owns. Readable by anyone.
  */
 export async function fetchLeadActions(): Promise<LeadActionsVocabulary> {
-  const data = on()
-    ? await trpc.lead.actions.query().catch(throwApiError)
-    : (await api.get(`${LEADS_ENDPOINT}/actions`)).data;
+  const data = await trpc.lead.actions.query().catch(throwApiError);
   const body = data?.results ?? data;
   return body && typeof body === 'object'
     ? (body as LeadActionsVocabulary)
     : {};
-}
-
-/** The batch as query params: `leadIds` is comma-separated on the GET. */
-function emailBatchParams(
-  params: LeadEmailBatchParams,
-): Record<string, unknown> {
-  const { leadIds, ...rest } = params;
-  return dropEmpty({
-    ...rest,
-    ...(leadIds?.length ? { leadIds: leadIds.join(',') } : {}),
-  });
 }
 
 /**
@@ -352,18 +282,11 @@ function emailBatchParams(
 export async function previewLeadEmail(
   params: LeadEmailBatchParams,
 ): Promise<LeadEmailPreview> {
-  const data = on()
-    ? wrap(
-        await trpc.lead.emailDraft
-          .query(dropEmpty(params as unknown as Record<string, unknown>))
-          .catch(throwApiError),
-      )
-    : (
-        await api.get(`${LEADS_ENDPOINT}/email`, {
-          params: emailBatchParams(params),
-          cache: false,
-        } as any)
-      ).data;
+  const data = wrap(
+    await trpc.lead.emailDraft
+      .query(dropEmpty(params as unknown as Record<string, unknown>))
+      .catch(throwApiError),
+  );
   return (data?.results as LeadEmailPreview) ?? {};
 }
 
@@ -380,9 +303,8 @@ export async function sendLeadEmail(
     ...dropEmpty(rest as Record<string, unknown>),
     ...(leadIds?.length ? { leadIds } : {}),
   };
-  const data = on()
-    ? wrap(await trpc.lead.sendEmail.mutate(body).catch(throwApiError))
-    : (await api.post(`${LEADS_ENDPOINT}/email`, body)).data;
-  refreshBoard();
+  const data = wrap(
+    await trpc.lead.sendEmail.mutate(body).catch(throwApiError),
+  );
   return (data?.results as LeadEmailBatchResult) ?? {};
 }

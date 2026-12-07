@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import AffiliateDashboardPage from '../pages/dashboard/affiliate';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../components/Dashboard/AdminLayout', () => ({
@@ -27,25 +28,10 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
   getCachedConfig: jest.fn(() => ({ enabled: true })),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../../utils/api" the page imports.
-// Mocking the real file path gives us the instance it actually calls.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-}));
-
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+beforeEach(() => {
+  trpcMock.metricDashboard.count.query.mockResolvedValue(0);
+});
 
 const applicants = [
   {
@@ -95,6 +81,7 @@ const makePlatform = () => ({
   metric: {
     getCount: jest.fn().mockResolvedValue({ results: 0 }),
     findCount: jest.fn(() => 0),
+    setCount: jest.fn(),
   },
 });
 
@@ -114,10 +101,12 @@ describe('AffiliateDashboardPage', () => {
       user: { _id: 'admin-1', roles: ['admin'] },
     });
     (usePlatform as jest.Mock).mockReturnValue({ platform });
-    api.get.mockResolvedValue({
-      data: { results: { affiliateData, payoutData: [] } },
+    trpcMock.charge.affiliate.query.mockResolvedValue({
+      affiliateData,
+      payoutData: [],
     });
-    api.post.mockResolvedValue({ data: {} });
+    trpcMock.affiliate.approve.mutate.mockResolvedValue({});
+    trpcMock.affiliate.remove.mutate.mockResolvedValue({});
   });
 
   it('lists pending applications above the affiliate table', async () => {
@@ -134,7 +123,7 @@ describe('AffiliateDashboardPage', () => {
       expect.objectContaining({
         where: { 'affiliateApplication.status': 'pending' },
       }),
-      { force: true },
+      expect.objectContaining({ force: true }),
     );
   });
 
@@ -144,7 +133,7 @@ describe('AffiliateDashboardPage', () => {
     const approve = await screen.findByRole('button', { name: /approve/i });
     await userEvent.click(approve);
 
-    expect(api.post).toHaveBeenCalledWith('/affiliates/approve', {
+    expect(trpcMock.affiliate.approve.mutate).toHaveBeenCalledWith({
       userId: 'user-pending',
     });
     expect(platform.user.patch).not.toHaveBeenCalled();
@@ -161,9 +150,11 @@ describe('AffiliateDashboardPage', () => {
     await userEvent.click(approve);
 
     await waitFor(() =>
-      expect(platform.user.patch).toHaveBeenCalledWith('user-pending', {
-        roles: ['member', 'ambassador'],
-      }),
+      expect(platform.user.patch).toHaveBeenCalledWith(
+        'user-pending',
+        { roles: ['member', 'ambassador'] },
+        expect.anything(),
+      ),
     );
     await waitFor(() =>
       expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument(),
@@ -202,10 +193,7 @@ describe('AffiliateDashboardPage', () => {
     expect(
       screen.getByText(/Remove Grace Hopper from the affiliate program\?/),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith(
-      '/affiliates/remove',
-      expect.anything(),
-    );
+    expect(trpcMock.affiliate.remove.mutate).not.toHaveBeenCalled();
 
     const confirm = screen
       .getAllByRole('button', { name: /remove affiliate/i })
@@ -213,7 +201,7 @@ describe('AffiliateDashboardPage', () => {
     await userEvent.click(confirm);
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/affiliates/remove', {
+      expect(trpcMock.affiliate.remove.mutate).toHaveBeenCalledWith({
         userId: 'user-affiliate',
       }),
     );

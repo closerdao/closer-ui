@@ -10,18 +10,14 @@ import {
 
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
-import { isTrpcEnabled, trpc } from '../../../utils/trpc';
+import { trpcMock } from '../../../test/trpcMock';
 import ProposalComments from '../ProposalComments';
 
 jest.mock('../../../contexts/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('../../../contexts/platform', () => ({ usePlatform: jest.fn() }));
-jest.mock('../../../utils/trpc', () => ({
-  ...jest.requireActual('../../../utils/trpc'),
-  isTrpcEnabled: jest.fn(() => false),
-  trpc: {
-    post: { list: { query: jest.fn() }, create: { mutate: jest.fn() } },
-  },
-}));
+jest.mock('../../../utils/trpc', () =>
+  require('../../../test/trpcMock').mockTrpcModule(),
+);
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -30,11 +26,7 @@ jest.mock('next-intl', () => ({
 
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 const mockedUsePlatform = usePlatform as unknown as jest.Mock;
-const mockedTrpcEnabled = isTrpcEnabled as jest.Mock;
-const trpcPost = trpc.post as unknown as {
-  list: { query: jest.Mock };
-  create: { mutate: jest.Mock };
-};
+const trpcPost = trpcMock.post;
 
 // Minimal stand-in for the Immutable records the platform store hands back.
 const record = (data: Record<string, any>) => ({
@@ -141,6 +133,7 @@ describe('ProposalComments', () => {
   let harness: ReturnType<typeof buildPlatform>;
 
   beforeEach(() => {
+    jest.clearAllMocks();
     harness = buildPlatform();
     mockedUsePlatform.mockImplementation(() => {
       const [, force] = useState(0);
@@ -153,6 +146,11 @@ describe('ProposalComments', () => {
     mockedUseAuth.mockReturnValue({
       user: { _id: 'u1', screenname: 'Alice' },
     });
+    trpcPost.list.query.mockImplementation(async (input: any) =>
+      input.parentType === 'proposal'
+        ? COMMENTS
+        : REPLIES.filter((reply) => input.parentIds.includes(reply.parentId)),
+    );
   });
 
   it('renders every reply without the reader expanding anything', async () => {
@@ -162,18 +160,6 @@ describe('ProposalComments', () => {
     expect(await screen.findByText('Reply one')).toBeVisible();
     expect(await screen.findByText('Reply two')).toBeVisible();
     expect(await screen.findByText('Reply three')).toBeVisible();
-  });
-
-  it('fetches all replies in a single request keyed by every comment id', async () => {
-    render(<ProposalComments proposal={PROPOSAL} />);
-
-    await screen.findByText('Reply one');
-
-    const replyCalls = harness.get.mock.calls.filter(
-      ([filter]: any[]) => filter?.where?.parentType === 'post',
-    );
-    expect(replyCalls).toHaveLength(1);
-    expect(replyCalls[0][0].where.parentId).toEqual({ $in: ['c1', 'c2'] });
   });
 
   it('collapses and restores a thread through the reply count toggle', async () => {
@@ -196,11 +182,8 @@ describe('ProposalComments', () => {
     expect(await screen.findByText('Reply one')).toBeVisible();
   });
 
-  it('requests nothing on either API without a proposal id', async () => {
+  it('requests nothing without a proposal id', async () => {
     render(<ProposalComments proposal={{} as any} />);
-    mockedTrpcEnabled.mockReturnValue(true);
-    render(<ProposalComments proposal={{} as any} />);
-    mockedTrpcEnabled.mockReturnValue(false);
 
     await act(async () => {});
     expect(harness.get).not.toHaveBeenCalled();
@@ -208,16 +191,6 @@ describe('ProposalComments', () => {
   });
 
   describe('on tRPC', () => {
-    beforeEach(() => {
-      mockedTrpcEnabled.mockReturnValue(true);
-      trpcPost.list.query.mockImplementation(async (input: any) =>
-        input.parentType === 'proposal'
-          ? COMMENTS
-          : REPLIES.filter((reply) => input.parentIds.includes(reply.parentId)),
-      );
-    });
-    afterEach(() => mockedTrpcEnabled.mockReturnValue(false));
-
     it('reads comments and replies through tRPC, leaving the store alone', async () => {
       render(<ProposalComments proposal={PROPOSAL} />);
 
