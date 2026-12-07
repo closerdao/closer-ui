@@ -27,24 +27,25 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
   getCachedConfig: jest.fn(() => ({ enabled: true })),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../../utils/api" the page imports.
-// Mocking the real file path gives us the instance it actually calls.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    affiliate: {
+      approve: { mutate: jest.fn() },
+      remove: { mutate: jest.fn() },
+    },
+    charge: { affiliate: { query: jest.fn() } },
   },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
 }));
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
+const { trpc } = jest.requireMock('../utils/trpc') as {
+  trpc: {
+    affiliate: {
+      approve: { mutate: jest.Mock };
+      remove: { mutate: jest.Mock };
+    };
+    charge: { affiliate: { query: jest.Mock } };
+  };
 };
 
 const applicants = [
@@ -114,10 +115,12 @@ describe('AffiliateDashboardPage', () => {
       user: { _id: 'admin-1', roles: ['admin'] },
     });
     (usePlatform as jest.Mock).mockReturnValue({ platform });
-    api.get.mockResolvedValue({
-      data: { results: { affiliateData, payoutData: [] } },
+    trpc.charge.affiliate.query.mockResolvedValue({
+      affiliateData,
+      payoutData: [],
     });
-    api.post.mockResolvedValue({ data: {} });
+    trpc.affiliate.approve.mutate.mockResolvedValue({});
+    trpc.affiliate.remove.mutate.mockResolvedValue({});
   });
 
   it('lists pending applications above the affiliate table', async () => {
@@ -144,7 +147,7 @@ describe('AffiliateDashboardPage', () => {
     const approve = await screen.findByRole('button', { name: /approve/i });
     await userEvent.click(approve);
 
-    expect(api.post).toHaveBeenCalledWith('/affiliates/approve', {
+    expect(trpc.affiliate.approve.mutate).toHaveBeenCalledWith({
       userId: 'user-pending',
     });
     expect(platform.user.patch).not.toHaveBeenCalled();
@@ -202,10 +205,7 @@ describe('AffiliateDashboardPage', () => {
     expect(
       screen.getByText(/Remove Grace Hopper from the affiliate program\?/),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith(
-      '/affiliates/remove',
-      expect.anything(),
-    );
+    expect(trpc.affiliate.remove.mutate).not.toHaveBeenCalled();
 
     const confirm = screen
       .getAllByRole('button', { name: /remove affiliate/i })
@@ -213,7 +213,7 @@ describe('AffiliateDashboardPage', () => {
     await userEvent.click(confirm);
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/affiliates/remove', {
+      expect(trpc.affiliate.remove.mutate).toHaveBeenCalledWith({
         userId: 'user-affiliate',
       }),
     );

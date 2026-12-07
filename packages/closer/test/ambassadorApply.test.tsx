@@ -15,21 +15,13 @@ jest.mock('../utils/metrics', () => ({
   logMetric: jest.fn(() => Promise.resolve()),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../utils/api" the page imports.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { affiliate: { submitApplication: { mutate: jest.fn() } } },
 }));
 
-const api = jest.requireMock('../utils/api.js').default as { post: jest.Mock };
+const submitApplication = jest.requireMock('../utils/trpc').trpc.affiliate
+  .submitApplication.mutate as jest.Mock;
 
 const refetchUser = jest.fn();
 
@@ -52,7 +44,7 @@ const openForm = async () =>
 describe('AmbassadorLandingPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    api.post.mockResolvedValue({ data: {} });
+    submitApplication.mockResolvedValue({});
     // jsdom has no layout, so the scroll-to-form effect would throw otherwise.
     window.HTMLElement.prototype.scrollIntoView = jest.fn();
   });
@@ -75,7 +67,7 @@ describe('AmbassadorLandingPage', () => {
     );
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/affiliates/apply', {
+      expect(submitApplication).toHaveBeenCalledWith({
         reason: 'I know six land projects in Alentejo',
         program: 'ambassador',
         projects: 'Portugal',
@@ -100,8 +92,8 @@ describe('AmbassadorLandingPage', () => {
       screen.getByRole('button', { name: /Send application/i }),
     );
 
-    await waitFor(() => expect(api.post).toHaveBeenCalled());
-    const [, payload] = api.post.mock.calls[0];
+    await waitFor(() => expect(submitApplication).toHaveBeenCalled());
+    const [payload] = submitApplication.mock.calls[0];
     expect(payload).not.toHaveProperty('roles');
     expect(payload).not.toHaveProperty('affiliate');
   });
@@ -156,6 +148,6 @@ describe('AmbassadorLandingPage', () => {
     expect(
       screen.queryByLabelText(/Why do you want to be an Ambassador/i),
     ).not.toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(submitApplication).not.toHaveBeenCalled();
   });
 });
