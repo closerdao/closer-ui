@@ -20,15 +20,20 @@ export const FINANCE_PAYMENT_METHODS = [
   'other',
 ] as const;
 
-// `/upload/file` answers a URL on the files CDN, the origin NEXT_PUBLIC_CDN_URL points into.
+// `/upload/file` answers a URL on the files CDN; without a usable NEXT_PUBLIC_CDN_URL any https URL passes, the API checks it.
 const isUploadedProofUrl = (url: string) => {
-  const cdn = process.env.NEXT_PUBLIC_CDN_URL;
-  return Boolean(cdn) && url.startsWith(`${new URL(cdn as string).origin}/`);
+  try {
+    return url.startsWith(
+      `${new URL(process.env.NEXT_PUBLIC_CDN_URL ?? '').origin}/`,
+    );
+  } catch {
+    return url.startsWith('https://');
+  }
 };
 
 const financePaymentDraft = z.object({
   idempotencyKey: z.uuid(),
-  proofUrl: z.string().refine(isUploadedProofUrl).optional(),
+  proofUrl: z.string().optional(),
   amount: z.number(),
   method: z.enum(FINANCE_PAYMENT_METHODS),
   date: z.string().optional(),
@@ -53,7 +58,13 @@ export const loadFinancePaymentDraft = (
     const raw = sessionStorage.getItem(draftStorageKey(planId));
     if (!raw) return null;
     const draft = financePaymentDraft.safeParse(JSON.parse(raw));
-    if (draft.success) return draft.data;
+    if (draft.success) {
+      const { proofUrl, ...rest } = draft.data;
+      if (!proofUrl || isUploadedProofUrl(proofUrl)) return draft.data;
+      // A proof we cannot vouch for is re-picked; the key stays so a recorded payment is not sent twice.
+      saveFinancePaymentDraft(planId, rest);
+      return rest;
+    }
   } catch {}
   clearFinancePaymentDraft(planId);
   return null;

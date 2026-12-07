@@ -217,7 +217,7 @@ describe('FinancedApplyPaymentForm', () => {
   it.each([
     ['not JSON', '{'],
     ['a key that is not a UUID', { idempotencyKey: 'stored-key' }],
-    ['a proof on another origin', { proofUrl: 'https://evil.test/p.pdf' }],
+    ['a proof URL that is not text', { proofUrl: 42 }],
     ['an amount that is not a number', { amount: '80' }],
     ['an unknown method', { method: 'cheque' }],
   ])('discards a stored draft with %s and starts fresh', async (_case, bad) => {
@@ -248,6 +248,65 @@ describe('FinancedApplyPaymentForm', () => {
 
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
     expect(keyOfCall(0)).toMatch(/^00000000-/);
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('with no CDN variable keeps the stored key, draft and https proof', async () => {
+    const cdn = process.env.NEXT_PUBLIC_CDN_URL;
+    delete process.env.NEXT_PUBLIC_CDN_URL;
+    try {
+      const draft = {
+        idempotencyKey: STORED_KEY,
+        proofUrl: 'https://storage.test/file/stored.pdf',
+        amount: 80,
+        method: 'cash',
+        note: 'March',
+      };
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+      apply.mockResolvedValue({ _id: 'plan-1' });
+      renderForm();
+
+      expect(screen.getByText('stored.pdf')).toBeInTheDocument();
+      await submit();
+
+      await waitFor(() =>
+        expect(apply).toHaveBeenCalledWith({ id: 'plan-1', ...draft }),
+      );
+      expect(upload).not.toHaveBeenCalled();
+    } finally {
+      process.env.NEXT_PUBLIC_CDN_URL = cdn;
+    }
+  });
+
+  it('drops only a stored proof on another origin and keeps the key and draft', async () => {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        idempotencyKey: STORED_KEY,
+        proofUrl: 'https://elsewhere.test/file/stored.pdf',
+        amount: 80,
+        method: 'cash',
+      }),
+    );
+    apply.mockResolvedValue({ _id: 'plan-1' });
+    const { fileInput } = renderForm();
+
+    expect(storedDraft()).toEqual({
+      idempotencyKey: STORED_KEY,
+      amount: 80,
+      method: 'cash',
+    });
+    expect(screen.queryByText('stored.pdf')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Amount')).toHaveValue(80);
+    expect(
+      screen.getByRole('button', { name: 'Apply payment' }),
+    ).toBeDisabled();
+
+    await userEvent.upload(fileInput, pdf());
+    await submit();
+
+    await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
+    expect(keyOfCall(0)).toBe(STORED_KEY);
     expect(upload).toHaveBeenCalledTimes(1);
   });
 
