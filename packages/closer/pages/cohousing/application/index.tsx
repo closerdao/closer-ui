@@ -68,12 +68,13 @@ const CohousingApplicationIndexPage = () => {
           <p className="text-gray-700 mb-6">
             {t('cohousing_app_login_prompt')}
           </p>
-          <Link
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load resets the sign-up state the login page reads */}
+          <a
             href={`/login?redirect=${encodeURIComponent('/cohousing/application')}`}
             className="text-accent font-medium underline"
           >
             {t('cohousing_app_login_cta')}
-          </Link>
+          </a>
         </main>
       </>
     );
