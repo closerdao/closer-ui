@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { cleanup, configure } from '@testing-library/react';
+import { resetTrpcMock } from 'closer/test/trpcMock';
 import { syncCurrencyLocaleFromCountryCode } from 'closer/utils/currencyFormat';
 
 import { server } from './server';
@@ -13,6 +14,9 @@ configure({ asyncUtilTimeout: 5000 });
 // defaults are brand-neutral (#946), so tests must set TDF's locale
 // explicitly, as the app does at config load.
 syncCurrencyLocaleFromCountryCode('PT');
+
+// A stub one test set must not answer the next test's call.
+afterEach(resetTrpcMock);
 
 const consoleError = console.error;
 

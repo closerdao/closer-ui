@@ -5,11 +5,16 @@
 import '@testing-library/jest-dom';
 import { configure } from '@testing-library/react';
 
+import { resetTrpcMock } from '../../test/trpcMock';
+
 // findBy*/waitFor default to 1s, which a starved worker blows through when the
 // whole monorepo's suites run in parallel.
 configure({ asyncUtilTimeout: 5000 });
 
 jest.mock('p-try');
+
+// A stub one test set must not answer the next test's call.
+afterEach(resetTrpcMock);
 
 // jsdom ships neither WebCrypto nor TextEncoder, so anything that hashes in the
 // browser - the proposal proof digest, for one - would otherwise be untestable

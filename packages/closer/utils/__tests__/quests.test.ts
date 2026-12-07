@@ -115,9 +115,9 @@ describe('on tRPC', () => {
   });
 
   it('reads the caller view with quest.mine', async () => {
-    mockQuest.mine.query.mockResolvedValue({ tickets: 2 });
+    mockQuest.mine.query.mockResolvedValue({ eligible: true });
     await expect(getQuestMe('citizen-raffle')).resolves.toEqual({
-      tickets: 2,
+      eligible: true,
     });
     expect(mockQuest.mine.query).toHaveBeenCalledWith({
       idOrSlug: 'citizen-raffle',
@@ -125,7 +125,7 @@ describe('on tRPC', () => {
   });
 
   it('reads standings with quest.leaderboard', async () => {
-    mockQuest.leaderboard.query.mockResolvedValue({ rows: [] });
+    mockQuest.leaderboard.query.mockResolvedValue({ top: [] });
     await getQuestLeaderboard('citizen-raffle', { limit: 10 });
     expect(mockQuest.leaderboard.query).toHaveBeenCalledWith({
       idOrSlug: 'citizen-raffle',
@@ -179,9 +179,9 @@ describe('on tRPC', () => {
   });
 
   it('reads the audit with quest.audit on a server render', async () => {
-    trpcForMock.quest.audit.query.mockResolvedValue({ hash: 'h' });
+    trpcForMock.quest.audit.query.mockResolvedValue({ totalTickets: 3 });
     await expect(getQuestAudit('citizen-raffle', { req })).resolves.toEqual({
-      hash: 'h',
+      totalTickets: 3,
     });
     expect(trpcForMock.quest.audit.query).toHaveBeenCalledWith({
       idOrSlug: 'citizen-raffle',

@@ -13,7 +13,7 @@ const credit = trpcMock.credit;
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('with tRPC on', () => {
+describe('credit procedures', () => {
   it('calls each procedure', async () => {
     credit.balance.query.mockResolvedValue(9);
     credit.availability.mutate.mockResolvedValue(true);

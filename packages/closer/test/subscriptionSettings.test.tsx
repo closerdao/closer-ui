@@ -6,6 +6,7 @@ import SubscriptionSettings from '../components/SubscriptionSettings';
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { TRPCClientError } from '@trpc/client';
 
 import { useAuth } from '../contexts/auth';
 import { trpcMock } from './trpcMock';
@@ -15,17 +16,6 @@ jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the app code imports. Mock the
-// real file path so the mock is the instance utils/subscriptionActions uses.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: {} })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-}));
-
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
 const metricLog = trpcMock.metric.log.mutate;
@@ -33,6 +23,9 @@ const cancel = trpcMock.subscription.cancel.mutate;
 const change = trpcMock.subscription.change.mutate;
 const resume = trpcMock.subscription.resume.mutate;
 const customerPortal = trpcMock.subscription.customerPortal.query;
+
+const trpcFailure = (code: string, httpStatus: number, message: string) =>
+  Object.assign(new TRPCClientError(message), { data: { code, httpStatus } });
 
 const mockPlans = [
   {
@@ -344,7 +337,7 @@ describe('SubscriptionSettings', () => {
   it('falls back to the Stripe portal when the backend has no endpoint yet', async () => {
     setUser(activeSubscriber);
     expectFailureLogs();
-    cancel.mockRejectedValue({ response: { status: 404 } });
+    cancel.mockRejectedValue(trpcFailure('NOT_FOUND', 404, 'Not found'));
     customerPortal.mockResolvedValue({
       sessionUrl: 'https://billing.stripe.com/session',
     });
@@ -367,9 +360,9 @@ describe('SubscriptionSettings', () => {
   it('surfaces a real backend failure without leaving the page', async () => {
     setUser(activeSubscriber);
     expectFailureLogs();
-    cancel.mockRejectedValue({
-      response: { status: 500, data: { error: 'Stripe is unhappy' } },
-    });
+    cancel.mockRejectedValue(
+      trpcFailure('INTERNAL_SERVER_ERROR', 500, 'Stripe is unhappy'),
+    );
 
     renderWithNextIntl(<SubscriptionSettings />);
 

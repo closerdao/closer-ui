@@ -18,7 +18,9 @@ jest.mock('../contexts/auth', () => ({
 }));
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.application.create.mutate.mockResolvedValue({});
+beforeEach(() => {
+  trpcMock.application.create.mutate.mockResolvedValue({});
+});
 
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 

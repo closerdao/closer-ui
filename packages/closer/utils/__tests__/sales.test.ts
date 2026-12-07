@@ -74,7 +74,7 @@ describe('toSaleFilterInput', () => {
   });
 });
 
-describe('with tRPC on', () => {
+describe('sale procedures', () => {
   it('lists through the procedure, dropping the sort legacy ignores', async () => {
     const signal = new AbortController().signal;
     sale.list.query.mockResolvedValue([{ _id: 's1' }]);
@@ -140,7 +140,10 @@ describe('with tRPC on', () => {
     sale.confirmCard.mutate.mockResolvedValue({ status: 'success' });
     sale.matchBuyer.mutate.mockResolvedValue({ status: 'success' });
     sale.confirmCrypto.mutate.mockResolvedValue({ status: 'success' });
-    sale.confirmTokenSale.mutate.mockResolvedValue({ results: {} });
+    sale.confirmTokenSale.mutate.mockResolvedValue({
+      status: 'success',
+      saleId: 's/1',
+    });
     await expect(createManualSale(manual)).resolves.toEqual({ saleId: 's1' });
     await matchSaleBuyer({ saleId: 's1', matchedSaleId: 's2' });
     await expect(initSale(init)).resolves.toEqual({ saleId: 's2' });

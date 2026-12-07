@@ -111,6 +111,11 @@ export const publishPage = async (
 // Survives client navigation, as the platform store does, so reopening the editor paints the last list first.
 let lastEditorPages: PageListItem[] | null = null;
 
+/** For tests: start the next editor mount with no cached list. */
+export const resetEditorPagesCache = () => {
+  lastEditorPages = null;
+};
+
 // The editor sidebar's page list, newest first.
 export const useEditorPages = (platform: Platform) => {
   const [trpcPages, setTrpcPages] = useState(lastEditorPages);

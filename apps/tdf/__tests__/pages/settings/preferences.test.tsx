@@ -13,7 +13,9 @@ jest.mock('js-cookie', () => ({
 jest.mock('closer/utils/trpc', () =>
   require('closer/test/trpcMock').mockTrpcModule(),
 );
-trpcMock.user.me.query.mockResolvedValue(user);
+beforeEach(() => {
+  trpcMock.user.me.query.mockResolvedValue(user);
+});
 
 describe('PreferencesSettingsPage', () => {
   it('should render successfully', async () => {

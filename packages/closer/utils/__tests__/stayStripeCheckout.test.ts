@@ -1,5 +1,7 @@
 import type { Stripe } from '@stripe/stripe-js';
 
+import { TRPCClientError } from '@trpc/client';
+
 import { trpcMock } from '../../test/trpcMock';
 import { checkoutStayWithStripe } from '../stayStripeCheckout';
 
@@ -20,8 +22,8 @@ const checkoutReply = (
   ...extra,
 });
 
-const httpError = (status: number, error = 'nope') =>
-  Object.assign(new Error(error), { response: { status, data: { error } } });
+const refusal = (status: number, error = 'nope') =>
+  Object.assign(new TRPCClientError(error), { data: { httpStatus: status } });
 
 const stayWithStatus = (status: string) => ({ _id: 'stay_1', status });
 
@@ -79,7 +81,7 @@ describe('checkoutStayWithStripe', () => {
     routePosts(
       () =>
         Promise.resolve(checkoutReply({ id: 'pi_1', status: 'processing' })),
-      () => Promise.reject(httpError(400)),
+      () => Promise.reject(refusal(400)),
     );
 
     expect(await run()).toEqual({ status: 'finalising' });
@@ -96,7 +98,7 @@ describe('checkoutStayWithStripe', () => {
             client_secret: 'secret_1',
           }),
         ),
-      () => Promise.reject(httpError(400)),
+      () => Promise.reject(refusal(400)),
     );
     const stripe = stripeReturning({
       paymentIntent: { id: 'pi_1', status: 'processing' },
@@ -119,7 +121,7 @@ describe('checkoutStayWithStripe', () => {
             client_secret: 'secret_1',
           }),
         ),
-      () => Promise.reject(httpError(400)),
+      () => Promise.reject(refusal(400)),
     );
     const stripe = stripeReturning({
       error: {
@@ -181,7 +183,7 @@ describe('checkoutStayWithStripe', () => {
   });
 
   it('shows the error when /checkout throws and the stay is unpaid', async () => {
-    routePosts(() => Promise.reject(httpError(400, 'Insufficient credits')));
+    routePosts(() => Promise.reject(refusal(400, 'Insufficient credits')));
 
     expect(await run()).toEqual({
       status: 'failed',
@@ -205,7 +207,7 @@ describe('checkoutStayWithStripe', () => {
             client_secret: 'secret_1',
           }),
         ),
-      () => Promise.reject(httpError(400)),
+      () => Promise.reject(refusal(400)),
     );
 
     expect(await run(null)).toEqual({ status: 'stripe-not-ready' });
@@ -215,7 +217,7 @@ describe('checkoutStayWithStripe', () => {
   it.each([409, 503])(
     'reports finalising when /checkout answers %s',
     async (status) => {
-      routePosts(() => Promise.reject(httpError(status)));
+      routePosts(() => Promise.reject(refusal(status)));
 
       expect(await run()).toEqual({ status: 'finalising' });
     },
@@ -331,8 +333,7 @@ describe('checkoutStayWithStripe', () => {
           Promise.resolve(
             checkoutReply({ id: 'pi_1', status: 'requires_action' }),
           ),
-        () =>
-          Promise.reject(httpError(status, 'The payment has been refunded.')),
+        () => Promise.reject(refusal(status, 'The payment has been refunded.')),
       );
       getStay.mockResolvedValue(stayWithStatus('paid'));
 
@@ -349,7 +350,7 @@ describe('checkoutStayWithStripe', () => {
         Promise.resolve(
           checkoutReply({ id: 'pi_1', status: 'requires_payment_method' }),
         ),
-      () => Promise.reject(httpError(503)),
+      () => Promise.reject(refusal(503)),
     );
 
     expect(await run()).toEqual({ status: 'finalising' });

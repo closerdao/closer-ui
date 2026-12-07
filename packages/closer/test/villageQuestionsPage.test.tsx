@@ -4,6 +4,7 @@ import React from 'react';
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { TRPCClientError } from '@trpc/client';
 
 import { useAuth } from '../contexts/auth';
 import VillageQuestionsPage from '../pages/villages/[slug]/tell-us-more';
@@ -264,9 +265,11 @@ describe('the village questions page', () => {
   });
 
   it('sends a viewer the route refuses to 401 rather than an error page', async () => {
-    questionsQuery.mockRejectedValue({
-      response: { status: 403, data: { error: 'Not your village' } },
-    });
+    questionsQuery.mockRejectedValue(
+      Object.assign(new TRPCClientError('Not your village'), {
+        data: { code: 'FORBIDDEN', httpStatus: 403 },
+      }),
+    );
 
     renderWithNextIntl(<VillageQuestionsPage />);
 

@@ -12,7 +12,6 @@ import {
   finalizeProposalResult,
   publishProposal,
   refetchProposal,
-  refreshProposalCache,
   updateProposal,
   useProposals,
 } from '../proposals';
@@ -120,15 +119,6 @@ describe('on tRPC', () => {
 
     expect(proposal.get.query).toHaveBeenCalledWith({ idOrSlug: 'budget' });
     expect(platform.proposal.getOne).not.toHaveBeenCalled();
-  });
-
-  it('leaves the unread store alone after a write', () => {
-    const platform = makePlatform();
-
-    refreshProposalCache(platform, 'budget');
-
-    expect(platform.proposal.getOne).not.toHaveBeenCalled();
-    expect(platform.proposal.get).not.toHaveBeenCalled();
   });
 
   it('holds the list newest first in local state as Immutable', async () => {

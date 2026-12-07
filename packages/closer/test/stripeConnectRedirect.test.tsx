@@ -21,9 +21,11 @@ jest.mock('../index', () => ({
   ).default,
 }));
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.stripeConnect.complete.mutate.mockImplementation(
-  () => new Promise(() => undefined),
-);
+beforeEach(() => {
+  trpcMock.stripeConnect.complete.mutate.mockImplementation(
+    () => new Promise(() => undefined),
+  );
+});
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { roles: ['admin'] }, isLoading: false }),
 }));

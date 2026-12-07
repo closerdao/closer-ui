@@ -20,8 +20,10 @@ let mockFinanceApplications: any[] = [];
 jest.mock('../../utils/trpc', () =>
   require('../../test/trpcMock').mockTrpcModule(),
 );
-trpcMock.user.count.query.mockResolvedValue(0);
-trpcMock.user.adminCount.query.mockResolvedValue(0);
+beforeEach(() => {
+  trpcMock.user.count.query.mockResolvedValue(0);
+  trpcMock.user.adminCount.query.mockResolvedValue(0);
+});
 
 const citizenship = trpcMock.citizenship;
 

@@ -18,15 +18,17 @@ jest.mock('../api', () => ({
 }));
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
-for (const write of [
-  'create',
-  'update',
-  'lock',
-  'draw',
-  'settle',
-  'verifyAction',
-])
-  trpcMock.quest[write].mutate.mockResolvedValue({});
+beforeEach(() => {
+  for (const write of [
+    'create',
+    'update',
+    'lock',
+    'draw',
+    'settle',
+    'verifyAction',
+  ] as const)
+    trpcMock.quest[write].mutate.mockResolvedValue({});
+});
 
 describe('writes that must drop what they invalidated', () => {
   beforeEach(() => invalidateGetCache.mockClear());

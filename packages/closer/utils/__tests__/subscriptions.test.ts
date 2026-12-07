@@ -39,7 +39,7 @@ const badRequest = (message: string) =>
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('with tRPC on', () => {
+describe('subscription procedures', () => {
   it('reads intro eligibility from the procedure', async () => {
     subscription.introEligibility.query.mockResolvedValue({
       eligibleForIntro: true,

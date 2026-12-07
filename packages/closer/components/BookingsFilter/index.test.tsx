@@ -5,19 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithNextIntl } from '../../test/utils';
 import BookingsFilter from './index';
 
-jest.mock('../../utils/searchUser', () => ({
-  fetchUsersBySearchQuery: jest.fn(),
-}));
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { fetchUsersBySearchQuery } = require('../../utils/searchUser');
-
 describe('BookingsFilter', () => {
-  beforeEach(() => {
-    (fetchUsersBySearchQuery as jest.Mock).mockReset();
-    (fetchUsersBySearchQuery as jest.Mock).mockResolvedValue([]);
-  });
-
   it('should render the component and show proper controls', () => {
     renderWithNextIntl(
       <BookingsFilter
@@ -53,7 +41,7 @@ describe('BookingsFilter', () => {
     expect(datesButton).toBeInTheDocument();
   });
 
-  describe('with tRPC', () => {
+  describe('host list query', () => {
     const defaultWhere = { status: { $nin: ['open', 'draft'] } };
 
     const lastQuery = (setQuery: jest.Mock) =>
@@ -81,7 +69,7 @@ describe('BookingsFilter', () => {
       });
     });
 
-    it('sends the search term as typed, without a guest lookup', async () => {
+    it('sends the search term trimmed', async () => {
       const setQuery = jest.fn();
       renderWithNextIntl(
         <BookingsFilter
@@ -100,7 +88,61 @@ describe('BookingsFilter', () => {
       await waitFor(() => {
         expect(lastQuery(setQuery).hostList.search).toBe('Ana');
       });
-      expect(fetchUsersBySearchQuery).not.toHaveBeenCalled();
+    });
+
+    const renderSearch = () => {
+      const setQuery = jest.fn();
+      renderWithNextIntl(
+        <BookingsFilter
+          setPage={jest.fn()}
+          page={1}
+          defaultWhere={defaultWhere}
+          setFilter={jest.fn()}
+          setQuery={setQuery}
+        />,
+      );
+      const type = (value: string) =>
+        fireEvent.change(screen.getByPlaceholderText(/guest name/i), {
+          target: { value },
+        });
+      return { setQuery, type };
+    };
+
+    it('waits for the typing to stop before searching', async () => {
+      const { setQuery, type } = renderSearch();
+
+      type('A');
+      type('An');
+      type('Ana');
+
+      await waitFor(() => {
+        expect(lastQuery(setQuery).hostList.search).toBe('Ana');
+      });
+      const searched = setQuery.mock.calls
+        .map(([query]) => query.hostList.search)
+        .filter(Boolean);
+      expect(new Set(searched)).toEqual(new Set(['Ana']));
+    });
+
+    it('lists every booking again once the search is cleared', async () => {
+      const { setQuery, type } = renderSearch();
+
+      type('Ana');
+      await waitFor(() => {
+        expect(lastQuery(setQuery).hostList.search).toBe('Ana');
+      });
+      type('');
+
+      await waitFor(() => {
+        expect(lastQuery(setQuery)).toEqual({
+          hostList: {
+            excludeStatuses: ['open', 'draft'],
+            limit: 36,
+            sortBy: '-created',
+            page: 1,
+          },
+        });
+      });
     });
 
     it('sends a chosen status instead of the default exclusion', () => {

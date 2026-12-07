@@ -13,8 +13,10 @@ jest.mock('js-cookie', () => ({
 jest.mock('closer/utils/trpc', () =>
   require('closer/test/trpcMock').mockTrpcModule(),
 );
-trpcMock.user.me.query.mockResolvedValue(user);
-trpcMock.meta.countries.query.mockResolvedValue([]);
+beforeEach(() => {
+  trpcMock.user.me.query.mockResolvedValue(user);
+  trpcMock.meta.countries.query.mockResolvedValue([]);
+});
 
 describe('AccountSettingsPage', () => {
   it('should render the account fields', async () => {

@@ -5,6 +5,7 @@ import VillageForm from '../components/VillageForm';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { TRPCClientError } from '@trpc/client';
 
 import { Village } from '../types/village';
 import { trpcMock } from './trpcMock';
@@ -43,8 +44,8 @@ const active = () =>
     hasSecret: true,
   });
 
-const httpError = (status: number, error: string) =>
-  Object.assign(new Error(error), { response: { status, data: { error } } });
+const refusal = (status: number, error: string) =>
+  Object.assign(new TRPCClientError(error), { data: { httpStatus: status } });
 
 const renderPanel = async () => {
   renderWithNextIntl(
@@ -100,7 +101,7 @@ describe('VillageBillingPanel load states', () => {
   });
 
   it('renders a 403 inline instead of taking the page down', async () => {
-    get.mockRejectedValue(httpError(403, 'Forbidden'));
+    get.mockRejectedValue(refusal(403, 'Forbidden'));
 
     renderWithNextIntl(<VillageBillingPanel villageId="v1" />);
 
@@ -250,7 +251,7 @@ describe('VillageBillingPanel status changes', () => {
   it("surfaces the API's own refusal text", async () => {
     get.mockResolvedValue(active());
     setStatus.mockRejectedValue(
-      httpError(409, 'No credentials yet — rotate to issue them'),
+      refusal(409, 'No credentials yet — rotate to issue them'),
     );
 
     await renderPanel();

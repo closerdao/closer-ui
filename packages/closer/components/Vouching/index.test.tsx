@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { TRPCClientError } from '@trpc/client';
 
 import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
@@ -237,7 +238,11 @@ describe('Vouching', () => {
     // /stays/nights/:userId is host-only for other people's history — a
     // regular member gets a 401. Eligibility is enforced by the vouch
     // endpoint itself, so the button must not lock.
-    nightsByUser.mockRejectedValue({ response: { status: 401 } });
+    nightsByUser.mockRejectedValue(
+      Object.assign(new TRPCClientError('Unauthorized'), {
+        data: { code: 'UNAUTHORIZED', httpStatus: 401 },
+      }),
+    );
 
     renderWithNextIntl(
       <Vouching

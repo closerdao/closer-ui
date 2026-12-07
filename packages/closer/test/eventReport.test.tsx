@@ -6,24 +6,6 @@ import EventReportPage from '../pages/events/[slug]/report';
 import type { EventReport } from '../types/eventReport';
 import { renderWithAuth } from './utils';
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "../../../utils/api" the page imports.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: null } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '',
-  cdn: '',
-  invalidateGetCache: jest.fn(),
-  refreshTokensProactively: jest.fn(() => Promise.resolve(null)),
-  setOnSessionInvalid: jest.fn(),
-}));
-
 jest.mock('../components/ui/Charts/DonutChart', () => ({
   __esModule: true,
   default: ({ data }: { data: { name: string }[] }) => (

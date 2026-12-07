@@ -17,7 +17,9 @@ jest.mock('../contexts/auth', () => ({
 }));
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.metric.log.mutate.mockResolvedValue({});
+beforeEach(() => {
+  trpcMock.metric.log.mutate.mockResolvedValue({});
+});
 
 const logMetricCall = trpcMock.metric.log.mutate;
 

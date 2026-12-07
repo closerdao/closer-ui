@@ -1,3 +1,5 @@
+import { TRPCClientError } from '@trpc/client';
+
 import { trpcMock } from '../../test/trpcMock';
 import { Village } from '../../types/village';
 import {
@@ -41,9 +43,10 @@ const village = (overrides: Partial<Village> = {}): Village =>
     ...overrides,
   }) as Village;
 
-const axiosError = (status: number, data: unknown) =>
-  Object.assign(new Error(`Request failed with status code ${status}`), {
-    response: { status, data },
+// What the client throws for a refusal: legacy's `code` rides in `data.debug`.
+const refusal = (httpStatus: number, message: string, code?: string) =>
+  Object.assign(new TRPCClientError(message), {
+    data: { httpStatus, ...(code && { debug: { code } }) },
   });
 
 beforeEach(() => {
@@ -101,7 +104,7 @@ describe('deployVillage', () => {
 
   it('passes the procurement error text and code through verbatim', async () => {
     procs.deploy.mutate.mockRejectedValue(
-      axiosError(409, { error: 'Slug already taken', code: 'slug_taken' }),
+      refusal(409, 'Slug already taken', 'slug_taken'),
     );
 
     await expect(deployVillage('v1')).rejects.toMatchObject({
@@ -111,11 +114,9 @@ describe('deployVillage', () => {
     });
   });
 
-  it('reads a nested {error: {message, code}} body too', async () => {
+  it('rejects with a DeployVillageError that keeps the code', async () => {
     procs.deploy.mutate.mockRejectedValue(
-      axiosError(422, {
-        error: { message: 'No founder email', code: 'no_email' },
-      }),
+      refusal(422, 'No founder email', 'no_email'),
     );
 
     const error = await deployVillage('v1').catch((err) => err);
@@ -164,10 +165,11 @@ describe('resetVillageDeploy', () => {
 
   it('passes a 409 reset_deploy_not_allowed through verbatim', async () => {
     procs.resetDeploy.mutate.mockRejectedValue(
-      axiosError(409, {
-        error: 'Village is managed by procurement.',
-        code: 'reset_deploy_not_allowed',
-      }),
+      refusal(
+        409,
+        'Village is managed by procurement.',
+        'reset_deploy_not_allowed',
+      ),
     );
 
     await expect(resetVillageDeploy('v1')).rejects.toMatchObject({
@@ -179,7 +181,7 @@ describe('resetVillageDeploy', () => {
 
   it('passes a 403 through verbatim', async () => {
     procs.resetDeploy.mutate.mockRejectedValue(
-      axiosError(403, { error: 'Must be admin to reset a village deploy.' }),
+      refusal(403, 'Must be admin to reset a village deploy.'),
     );
 
     await expect(resetVillageDeploy('v1')).rejects.toMatchObject({
@@ -454,11 +456,11 @@ describe('village lifecycle actions', () => {
 
   it('surfaces a 4xx from procurement verbatim', async () => {
     procs.retire.mutate.mockRejectedValue(
-      axiosError(400, {
-        error:
-          "confirmSlug must equal the village slug ('riverbank') to retire.",
-        code: 'confirm_slug_mismatch',
-      }),
+      refusal(
+        400,
+        "confirmSlug must equal the village slug ('riverbank') to retire.",
+        'confirm_slug_mismatch',
+      ),
     );
 
     await expect(retireVillage('v1', 'wrong')).rejects.toMatchObject({
@@ -471,10 +473,11 @@ describe('village lifecycle actions', () => {
 
   it('surfaces a 409 for an unmanaged village', async () => {
     procs.suspend.mutate.mockRejectedValue(
-      axiosError(409, {
-        error: 'Village is not procurement-managed.',
-        code: 'not_procurement_managed',
-      }),
+      refusal(
+        409,
+        'Village is not procurement-managed.',
+        'not_procurement_managed',
+      ),
     );
 
     await expect(suspendVillage('v1')).rejects.toMatchObject({

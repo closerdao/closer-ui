@@ -13,7 +13,7 @@ const cfg = trpcMock.config;
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('with tRPC on', () => {
+describe('config procedures', () => {
   it('calls each procedure and wraps the result as an axios body', async () => {
     cfg.list.query.mockResolvedValue([{ slug: 'a' }]);
     cfg.get.query.mockResolvedValue({ slug: 'a' });

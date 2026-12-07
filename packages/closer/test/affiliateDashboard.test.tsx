@@ -29,7 +29,9 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
 }));
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.metricDashboard.count.query.mockResolvedValue(0);
+beforeEach(() => {
+  trpcMock.metricDashboard.count.query.mockResolvedValue(0);
+});
 
 const applicants = [
   {

@@ -1,6 +1,11 @@
 import { trpc, trpcFor } from '../utils/trpc';
 import { plainTrpc } from '../utils/trpcBase';
-import { calledProcedures, trpcForMock, trpcMock } from './trpcMock';
+import {
+  calledProcedures,
+  resetTrpcMock,
+  trpcForMock,
+  trpcMock,
+} from './trpcMock';
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 jest.mock('../utils/trpcBase', () =>
@@ -35,6 +40,17 @@ describe('trpcMock', () => {
     await expect(trpc.food.list.query({})).rejects.toThrow(
       'trpc.food.list.query',
     );
+  });
+
+  it('forgets every value on resetTrpcMock, which runs after each test', async () => {
+    trpcMock.food.list.query.mockResolvedValue(['soup']);
+    trpcFor('tok');
+    resetTrpcMock();
+
+    await expect(trpc.food.list.query({})).rejects.toThrow(
+      'trpc.food.list.query was called but no test mocked it',
+    );
+    expect(trpcFor).not.toHaveBeenCalled();
   });
 
   it('keeps values through clearAllMocks and forgets the calls', async () => {

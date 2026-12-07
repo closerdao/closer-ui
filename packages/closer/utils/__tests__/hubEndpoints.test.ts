@@ -11,8 +11,8 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('postAgentChat', () => {
   it('calls agent.chat', async () => {
-    trpcMock.agent.chat.mutate.mockResolvedValue({ ok: 2 });
-    expect(await postAgentChat({ content: 'hi' })).toEqual({ ok: 2 });
+    trpcMock.agent.chat.mutate.mockResolvedValue({ room: 'r1' });
+    expect(await postAgentChat({ content: 'hi' })).toEqual({ room: 'r1' });
     expect(trpcMock.agent.chat.mutate).toHaveBeenCalledWith({ content: 'hi' });
   });
 

@@ -10,9 +10,11 @@ import ResidenciesPage from './index';
 jest.mock('../../utils/trpc', () =>
   require('../../test/trpcMock').mockTrpcModule(),
 );
-trpcMock.residency.approve.mutate.mockResolvedValue(undefined);
-trpcMock.residency.cancel.mutate.mockResolvedValue(undefined);
-trpcMock.stay.get.query.mockResolvedValue(null);
+beforeEach(() => {
+  trpcMock.residency.approve.mutate.mockResolvedValue(undefined);
+  trpcMock.residency.cancel.mutate.mockResolvedValue(undefined);
+  trpcMock.stay.get.query.mockResolvedValue(null);
+});
 
 const list = trpcMock.residency.list.query;
 const approve = trpcMock.residency.approve.mutate;

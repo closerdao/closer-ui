@@ -240,10 +240,13 @@ describe('SalesListDashboard', () => {
   it.each([
     ['token_sales_dashboard_create_batch_safe_tx', 'createDistributionBatch'],
     ['token_sales_dashboard_safe_sync_now', 'syncDistributionBatches'],
-  ])('%s shows a tRPC failure as it showed the old one', async (item, name) => {
-    const message = 'PRIVATE_KEY is not configured';
-    safe[name].mutate.mockRejectedValue(trpcFailure(message));
-    await open(item);
-    await screen.findByText(message);
-  });
+  ] as const)(
+    '%s shows a tRPC failure as it showed the old one',
+    async (item, name) => {
+      const message = 'PRIVATE_KEY is not configured';
+      safe[name].mutate.mockRejectedValue(trpcFailure(message));
+      await open(item);
+      await screen.findByText(message);
+    },
+  );
 });

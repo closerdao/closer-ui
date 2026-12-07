@@ -51,8 +51,10 @@ const savedUser = {
 };
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.user.updateEmail.mutate.mockResolvedValue({});
-trpcMock.user.updatePhone.mutate.mockResolvedValue({});
+beforeEach(() => {
+  trpcMock.user.updateEmail.mutate.mockResolvedValue({});
+  trpcMock.user.updatePhone.mutate.mockResolvedValue({});
+});
 
 const { user: trpcUser } = trpcMock;
 

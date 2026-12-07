@@ -12,6 +12,7 @@ import {
   fetchPages,
   generatePage,
   publishPage,
+  resetEditorPagesCache,
   updatePageRecord,
   useEditorPages,
 } from '../pages';
@@ -46,6 +47,7 @@ const trpcError = (message: string, code: string, httpStatus: number) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  resetEditorPagesCache();
 });
 
 describe('on tRPC', () => {

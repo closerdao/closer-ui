@@ -17,7 +17,9 @@ jest.mock('../contexts/auth', () => ({
 }));
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.application.create.mutate.mockResolvedValue({ _id: 'app-1' });
+beforeEach(() => {
+  trpcMock.application.create.mutate.mockResolvedValue({ _id: 'app-1' });
+});
 
 const mockedCreate = trpcMock.application.create.mutate;
 

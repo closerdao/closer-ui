@@ -8,7 +8,9 @@ import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
-trpcMock.page.create.mutate.mockResolvedValue({});
+beforeEach(() => {
+  trpcMock.page.create.mutate.mockResolvedValue({});
+});
 
 const createPage = trpcMock.page.create.mutate;
 const userList = trpcMock.user.list.query;

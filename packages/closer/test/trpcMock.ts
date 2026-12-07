@@ -1,8 +1,15 @@
 // Shared tRPC client mock: every `.query`/`.mutate` path is a lazy `jest.fn()` that rejects until mocked.
-export type TrpcMock = { [name: string]: TrpcMock } & {
-  query: jest.Mock;
-  mutate: jest.Mock;
+import type { trpc } from '../utils/trpc';
+
+type Mocked<T> = {
+  [K in keyof T]: T[K] extends (...args: never[]) => unknown
+    ? jest.Mock
+    : Mocked<T[K]>;
 };
+
+// shortcut: procedure paths and kinds are checked, values are loose (`jest.Mock`); typing values needs full fixtures in ~70 suites.
+/** The client's own routes: a misspelt or removed procedure fails typecheck. */
+export type TrpcMock = Mocked<typeof trpc>;
 
 const PROCEDURE_CALLS = new Set(['query', 'mutate']);
 const ROUTE_NAME = /^[a-zA-Z][a-zA-Z0-9]*$/;
@@ -27,7 +34,7 @@ const orElse = (fn: jest.Mock, fallback: () => unknown): jest.Mock =>
 
 const procedures = new Map<string, jest.Mock>();
 
-const route = (path: string): TrpcMock => {
+const route = (path: string): unknown => {
   const children: Record<string, unknown> = Object.create(null);
   return new Proxy(children, {
     get: (target, key) => {
@@ -49,14 +56,14 @@ const route = (path: string): TrpcMock => {
       }
       return target[key];
     },
-  }) as TrpcMock;
+  });
 };
 
 /** What `trpc` is in a suite that mocks `utils/trpc`. */
-export const trpcMock = route('trpc');
+export const trpcMock = route('trpc') as TrpcMock;
 
 /** What `trpcFor(token)` answers: the server render's client, kept apart from `trpc`. */
-export const trpcForMock = route('trpcFor()');
+export const trpcForMock = route('trpcFor()') as TrpcMock;
 
 /** Every procedure called since the last clear, as `trpc.food.list.query`. */
 export const calledProcedures = () =>
@@ -64,6 +71,13 @@ export const calledProcedures = () =>
 
 const trpcFor = orElse(jest.fn(), () => trpcForMock);
 const plainTrpc = orElse(jest.fn(), () => trpcMock);
+
+/** Back to "every procedure rejects until mocked"; `utils/test/jest.setup.ts` runs it after each test. */
+export const resetTrpcMock = () => {
+  procedures.forEach((procedure) => procedure.mockReset());
+  trpcFor.mockReset();
+  plainTrpc.mockReset();
+};
 
 /** The `utils/trpc` module with `trpc` and `trpcFor` mocked, everything else real. */
 export const mockTrpcModule = () => ({

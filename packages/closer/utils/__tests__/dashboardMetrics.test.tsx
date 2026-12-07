@@ -46,7 +46,7 @@ const PROCEDURES = [
   'fundraiserFunnel',
   'navigationTop',
   'tokenSales',
-];
+] as const;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -70,15 +70,17 @@ describe('fetchMetricsDashboard', () => {
     expect(dashboard.kpi.query).toHaveBeenCalledWith(scoped);
     expect(dashboard.byCategory.query).toHaveBeenCalledWith(scoped);
     expect(dashboard.dailyTrends.query).toHaveBeenCalledWith(scoped);
-    [
-      'tokenFunnel',
-      'bookingFunnel',
-      'subscriptionsFunnel',
-      'citizenshipFunnel',
-      'coHousingFunnel',
-      'signupFunnel',
-      'fundraiserFunnel',
-    ].forEach((name) =>
+    (
+      [
+        'tokenFunnel',
+        'bookingFunnel',
+        'subscriptionsFunnel',
+        'citizenshipFunnel',
+        'coHousingFunnel',
+        'signupFunnel',
+        'fundraiserFunnel',
+      ] as const
+    ).forEach((name) =>
       expect(dashboard[name].query).toHaveBeenCalledWith(range),
     );
     expect(dashboard.navigationTop.query).toHaveBeenCalledWith({
