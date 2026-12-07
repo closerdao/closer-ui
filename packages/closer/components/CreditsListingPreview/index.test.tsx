@@ -5,17 +5,12 @@ import { renderWithNextIntl } from '../../test/utils';
 import CreditsListingPreview, { pickCreditExampleListing } from './index';
 
 let listings: any[] = [];
-const get = jest.fn(() => Promise.resolve(undefined));
 
 jest.mock('../../contexts/platform', () => ({
-  usePlatform: () => ({
-    platform: {
-      listing: {
-        get,
-        find: () => (listings.length ? fromJS(listings) : undefined),
-      },
-    },
-  }),
+  usePlatform: () => ({ platform: {} }),
+}));
+jest.mock('../../utils/listings', () => ({
+  useListings: () => (listings.length ? fromJS(listings) : undefined),
 }));
 
 const listing = (overrides: Record<string, unknown> = {}) => ({

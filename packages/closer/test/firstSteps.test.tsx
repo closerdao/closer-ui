@@ -28,6 +28,11 @@ const api = jest.requireMock('../utils/api.js').default as {
   post: jest.Mock;
 };
 
+jest.mock('../utils/hubEndpoints', () => ({
+  triggerDeploy: jest.fn(() => Promise.resolve()),
+}));
+const { triggerDeploy } = jest.requireMock('../utils/hubEndpoints');
+
 jest.mock('../contexts/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('../contexts/platform', () => ({ usePlatform: jest.fn() }));
 // The page imports the named export; the hook module offers both, so mock both
@@ -306,7 +311,7 @@ describe('the launch step', () => {
     await userEvent.click(screen.getByTestId('first-steps-deploy'));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/deploy', {});
+      expect(triggerDeploy).toHaveBeenCalled();
     });
     expect(
       await screen.findByTestId('first-steps-deploy-started'),

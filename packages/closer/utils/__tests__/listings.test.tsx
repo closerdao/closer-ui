@@ -2,7 +2,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { fromJS } from 'immutable';
 
-import api from '../api';
 import {
   ListingFilter,
   fetchListing,
@@ -13,18 +12,12 @@ import {
   storeListingsByIds,
   useListings,
 } from '../listings';
-import { isTrpcEnabled, trpc, trpcFor } from '../trpc';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-}));
+import { trpc, trpcFor } from '../trpc';
 
 const mockServerGet = jest.fn();
 
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpcFor: jest.fn(() => ({ listing: { get: { query: mockServerGet } } })),
   trpc: {
     listing: {
@@ -37,8 +30,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as { get: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const mockedTrpcFor = trpcFor as jest.Mock;
 const listing = trpc.listing as unknown as {
   list: { query: jest.Mock };
@@ -86,99 +77,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on the legacy API', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(false));
-
-  it('makes the GET /listing calls it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: [dorm, {}] } });
-
-    await expect(fetchListings({ limit: 30 })).resolves.toEqual([dorm, {}]);
-    await fetchListings();
-
-    expect(mockedApi.get).toHaveBeenNthCalledWith(1, '/listing', {
-      params: { limit: 30 },
-    });
-    expect(mockedApi.get.mock.calls[1]).toEqual(['/listing']);
-    expect(listing.list.query).not.toHaveBeenCalled();
-  });
-
-  it('makes the GET /listing/:idOrSlug calls it replaced', async () => {
-    mockedApi.get.mockResolvedValue({ data: { results: dorm } });
-
-    await expect(fetchListing('dorm')).resolves.toEqual(dorm);
-    await fetchListing('dorm', { cache: false });
-    await fetchListing('l1', { token: 'ssr-jwt' });
-    await fetchListing('l1', { token: undefined });
-
-    // The SSR pair is `{ headers: getBearerAuthHeaders(req) }`, with and without the cookie.
-    expect(mockedApi.get.mock.calls).toEqual([
-      ['/listing/dorm'],
-      ['/listing/dorm', { cache: false }],
-      ['/listing/l1', { headers: { Authorization: 'Bearer ssr-jwt' } }],
-      ['/listing/l1', { headers: undefined }],
-    ]);
-    expect(listing.get.query).not.toHaveBeenCalled();
-    expect(mockedTrpcFor).not.toHaveBeenCalled();
-  });
-
-  it('rejects when the request fails, so callers keep their fallbacks', async () => {
-    mockedApi.get.mockRejectedValue(new Error('Request failed with 404'));
-
-    await expect(fetchListing('gone')).rejects.toThrow(
-      'Request failed with 404',
-    );
-    await expect(fetchListings()).rejects.toThrow('Request failed with 404');
-  });
-
-  it('loads the list into the store and reads it from there', () => {
-    const platform = makePlatform();
-    const stored = fromJS([dorm]);
-    platform.listing.find.mockReturnValue(stored);
-
-    const { result, rerender } = renderHook(
-      ({ filter }) => useListings(platform, filter),
-      { initialProps: { filter: adminFilter } },
-    );
-    rerender({ filter: { ...adminFilter } });
-
-    expect(result.current).toBe(stored);
-    expect(platform.listing.get).toHaveBeenCalledTimes(1);
-    expect(platform.listing.get).toHaveBeenCalledWith(adminFilter);
-    expect(platform.listing.find).toHaveBeenCalledWith(adminFilter);
-
-    rerender({ filter: liosFilter });
-
-    expect(platform.listing.get).toHaveBeenLastCalledWith(liosFilter);
-    expect(listing.list.query).not.toHaveBeenCalled();
-  });
-
-  it('waits for the platform before loading', () => {
-    const { result } = renderHook(() => useListings(undefined, adminFilter));
-
-    expect(result.current).toBeUndefined();
-  });
-
-  it('stores listings by id through the store', async () => {
-    const platform = makePlatform();
-
-    await storeListingsByIds(platform, ['l1', 'l2']);
-    await storeListing(platform, 'l1');
-
-    expect(platform.listing.get).toHaveBeenCalledWith({
-      where: { _id: { $in: ['l1', 'l2'] } },
-    });
-    expect(platform.listing.getOne).toHaveBeenCalledWith('l1');
-    expect(listing.get.query).not.toHaveBeenCalled();
-  });
-
-  it('leaves EditModel on axios', () => {
-    expect(listingEditModelBackend()).toEqual({});
-  });
-});
-
 describe('on tRPC', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
   it('lists with only the caller limit, in the default order', async () => {
     listing.list.query.mockResolvedValue([dorm, {}]);
 
@@ -189,7 +88,6 @@ describe('on tRPC', () => {
       [{ limit: 30 }],
       [undefined],
     ]);
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads one by id or slug on the browser client', async () => {
@@ -202,7 +100,6 @@ describe('on tRPC', () => {
     expect(listing.get.query).toHaveBeenCalledTimes(3);
     expect(listing.get.query).toHaveBeenCalledWith({ idOrSlug: 'dorm' });
     expect(mockedTrpcFor).not.toHaveBeenCalled();
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('reads with a server render token on a client of its own', async () => {
@@ -365,26 +262,10 @@ const guestFilter = { where: { availableFor: { $in: ['guests'] } } };
 const teamFilter = { where: { availableFor: { $in: ['guests', 'team'] } } };
 
 describe('loadListings', () => {
-  it.each([residenciesFilter, guestFilter, teamFilter])(
-    'makes the store read it replaced with the group off: %j',
-    async (filter) => {
-      mockedEnabled.mockReturnValue(false);
-      const platform = makePlatform();
-
-      await loadListings(platform, filter);
-
-      expect(mockedEnabled).toHaveBeenCalledWith('13.0a');
-      expect(platform.listing.get.mock.calls).toEqual([[filter]]);
-      expect(listing.list.query).not.toHaveBeenCalled();
-      expect(listing.get.query).not.toHaveBeenCalled();
-    },
-  );
-
   it.each([
     [guestFilter, { sortBy: '-created', availableFor: ['guests'] }],
     [teamFilter, { sortBy: '-created', availableFor: ['guests', 'team'] }],
   ])('loads listing.list under the store key: %j', async (filter, input) => {
-    mockedEnabled.mockReturnValue(true);
     listing.list.query.mockResolvedValue([dorm]);
     const platform = makePlatform();
 
@@ -400,7 +281,6 @@ describe('loadListings', () => {
   });
 
   it('loads each listing of an id filter once, leaving out the ones it cannot read', async () => {
-    mockedEnabled.mockReturnValue(true);
     listing.get.query.mockImplementation(({ idOrSlug }) =>
       idOrSlug === 'l1' ? Promise.resolve(dorm) : Promise.reject(notFound()),
     );
@@ -419,7 +299,6 @@ describe('loadListings', () => {
   });
 
   it('rejects the load as an API error when listing.list fails', async () => {
-    mockedEnabled.mockReturnValue(true);
     listing.list.query.mockRejectedValue(notFound());
     const platform = makePlatform();
 

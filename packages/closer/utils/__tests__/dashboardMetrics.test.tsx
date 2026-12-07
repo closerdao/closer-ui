@@ -1,6 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
 import {
   fetchDashboardStat,
   fetchMetricsDashboard,
@@ -13,13 +12,8 @@ import {
 import { getDashboardStatSpecs } from '../dashboardStats.helpers';
 import { readMetricsApiMessage } from '../metricsDashboard.helpers';
 import * as builders from '../performance.utils';
-import { isTrpcEnabled, trpc } from '../trpc';
+import { trpc } from '../trpc';
 import fixture from './metricFilters.json';
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-}));
 
 jest.mock('../trpc', () => {
   const procedures = [
@@ -41,7 +35,6 @@ jest.mock('../trpc', () => {
   ];
   return {
     ...jest.requireActual('../trpc'),
-    isTrpcEnabled: jest.fn(),
     trpc: {
       metricDashboard: Object.fromEntries(
         procedures.map((name) => [name, { query: jest.fn() }]),
@@ -51,8 +44,6 @@ jest.mock('../trpc', () => {
   };
 });
 
-const mockedGet = (api as unknown as { get: jest.Mock }).get;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const dashboard = trpc.metricDashboard as unknown as Record<
   string,
   { query: jest.Mock }
@@ -89,90 +80,10 @@ const PROCEDURES = [
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockedEnabled.mockReturnValue(false);
 });
 
 describe('fetchMetricsDashboard', () => {
-  it('sends the twelve legacy GETs with tRPC off', async () => {
-    mockedGet.mockImplementation((path: string) =>
-      Promise.resolve({ data: { results: [path] } }),
-    );
-
-    const settled = await fetchMetricsDashboard({
-      start: START,
-      end: END,
-      categories: 'booking,token',
-      limit: 25,
-    });
-
-    const scoped = {
-      params: { start: START, end: END, categories: 'booking,token' },
-    };
-    const range = { params: { start: START, end: END } };
-    expect(mockedGet.mock.calls).toEqual([
-      ['/metrics/dashboard/kpi', scoped],
-      ['/metrics/dashboard/by-category', scoped],
-      ['/metrics/dashboard/daily-trends', scoped],
-      ['/metrics/dashboard/token-funnel', range],
-      ['/metrics/dashboard/booking-funnel', range],
-      ['/metrics/dashboard/subscriptions-funnel', range],
-      ['/metrics/dashboard/citizenship-funnel', range],
-      ['/metrics/dashboard/co-housing-funnel', range],
-      ['/metrics/dashboard/signup-funnel', range],
-      ['/metrics/dashboard/fundraiser-funnel', range],
-      [
-        '/metrics/dashboard/navigation-top',
-        { params: { start: START, end: END, limit: 25 } },
-      ],
-      ['/metrics/token-sales'],
-    ]);
-    expect(settled[0]).toEqual({
-      status: 'fulfilled',
-      value: ['/metrics/dashboard/kpi'],
-    });
-    expect(settled[11]).toEqual({
-      status: 'fulfilled',
-      value: ['/metrics/token-sales'],
-    });
-    PROCEDURES.forEach((name) =>
-      expect(dashboard[name].query).not.toHaveBeenCalled(),
-    );
-  });
-
-  it('leaves categories out when every category is selected', async () => {
-    mockedGet.mockResolvedValue({ data: { results: [] } });
-
-    await fetchMetricsDashboard({ start: START, end: END, limit: 50 });
-
-    expect(mockedGet).toHaveBeenCalledWith('/metrics/dashboard/kpi', {
-      params: { start: START, end: END },
-    });
-  });
-
-  it('settles a failed legacy read on its own', async () => {
-    const unauthorized = Object.assign(new Error('401'), {
-      response: { status: 401 },
-    });
-    mockedGet.mockImplementation((path: string) =>
-      path === '/metrics/token-sales'
-        ? Promise.reject(unauthorized)
-        : Promise.resolve({ data: { results: [] } }),
-    );
-
-    const settled = await fetchMetricsDashboard({
-      start: START,
-      end: END,
-      limit: 50,
-    });
-
-    expect(settled.slice(0, 11).every((s) => s.status === 'fulfilled')).toBe(
-      true,
-    );
-    expect(settled[11]).toEqual({ status: 'rejected', reason: unauthorized });
-  });
-
-  it('calls the twelve procedures with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls the twelve procedures', async () => {
     PROCEDURES.forEach((name) =>
       dashboard[name].query.mockResolvedValue([name]),
     );
@@ -209,11 +120,9 @@ describe('fetchMetricsDashboard', () => {
     expect(settled.map((s) => s.status === 'fulfilled' && s.value)).toEqual(
       PROCEDURES.map((name) => [name]),
     );
-    expect(mockedGet).not.toHaveBeenCalled();
   });
 
   it('sends no categories over tRPC when none are picked', async () => {
-    mockedEnabled.mockReturnValue(true);
     PROCEDURES.forEach((name) => dashboard[name].query.mockResolvedValue([]));
 
     await fetchMetricsDashboard({ start: START, end: END, limit: 50 });
@@ -228,7 +137,6 @@ describe('fetchMetricsDashboard', () => {
     ['FORBIDDEN', 403],
     ['UNAUTHORIZED', 401],
   ])('rejects %s as legacy 401', async (code, httpStatus) => {
-    mockedEnabled.mockReturnValue(true);
     PROCEDURES.forEach((name) =>
       dashboard[name].query.mockRejectedValue(
         trpcError(code, httpStatus, 'Not allowed'),
@@ -251,7 +159,6 @@ describe('fetchMetricsDashboard', () => {
   });
 
   it('keeps a BAD_REQUEST message where the page reads it', async () => {
-    mockedEnabled.mockReturnValue(true);
     PROCEDURES.forEach((name) => dashboard[name].query.mockResolvedValue([]));
     dashboard.kpi.query.mockRejectedValue(
       trpcError('BAD_REQUEST', 400, 'start must be before or equal to end.'),
@@ -277,19 +184,10 @@ describe('fetchMetricsDashboard', () => {
 describe('fetchTokenSales', () => {
   const rows = [{ value: '5', created: START }];
 
-  it('reads GET /metrics/token-sales with tRPC off', async () => {
-    mockedGet.mockResolvedValue({ data: { results: rows } });
-
-    await expect(fetchTokenSales()).resolves.toEqual(rows);
-    expect(mockedGet.mock.calls).toEqual([['/metrics/token-sales']]);
-  });
-
-  it('reads metricDashboard.tokenSales with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads metricDashboard.tokenSales', async () => {
     dashboard.tokenSales.query.mockResolvedValue(rows);
 
     await expect(fetchTokenSales()).resolves.toEqual(rows);
-    expect(mockedGet).not.toHaveBeenCalled();
   });
 });
 
@@ -382,17 +280,7 @@ describe('loadMetricCount', () => {
     metric: { getCount: jest.fn(), setCount: jest.fn() },
   });
 
-  it('asks the store for GET /count/metric with tRPC off', async () => {
-    const store = platform();
-
-    await loadMetricCount(store, filter);
-
-    expect(store.metric.getCount).toHaveBeenCalledWith(filter);
-    expect(dashboard.count.query).not.toHaveBeenCalled();
-  });
-
-  it('stores metricDashboard.count under the same filter with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('stores metricDashboard.count under the same filter', async () => {
     dashboard.count.query.mockResolvedValue(9);
     const store = platform();
 
@@ -414,7 +302,6 @@ describe('loadMetricCount', () => {
       (name) => [name, rows.find((row) => row.builder === name)!] as const,
     ),
   )('counts the fixture %s with its fixture input', async (_name, row) => {
-    mockedEnabled.mockReturnValue(true);
     dashboard.count.query.mockResolvedValue(2);
     const store = platform();
     const sent = { where: row.sent };
@@ -425,8 +312,7 @@ describe('loadMetricCount', () => {
     expect(store.metric.setCount).toHaveBeenCalledWith(sent, 2);
   });
 
-  it('sends value for the affiliate traffic count with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('sends value for the affiliate traffic count', async () => {
     dashboard.count.query.mockResolvedValue(4);
     const store = platform();
     const traffic = {
@@ -448,19 +334,7 @@ describe('loadMetricCount', () => {
     expect(store.metric.setCount).toHaveBeenCalledWith(traffic, 4);
   });
 
-  it('passes the affiliate traffic filter to the store unchanged with tRPC off', async () => {
-    const store = platform();
-    const traffic = { where: { event: 'referral-view', value: 'user-1' } };
-
-    await loadMetricCount(store, traffic);
-
-    expect(store.metric.getCount).toHaveBeenCalledWith(traffic);
-    expect(store.metric.getCount.mock.calls[0][0]).toBe(traffic);
-    expect(dashboard.count.query).not.toHaveBeenCalled();
-  });
-
   it('leaves the store alone when the count fails', async () => {
-    mockedEnabled.mockReturnValue(true);
     dashboard.count.query.mockRejectedValue(
       trpcError('FORBIDDEN', 403, 'Not allowed'),
     );
@@ -478,30 +352,7 @@ describe('loadMetricPoints and findMetricPoints', () => {
     timeFrame: 'allTime',
   });
 
-  it('lists the basket into the store and sums point ?? 1 with tRPC off', async () => {
-    const store = {
-      metric: {
-        get: jest.fn(),
-        find: jest.fn(() => ({
-          toJS: () => [{ point: 3 }, {}, { point: 4 }],
-        })),
-      },
-    };
-
-    await loadMetricPoints(store, basket);
-
-    expect(store.metric.get).toHaveBeenCalledWith(basket);
-    expect(findMetricPoints(store, basket)).toBe(8);
-    expect(store.metric.find).toHaveBeenCalledWith(basket);
-  });
-
-  it('sums nothing for a store entry that is not a list', () => {
-    const store = { metric: { find: () => undefined } };
-    expect(findMetricPoints(store, basket)).toBe(0);
-  });
-
-  it('stores metricDashboard.sumPoints with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('stores metricDashboard.sumPoints', async () => {
     dashboard.sumPoints.query.mockResolvedValue(12);
     const store = {
       metric: { setSum: jest.fn(), findSum: jest.fn(() => 12) },
@@ -547,19 +398,7 @@ describe('fetchDashboardStat', () => {
   };
   const tokenSaleStat = rows.find((row) => row.builder === 'tokenSaleStat')!;
 
-  it('lists token-sale metrics and sums value with tRPC off', async () => {
-    mockedGet.mockResolvedValue({
-      data: { results: [{ value: '2' }, { value: '3.5' }] },
-    });
-
-    await expect(fetchDashboardStat(tokensQuery(false))).resolves.toBe(5.5);
-    expect(mockedGet).toHaveBeenCalledWith('/metric', {
-      params: { where: tokenSaleStat.sent, limit: 5000 },
-    });
-  });
-
-  it('asks metricDashboard.tokenSaleTotal with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('asks metricDashboard.tokenSaleTotal', async () => {
     dashboard.tokenSaleTotal.query.mockResolvedValue(42);
 
     await expect(fetchDashboardStat(tokensQuery(false))).resolves.toBe(42);
@@ -567,11 +406,9 @@ describe('fetchDashboardStat', () => {
       createdAfter: START,
       createdBefore: END,
     });
-    expect(mockedGet).not.toHaveBeenCalled();
   });
 
   it('sends no range for all time and reads FORBIDDEN as 0', async () => {
-    mockedEnabled.mockReturnValue(true);
     dashboard.tokenSaleTotal.query.mockRejectedValue(
       trpcError('FORBIDDEN', 403, 'Not allowed'),
     );
@@ -580,8 +417,7 @@ describe('fetchDashboardStat', () => {
     expect(dashboard.tokenSaleTotal.query).toHaveBeenCalledWith({});
   });
 
-  it('reads a booking stat from booking.stats with tRPC on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('reads a booking stat from booking.stats', async () => {
     (
       trpc as unknown as { booking: { stats: { query: jest.Mock } } }
     ).booking.stats.query.mockResolvedValue({
@@ -595,6 +431,5 @@ describe('fetchDashboardStat', () => {
     await expect(
       fetchDashboardStat({ kind: 'count', model: 'booking', where: {} }),
     ).resolves.toBe(4);
-    expect(mockedGet).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,6 @@ import { paidStatuses } from '../constants';
 import type { StayStatus } from '../types/stay';
 import api from './api';
 import { fetchBookingStat } from './bookings';
-import { isTrpcEnabled } from './trpc';
 import { fetchUserCount } from './users';
 
 /**
@@ -286,13 +285,9 @@ export const sumMetricValues = (data: unknown): number => {
 
 export const fetchStatValue = async (query: StatQuery): Promise<number> => {
   try {
-    if (query.kind === 'count' && query.model === 'user' && isTrpcEnabled())
+    if (query.kind === 'count' && query.model === 'user')
       return await fetchUserCount(query.where);
-    if (
-      query.kind !== 'metricSum' &&
-      query.model === 'booking' &&
-      isTrpcEnabled()
-    )
+    if (query.kind !== 'metricSum' && query.model === 'booking')
       return await fetchBookingStat(query);
     const res = await api.get(statQueryToPath(query), {
       params:

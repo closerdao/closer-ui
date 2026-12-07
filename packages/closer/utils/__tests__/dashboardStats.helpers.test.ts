@@ -12,7 +12,6 @@ import {
   statQueryToPath,
   sumMetricValues,
 } from '../dashboardStats.helpers';
-import { isTrpcEnabled } from '../trpc';
 import { fetchUserCount } from '../users';
 
 const get = jest.fn();
@@ -22,11 +21,8 @@ jest.mock('../api', () => ({
   default: { get: (...args: unknown[]) => get(...args) },
 }));
 
-jest.mock('../trpc', () => ({ isTrpcEnabled: jest.fn() }));
-
 jest.mock('../users', () => ({ fetchUserCount: jest.fn() }));
 
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const mockedFetchUserCount = fetchUserCount as jest.Mock;
 
 const noFeatures: DashboardFeatures = {
@@ -213,28 +209,10 @@ describe('sumMetricValues', () => {
 describe('fetchStatValue', () => {
   beforeEach(() => {
     get.mockReset();
-    mockedEnabled.mockReset();
     mockedFetchUserCount.mockReset();
   });
 
-  it('sends the where clause and returns the scalar', async () => {
-    get.mockResolvedValue({ data: { results: 12 } });
-
-    const value = await fetchStatValue({
-      kind: 'count',
-      model: 'user',
-      where: { roles: { $in: ['member'] } },
-    });
-
-    expect(value).toBe(12);
-    expect(get).toHaveBeenCalledWith('/count/user', {
-      params: { where: { roles: { $in: ['member'] } } },
-    });
-    expect(mockedFetchUserCount).not.toHaveBeenCalled();
-  });
-
-  it('counts users over tRPC when it is enabled', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('counts users over tRPC', async () => {
     mockedFetchUserCount.mockResolvedValue(7);
 
     const value = await fetchStatValue({
@@ -266,7 +244,7 @@ describe('fetchStatValue', () => {
   });
 
   it('degrades to zero when a request fails', async () => {
-    get.mockRejectedValue(new Error('boom'));
+    mockedFetchUserCount.mockRejectedValue(new Error('boom'));
 
     await expect(
       fetchStatValue({ kind: 'count', model: 'user', where: {} }),

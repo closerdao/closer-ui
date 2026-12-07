@@ -26,10 +26,10 @@ jest.mock('../contexts/platform', () => ({
   usePlatform: jest.fn(),
 }));
 
-jest.mock('../utils/dashboardMetrics', () => {
-  const actual = jest.requireActual('../utils/dashboardMetrics');
-  return { ...actual, loadMetricCount: jest.fn(actual.loadMetricCount) };
-});
+jest.mock('../utils/dashboardMetrics', () => ({
+  ...jest.requireActual('../utils/dashboardMetrics'),
+  loadMetricCount: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('../utils/metrics', () => ({
   logMetric: jest.fn(() => Promise.resolve()),
 }));
@@ -167,7 +167,7 @@ describe('AffiliatePage (settings)', () => {
     ).toHaveAttribute('href', '/ambassadors');
   });
 
-  it('counts its referral views through loadMetricCount, the legacy request unchanged', async () => {
+  it('counts its referral views through loadMetricCount', async () => {
     const platform = makePlatform();
     (usePlatform as jest.Mock).mockReturnValue({ platform });
     renderWithNextIntl(<AffiliatePage />);
@@ -181,7 +181,6 @@ describe('AffiliatePage (settings)', () => {
     await waitFor(() =>
       expect(loadMetricCount).toHaveBeenCalledWith(platform, traffic),
     );
-    expect(platform.metric.getCount).toHaveBeenCalledWith(traffic);
   });
 
   it('builds referral links for the platform it runs on', async () => {

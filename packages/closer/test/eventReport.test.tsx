@@ -38,9 +38,12 @@ jest.mock('next/dynamic', () => ({
   default: () => jest.requireMock('../components/ui/Charts/DonutChart').default,
 }));
 
-const mockedApi = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-};
+jest.mock('../utils/events', () => ({
+  fetchEvent: jest.fn(),
+  fetchEventReport: jest.fn(),
+}));
+
+const { fetchEvent, fetchEventReport } = jest.requireMock('../utils/events');
 
 const report: EventReport = {
   event: {
@@ -131,7 +134,8 @@ const emptyReport: EventReport = {
 
 describe('EventReportPage', () => {
   beforeEach(() => {
-    mockedApi.get.mockReset();
+    fetchEvent.mockReset();
+    fetchEventReport.mockReset();
   });
 
   it('renders the merged totals from the report endpoint', () => {
@@ -288,45 +292,40 @@ describe('EventReportPage', () => {
   });
 
   it('resolves the slug to an id before asking for the report', async () => {
-    mockedApi.get
-      .mockResolvedValueOnce({
-        data: { results: { _id: '664000000000000000000009' } },
-      })
-      .mockResolvedValueOnce({ data: { results: report } });
+    fetchEvent.mockResolvedValueOnce({ _id: '664000000000000000000009' });
+    fetchEventReport.mockResolvedValueOnce(report);
 
     const props = await (EventReportPage as any).getInitialProps({
       query: { slug: 'citizen-gathering' },
     });
 
-    expect(mockedApi.get).toHaveBeenNthCalledWith(
-      1,
-      '/event/citizen-gathering',
+    expect(fetchEvent).toHaveBeenCalledWith(
+      'citizen-gathering',
       expect.anything(),
     );
-    expect(mockedApi.get).toHaveBeenNthCalledWith(
-      2,
-      '/events/664000000000000000000009/report',
-      expect.anything(),
+    expect(fetchEventReport).toHaveBeenCalledWith(
+      '664000000000000000000009',
+      undefined,
     );
     expect(props.report).toEqual(report);
   });
 
   it('skips the lookup when the route already carries an id', async () => {
-    mockedApi.get.mockResolvedValueOnce({ data: { results: report } });
+    fetchEventReport.mockResolvedValueOnce(report);
 
     await (EventReportPage as any).getInitialProps({
       query: { slug: '664000000000000000000009' },
     });
 
-    expect(mockedApi.get).toHaveBeenCalledTimes(1);
-    expect(mockedApi.get).toHaveBeenCalledWith(
-      '/events/664000000000000000000009/report',
-      expect.anything(),
+    expect(fetchEvent).not.toHaveBeenCalled();
+    expect(fetchEventReport).toHaveBeenCalledWith(
+      '664000000000000000000009',
+      undefined,
     );
   });
 
   it('passes the API status through so the page can pick an error screen', async () => {
-    mockedApi.get.mockRejectedValueOnce({
+    fetchEventReport.mockRejectedValueOnce({
       response: { status: 401, data: { error: 'Authentication required' } },
     });
 
