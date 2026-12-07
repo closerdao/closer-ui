@@ -19,6 +19,13 @@ export const submitCitizenApplication =
     return trpc.citizenship.submitApplication.mutate().catch(throwApiError);
   };
 
+// Stamps `citizenship.appliedAt` on the first save.
+export const saveCitizenWhy = async (
+  why: string,
+): Promise<CitizenApplyResult> => {
+  return trpc.citizenship.saveWhy.mutate({ why }).catch(throwApiError);
+};
+
 export const fetchHasStayedMinDuration =
   async (): Promise<HasStayedMinDurationResult> => {
     return trpc.citizenship.hasStayedMinDuration.query().catch(throwApiError);
