@@ -9,7 +9,6 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
-import api from '../utils/api.js';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -23,11 +22,20 @@ jest.mock('../utils/api.js', () => ({
   __esModule: true,
   default: {
     get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() =>
-      Promise.resolve({ data: { results: { _id: 'app-1' } } }),
-    ),
   },
 }));
+
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    application: {
+      create: { mutate: jest.fn(() => Promise.resolve({ _id: 'app-1' })) },
+    },
+  },
+}));
+
+const mockedCreate = jest.requireMock('../utils/trpc').trpc.application.create
+  .mutate as jest.Mock;
 
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 
@@ -141,8 +149,7 @@ describe('CloserEmailCollector next steps', () => {
     );
     await submitApplication();
 
-    expect((api as unknown as { post: jest.Mock }).post).toHaveBeenCalledWith(
-      '/application',
+    expect(mockedCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         fields: {
           projectCommunityName: 'Solarpunk Village',
@@ -177,7 +184,7 @@ describe('CloserEmailCollector next steps', () => {
     expect(
       await screen.findByText('Please enter a valid link'),
     ).toBeInTheDocument();
-    expect((api as unknown as { post: jest.Mock }).post).not.toHaveBeenCalled();
+    expect(mockedCreate).not.toHaveBeenCalled();
   });
 
   it('shows a signed-in member instead of asking their name and email', async () => {
@@ -209,8 +216,7 @@ describe('CloserEmailCollector next steps', () => {
     });
 
     // The application is signed with the account, not a retyped identity.
-    expect((api as unknown as { post: jest.Mock }).post).toHaveBeenCalledWith(
-      '/application',
+    expect(mockedCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Ada Lovelace',
         email: 'ada@example.com',
@@ -233,7 +239,7 @@ describe('CloserEmailCollector next steps', () => {
 
   it('still stores answers when the API does not return an application id', async () => {
     mockedUseAuth.mockReturnValue({ isAuthenticated: false });
-    (api.post as jest.Mock).mockResolvedValueOnce({ data: {} });
+    mockedCreate.mockResolvedValueOnce({});
 
     renderModal();
     await submitApplication();

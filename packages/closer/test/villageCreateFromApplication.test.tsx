@@ -41,6 +41,14 @@ const api = jest.requireMock('../utils/api.js').default as {
 const mockGet = api.get;
 const mockPost = api.post;
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { application: { get: { query: jest.fn() } } },
+}));
+
+const mockGetApplication = jest.requireMock('../utils/trpc').trpc.application
+  .get.query as jest.Mock;
+
 const application = {
   _id: 'app-1',
   name: 'Ada Lovelace',
@@ -65,7 +73,8 @@ describe('CreateVillagePage from an application', () => {
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
-    mockGet.mockResolvedValue({ data: { results: application } });
+    mockGetApplication.mockReset();
+    mockGetApplication.mockResolvedValue(application);
     mockPost.mockResolvedValue({ data: { results: { _id: 'v1' } } });
     (useAuth as jest.Mock).mockReturnValue({
       isAuthenticated: true,
@@ -90,7 +99,7 @@ describe('CreateVillagePage from an application', () => {
     expect(labelled('Latitude *')).toHaveValue('41.15');
     expect(labelled('Longitude *')).toHaveValue('-8.61');
 
-    expect(mockGet).toHaveBeenCalledWith('/application/app-1');
+    expect(mockGetApplication).toHaveBeenCalledWith({ id: 'app-1' });
   });
 
   it('records the application on the created village', async () => {
@@ -117,7 +126,7 @@ describe('CreateVillagePage from an application', () => {
   });
 
   it('still links the village when the application cannot be loaded', async () => {
-    mockGet.mockRejectedValue(new Error('gone'));
+    mockGetApplication.mockRejectedValue(new Error('gone'));
 
     renderWithNextIntl(<CreateVillagePage />);
 
@@ -133,7 +142,7 @@ describe('CreateVillagePage from an application', () => {
     await waitFor(() => {
       expect(labelled('Village name *')).toHaveValue('');
     });
-    expect(mockGet).not.toHaveBeenCalled();
+    expect(mockGetApplication).not.toHaveBeenCalled();
   });
 });
 
@@ -150,13 +159,12 @@ describe('CreateVillagePage from a lead', () => {
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
+    mockGetApplication.mockReset();
     mockGet.mockImplementation(async (url: string) => {
       if (url === '/leads/lead-1') return { data: { results: lead } };
-      if (url === '/application/app-1') {
-        return { data: { results: application } };
-      }
       throw new Error(`unexpected GET ${url}`);
     });
+    mockGetApplication.mockResolvedValue(application);
     mockPost.mockResolvedValue({ data: { results: { _id: 'v1' } } });
     (useAuth as jest.Mock).mockReturnValue({
       isAuthenticated: true,
@@ -173,7 +181,7 @@ describe('CreateVillagePage from a lead', () => {
       expect(labelled('Village name *')).toHaveValue('Riverbank');
     });
     expect(mockGet).toHaveBeenCalledWith('/leads/lead-1', expect.anything());
-    expect(mockGet).toHaveBeenCalledWith('/application/app-1');
+    expect(mockGetApplication).toHaveBeenCalledWith({ id: 'app-1' });
     expect(screen.getByLabelText(/Keep as a draft/)).toBeChecked();
 
     await userEvent.click(
