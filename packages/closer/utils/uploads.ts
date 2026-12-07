@@ -1,7 +1,6 @@
 import { UPLOAD_PHOTO_PATH } from '../constants/api.constants';
-import api, { doRefresh, notifySessionInvalid } from './api';
+import { doRefresh, notifySessionInvalid } from './authRefresh';
 import { getAccessToken } from './authStorage';
-import { isTrpcEnabled } from './trpc';
 
 export type UploadedPhoto = {
   _id: string;
@@ -13,20 +12,14 @@ export type UploadedPhoto = {
 type UploadPhotoResponse = { data: { results: UploadedPhoto } };
 
 // The tRPC server answers uploads as plain HTTP on the origin that serves `/trpc`.
-const uploadUrl = (path: string, group?: string): string =>
-  isTrpcEnabled(group)
-    ? `${(process.env.NEXT_PUBLIC_TRPC_URL ?? '').replace(/\/trpc\/?$/, '')}${path}`
-    : `${process.env.NEXT_PUBLIC_API_URL}${path}`;
+const uploadUrl = (path: string): string =>
+  `${(process.env.NEXT_PUBLIC_TRPC_URL ?? '').replace(/\/trpc\/?$/, '')}${path}`;
 
 export const photoUploadUrl = (): string => uploadUrl(UPLOAD_PHOTO_PATH);
 
-const postForm = (
-  path: string,
-  formData: FormData,
-  group?: string,
-): Promise<Response> => {
+const postForm = (path: string, formData: FormData): Promise<Response> => {
   const token = getAccessToken();
-  return fetch(uploadUrl(path, group), {
+  return fetch(uploadUrl(path), {
     method: 'POST',
     body: formData,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -53,12 +46,11 @@ const uploadError = async (response: Response): Promise<Error> => {
 };
 
 // Like the tRPC client: a 401 refreshes once through the shared lock and retries.
-const uploadThroughTrpc = async <T>(
+export const uploadForm = async <T>(
   path: string,
   formData: FormData,
-  group?: string,
 ): Promise<{ data: T }> => {
-  let response = await postForm(path, formData, group);
+  let response = await postForm(path, formData);
   if (response.status === 401) {
     const refreshed = await doRefresh().then(
       () => true,
@@ -67,22 +59,11 @@ const uploadThroughTrpc = async <T>(
         return false;
       },
     );
-    if (refreshed) response = await postForm(path, formData, group);
+    if (refreshed) response = await postForm(path, formData);
   }
   if (!response.ok) throw await uploadError(response);
   return { data: await response.json() };
 };
-
-export const uploadForm = <T>(
-  path: string,
-  formData: FormData,
-  group?: string,
-): Promise<{ data: T }> =>
-  isTrpcEnabled(group)
-    ? uploadThroughTrpc<T>(path, formData, group)
-    : api.post<T>(path, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
 
 export const uploadPhoto = (formData: FormData): Promise<UploadPhotoResponse> =>
   uploadForm<UploadPhotoResponse['data']>(UPLOAD_PHOTO_PATH, formData);

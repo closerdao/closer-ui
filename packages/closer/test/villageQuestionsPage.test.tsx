@@ -4,28 +4,22 @@ import React from 'react';
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { TRPCClientError } from '@trpc/client';
 
 import { useAuth } from '../contexts/auth';
 import VillageQuestionsPage from '../pages/villages/[slug]/tell-us-more';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the utils import.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  invalidateGetCache: jest.fn(),
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
+const villageGet = trpcMock.village.get.query;
+const questionsQuery = trpcMock.lead.questions.query;
+const answerMutate = trpcMock.lead.answer.mutate;
 
 const village = {
   _id: 'v1',
@@ -50,13 +44,11 @@ const questions = [
 
 /** The page reads the village first, then its questions. */
 const mockRoutes = (rows = questions) => {
-  api.get.mockImplementation((url: string) => {
-    if (url.includes('/questions')) {
-      return Promise.resolve({
-        data: { villageId: 'v1', leadId: 'l1', questions: rows },
-      });
-    }
-    return Promise.resolve({ data: { results: village } });
+  villageGet.mockResolvedValue(village);
+  questionsQuery.mockResolvedValue({
+    villageId: 'v1',
+    leadId: 'l1',
+    questions: rows,
   });
 };
 
@@ -68,8 +60,9 @@ const box = (label: string) =>
 
 describe('the village questions page', () => {
   beforeEach(() => {
-    api.get.mockReset();
-    api.post.mockReset();
+    villageGet.mockReset();
+    questionsQuery.mockReset();
+    answerMutate.mockReset();
     (useRouter as jest.Mock).mockReturnValue({
       query: { slug: 'riverbank' },
       push: jest.fn(),
@@ -108,26 +101,22 @@ describe('the village questions page', () => {
     renderWithNextIntl(<VillageQuestionsPage />);
 
     await screen.findByText('Who owns the land?');
-    expect(api.get).toHaveBeenCalledWith('/village/v1/questions', {
-      cache: false,
-    });
+    expect(questionsQuery).toHaveBeenCalledWith({ id: 'v1' });
   });
 
   it('posts only the answer that changed, and adopts the list that comes back', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        villageId: 'v1',
-        questions: [
-          {
-            id: 'a1',
-            question: 'Who owns the land?',
-            answer: 'A community land trust, since 2019.',
-            answeredAt: '2026-09-02T09:00:00.000Z',
-            source: 'answered',
-          },
-          questions[1],
-        ],
-      },
+    answerMutate.mockResolvedValue({
+      villageId: 'v1',
+      questions: [
+        {
+          id: 'a1',
+          question: 'Who owns the land?',
+          answer: 'A community land trust, since 2019.',
+          answeredAt: '2026-09-02T09:00:00.000Z',
+          source: 'answered',
+        },
+        questions[1],
+      ],
     });
     renderWithNextIntl(<VillageQuestionsPage />);
     await screen.findByText('Who owns the land?');
@@ -141,7 +130,8 @@ describe('the village questions page', () => {
     );
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/village/v1/answers', {
+      expect(answerMutate).toHaveBeenCalledWith({
+        id: 'v1',
         answers: [{ id: 'a1', answer: 'A community land trust, since 2019.' }],
       }),
     );
@@ -152,20 +142,18 @@ describe('the village questions page', () => {
   });
 
   it('folds the answered question away, then tucks it into the drawer', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        villageId: 'v1',
-        questions: [
-          {
-            id: 'a1',
-            question: 'Who owns the land?',
-            answer: 'A community land trust.',
-            answeredAt: '2026-09-02T09:00:00.000Z',
-            source: 'answered',
-          },
-          questions[1],
-        ],
-      },
+    answerMutate.mockResolvedValue({
+      villageId: 'v1',
+      questions: [
+        {
+          id: 'a1',
+          question: 'Who owns the land?',
+          answer: 'A community land trust.',
+          answeredAt: '2026-09-02T09:00:00.000Z',
+          source: 'answered',
+        },
+        questions[1],
+      ],
     });
     renderWithNextIntl(<VillageQuestionsPage />);
     await screen.findByText('Who owns the land?');
@@ -196,19 +184,17 @@ describe('the village questions page', () => {
         source: 'enrichment',
       },
     ]);
-    api.post.mockResolvedValue({
-      data: {
-        villageId: 'v1',
-        questions: [
-          {
-            id: 'a1',
-            question: 'Who owns the land?',
-            answer: 'A land trust.',
-            source: 'answered',
-          },
-          { id: 'a3', question: 'What is the plan for water?' },
-        ],
-      },
+    answerMutate.mockResolvedValue({
+      villageId: 'v1',
+      questions: [
+        {
+          id: 'a1',
+          question: 'Who owns the land?',
+          answer: 'A land trust.',
+          source: 'answered',
+        },
+        { id: 'a3', question: 'What is the plan for water?' },
+      ],
     });
     renderWithNextIntl(<VillageQuestionsPage />);
     await screen.findByText('Who owns the land?');
@@ -229,14 +215,12 @@ describe('the village questions page', () => {
   });
 
   it('keeps a cleared answer open instead of folding it away', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        villageId: 'v1',
-        questions: [
-          questions[0],
-          { id: 'a2', question: 'How many people live there?', answer: null },
-        ],
-      },
+    answerMutate.mockResolvedValue({
+      villageId: 'v1',
+      questions: [
+        questions[0],
+        { id: 'a2', question: 'How many people live there?', answer: null },
+      ],
     });
     renderWithNextIntl(<VillageQuestionsPage />);
     await screen.findByText('Who owns the land?');
@@ -281,14 +265,11 @@ describe('the village questions page', () => {
   });
 
   it('sends a viewer the route refuses to 401 rather than an error page', async () => {
-    api.get.mockImplementation((url: string) => {
-      if (url.includes('/questions')) {
-        return Promise.reject({
-          response: { status: 403, data: { error: 'Not your village' } },
-        });
-      }
-      return Promise.resolve({ data: { results: village } });
-    });
+    questionsQuery.mockRejectedValue(
+      Object.assign(new TRPCClientError('Not your village'), {
+        data: { code: 'FORBIDDEN', httpStatus: 403 },
+      }),
+    );
 
     renderWithNextIntl(<VillageQuestionsPage />);
 

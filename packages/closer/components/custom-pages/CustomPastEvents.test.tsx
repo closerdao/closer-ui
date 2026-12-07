@@ -1,24 +1,26 @@
 import React from 'react';
 
 import { screen } from '@testing-library/react';
-import { fromJS } from 'immutable';
 
 import { renderWithNextIntl } from '../../test/utils';
+import { loadEvents } from '../../utils/events';
 import CustomPastEvents from './CustomPastEvents';
 
-const get = jest.fn();
 // The provider memoises platform; the effect reloads on a new one.
-const mockPlatform = { event: { get } };
+const mockPlatform = { event: {} };
+
+jest.mock('../../utils/events', () => ({ loadEvents: jest.fn() }));
 
 jest.mock('../../contexts/platform', () => ({
   usePlatform: () => ({ platform: mockPlatform }),
 }));
 
-describe('CustomPastEvents on the legacy API', () => {
+describe('CustomPastEvents', () => {
+  const get = loadEvents as jest.Mock;
   beforeEach(() => get.mockReset());
 
-  it('says there are no events when the store get() returns none', async () => {
-    get.mockResolvedValue({ results: fromJS([]) });
+  it('says there are no events when there are none', async () => {
+    get.mockResolvedValue([]);
 
     renderWithNextIntl(<CustomPastEvents />);
 
@@ -26,10 +28,8 @@ describe('CustomPastEvents on the legacy API', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
-  it('lists the past events the store get() returns', async () => {
-    get.mockResolvedValue({
-      results: fromJS([{ _id: 'e1', slug: 'fest', name: 'Fest' }]),
-    });
+  it('lists the past events', async () => {
+    get.mockResolvedValue([{ _id: 'e1', slug: 'fest', name: 'Fest' }]);
 
     renderWithNextIntl(<CustomPastEvents />);
 

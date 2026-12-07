@@ -67,8 +67,8 @@ const LearnDashboardPage = () => {
 
   const loadData = async () => {
     const [charges, courses] = await Promise.all([
-      fetchStoreCharges(platform, userFilter),
-      fetchRecentLessons(platform),
+      fetchStoreCharges(userFilter),
+      fetchRecentLessons(),
     ]);
     const userIds = [
       ...new Set(charges?.map((charge: any) => charge.createdBy)),

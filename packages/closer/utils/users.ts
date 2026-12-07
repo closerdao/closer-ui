@@ -1,7 +1,5 @@
 import type { User } from '../contexts/auth/types';
-import api, { formatSearch } from './api';
 import {
-  isTrpcEnabled,
   throwApiError,
   throwApiErrorWithLegacy404,
   trpc,
@@ -200,84 +198,38 @@ const queryUserCount = async (
 const clientFor = (token: string | undefined) =>
   token ? trpcFor(token) : trpc;
 
-const bearer = (token: string | undefined) =>
-  token ? { Authorization: `Bearer ${token}` } : undefined;
-
-// Legacy `GET /user` with `where`, `sort_by`, `limit` and `page` as query params; `token` is a server render's cookie token.
+// `token` is a server render's cookie token.
 export const fetchUsers = async (
   filter: UserFilter,
   options?: { token: string | undefined },
 ): Promise<User[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/user', {
-      params: {
-        where: filter.where && formatSearch(filter.where),
-        sort_by: filter.sort_by,
-        limit: filter.limit,
-        page: filter.page,
-      },
-      ...(options && { headers: bearer(options.token) }),
-    });
-    return res.data.results;
-  }
   return queryUsers(filter, clientFor(options?.token)).catch(throwApiError);
 };
 
-// Legacy `GET /user?where=…` with limit 200, as leads, villages and project lists ask it.
+// Limit 200, as leads, villages and project lists ask it.
 export const fetchUsersWhere = async (where: UserWhere): Promise<User[]> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get(`/user?where=${formatSearch(where)}`, {
-      params: { limit: 200 },
-    });
-    const results = data?.results || data;
-    return Array.isArray(results) ? results : [];
-  }
   return queryUsers({ where, limit: 200 }).catch(throwApiError);
 };
 
-// The hosts block's server-side `GET /user`: space-hosts, stewards and team, the API's first page.
+// The hosts block's server-side read: space-hosts, stewards and team, the API's first page.
 export const fetchHosts = async (): Promise<User[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/user', {
-      params: { where: { roles: { $in: HOST_ROLES } } },
-    });
-    return res.data.results;
-  }
   return queryUsers({ where: { roles: { $in: HOST_ROLES } } }).catch(
     throwApiError,
   );
 };
 
-// Sitemap `GET /user?role=member&limit=500`: legacy ignores `role`, so every user the caller may read.
+// Sitemap: every user the caller may read, up to 500.
 export const fetchSitemapUsers = async (): Promise<User[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/user?role=member&limit=500');
-    return res.data.results;
-  }
   return queryUsers({ limit: 500 }).catch(throwApiError);
 };
 
 // Token-sale dashboards' buyers by id; admins read their email.
 export const fetchBuyers = async (ids: string[]): Promise<User[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(
-      `/user?where=${encodeURIComponent(
-        JSON.stringify({ _id: { $in: ids } }),
-      )}&includePrivate=true`,
-    );
-    return res.data?.results ?? [];
-  }
   return queryUsers({ where: { _id: { $in: ids } } }).catch(throwApiError);
 };
 
 // Blog authors by id.
 export const fetchAuthors = async (ids: string[]): Promise<User[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(
-      `/user?where=${formatSearch({ _id: { $in: ids } })}`,
-    );
-    return res.data?.results;
-  }
   return queryUsers({ where: { _id: { $in: ids } } }).catch(throwApiError);
 };
 
@@ -285,84 +237,38 @@ export const fetchAuthors = async (ids: string[]): Promise<User[]> => {
 export const fetchAuthor = async (
   id: string | undefined,
 ): Promise<User | null> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(
-      `/user?where=${formatSearch({ _id: { $eq: id } })}`,
-    );
-    return res?.data?.results[0] || null;
-  }
   const [author] = await queryUsers({ where: { _id: { $eq: id } } }).catch(
     throwApiError,
   );
   return author || null;
 };
 
-// Legacy `GET /count/user` of `where`.
 export const fetchUserCount = async (where: UserWhere): Promise<number> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/count/user', {
-      params: { where: formatSearch(where) },
-    });
-    return res.data.results;
-  }
   return queryUserCount(where).catch(throwApiError);
 };
 
-// Legacy `GET /user/:search` by id or slug; `token` is a server render's cookie token.
+// By id or slug; `token` is a server render's cookie token.
 export const fetchUser = async (
   idOrSlug: string,
   options?: { token: string | undefined },
 ): Promise<User> => {
-  if (!isTrpcEnabled()) {
-    const path = `/user/${idOrSlug}`;
-    const res = options
-      ? await api.get(path, { headers: bearer(options.token) })
-      : await api.get(path);
-    return res.data.results;
-  }
   const user = await clientFor(options?.token)
     .user.get.query({ idOrSlug })
     .catch(throwApiErrorWithLegacy404);
   return user as unknown as User;
 };
 
-// Legacy `GET /mine/user`: `fresh` skips the GET cache; `token` is a server's bearer token.
+// `token` is a server's bearer token.
 export const fetchMe = async (
   options: { fresh?: boolean; token?: string } = {},
 ): Promise<User> => {
-  if (!isTrpcEnabled()) {
-    const res = options.token
-      ? await api.get('/mine/user', { headers: bearer(options.token) })
-      : options.fresh
-        ? await api.get('/mine/user', { cache: false } as any)
-        : await api.get('/mine/user');
-    return res.data.results;
-  }
   const user = await clientFor(options.token)
     .user.me.query()
     .catch(throwApiError);
   return user as unknown as User;
 };
 
-// Legacy `PATCH /mine/user`.
 export const updateMe = async (data: UserUpdate): Promise<User> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.patch('/mine/user', data);
-    return res.data.results;
-  }
-  const user = await trpc.user.updateMe.mutate(data).catch(throwApiError);
-  return user as unknown as User;
-};
-
-// Legacy `PATCH /user/:id` on the caller's own id.
-export const updateOwnUser = async (
-  id: string,
-  data: UserUpdate,
-): Promise<User> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.patch(`/user/${id}`, data);
-    return res.data.results;
-  }
   const user = await trpc.user.updateMe.mutate(data).catch(throwApiError);
   return user as unknown as User;
 };
@@ -376,51 +282,35 @@ export type NearbyUser = {
   distanceKm: number | null;
 };
 
-// Legacy `GET /users/nearby`, uncached.
 export const fetchNearbyUsers = async (
   limit: number,
 ): Promise<NearbyUser[]> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/users/nearby', {
-      params: { limit },
-      cache: false,
-    } as any);
-    return data?.results ?? [];
-  }
   return trpc.user.nearby.query({ limit }).catch(throwApiError);
 };
 
-// The store's `get(filter)`, its action and its `find(filter)` entry either way.
+// The store's `get(filter)`, its action and its `find(filter)` entry.
 export const loadUsers = (
   platform: Platform,
   filter: UserFilter,
   opts: { force?: boolean } = {},
 ) =>
-  platform.user.get(
-    filter,
-    isTrpcEnabled()
-      ? {
-          ...opts,
-          load: () =>
-            queryUsers({ sort_by: '-created', ...filter }).catch(throwApiError),
-        }
-      : opts,
-  );
+  platform.user.get(filter, {
+    ...opts,
+    load: () =>
+      queryUsers({ sort_by: '-created', ...filter }).catch(throwApiError),
+  });
 
-// Bookings' store key: legacy reads everyone under `filter`; tRPC reads only `ids`, under a key of their own.
+// Bookings' store key: only `ids`, under a key of their own.
 export const usersByIdsFilter = (
   filter: UserFilter,
   ids: string[],
-): UserFilter =>
-  isTrpcEnabled() ? { ...filter, where: { _id: { $in: ids } } } : filter;
+): UserFilter => ({ ...filter, where: { _id: { $in: ids } } });
 
 // The store's `getCount(filter)`, where `findCount(filter)` reads it.
 export const loadUserCount = (platform: Platform, filter: UserFilter) =>
-  isTrpcEnabled()
-    ? platform.user.getCount(filter, {
-        load: () => queryUserCount(filter.where).catch(throwApiError),
-      })
-    : platform.user.getCount(filter);
+  platform.user.getCount(filter, {
+    load: () => queryUserCount(filter.where).catch(throwApiError),
+  });
 
 // The store's `getOne(id)`, where `findOne(id)` reads it.
 export const loadUser = (
@@ -428,29 +318,19 @@ export const loadUser = (
   id: string,
   opts: { force?: boolean } = {},
 ) =>
-  platform.user.getOne(
-    id,
-    isTrpcEnabled()
-      ? {
-          ...opts,
-          load: () =>
-            trpc.user.get.query({ idOrSlug: id }).catch(throwApiError),
-        }
-      : opts,
-  );
+  platform.user.getOne(id, {
+    ...opts,
+    load: () => trpc.user.get.query({ idOrSlug: id }).catch(throwApiError),
+  });
 
 // The store's `patch(id, data)` of the caller's own user; resolves the store's action, never rejects.
 export const patchMe = (platform: Platform, id: string, data: UserUpdate) =>
-  isTrpcEnabled()
-    ? platform.user.patch(id, data, {
-        load: () => trpc.user.updateMe.mutate(data).catch(throwApiError),
-      })
-    : platform.user.patch(id, data);
+  platform.user.patch(id, data, {
+    load: () => trpc.user.updateMe.mutate(data).catch(throwApiError),
+  });
 
 // The store's `patch(id, data)` of another user, as an admin.
 export const patchUser = (platform: Platform, id: string, data: UserUpdate) =>
-  isTrpcEnabled()
-    ? platform.user.patch(id, data, {
-        load: () => trpc.user.update.mutate({ id, data }).catch(throwApiError),
-      })
-    : platform.user.patch(id, data);
+  platform.user.patch(id, data, {
+    load: () => trpc.user.update.mutate({ id, data }).catch(throwApiError),
+  });

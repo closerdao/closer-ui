@@ -230,9 +230,8 @@ const CitizensFunnelPage = () => {
       windowYears: number,
     ): Promise<Record<string, number> | null> => {
       if (userIds.length === 0) return {};
-      const now = new Date();
-      const windowStart = dayjs(now).subtract(windowYears, 'year').toDate();
-      return fetchCitizenNights(userIds, windowStart, now);
+      const windowStart = dayjs().subtract(windowYears, 'year').toDate();
+      return fetchCitizenNights(userIds, windowStart);
     },
     [],
   );

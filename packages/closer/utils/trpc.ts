@@ -7,7 +7,7 @@ import {
 import { observable } from '@trpc/server/observable';
 
 import type { AppRouter } from '../api/router';
-import { doRefresh, notifySessionInvalid } from './api';
+import { doRefresh, notifySessionInvalid } from './authRefresh';
 import { getAccessToken } from './authStorage';
 import {
   ensureInteractionSession,
@@ -17,7 +17,6 @@ import {
 import { trackEvent } from './posthog';
 
 export {
-  isTrpcEnabled,
   throwApiError,
   throwApiErrorWithLegacy404,
   toApiError,

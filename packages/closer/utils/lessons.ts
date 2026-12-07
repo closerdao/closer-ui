@@ -3,16 +3,12 @@ import { useEffect, useState } from 'react';
 import { List, fromJS } from 'immutable';
 
 import type { Lesson } from '../types/lesson';
-import api from './api';
 import {
-  isTrpcEnabled,
   throwApiError,
   throwApiErrorWithLegacy404,
   trpc,
   trpcFor,
 } from './trpc';
-
-type Platform = Record<string, any>;
 
 type CreateInput = Parameters<typeof trpc.lesson.create.mutate>[0];
 type UpdateInput = Parameters<typeof trpc.lesson.update.mutate>[0]['data'];
@@ -35,24 +31,14 @@ const toListInput = (filter: LessonFilter) => ({
   sortBy: filter.sort_by,
 });
 
-// Legacy `GET /lesson?limit=N` in the API's default order; `{}` stands for a lesson the caller cannot read.
+// In the API's default order; `{}` stands for a lesson the caller cannot read.
 export const fetchLessons = async (limit: number): Promise<Lesson[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get(`/lesson?limit=${limit}`);
-    return res.data.results;
-  }
   const results = await trpc.lesson.list.query({ limit }).catch(throwApiError);
   return results as Lesson[];
 };
 
 // The store's unfiltered `get()`: newest first, the API's default page size.
-export const fetchRecentLessons = async (
-  platform: Platform,
-): Promise<Lesson[] | undefined> => {
-  if (!isTrpcEnabled()) {
-    const res = await platform.lesson.get();
-    return res?.results?.toJS();
-  }
+export const fetchRecentLessons = async (): Promise<Lesson[] | undefined> => {
   // The store's get resolves on a failed read, which the admin page's `!courses` guard expects.
   const results = await trpc.lesson.list
     .query({ sortBy: '-created' })
@@ -60,22 +46,11 @@ export const fetchRecentLessons = async (
   return results as Lesson[] | undefined;
 };
 
-// Legacy `GET /lesson/:search`; `token` is a server render's cookie token, which the browser's own client cannot see.
+// `token` is a server render's cookie token, which the browser's own client cannot see.
 export const fetchLesson = async (
   idOrSlug: string,
   options?: { token: string | undefined },
 ): Promise<Lesson> => {
-  if (!isTrpcEnabled()) {
-    const path = `/lesson/${idOrSlug}`;
-    const res = options
-      ? await api.get(path, {
-          headers: options.token
-            ? { Authorization: `Bearer ${options.token}` }
-            : undefined,
-        })
-      : await api.get(path);
-    return res.data.results;
-  }
   const result = await (
     options?.token ? trpcFor(options.token) : trpc
   ).lesson.get
@@ -90,8 +65,8 @@ type LessonsState = {
   totalLessons?: number;
 };
 
-// The category page's three store reads or, with tRPC, the same reads in local state; Immutable either way.
-export const useLessons = (platform: Platform, filter: LessonFilter) => {
+// The category page's three reads in local state, as Immutable Lists.
+export const useLessons = (filter: LessonFilter) => {
   const [isLoading, setIsLoading] = useState(false);
   const [trpcState, setTrpcState] = useState<LessonsState>({});
   const filterKey = JSON.stringify(filter);
@@ -99,14 +74,6 @@ export const useLessons = (platform: Platform, filter: LessonFilter) => {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      if (!isTrpcEnabled()) {
-        await Promise.all([
-          platform.lesson.get(),
-          platform.lesson.get(filter),
-          platform.lesson.getCount(filter),
-        ]);
-        return;
-      }
       // The previous filter's lessons stay up while this read loads and after it fails, where the store's find would show none.
       const [allLessons, lessons, totalLessons] = await Promise.all([
         trpc.lesson.list.query({ sortBy: '-created' }),
@@ -131,32 +98,22 @@ export const useLessons = (platform: Platform, filter: LessonFilter) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey stands for filter
   }, [filterKey]);
 
-  const state: LessonsState = isTrpcEnabled()
-    ? trpcState
-    : {
-        lessons: platform.lesson.find(filter),
-        allLessons: platform.lesson.find(),
-        totalLessons: platform.lesson.findCount(filter),
-      };
-  return { ...state, isLoading };
+  return { ...trpcState, isLoading };
 };
 
-// EditModel load/save/remove over tRPC; `{}` leaves EditModel on its axios calls.
-export const lessonEditModelBackend = () =>
-  isTrpcEnabled()
-    ? {
-        load: (id: string) =>
-          trpc.lesson.get.query({ idOrSlug: id }).catch(throwApiError),
-        save: (payload: any, id?: string) =>
-          (id
-            ? trpc.lesson.update.mutate({
-                id,
-                data: payload as UpdateInput,
-              })
-            : trpc.lesson.create.mutate(payload as CreateInput)
-          ).catch(throwApiError),
-        remove: async (id: string) => {
-          await trpc.lesson.remove.mutate({ id }).catch(throwApiError);
-        },
-      }
-    : {};
+// EditModel load/save/remove over tRPC.
+export const lessonEditModelBackend = () => ({
+  load: (id: string) =>
+    trpc.lesson.get.query({ idOrSlug: id }).catch(throwApiError),
+  save: (payload: any, id?: string) =>
+    (id
+      ? trpc.lesson.update.mutate({
+          id,
+          data: payload as UpdateInput,
+        })
+      : trpc.lesson.create.mutate(payload as CreateInput)
+    ).catch(throwApiError),
+  remove: async (id: string) => {
+    await trpc.lesson.remove.mutate({ id }).catch(throwApiError);
+  },
+});

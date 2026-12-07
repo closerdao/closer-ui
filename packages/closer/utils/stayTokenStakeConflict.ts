@@ -32,10 +32,6 @@ export const pickStayHoldingNights = <T extends StakeHoldingCandidate>(
 
 export const fetchStayHoldingNights = async (
   stay: StakeConflictStay,
-  userId: string,
 ): Promise<Booking | null> => {
-  return pickStayHoldingNights(
-    stay,
-    await fetchOverlappingOwnStays(stay, userId),
-  );
+  return pickStayHoldingNights(stay, await fetchOverlappingOwnStays(stay));
 };

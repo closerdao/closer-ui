@@ -14,7 +14,7 @@ import {
 } from '../../constants/volunteerApplication';
 import type { Project } from '../../types/api';
 import type { VolunteerInfo } from '../../types/booking';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { toPhotoId } from '../../utils/events.helpers';
 import { POSTHOG_NO_CAPTURE_CLASS } from '../../utils/posthog';
 import { hasFlaggedHealthAnswers } from '../../utils/volunteerApplication.helpers';

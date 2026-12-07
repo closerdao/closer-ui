@@ -1,5 +1,5 @@
+import { trpcMock } from '../../test/trpcMock';
 import { Village } from '../../types/village';
-import api from '../api';
 import {
   deployVillageToCloser,
   fetchVillageCreatedBy,
@@ -11,27 +11,19 @@ import {
 
 jest.mock('../api', () => ({
   __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    patch: jest.fn(() => Promise.resolve({ data: {} })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
   formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  invalidateGetCache: jest.fn(),
   cdn: '',
 }));
 
-const mockedGet = api.get as jest.Mock;
-const mockedPatch = api.patch as jest.Mock;
-const mockedPost = api.post as jest.Mock;
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
+
+const village = trpcMock.village;
 
 beforeEach(() => {
-  mockedGet.mockReset();
-  mockedGet.mockResolvedValue({ data: { results: [] } });
-  mockedPatch.mockReset();
-  mockedPatch.mockResolvedValue({ data: {} });
-  mockedPost.mockReset();
-  mockedPost.mockResolvedValue({ data: {} });
+  jest.resetAllMocks();
+  village.list.query.mockResolvedValue([]);
+  village.update.mutate.mockResolvedValue({});
+  village.deploy.mutate.mockResolvedValue({});
 });
 
 describe('normalizeVillageSubdomain', () => {
@@ -95,44 +87,40 @@ describe('suggestVillageSubdomain', () => {
 
 describe('isVillageSubdomainTaken', () => {
   it('is taken when another village answers to the slug', async () => {
-    mockedGet.mockResolvedValueOnce({ data: { results: [{ _id: 'other' }] } });
+    village.list.query.mockResolvedValueOnce([{ _id: 'other' }]);
     await expect(isVillageSubdomainTaken('tdf', 'mine')).resolves.toBe(true);
-    expect(mockedGet).toHaveBeenCalledWith(
-      `/village?where=${encodeURIComponent(
-        JSON.stringify({ slug: 'tdf', _id: { $ne: 'mine' } }),
-      )}`,
-      { params: { limit: 1 } },
-    );
+    expect(village.list.query).toHaveBeenCalledWith({
+      slug: 'tdf',
+      excludeId: 'mine',
+      limit: 1,
+    });
   });
 
   it('reads as free when the directory cannot be reached', async () => {
-    mockedGet.mockRejectedValueOnce(new Error('offline'));
+    village.list.query.mockRejectedValueOnce(new Error('offline'));
     await expect(isVillageSubdomainTaken('tdf')).resolves.toBe(false);
   });
 });
 
 describe('deployVillageToCloser', () => {
   it('files the deploy request under the chosen address', async () => {
-    mockedPatch.mockResolvedValueOnce({
-      data: { results: { _id: 'v1', slug: 'tdf' } },
-    });
-    mockedPost.mockResolvedValueOnce({
-      data: {
-        results: {
-          _id: 'v1',
-          slug: 'tdf',
-          onboardingStatus: 'deploy_requested',
-        },
+    village.update.mutate.mockResolvedValueOnce({ _id: 'v1', slug: 'tdf' });
+    village.deploy.mutate.mockResolvedValueOnce({
+      results: {
+        _id: 'v1',
+        slug: 'tdf',
+        onboardingStatus: 'deploy_requested',
       },
     });
 
     const result = await deployVillageToCloser('v1', 'tdf');
 
-    expect(mockedPatch).toHaveBeenCalledWith('/village/v1', {
-      slug: 'tdf',
-      appUrl: 'https://tdf.closer.earth',
+    expect(village.update.mutate).toHaveBeenCalledWith({
+      idOrSlug: 'v1',
+      data: { slug: 'tdf', appUrl: 'https://tdf.closer.earth' },
     });
-    expect(mockedPost).toHaveBeenCalledWith('/village/v1/deploy', {
+    expect(village.deploy.mutate).toHaveBeenCalledWith({
+      id: 'v1',
       notes: 'Requested address: tdf.closer.earth',
     });
     expect(result).toEqual({
@@ -143,48 +131,36 @@ describe('deployVillageToCloser', () => {
   });
 
   it('refetches when the deploy response carries no village', async () => {
-    mockedPatch.mockResolvedValueOnce({
-      data: {
-        results: {
-          _id: 'v1',
-          slug: 'tdf',
-          onboardingStatus: 'subscribed',
-        },
-      },
+    village.update.mutate.mockResolvedValueOnce({
+      _id: 'v1',
+      slug: 'tdf',
+      onboardingStatus: 'subscribed',
     });
-    mockedPost.mockResolvedValueOnce({
-      data: { warning: 'procurement_unreachable' },
+    village.deploy.mutate.mockResolvedValueOnce({
+      warning: 'procurement_unreachable',
     });
-    mockedGet.mockResolvedValueOnce({
-      data: {
-        results: {
-          _id: 'v1',
-          slug: 'tdf',
-          onboardingStatus: 'deploy_requested',
-        },
-      },
+    village.get.query.mockResolvedValueOnce({
+      _id: 'v1',
+      slug: 'tdf',
+      onboardingStatus: 'deploy_requested',
     });
 
     const result = await deployVillageToCloser('v1', 'tdf');
 
     expect(result.onboardingStatus).toBe('deploy_requested');
-    expect(mockedGet).toHaveBeenCalledWith('/village/v1');
+    expect(village.get.query).toHaveBeenCalledWith({ idOrSlug: 'v1' });
   });
 
   it('does not keep the pre-deploy status when refetch also fails', async () => {
-    mockedPatch.mockResolvedValueOnce({
-      data: {
-        results: {
-          _id: 'v1',
-          slug: 'tdf',
-          onboardingStatus: 'subscribed',
-        },
-      },
+    village.update.mutate.mockResolvedValueOnce({
+      _id: 'v1',
+      slug: 'tdf',
+      onboardingStatus: 'subscribed',
     });
-    mockedPost.mockResolvedValueOnce({
-      data: { warning: 'procurement_unreachable' },
+    village.deploy.mutate.mockResolvedValueOnce({
+      warning: 'procurement_unreachable',
     });
-    mockedGet.mockRejectedValueOnce(new Error('offline'));
+    village.get.query.mockRejectedValueOnce(new Error('offline'));
 
     const result = await deployVillageToCloser('v1', 'tdf');
 
@@ -198,24 +174,18 @@ describe('deployVillageToCloser', () => {
 
 describe('fetchVillageCreatedBy', () => {
   it('returns the first village the user created, or null', async () => {
-    const expectedRequest = `/village?where=${encodeURIComponent(
-      JSON.stringify({ createdBy: 'u1' }),
-    )}`;
-    mockedGet.mockResolvedValueOnce({ data: { results: [{ _id: 'v1' }] } });
+    const expectedInput = { createdBy: 'u1', limit: 1 };
+    village.list.query.mockResolvedValueOnce([{ _id: 'v1' }]);
     await expect(fetchVillageCreatedBy('u1')).resolves.toEqual({ _id: 'v1' });
-    expect(mockedGet).toHaveBeenNthCalledWith(1, expectedRequest, {
-      params: { limit: 1 },
-    });
+    expect(village.list.query).toHaveBeenNthCalledWith(1, expectedInput);
 
-    mockedGet.mockResolvedValueOnce({ data: { results: [] } });
+    village.list.query.mockResolvedValueOnce([]);
     await expect(fetchVillageCreatedBy('u1')).resolves.toBeNull();
-    expect(mockedGet).toHaveBeenNthCalledWith(2, expectedRequest, {
-      params: { limit: 1 },
-    });
+    expect(village.list.query).toHaveBeenNthCalledWith(2, expectedInput);
   });
 
   it('is null without a user id, without touching the API', async () => {
     await expect(fetchVillageCreatedBy(undefined)).resolves.toBeNull();
-    expect(mockedGet).not.toHaveBeenCalled();
+    expect(village.list.query).not.toHaveBeenCalled();
   });
 });

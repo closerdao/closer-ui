@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FC } from 'react';
 
 import { Lesson } from '../../types/lesson';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { Card, Heading } from '../ui';
 import IconPlay from '../ui/IconPlay';
 

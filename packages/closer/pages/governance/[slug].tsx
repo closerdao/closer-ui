@@ -57,7 +57,6 @@ import {
   finalizeProposalResult,
   publishProposal,
   refetchProposal,
-  refreshProposalCache,
   updateProposal,
 } from '../../utils/proposals';
 import { fetchUser, loadUser } from '../../utils/users';
@@ -383,7 +382,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
     }
 
     try {
-      const next = await refetchProposal(platform, slug);
+      const next = await refetchProposal(slug);
 
       if (!next) {
         return;
@@ -503,7 +502,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       setSelectedVoteAmount(0);
 
       // Refresh the proposal data from the platform context
-      const refreshed = await refetchProposal(platform, currentProposal.slug);
+      const refreshed = await refetchProposal(currentProposal.slug);
 
       // Only adopt the refreshed copy if it has caught up with the vote we just
       // cast — a read that lands before the write is visible would otherwise
@@ -613,11 +612,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
         rewards: editData.rewards.length > 0 ? editData.rewards : undefined,
       };
 
-      const saved = await updateProposal(
-        platform,
-        currentProposal._id,
-        updatedData,
-      );
+      const saved = await updateProposal(currentProposal._id, updatedData);
 
       if (saved) {
         setCurrentProposal(saved);
@@ -631,8 +626,6 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
         // Fallback: update local state with the data we sent
         setCurrentProposal({ ...currentProposal, ...updatedData });
       }
-
-      refreshProposalCache(platform, currentProposal.slug);
 
       setIsEditing(false);
     } catch (err) {
@@ -695,8 +688,6 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       if (published) {
         setCurrentProposal(published);
       }
-
-      refreshProposalCache(platform, currentProposal.slug);
     } catch (err) {
       setError(
         err instanceof Error

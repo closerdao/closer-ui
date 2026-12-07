@@ -17,6 +17,9 @@ const renderEventForm = (initialData: Record<string, unknown>) => {
       endpoint="/event"
       fields={models.event as any}
       initialData={{ name: 'Solstice', ...initialData }}
+      load={jest.fn()}
+      save={jest.fn()}
+      remove={jest.fn()}
     />,
   );
   fireEvent.click(screen.getByText('tickets'));

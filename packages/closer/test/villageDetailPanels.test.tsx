@@ -6,6 +6,7 @@ import { screen, waitFor } from '@testing-library/react';
 
 import { useAuth } from '../contexts/auth';
 import VillagePage from '../pages/villages/[slug]/index';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
@@ -22,16 +23,11 @@ jest.mock('../components/VillageEvents', () => ({
   default: () => <div data-testid="village-events" />,
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the utils import.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  invalidateGetCache: jest.fn(),
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
-const api = jest.requireMock('../utils/api.js').default as { get: jest.Mock };
+const villageGet = trpcMock.village.get.query;
+const questionsQuery = trpcMock.lead.questions.query;
+const userList = trpcMock.user.list.query;
 
 const village = (overrides: Record<string, unknown> = {}) => ({
   _id: 'v1',
@@ -53,20 +49,16 @@ const mockRoutes = (
   questions: unknown[] = [],
   users: unknown[] = [],
 ) => {
-  api.get.mockImplementation((url: string) => {
-    if (url.includes('/questions')) {
-      return Promise.resolve({ data: { villageId: 'v1', questions } });
-    }
-    if (url.startsWith('/user')) {
-      return Promise.resolve({ data: { results: users } });
-    }
-    return Promise.resolve({ data: { results: village(overrides) } });
-  });
+  villageGet.mockResolvedValue(village(overrides));
+  questionsQuery.mockResolvedValue({ villageId: 'v1', questions });
+  userList.mockResolvedValue(users);
 };
 
 describe('the village page panels', () => {
   beforeEach(() => {
-    api.get.mockReset();
+    villageGet.mockReset();
+    questionsQuery.mockReset();
+    userList.mockReset();
     (useRouter as jest.Mock).mockReturnValue({
       query: { slug: 'riverbank' },
       push: jest.fn(),
@@ -217,9 +209,7 @@ describe('the village page panels', () => {
       ).toHaveAttribute('href', '/members/user-1');
     });
     expect(screen.queryByText('ada@secret.example')).toBeNull();
-    expect(
-      api.get.mock.calls.filter(([url]) => String(url).startsWith('/user')),
-    ).toHaveLength(0);
+    expect(userList).not.toHaveBeenCalled();
   });
 
   it('does not print the creator email when they have no screenname', async () => {
@@ -233,9 +223,7 @@ describe('the village page panels', () => {
 
     const creatorLine = await screen.findByTestId('village-creator');
     await waitFor(() => {
-      expect(
-        api.get.mock.calls.some(([url]) => String(url).startsWith('/user')),
-      ).toBe(true);
+      expect(userList).toHaveBeenCalled();
     });
     expect(creatorLine).not.toHaveTextContent('ada@secret.example');
     expect(

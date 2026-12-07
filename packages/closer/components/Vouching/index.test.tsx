@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { TRPCClientError } from '@trpc/client';
 
+import { trpcMock } from '../../test/trpcMock';
 import { renderWithNextIntl } from '../../test/utils';
 import Vouching from './index';
 
@@ -21,21 +23,9 @@ jest.mock('../../contexts/platform', () => ({
   usePlatform: () => ({ platform: platformMock }),
 }));
 
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() =>
-      Promise.resolve({ data: { results: { totalNights: 27 } } }),
-    ),
-    interceptors: {
-      request: { use: jest.fn() },
-      response: { use: jest.fn() },
-    },
-    defaults: { headers: {} },
-  },
-  cdn: '',
-  formatSearch: () => '',
-}));
+jest.mock('../../utils/trpc', () =>
+  require('../../test/trpcMock').mockTrpcModule(),
+);
 
 jest.mock('../../utils/citizenship', () => ({
   vouchForUser: jest.fn(),
@@ -43,9 +33,7 @@ jest.mock('../../utils/citizenship', () => ({
   removeVouchForUser: jest.fn(),
 }));
 
-const api = jest.requireMock('../../utils/api.js').default as {
-  get: jest.Mock;
-};
+const nightsByUser = trpcMock.stay.nightsByUser.query;
 const citizenship = jest.requireMock('../../utils/citizenship') as {
   vouchForUser: jest.Mock;
   updateVouchForUser: jest.Mock;
@@ -53,7 +41,7 @@ const citizenship = jest.requireMock('../../utils/citizenship') as {
 };
 
 const stayedNights = (totalNights: number) =>
-  api.get.mockResolvedValue({ data: { results: { totalNights } } });
+  nightsByUser.mockResolvedValue({ totalNights });
 
 beforeEach(() => {
   stayedNights(27);
@@ -221,9 +209,7 @@ describe('Vouching', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /Vouch/i })).toBeEnabled(),
     );
-    expect(api.get).toHaveBeenCalledWith('/stays/nights/member-1', {
-      cache: false,
-    });
+    expect(nightsByUser).toHaveBeenCalledWith({ userId: 'member-1' });
     expect(
       screen.queryByText(/needs to stay for at least/i),
     ).not.toBeInTheDocument();
@@ -252,7 +238,11 @@ describe('Vouching', () => {
     // /stays/nights/:userId is host-only for other people's history — a
     // regular member gets a 401. Eligibility is enforced by the vouch
     // endpoint itself, so the button must not lock.
-    api.get.mockRejectedValue({ response: { status: 401 } });
+    nightsByUser.mockRejectedValue(
+      Object.assign(new TRPCClientError('Unauthorized'), {
+        data: { code: 'UNAUTHORIZED', httpStatus: 401 },
+      }),
+    );
 
     renderWithNextIntl(
       <Vouching

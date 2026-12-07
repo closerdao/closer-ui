@@ -7,7 +7,7 @@ import { LogOut, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 import CreditsBalance from './CreditsBalance';
 import SubscriptionBadge from './SubscriptionBadge';
 import UserAvatarPlaceholder from './UserAvatarPlaceholder';

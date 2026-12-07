@@ -4,29 +4,21 @@ import userEvent from '@testing-library/user-event';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import FirstStepsPage from '../pages/first-steps';
+import { trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
-/**
- * jest.config maps the bare `../utils/api` specifier to `test/__mocks__/api.js`,
- * which is a different module from the one the page actually loads. Mocking the
- * path with its extension targets the real module, which is what pages resolve
- * to — the same trick `affiliateApply.test.tsx` uses.
- */
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  // Plain JSON rather than the real URL-encoding, so tests can read it back.
-  formatSearch: (where: unknown) => JSON.stringify(where),
-  invalidateGetCache: jest.fn(),
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+beforeEach(() => {
+  trpcMock.page.create.mutate.mockResolvedValue({});
+});
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
+const createPage = trpcMock.page.create.mutate;
+const userList = trpcMock.user.list.query;
+
+jest.mock('../utils/hubEndpoints', () => ({
+  triggerDeploy: jest.fn(() => Promise.resolve()),
+}));
+const { triggerDeploy } = jest.requireMock('../utils/hubEndpoints');
 
 jest.mock('../contexts/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('../contexts/platform', () => ({ usePlatform: jest.fn() }));
@@ -63,7 +55,6 @@ const makePlatform = (rows: any[] = []) => ({
     post: jest.fn().mockResolvedValue({}),
     put: jest.fn().mockResolvedValue({ type: 'PUT_SUCCESS' }),
   },
-  page: { post: jest.fn().mockResolvedValue({}) },
   user: { patch: jest.fn().mockResolvedValue({}) },
 });
 
@@ -92,8 +83,7 @@ beforeEach(() => {
   // Skips are mirrored to localStorage, so one test's skip would otherwise
   // arrive already-set in the next.
   window.localStorage.clear();
-  api.get.mockResolvedValue({ data: { results: [] } });
-  api.post.mockResolvedValue({ data: {} });
+  userList.mockResolvedValue([]);
   delete process.env.NEXT_PUBLIC_FEATURE_BOOKING;
 });
 
@@ -205,7 +195,7 @@ describe('the features step', () => {
 
 describe('the pages step', () => {
   it('seeds a page with the identity that was just saved, not the snapshot', async () => {
-    const platform = setup({
+    setup({
       step: 'pages',
       config: {
         general: {
@@ -221,9 +211,9 @@ describe('the pages step', () => {
     await userEvent.click(screen.getByTestId('first-steps-create-page-home'));
 
     await waitFor(() => {
-      expect(platform.page.post).toHaveBeenCalled();
+      expect(createPage).toHaveBeenCalled();
     });
-    const [payload] = (platform.page.post as jest.Mock).mock.calls[0];
+    const [payload] = createPage.mock.calls[0];
     expect(payload.slug).toBe('/');
     // The virtual id and the unsaved marker must not reach the record.
     expect(payload._id).toBeUndefined();
@@ -236,12 +226,7 @@ describe('the pages step', () => {
 describe('the team step', () => {
   const staff = (
     users: { _id: string; screenname: string; roles: string[] }[],
-  ) =>
-    api.get.mockImplementation((url: string) =>
-      Promise.resolve({
-        data: url === '/user' ? { results: users } : { results: [] },
-      }),
-    );
+  ) => userList.mockResolvedValue(users);
 
   it('lists who holds each role, marking the viewer', async () => {
     setup({ step: 'team' });
@@ -265,10 +250,7 @@ describe('the team step', () => {
       screen.getByTestId('first-steps-role-accounting').textContent,
     ).toContain('Nobody yet');
 
-    const [, options] = api.get.mock.calls.find(
-      ([url]: [string]) => url === '/user',
-    );
-    expect(JSON.parse(options.params.where).roles.$in).toContain('space-host');
+    expect(userList.mock.calls[0][0].roles).toContain('space-host');
   });
 
   it('is done once two people besides the viewer hold a role', async () => {
@@ -306,7 +288,7 @@ describe('the launch step', () => {
     await userEvent.click(screen.getByTestId('first-steps-deploy'));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/deploy', {});
+      expect(triggerDeploy).toHaveBeenCalled();
     });
     expect(
       await screen.findByTestId('first-steps-deploy-started'),

@@ -152,6 +152,8 @@ function SubscriptionCheckoutForm({
     if (created.status === 'requires_action') {
       onReadyFor3ds?.();
       try {
+        if (!created.clientSecret)
+          throw new Error('3D Secure needs a client secret');
         const confirmationResult = await stripe?.confirmCardPayment(
           created.clientSecret,
         );

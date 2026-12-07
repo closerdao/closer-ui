@@ -133,7 +133,7 @@ const CommunityPage = ({ bookingConfig }: Props) => {
 
     const load = async () => {
       try {
-        const userIds = new Set(await fetchOnSiteUserIds(platform));
+        const userIds = new Set(await fetchOnSiteUserIds());
         setOnSiteIds(userIds);
         if (userIds.size === 0) {
           setOnSiteUsers([]);

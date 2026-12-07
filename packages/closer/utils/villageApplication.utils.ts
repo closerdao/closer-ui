@@ -1,13 +1,9 @@
-import {
-  APPLICATION_COUNTRY_KEYS,
-  VILLAGE_COLLECTION,
-} from '../constants/village.constants';
+import { APPLICATION_COUNTRY_KEYS } from '../constants/village.constants';
 import { Lead } from '../types/lead';
 import { LngLat, Village, VillageCriteria } from '../types/village';
-import api, { formatSearch } from './api';
 import { fetchApplicationById } from './applications';
 import { leadDisplayName, leadOwnerIds } from './leads.helpers';
-import { isTrpcEnabled, trpc } from './trpc';
+import { trpc } from './trpc';
 
 /**
  * An application as the dashboard reads it. `name`, `email` and `phone` are
@@ -104,22 +100,12 @@ export async function fetchVillagesByApplicationIds(
 ): Promise<Record<string, Village>> {
   if (applicationIds.length === 0) return {};
   try {
-    const data = isTrpcEnabled('9.2a')
-      ? await trpc.village.list.query({
-          applicationIds,
-          limit: applicationIds.length,
-        })
-      : (
-          await api.get(
-            `/${VILLAGE_COLLECTION}?where=${formatSearch({
-              applicationId: { $in: applicationIds },
-            })}`,
-            { params: { limit: applicationIds.length } },
-          )
-        ).data;
-    const results = data?.results || data;
-    if (!Array.isArray(results)) return {};
-    return (results as Village[]).reduce(
+    const data = await trpc.village.list.query({
+      applicationIds,
+      limit: applicationIds.length,
+    });
+    if (!Array.isArray(data)) return {};
+    return (data as Village[]).reduce(
       (acc, village) => {
         // First match wins: a second village pointing at the same application is
         // a data error, and the list only has room for one link either way.

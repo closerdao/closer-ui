@@ -6,13 +6,9 @@ const MAX_TX = SALES_CONFIG.MAX_TOKENS_PER_TRANSACTION;
 
 export async function fetchTokenSaleById(
   saleId: string,
-  options?: { cache?: boolean },
 ): Promise<TokenSale | null> {
   try {
-    const rows = await fetchSales(
-      { where: { _id: saleId }, limit: 1 },
-      options?.cache === false ? { cache: false } : {},
-    );
+    const rows = await fetchSales({ where: { _id: saleId }, limit: 1 });
     const list = Array.isArray(rows) ? rows : [];
     return (list[0] as TokenSale | null) ?? null;
   } catch {
@@ -30,13 +26,13 @@ export async function waitForTokenSalePaidStatus(
   const maxAttempts = options?.maxAttempts ?? WAIT_PAID_MAX_ATTEMPTS;
   const intervalMs = options?.intervalMs ?? WAIT_PAID_INTERVAL_MS;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const sale = await fetchTokenSaleById(saleId, { cache: false });
+    const sale = await fetchTokenSaleById(saleId);
     if (sale?.status === 'paid' || sale?.status === 'completed') return sale;
     if (attempt < maxAttempts - 1) {
       await new Promise((resolve) => setTimeout(resolve, intervalMs));
     }
   }
-  return fetchTokenSaleById(saleId, { cache: false });
+  return fetchTokenSaleById(saleId);
 }
 
 export async function fetchTokenSaleQuantityForMetric(

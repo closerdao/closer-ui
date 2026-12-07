@@ -17,7 +17,7 @@ interface Props {
 
 /**
  * Live search input for the booking lists. Debouncing is the caller's job
- * (see `useBookingSearchWhere`), so there is no submit button.
+ * (see `useBookingSearch`), so there is no submit button.
  */
 const BookingsSearchBar = ({
   value,

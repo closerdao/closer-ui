@@ -213,7 +213,6 @@ const EventTicketModal = ({
     (async () => {
       try {
         const bookings: AccommodationBooking[] = await fetchBookingsEndingFrom(
-          user,
           event.start,
         );
         if (cancelled) return;

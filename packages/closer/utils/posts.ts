@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { List, fromJS } from 'immutable';
 
-import api, { formatSearch } from './api';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 
 type Platform = Record<string, any>;
 
@@ -13,24 +12,18 @@ type ParentType = ListInput['parentType'];
 
 type Post = Record<string, any>;
 
-// The `where` Post.tsx and PostList send; key order is the legacy query string's.
+// The `where` Post.tsx and PostList send.
 export type PostWhere = {
   parentType: string;
   parentId?: string;
   channel?: string | null;
 };
 
-// Legacy `GET /post` newest first; `{}` stands for a post the caller cannot read.
+// `{}` stands for a post the caller cannot read.
 export const fetchPosts = async <T = Post>(
   where: PostWhere,
   limit: number,
 ): Promise<T[]> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/post', {
-      params: { where: formatSearch(where), sort_by: '-created', limit },
-    });
-    return data.results;
-  }
   const results = await trpc.post.list
     .query({
       ...where,
@@ -42,19 +35,10 @@ export const fetchPosts = async <T = Post>(
   return results as T[];
 };
 
-// Legacy `GET /count/post` over `{channel, created: {$gt: createdAfter}}`.
 export const countPosts = async (
   channel: string,
   createdAfter?: string | null,
 ): Promise<number> => {
-  if (!isTrpcEnabled()) {
-    const where: Record<string, unknown> = { channel };
-    if (createdAfter) where.created = { $gt: createdAfter };
-    const { data } = await api.get('/count/post', {
-      params: { where: formatSearch(where) },
-    });
-    return data.results;
-  }
   return trpc.post.count
     .query(createdAfter ? { channel, createdAfter } : { channel })
     .catch(throwApiError);
@@ -63,19 +47,11 @@ export const countPosts = async (
 export const createPost = async (
   data: Record<string, unknown>,
 ): Promise<Post> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.post('/post', data);
-    return res.data.results;
-  }
   return trpc.post.create.mutate(data as CreateInput).catch(throwApiError);
 };
 
 // Legacy resolved whether or not the caller owned the post; tRPC's `{deleted: false}` is ignored alike.
 export const deletePost = async (id: string): Promise<void> => {
-  if (!isTrpcEnabled()) {
-    await api.delete(`/post/${id}`);
-    return;
-  }
   await trpc.post.remove.mutate({ id }).catch(throwApiError);
 };
 
@@ -99,7 +75,7 @@ const toListInput = ({ where, limit }: PostFilter): ListInput => ({
 const matchesWhere = (where: PostFilter['where'], post: Post) =>
   Object.entries(where).every(([key, value]) => post[key] === value);
 
-// The store's list, loading flag, force reload and post for `filter` or, with tRPC, the same in local state.
+// The list, loading flag, force reload and post for `filter`, in local state.
 export const usePosts = (platform: Platform, filter: PostFilter | null) => {
   const [trpcPosts, setTrpcPosts] = useState<List<any>>();
   const [trpcLoading, setTrpcLoading] = useState(false);
@@ -109,10 +85,6 @@ export const usePosts = (platform: Platform, filter: PostFilter | null) => {
     fromJS(await trpc.post.list.query(toListInput(current))) as List<any>;
 
   useEffect(() => {
-    if (!isTrpcEnabled()) {
-      if (filter && platform?.post) void platform.post.get(filter);
-      return;
-    }
     // The store's find(newFilter) is empty until that filter loads, and stays empty if the read fails.
     setTrpcPosts(undefined);
     setTrpcLoading(Boolean(filter));
@@ -134,19 +106,10 @@ export const usePosts = (platform: Platform, filter: PostFilter | null) => {
 
   const reload = async () => {
     if (!filter) return;
-    if (!isTrpcEnabled()) {
-      await platform.post.get(filter, { force: true });
-      return;
-    }
     await query(filter).then(setTrpcPosts, () => {});
   };
 
-  // Legacy resolves even when the post fails; tRPC rejects with the API error.
   const create = async (data: Record<string, unknown>) => {
-    if (!isTrpcEnabled()) {
-      await platform.post.post(data);
-      return;
-    }
     const post = await trpc.post.create
       .mutate(data as CreateInput)
       .catch(throwApiError);
@@ -155,13 +118,5 @@ export const usePosts = (platform: Platform, filter: PostFilter | null) => {
     }
   };
 
-  if (isTrpcEnabled()) {
-    return { posts: trpcPosts, isLoading: trpcLoading, reload, create };
-  }
-  return {
-    posts: filter ? platform.post.find(filter) : undefined,
-    isLoading: filter ? platform.post.areLoading(filter) : undefined,
-    reload,
-    create,
-  };
+  return { posts: trpcPosts, isLoading: trpcLoading, reload, create };
 };

@@ -1,29 +1,12 @@
 import { TRPCClientError } from '@trpc/client';
-import axios from 'axios';
 
+import { trpcMock } from '../../test/trpcMock';
 import { refreshSession, revokeSession } from '../authSession';
-import { getAccessToken } from '../authStorage';
-import { isTrpcEnabled, plainTrpc } from '../trpcBase';
+import { plainTrpc } from '../trpcBase';
 
-const mockRefresh = jest.fn();
-const mockLogout = jest.fn();
-
-jest.mock('../trpcBase', () => ({
-  ...jest.requireActual('../trpcBase'),
-  isTrpcEnabled: jest.fn(),
-  plainTrpc: jest.fn(() => ({
-    auth: {
-      refresh: { mutate: mockRefresh },
-      logout: { mutate: mockLogout },
-    },
-  })),
-}));
-
-jest.mock('../authStorage', () => ({ getAccessToken: jest.fn() }));
-
-const mockedEnabled = isTrpcEnabled as jest.Mock;
-const mockedAccessToken = getAccessToken as jest.Mock;
-const mockedPlainTrpc = plainTrpc as jest.Mock;
+jest.mock('../trpcBase', () =>
+  require('../../test/trpcMock').mockTrpcBaseModule(),
+);
 
 const user = { _id: 'u1', email: 'ada@example.com' };
 
@@ -32,27 +15,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  (axios.post as unknown as jest.Mock).mockRestore?.();
   jest.useRealTimers();
 });
 
 describe('refreshSession', () => {
-  it('posts to legacy /auth/refresh with the flag off and returns its body', async () => {
-    mockedEnabled.mockReturnValue(false);
-    const body = { results: user, access_token: 'a2', refresh_token: 'r2' };
-    const post = jest.spyOn(axios, 'post').mockResolvedValue({ data: body });
-
-    await expect(refreshSession('r1')).resolves.toBe(body);
-    const [url, sent] = post.mock.calls[0];
-    expect(url).toMatch(/\/auth\/refresh$/);
-    expect(sent).toEqual({ refresh_token: 'r1' });
-    expect(mockedPlainTrpc).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.refresh on the plain client with the flag on and renames user to results', async () => {
-    mockedEnabled.mockReturnValue(true);
-    const post = jest.spyOn(axios, 'post');
-    mockRefresh.mockResolvedValue({
+  it('calls auth.refresh on the plain client and renames user to results', async () => {
+    trpcMock.auth.refresh.mutate.mockResolvedValue({
       user,
       access_token: 'a2',
       refresh_token: 'r2',
@@ -64,14 +32,14 @@ describe('refreshSession', () => {
       refresh_token: 'r2',
     });
     // No headers: legacy sent neither the access token nor the interaction session.
-    expect(mockedPlainTrpc).toHaveBeenCalledWith();
-    expect(mockRefresh).toHaveBeenCalledWith({ refresh_token: 'r1' });
-    expect(post).not.toHaveBeenCalled();
+    expect(plainTrpc).toHaveBeenCalledWith();
+    expect(trpcMock.auth.refresh.mutate).toHaveBeenCalledWith({
+      refresh_token: 'r1',
+    });
   });
 
   it('rejects a refused refresh in legacy 401 shape', async () => {
-    mockedEnabled.mockReturnValue(true);
-    mockRefresh.mockRejectedValue(
+    trpcMock.auth.refresh.mutate.mockRejectedValue(
       new TRPCClientError('jwt expired', {
         result: {
           error: {
@@ -91,40 +59,23 @@ describe('refreshSession', () => {
 });
 
 describe('revokeSession', () => {
-  it('posts to legacy /auth/logout with the bearer token and a timeout with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedAccessToken.mockReturnValue('a1');
-    const post = jest.spyOn(axios, 'post').mockResolvedValue({ data: {} });
-
-    await revokeSession('r1');
-    const [url, sent, config] = post.mock.calls[0];
-    expect(url).toMatch(/\/auth\/logout$/);
-    expect(sent).toEqual({ refresh_token: 'r1' });
-    expect(config).toMatchObject({
-      headers: { Authorization: 'Bearer a1' },
-      timeout: 5000,
+  it('calls auth.logout on the plain client with an abort signal', async () => {
+    trpcMock.auth.logout.mutate.mockResolvedValue({
+      status: 'Logged out',
+      revoked: true,
     });
-    expect(mockedPlainTrpc).not.toHaveBeenCalled();
-  });
-
-  it('calls auth.logout on the plain client with an abort signal with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
-    const post = jest.spyOn(axios, 'post');
-    mockLogout.mockResolvedValue({ status: 'Logged out', revoked: true });
 
     await expect(revokeSession('r1')).resolves.toBeUndefined();
-    expect(mockedPlainTrpc).toHaveBeenCalledWith();
-    expect(mockLogout).toHaveBeenCalledWith(
+    expect(plainTrpc).toHaveBeenCalledWith();
+    expect(trpcMock.auth.logout.mutate).toHaveBeenCalledWith(
       { refresh_token: 'r1' },
       { signal: expect.any(AbortSignal) },
     );
-    expect(post).not.toHaveBeenCalled();
   });
 
   it('aborts the tRPC logout after 5 s, as legacy timed out', async () => {
     jest.useFakeTimers();
-    mockedEnabled.mockReturnValue(true);
-    mockLogout.mockImplementation(
+    trpcMock.auth.logout.mutate.mockImplementation(
       (_input, { signal }: { signal: AbortSignal }) =>
         new Promise((_resolve, reject) =>
           signal.addEventListener('abort', () => reject(new Error('aborted'))),

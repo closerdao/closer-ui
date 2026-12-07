@@ -11,7 +11,7 @@ import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { useRBAC } from '../../hooks/useRBAC';
 import { Event } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { loadEvents } from '../../utils/events';
 import Heading from '../ui/Heading';
 
@@ -103,14 +103,14 @@ const EventsCalendar = ({
     const load = async () => {
       setLoading(true);
       const now = new Date();
-      const upcoming = await loadEvents(platform, {
+      const upcoming = await loadEvents({
         where: { end: { $gt: now } },
         limit: upcomingLimit,
         sort_by: 'start',
       });
       setUpcomingEvents(upcoming ?? []);
 
-      const past = await loadEvents(platform, {
+      const past = await loadEvents({
         where: { end: { $lt: now } },
         limit: pastLimit,
         sort_by: '-start',

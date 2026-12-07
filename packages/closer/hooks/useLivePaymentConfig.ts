@@ -57,7 +57,7 @@ export function useLivePaymentConfig(): PaymentConfig | null {
 
   useEffect(() => {
     let cancelled = false;
-    fetchConfig('payment', true)
+    fetchConfig('payment')
       .then((res) => {
         const parsed = parseLivePaymentConfigValue(res?.data);
         if (!cancelled && parsed) {

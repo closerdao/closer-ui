@@ -8,7 +8,7 @@ import { Card, Heading, LinkButton } from '../../components/ui';
 import { useTranslations } from 'next-intl';
 
 import { Project } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { toPhotoId } from '../../utils/events.helpers';
 import { priceFormat } from '../../utils/helpers';
 import Tag from '../Tag';

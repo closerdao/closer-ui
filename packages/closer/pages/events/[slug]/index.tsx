@@ -32,8 +32,8 @@ import { usePlatform } from '../../../contexts/platform';
 import { useConfig } from '../../../hooks/useConfig';
 import { Event, Listing } from '../../../types';
 import { CloserCurrencies } from '../../../types/currency';
-import { cdn } from '../../../utils/api';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
+import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import {
   parseEventCheckoutLink,
@@ -186,7 +186,7 @@ const EventPageContent = ({
     count: approvedTicketsCount,
     loadTickets,
     loadCount,
-  } = useEventTickets(platform, ticketsFilter, allTicketFilter);
+  } = useEventTickets(ticketsFilter, allTicketFilter);
 
   const start = event && event.start && dayjs(event.start);
   const end = event && event.end && dayjs(event.end);

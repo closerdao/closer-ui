@@ -41,7 +41,6 @@ const UserBookingsComponent = ({
               <Bookings
                 page={upcomingPage}
                 setPage={setUpcomingPage}
-                filter={upcoming.filter}
                 query={upcoming.query}
                 bookingConfig={bookingConfig}
                 hideExportCsv={hideExportCsv}
@@ -57,7 +56,6 @@ const UserBookingsComponent = ({
               <Bookings
                 page={pastPage}
                 setPage={setPastPage}
-                filter={past.filter}
                 query={past.query}
                 bookingConfig={bookingConfig}
                 hideExportCsv={hideExportCsv}

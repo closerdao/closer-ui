@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
 import { VolunteerOpportunity } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import EventDescription from '../EventDescription';
 import EventPhoto from '../EventPhoto';
 import UploadPhoto from '../UploadPhoto';

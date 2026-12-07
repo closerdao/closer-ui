@@ -33,9 +33,6 @@ const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
     status: { $nin: ['open', 'draft'] },
   };
 
-  const [filter, setFilter] = useState({
-    where: defaultWhere,
-  });
   const [query, setQuery] = useState<BookingListQuery>({
     hostList: { excludeStatuses: defaultWhere.status.$nin, sortBy: '-created' },
   });
@@ -58,14 +55,12 @@ const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
       <AdminLayout>
         <Heading level={2}>{t('booking_requests_title_all')}</Heading>
         <BookingsFilter
-          setFilter={setFilter}
           setQuery={setQuery}
           page={page}
           setPage={setPage}
           defaultWhere={defaultWhere}
         />
         <Bookings
-          filter={filter}
           query={query}
           setPage={setPage}
           page={page}

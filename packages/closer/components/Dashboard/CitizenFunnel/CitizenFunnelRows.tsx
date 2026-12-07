@@ -22,7 +22,7 @@ import {
   CitizenFunnelUserSignals,
   CitizenRecommendedScore,
 } from '../../../types/citizenFunnel';
-import { cdn } from '../../../utils/api';
+import { cdn } from '../../../utils/cdn';
 import {
   ResolvedCitizenshipFunnelConfig,
   deriveApplicationStage,

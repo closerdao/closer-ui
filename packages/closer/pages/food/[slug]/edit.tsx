@@ -10,10 +10,9 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
 import models from '../../../models';
-import api from '../../../utils/api';
 import { parseMessageFromError } from '../../../utils/common';
 import { foodEditModelBackend } from '../../../utils/food';
-import { isTrpcEnabled, trpc } from '../../../utils/trpc';
+import { trpc } from '../../../utils/trpc';
 
 interface Props {
   food: any;
@@ -27,17 +26,6 @@ const EditFood = ({ food, bookingConfig }: Props) => {
   const isBookingEnabled =
     bookingConfig?.enabled &&
     process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
-
-  const onUpdate = async (
-    name: any,
-    value: any,
-    option: any,
-    actionType: any,
-  ) => {
-    if (actionType === 'ADD' && name === 'visibleBy' && option._id) {
-      await api.post(`/moderator/food/${food._id}/add`, option);
-    }
-  };
 
   if (!food) {
     return <Heading>{t('foods_slug_edit_error')}</Heading>;
@@ -59,9 +47,6 @@ const EditFood = ({ food, bookingConfig }: Props) => {
             endpoint={'/food'}
             fields={models.food}
             onSave={() => router.push('/food')}
-            onUpdate={(name, value, option, actionType) =>
-              onUpdate(name, value, option, actionType)
-            }
             allowDelete
             deleteButton={t('food_delete_option')}
             onDelete={() => router.push('/food')}
@@ -81,9 +66,9 @@ EditFood.getInitialProps = async (context: NextPageContext) => {
     }
 
     const slug = String(query.slug);
-    const food = isTrpcEnabled()
-      ? await trpc.food.get.query({ idOrSlug: slug }).catch(() => undefined)
-      : (await api.get(`/food/${slug}`).catch(() => null))?.data?.results;
+    const food = await trpc.food.get
+      .query({ idOrSlug: slug })
+      .catch(() => undefined);
     const bookingConfig = config.booking;
 
     return { food, bookingConfig };

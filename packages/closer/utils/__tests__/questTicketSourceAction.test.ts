@@ -1,5 +1,9 @@
+import { trpcMock } from '../../test/trpcMock';
 import type { QuestTicketSource } from '../../types/quest';
+import { publishQuest } from '../quests.api';
 import { getTicketSourceAction } from '../quests.helpers';
+
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
 const source = (over: Partial<QuestTicketSource> = {}): QuestTicketSource => ({
   key: 's',
@@ -83,62 +87,41 @@ describe('getTicketSourceAction', () => {
 });
 
 describe('publishQuest', () => {
-  const updateQuest = jest.fn();
+  const update = trpcMock.quest.update.mutate;
 
   beforeEach(() => {
-    jest.resetModules();
-    updateQuest.mockReset().mockResolvedValue({ status: 'live' });
+    update.mockImplementation(({ data }: { data: { status: string } }) =>
+      Promise.resolve({ status: data.status }),
+    );
   });
 
-  const loadPublishQuest = async () => {
-    jest.doMock('../api', () => ({
-      __esModule: true,
-      default: {
-        get: jest.fn(),
-        post: jest.fn(),
-        patch: jest.fn((_url: string, body: { status: string }) =>
-          updateQuest(_url, body).then(() => ({
-            data: { results: { status: body.status } },
-          })),
-        ),
-      },
-      formatSearch: (w: unknown) => JSON.stringify(w),
-      cdn: '',
-      invalidateGetCache: jest.fn(),
-    }));
-    return (await import('../quests.api')).publishQuest;
-  };
+  const statuses = () => update.mock.calls.map(([{ data }]) => data.status);
 
   test('walks a draft through scheduled on its way to live', async () => {
-    const publishQuest = await loadPublishQuest();
     await publishQuest('citizen-raffle', 'draft');
 
-    expect(updateQuest.mock.calls.map(([, body]) => body.status)).toEqual([
-      'scheduled',
-      'live',
-    ]);
+    expect(statuses()).toEqual(['scheduled', 'live']);
+    expect(update).toHaveBeenCalledWith({
+      idOrSlug: 'citizen-raffle',
+      data: { status: 'scheduled' },
+    });
   });
 
   test('takes a scheduled quest straight to live', async () => {
-    const publishQuest = await loadPublishQuest();
     await publishQuest('citizen-raffle', 'scheduled');
 
-    expect(updateQuest.mock.calls.map(([, body]) => body.status)).toEqual([
-      'live',
-    ]);
+    expect(statuses()).toEqual(['live']);
   });
 
   test('does nothing for a quest that is already live', async () => {
-    const publishQuest = await loadPublishQuest();
     await publishQuest('citizen-raffle', 'live');
 
-    expect(updateQuest).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 
   test('does nothing for a locked quest', async () => {
-    const publishQuest = await loadPublishQuest();
     await publishQuest('citizen-raffle', 'locked');
 
-    expect(updateQuest).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 });

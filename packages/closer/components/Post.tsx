@@ -6,7 +6,7 @@ import { ChevronDown, ChevronUp, MessageCircle, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
-import { cdn } from '../utils/api';
+import { cdn } from '../utils/cdn';
 import { looksLikePlainSocialPost } from '../utils/display.helpers';
 import { deletePost as deletePostById, fetchPosts } from '../utils/posts';
 import { BadgeableSubscription } from '../utils/subscriptions.helpers';

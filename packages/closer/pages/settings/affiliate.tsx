@@ -33,7 +33,6 @@ import { formatIsoFiatAmount } from '../../utils/currencyFormat';
 import { loadMetricCount } from '../../utils/dashboardMetrics';
 import { logMetric } from '../../utils/metrics';
 import { getStartAndEndDate } from '../../utils/performance.utils';
-import { isTrpcEnabled } from '../../utils/trpc';
 import { loadUserCount, loadUsers } from '../../utils/users';
 import {
   fetchUserVillageConnections,
@@ -75,7 +74,6 @@ const AffiliatePage = () => {
   const [toDate, setToDate] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [dataLoaded, setDataLoaded] = useState<boolean>(false);
-  // Only read with group 12.1a on; otherwise the platform store holds the charges.
   const [loadedCharges, setLoadedCharges] = useState<{
     referral: any[];
     payout: any[];
@@ -219,13 +217,8 @@ const AffiliatePage = () => {
     platform?.user?.findCount?.(filters.referralsFilter) || 0;
   const referrals =
     platform?.user?.find?.(filters.referralsFilter)?.toJS?.() || [];
-  const chargesOnTrpc = isTrpcEnabled('12.1a');
-  const referralCharges = chargesOnTrpc
-    ? loadedCharges.referral
-    : platform?.charge?.find?.(filters.referralChargesFilter)?.toJS?.() || [];
-  const payoutCharges = chargesOnTrpc
-    ? loadedCharges.payout
-    : platform?.charge?.find?.(filters.payoutsFilter)?.toJS?.() || [];
+  const referralCharges = loadedCharges.referral;
+  const payoutCharges = loadedCharges.payout;
   const userPayoutCharges =
     payoutCharges?.filter(
       (charge: any) => charge?.meta?.affiliateId === user?._id,
@@ -311,8 +304,8 @@ const AffiliatePage = () => {
   const loadCharges = async () => {
     const request = (chargesRequest.current += 1);
     const [referral, payout] = await Promise.all([
-      fetchStoreCharges(platform, filters.referralChargesFilter),
-      fetchStoreCharges(platform, filters.payoutsFilter),
+      fetchStoreCharges(filters.referralChargesFilter),
+      fetchStoreCharges(filters.payoutsFilter),
     ]);
     // A failed read keeps the rows already shown, as the store does; it is not an empty list.
     if (request === chargesRequest.current) {

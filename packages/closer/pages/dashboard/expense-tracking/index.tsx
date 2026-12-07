@@ -111,47 +111,41 @@ const ExpenseTrackingDashboardPage = () => {
   // Switching filters quickly overlaps requests; only the latest may set state.
   const latestLoadRef = useRef(0);
 
-  const loadData = useCallback(
-    async (forceRefresh = false) => {
-      if (!router.isReady) return;
-      const loadId = ++latestLoadRef.current;
-      try {
-        setIsLoading(true);
-        const combinedPayload = await fetchCombinedEntries(
-          {
-            from: chargeFromStr,
-            to: chargeToStr,
-            page: 1,
-            limit: CHARGE_DOWNLOAD_LIMIT,
-            dateBy,
-            toconlineDocumentType: 'FC',
-          },
-          forceRefresh,
-        );
-        if (loadId !== latestLoadRef.current) return;
-        const parsed =
-          parseExpenseTrackingCombinedEntriesPayload(combinedPayload);
-        const filtered = filterCombinedEntriesToExpenseFcToconlineDocuments(
-          parsed.entries,
-        );
-        setCombinedEntries(
-          dateBy === 'added'
-            ? sortCombinedExpenseEntriesByDateAddedDesc(filtered)
-            : filtered,
-        );
-        setTotalCombinedCount(filtered.length);
-      } catch (err) {
-        if (loadId !== latestLoadRef.current) return;
-        setCombinedEntries([]);
-        setTotalCombinedCount(0);
-      } finally {
-        if (loadId === latestLoadRef.current) {
-          setIsLoading(false);
-        }
+  const loadData = useCallback(async () => {
+    if (!router.isReady) return;
+    const loadId = ++latestLoadRef.current;
+    try {
+      setIsLoading(true);
+      const combinedPayload = await fetchCombinedEntries({
+        from: chargeFromStr,
+        to: chargeToStr,
+        page: 1,
+        limit: CHARGE_DOWNLOAD_LIMIT,
+        dateBy,
+        toconlineDocumentType: 'FC',
+      });
+      if (loadId !== latestLoadRef.current) return;
+      const parsed =
+        parseExpenseTrackingCombinedEntriesPayload(combinedPayload);
+      const filtered = filterCombinedEntriesToExpenseFcToconlineDocuments(
+        parsed.entries,
+      );
+      setCombinedEntries(
+        dateBy === 'added'
+          ? sortCombinedExpenseEntriesByDateAddedDesc(filtered)
+          : filtered,
+      );
+      setTotalCombinedCount(filtered.length);
+    } catch (err) {
+      if (loadId !== latestLoadRef.current) return;
+      setCombinedEntries([]);
+      setTotalCombinedCount(0);
+    } finally {
+      if (loadId === latestLoadRef.current) {
+        setIsLoading(false);
       }
-    },
-    [chargeFromStr, chargeToStr, timeFrame, dateBy, router.isReady],
-  );
+    }
+  }, [chargeFromStr, chargeToStr, timeFrame, dateBy, router.isReady]);
 
   const combinedEntriesForListing = useMemo(() => {
     const start = (currentPage - 1) * EXPENSES_PER_PAGE;
@@ -479,7 +473,7 @@ const ExpenseTrackingDashboardPage = () => {
             isOpen={isDialogOpen}
             onClose={() => setIsDialogOpen(false)}
             expenseCategories={expenseCategories}
-            onSuccess={() => loadData(true)}
+            onSuccess={() => loadData()}
             uniqueEntities={uniqueEntities as string[]}
             defaultEntity={defaultEntity}
           />

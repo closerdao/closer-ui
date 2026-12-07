@@ -14,7 +14,6 @@ export const fetchAllCharges = async (
     const res = await listCharges(where, {
       limit: CHARGE_PAGE_SIZE,
       page,
-      cache: false,
     });
     const batch: Charge[] = Array.isArray(res?.data?.results)
       ? res.data.results

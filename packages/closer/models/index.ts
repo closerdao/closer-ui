@@ -501,46 +501,6 @@ const models = {
       placeholder: 'Add tag',
     },
   ],
-  task: [
-    {
-      name: 'title',
-      label: 'Title',
-      type: 'text',
-      placeholder: 'Plant tomatoes in the garden',
-      required: true,
-    },
-    {
-      name: 'description',
-      label: 'Summary of work',
-      type: 'longtext',
-      placeholder: `- Establish farming beds
-- Make soil
-- Plant seeds`,
-    },
-    {
-      name: 'due',
-      label: 'Due date',
-      type: 'date',
-      required: false,
-      default: null,
-    },
-    {
-      name: 'tags',
-      label: 'Skills required',
-      type: 'tags',
-      placeholder: 'Add skill',
-    },
-    {
-      name: 'visibility',
-      label: 'Visibility',
-      type: 'select',
-      options: [
-        { label: 'Public (visible to anyone)', value: 'public' },
-        { label: 'Private (only members can apply)', value: 'private' },
-      ],
-    },
-    { name: 'rewards', label: 'Reward', type: 'currency' },
-  ],
   listing: [
     {
       name: 'name',

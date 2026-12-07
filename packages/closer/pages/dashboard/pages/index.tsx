@@ -24,7 +24,6 @@ import {
 } from '../../../constants/reservedPageSlugs';
 import { editorHrefForPage } from '../../../constants/standardPages';
 import { useAuth } from '../../../contexts/auth';
-import { usePlatform } from '../../../contexts/platform';
 import { useConfig } from '../../../hooks/useConfig';
 import useRBAC from '../../../hooks/useRBAC';
 import { parseMessageFromError } from '../../../utils/common';
@@ -56,7 +55,6 @@ const DashboardPagesIndex = ({ pages }: Props) => {
   const router = useRouter();
   const { user } = useAuth();
   const { hasAccess } = useRBAC();
-  const { platform } = usePlatform();
   const config = useConfig();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,7 +80,7 @@ const DashboardPagesIndex = ({ pages }: Props) => {
       if (submit.mode === 'manual') {
         payload = buildNewPagePayload(submit.data);
       } else {
-        const genAction = await generatePage(platform, submit.prompt);
+        const genAction = await generatePage(submit.prompt);
         const generated = toPlain(genAction?.results) as
           Record<string, unknown> | undefined;
         if (!generated || typeof generated !== 'object') {
@@ -121,7 +119,7 @@ const DashboardPagesIndex = ({ pages }: Props) => {
         );
         return;
       }
-      const created = await createPageRecord(platform, payload);
+      const created = await createPageRecord(payload);
       const id = created?._id;
       if (!id) {
         setNewPageError(t('pages_editor_new_page_create_error'));

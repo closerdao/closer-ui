@@ -1,23 +1,12 @@
 import dayjs from 'dayjs';
 
-import { MAX_BOOKINGS_TO_FETCH, UPCOMING_BOOKING_STATUSES } from '../constants';
-import { useBookingSearchWhere } from '../hooks/useBookingSearchWhere';
+import { UPCOMING_BOOKING_STATUSES } from '../constants';
 import { useDebounce } from '../hooks/useDebounce';
 import type { Booking, StakeConflictStay } from '../types/booking';
-import api, { formatSearch } from './api';
-import {
-  CANCELLED_BOOKING_VISIBLE_DAYS,
-  buildHideStaleCancelledBookingsClause,
-} from './booking.helpers';
-import { buildMyBookingsAccessOr } from './bookingCoGuests.helpers';
-import {
-  buildWindowBookingsWhere,
-  sumNightsByUser,
-} from './citizenFunnel.helpers';
+import { CANCELLED_BOOKING_VISIBLE_DAYS } from './booking.helpers';
 import type { StatQuery } from './dashboardStats.helpers';
 import { ACTIVE_BOOKING_STATUSES } from './events.helpers';
 import {
-  isTrpcEnabled,
   throwApiError,
   throwApiErrorWithLegacy404,
   trpc,
@@ -42,7 +31,7 @@ export type MineInput = InputOf<typeof trpc.booking.mine.query>;
 export type HostListInput = InputOf<typeof trpc.booking.hostList.query>;
 type FunnelInput = InputOf<typeof trpc.booking.funnelCounts.query>;
 
-// The procedure behind a `Bookings` list; its filter stays the legacy request and store key.
+// The procedure behind a `Bookings` list.
 export type BookingListQuery =
   { mine: MineInput } | { hostList: HostListInput };
 
@@ -61,17 +50,7 @@ const queryBookingList = (query: BookingListQuery) =>
 export const upcomingBookingsList = (
   user: { _id: string; email?: string },
   limit: number,
-): { filter: BookingFilter; query: BookingListQuery } => ({
-  filter: {
-    where: {
-      $or: buildMyBookingsAccessOr(user),
-      status: UPCOMING_BOOKING_STATUSES,
-      end: {
-        $gt: new Date(),
-      },
-    },
-    limit,
-  },
+): { query: BookingListQuery } => ({
   query: {
     mine: {
       userId: user._id,
@@ -87,15 +66,7 @@ export const upcomingBookingsList = (
 export const pastBookingsList = (
   user: { _id: string; email?: string },
   limit: number,
-): { filter: BookingFilter; query: BookingListQuery } => ({
-  filter: {
-    where: {
-      $or: buildMyBookingsAccessOr(user),
-      end: { $lt: new Date() },
-      ...buildHideStaleCancelledBookingsClause(),
-    },
-    limit,
-  },
+): { query: BookingListQuery } => ({
   query: {
     mine: {
       userId: user._id,
@@ -109,27 +80,15 @@ export const pastBookingsList = (
   },
 });
 
-// Bookings' store key: legacy reads under `filter`; tRPC under its query, which carries the host search.
-export const bookingListFilter = (
-  filter: BookingFilter,
-  query: BookingListQuery,
-) => (isTrpcEnabled() ? { query } : filter);
+// Bookings' store key: the query, which carries the host search.
+export const bookingListFilter = (query: BookingListQuery) => ({ query });
 
 // Bookings' list into the store, and its total where `findBookingListTotal` reads it.
 export const loadBookingList = (
   platform: Platform,
-  filter: BookingFilter,
   query: BookingListQuery,
 ) => {
-  if (!isTrpcEnabled()) {
-    platform.booking.get(filter);
-    platform.booking.get({
-      where: filter.where,
-      limit: MAX_BOOKINGS_TO_FETCH,
-    });
-    return;
-  }
-  const key = bookingListFilter(filter, query);
+  const key = bookingListFilter(query);
   platform.booking.get(key, {
     load: () =>
       queryBookingList(query)
@@ -141,28 +100,16 @@ export const loadBookingList = (
   });
 };
 
-// Legacy counted a refetch capped at MAX_BOOKINGS_TO_FETCH; tRPC answers the exact total.
 export const findBookingListTotal = (
   platform: Platform,
-  filter: BookingFilter,
   query: BookingListQuery,
-): number | undefined =>
-  isTrpcEnabled()
-    ? platform.booking.findCount(bookingListFilter(filter, query))
-    : platform.booking.find({
-        where: filter?.where,
-        limit: MAX_BOOKINGS_TO_FETCH,
-      })?.size;
+): number | undefined => platform.booking.findCount(bookingListFilter(query));
 
-// The host search term: legacy resolves it to a `where` here, tRPC sends it as typed and searches server-side.
+// The host search term, sent as typed and searched server-side.
 export const useBookingSearch = (term: string) => {
-  const trpcEnabled = isTrpcEnabled();
-  const legacy = useBookingSearchWhere(trpcEnabled ? '' : term);
   const trimmed = term.trim();
   const debounced = useDebounce(trimmed, 300);
-  if (!trpcEnabled) return { ...legacy, search: undefined };
   return {
-    searchWhere: null,
     search: debounced || undefined,
     isSearching: trimmed !== debounced,
   };
@@ -217,14 +164,10 @@ export const loadBookingsInRange = (
   platform: Platform,
   filter: BookingRangeFilter,
 ) =>
-  isTrpcEnabled()
-    ? platform.booking.get(filter, {
-        load: () =>
-          trpc.booking.inRange
-            .query(toInRangeInput(filter))
-            .catch(throwApiError),
-      })
-    : platform.booking.get(filter);
+  platform.booking.get(filter, {
+    load: () =>
+      trpc.booking.inRange.query(toInRangeInput(filter)).catch(throwApiError),
+  });
 
 // The store's `get(filter)` of the caller's own bookings, read through `mine`.
 export const loadOwnBookings = (
@@ -232,59 +175,23 @@ export const loadOwnBookings = (
   filter: BookingFilter,
   input: MineInput,
 ) =>
-  isTrpcEnabled()
-    ? platform.booking.get(filter, {
-        load: () =>
-          trpc.booking.mine
-            .query(input)
-            .then(({ bookings }) => bookings)
-            .catch(throwApiError),
-      })
-    : platform.booking.get(filter);
+  platform.booking.get(filter, {
+    load: () =>
+      trpc.booking.mine
+        .query(input)
+        .then(({ bookings }) => bookings)
+        .catch(throwApiError),
+  });
 
 // The people of paid stays spanning now, createdBy then paidBy per booking; none when the read fails.
-export const fetchOnSiteUserIds = async (
-  platform: Platform,
-): Promise<string[]> => {
-  if (!isTrpcEnabled()) {
-    const now = new Date();
-    const result = await platform.booking.get({
-      where: {
-        status: { $in: ['paid', 'checked-in'] },
-        start: { $lte: now },
-        end: { $gte: now },
-      },
-      limit: 500,
-    });
-    const bookings = result?.results?.toJS?.() ?? result?.results ?? [];
-    const userIds = new Set<string>();
-    bookings.forEach((booking: any) => {
-      if (booking?.createdBy) userIds.add(booking.createdBy);
-      if (booking?.paidBy) userIds.add(booking.paidBy);
-    });
-    return Array.from(userIds);
-  }
+export const fetchOnSiteUserIds = async (): Promise<string[]> => {
   return trpc.booking.onSiteNow.query().catch(() => []);
 };
 
 // The ticket modal's own active bookings ending on or after the event's start, which may already cover it.
 export const fetchBookingsEndingFrom = async (
-  user: { _id: string; email?: string },
   eventStart: Bound,
 ): Promise<Booking[]> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/booking', {
-      params: {
-        where: {
-          $or: buildMyBookingsAccessOr(user),
-          status: ACTIVE_BOOKING_STATUSES,
-          end: { $gte: eventStart },
-        },
-        limit: 50,
-      },
-    });
-    return data?.results || [];
-  }
   const { bookings } = await trpc.booking.mine
     .query({
       statuses: [...ACTIVE_BOOKING_STATUSES],
@@ -301,19 +208,6 @@ export const fetchAttendedEventBookings = async (
   statuses: string[],
   limit: number,
 ): Promise<{ eventId?: string }[]> => {
-  if (!isTrpcEnabled()) {
-    const res = await api.get('/booking', {
-      params: {
-        where: {
-          createdBy: memberId,
-          eventId: { $exists: true },
-          status: { $in: statuses },
-        },
-        limit,
-      },
-    });
-    return res?.data?.results;
-  }
   const { bookings } = await trpc.booking.mine
     .query({
       userId: memberId,
@@ -329,29 +223,13 @@ export const fetchAttendedEventBookings = async (
 // The guest's other active stays overlapping `stay`.
 export const fetchOverlappingOwnStays = async (
   stay: StakeConflictStay,
-  userId: string,
 ): Promise<Booking[]> => {
-  if (!isTrpcEnabled()) {
-    const { data } = await api.get('/booking', {
-      params: {
-        where: {
-          createdBy: userId,
-          _id: { $ne: stay._id },
-          status: ACTIVE_BOOKING_STATUSES,
-          start: { $lt: stay.end },
-          end: { $gt: stay.start },
-        },
-        limit: 20,
-      },
-    });
-    return (data?.results as Booking[]) || [];
-  }
   const { bookings } = await trpc.booking.mine
     .query({
       createdOnly: true,
       ...(stay._id && { excludeId: stay._id }),
       statuses: [...ACTIVE_BOOKING_STATUSES],
-      // The API's bounds are inclusive; legacy's `$lt`/`$gt` left out stays that only touch this one.
+      // The API's bounds are inclusive; strict ones leave out stays that only touch this one.
       ...(stay.end && { startBefore: iso(new Date(stay.end).getTime() - 1) }),
       ...(stay.start && { endAfter: iso(new Date(stay.start).getTime() + 1) }),
       limit: 20,
@@ -360,49 +238,11 @@ export const fetchOverlappingOwnStays = async (
   return bookings as unknown as Booking[];
 };
 
-/** `/booking` caps a page at 300 server-side; page until a short page arrives. */
-const BOOKING_PAGE_LIMIT = 300;
-const MAX_BOOKING_PAGES = 10;
-/** Keeps the `$in` clause (and therefore the query string) to a sane size. */
-const USER_IDS_PER_BOOKING_QUERY = 200;
-
 // Nights per citizen in the window; null when no booking is visible at all or the read fails.
 export const fetchCitizenNights = async (
   userIds: string[],
   windowStart: Date,
-  now: Date,
 ): Promise<Record<string, number> | null> => {
-  if (!isTrpcEnabled()) {
-    const bookings: Array<{ createdBy?: unknown; duration?: unknown }> = [];
-    try {
-      for (let i = 0; i < userIds.length; i += USER_IDS_PER_BOOKING_QUERY) {
-        const ids = userIds.slice(i, i + USER_IDS_PER_BOOKING_QUERY);
-        const where = buildWindowBookingsWhere(ids, windowStart, now);
-        for (
-          let bookingPage = 1;
-          bookingPage <= MAX_BOOKING_PAGES;
-          bookingPage++
-        ) {
-          const res = await api.get('/booking', {
-            params: {
-              where: formatSearch(where),
-              limit: BOOKING_PAGE_LIMIT,
-              page: bookingPage,
-              sort_by: '-end',
-            },
-          });
-          const rows = res?.data?.results;
-          if (!Array.isArray(rows)) break;
-          bookings.push(...rows);
-          if (rows.length < BOOKING_PAGE_LIMIT) break;
-        }
-      }
-    } catch {
-      return null;
-    }
-    if (bookings.length === 0) return null;
-    return sumNightsByUser(bookings, userIds);
-  }
   const result = await trpc.booking.citizenNights
     .query({ userIds, windowStart: windowStart.toISOString() })
     .catch(() => null);
@@ -416,32 +256,16 @@ export const loadBooking = (
   id: string,
   opts: { force?: boolean } = {},
 ) =>
-  platform.booking.getOne(
-    id,
-    isTrpcEnabled()
-      ? {
-          ...opts,
-          load: () => trpc.booking.get.query({ id }).catch(throwApiError),
-        }
-      : opts,
-  );
+  platform.booking.getOne(id, {
+    ...opts,
+    load: () => trpc.booking.get.query({ id }).catch(throwApiError),
+  });
 
-// Legacy `GET /booking/:id`; `token` is a server render's cookie token, which the browser's own client cannot see.
+// `token` is a server render's cookie token, which the browser's own client cannot see.
 export const fetchBooking = async (
   id: string,
   options?: { token: string | undefined },
 ): Promise<Booking> => {
-  if (!isTrpcEnabled()) {
-    const path = `/booking/${id}`;
-    const res = options
-      ? await api.get(path, {
-          headers: options.token
-            ? { Authorization: `Bearer ${options.token}` }
-            : undefined,
-        })
-      : await api.get(path);
-    return res.data.results;
-  }
   const result = await (
     options?.token ? trpcFor(options.token) : trpc
   ).booking.get
@@ -449,25 +273,6 @@ export const fetchBooking = async (
     .catch(throwApiErrorWithLegacy404);
   return result as unknown as Booking;
 };
-
-// The store's `patch(id, {fields})` of the questionnaire answers; resolves the store's action, never rejects.
-export const patchBookingFields = (
-  platform: Platform,
-  id: string,
-  fields: unknown,
-) =>
-  isTrpcEnabled()
-    ? platform.booking.patch(
-        id,
-        { fields },
-        {
-          load: () =>
-            trpc.booking.update
-              .mutate({ id, fields: fields as any })
-              .catch(throwApiError),
-        },
-      )
-    : platform.booking.patch(id, { fields });
 
 export type BookingFunnelFilters = {
   allBookingsFilter: { where: { created?: { $gte?: Bound; $lte?: Bound } } };
@@ -481,15 +286,6 @@ export const loadBookingFunnelCounts = async (
   platform: Platform,
   filters: BookingFunnelFilters,
 ): Promise<void> => {
-  if (!isTrpcEnabled()) {
-    await Promise.all([
-      platform.booking.getCount(filters.allBookingsFilter),
-      platform.booking.getCount(filters.pendingOrBeyondFilter),
-      platform.booking.getCount(filters.confirmedOrBeyondFilter),
-      platform.booking.getCount(filters.paidOrBeyondFilter),
-    ]);
-    return;
-  }
   const created = filters.allBookingsFilter.where.created;
   const input: FunnelInput = {
     ...(created?.$gte && { createdAfter: iso(created.$gte) }),

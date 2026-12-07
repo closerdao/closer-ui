@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { Proposal } from '../../types';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 import { usePosts } from '../../utils/posts';
 import { loadUser } from '../../utils/users';
 import EmailDisplay from '../display/emailDisplay';

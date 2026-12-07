@@ -1,4 +1,4 @@
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 
 type Platform = Record<string, any>;
 
@@ -37,34 +37,30 @@ export const loadFinanceApplications = (
   filter: FinanceApplicationFilter,
   opts: { force?: boolean } = {},
 ) =>
-  isTrpcEnabled()
-    ? platform.financeapplication.get(filter, {
-        ...opts,
-        load: () =>
-          trpc.financeApplication.list
-            .query({
-              ...toFinanceApplicationFilterInput(filter.where),
-              ...(filter.limit !== undefined && { limit: filter.limit }),
-              ...(filter.page !== undefined && { page: filter.page }),
-              sortBy: filter.sort_by ?? '-created',
-            })
-            .catch(throwApiError),
-      })
-    : platform.financeapplication.get(filter, opts);
+  platform.financeapplication.get(filter, {
+    ...opts,
+    load: () =>
+      trpc.financeApplication.list
+        .query({
+          ...toFinanceApplicationFilterInput(filter.where),
+          ...(filter.limit !== undefined && { limit: filter.limit }),
+          ...(filter.page !== undefined && { page: filter.page }),
+          sortBy: filter.sort_by ?? '-created',
+        })
+        .catch(throwApiError),
+  });
 
 // The store's `getCount(filter)`, where `findCount(filter)` reads it.
 export const loadFinanceApplicationCount = (
   platform: Platform,
   filter: FinanceApplicationFilter,
 ) =>
-  isTrpcEnabled()
-    ? platform.financeapplication.getCount(filter, {
-        load: () =>
-          trpc.financeApplication.count
-            .query(toFinanceApplicationFilterInput(filter.where))
-            .catch(throwApiError),
-      })
-    : platform.financeapplication.getCount(filter);
+  platform.financeapplication.getCount(filter, {
+    load: () =>
+      trpc.financeApplication.count
+        .query(toFinanceApplicationFilterInput(filter.where))
+        .catch(throwApiError),
+  });
 
 // The store's `getOne(id)`, where `findOne(id)` reads it; resolves the store's action, never rejects.
 export const loadFinanceApplication = (
@@ -72,10 +68,7 @@ export const loadFinanceApplication = (
   id: string,
   opts: { force?: boolean } = {},
 ) =>
-  isTrpcEnabled()
-    ? platform.financeapplication.getOne(id, {
-        ...opts,
-        load: () =>
-          trpc.financeApplication.get.query({ id }).catch(throwApiError),
-      })
-    : platform.financeapplication.getOne(id, opts);
+  platform.financeapplication.getOne(id, {
+    ...opts,
+    load: () => trpc.financeApplication.get.query({ id }).catch(throwApiError),
+  });

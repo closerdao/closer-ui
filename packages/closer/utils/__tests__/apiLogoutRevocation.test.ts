@@ -1,9 +1,8 @@
-import axios from 'axios';
-
-import { revokeRefreshToken } from '../api';
+import { revokeRefreshToken } from '../authRefresh';
+import { revokeSession } from '../authSession';
 
 /**
- * Logout revokes the refresh token server-side (POST /auth/logout) so the
+ * Logout revokes the refresh token server-side (auth.logout) so the
  * token can't keep minting sessions after the user leaves. Revocation is
  * best-effort: local logout must complete even when the endpoint is missing
  * or down, and the call must bypass the api instance so a 401 can never
@@ -22,12 +21,19 @@ jest.mock('../authStorage', () => ({
   clearTokens: jest.fn(),
 }));
 
+jest.mock('../authSession', () => ({
+  refreshSession: jest.fn(),
+  revokeSession: jest.fn(),
+}));
+
 jest.mock('../interactionSession', () => ({
   applyInteractionIsHumanFromResponse: jest.fn(),
   ensureInteractionSession: jest.fn(async () => undefined),
   getStoredInteractionSessionKey: jest.fn(() => 'session-key'),
   refreshInteractionSession: jest.fn(async () => undefined),
 }));
+
+const mockedRevokeSession = revokeSession as jest.Mock;
 
 describe('revokeRefreshToken', () => {
   beforeEach(() => {
@@ -36,47 +42,29 @@ describe('revokeRefreshToken', () => {
     refreshToken = 'refresh-user-a';
   });
 
-  afterEach(() => {
-    (axios.post as unknown as jest.Mock).mockRestore?.();
-  });
-
-  it('posts the refresh token to /auth/logout with the bearer token', async () => {
-    const spy = jest.spyOn(axios, 'post').mockResolvedValue({ data: {} });
+  it('revokes the stored refresh token', async () => {
+    mockedRevokeSession.mockResolvedValue(undefined);
 
     await revokeRefreshToken();
 
-    expect(spy).toHaveBeenCalledTimes(1);
-    const [url, body, config] = spy.mock.calls[0];
-    expect(url).toMatch(/\/auth\/logout$/);
-    expect(body).toEqual({ refresh_token: 'refresh-user-a' });
-    expect((config as any).headers.Authorization).toBe('Bearer access-user-a');
+    expect(mockedRevokeSession).toHaveBeenCalledTimes(1);
+    expect(mockedRevokeSession).toHaveBeenCalledWith('refresh-user-a');
   });
 
   it('does nothing when there is no refresh token to revoke', async () => {
     refreshToken = undefined;
-    const spy = jest.spyOn(axios, 'post').mockResolvedValue({ data: {} });
 
     await revokeRefreshToken();
 
-    expect(spy).not.toHaveBeenCalled();
+    expect(mockedRevokeSession).not.toHaveBeenCalled();
   });
 
   it('swallows endpoint failures so logout can proceed locally', async () => {
-    jest.spyOn(axios, 'post').mockRejectedValue(new Error('404 Not Found'));
+    mockedRevokeSession.mockRejectedValue(new Error('404 Not Found'));
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(revokeRefreshToken()).resolves.toBeUndefined();
 
     errorSpy.mockRestore();
-  });
-
-  it('omits the Authorization header when the access cookie already expired', async () => {
-    accessToken = undefined;
-    const spy = jest.spyOn(axios, 'post').mockResolvedValue({ data: {} });
-
-    await revokeRefreshToken();
-
-    const [, , config] = spy.mock.calls[0];
-    expect((config as any).headers.Authorization).toBeUndefined();
   });
 });

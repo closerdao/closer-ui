@@ -4,7 +4,6 @@ import dayjs from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat';
 import { useTranslations } from 'next-intl';
 
-import { usePlatform } from '../contexts/platform';
 import { useEvents } from '../utils/events';
 import EventPreview from './EventPreview';
 import EventStamp from './EventStamp';
@@ -27,10 +26,9 @@ const EventsList = ({
   emptyLabel = /** @type {any} */ (undefined),
 }) => {
   const t = useTranslations();
-  const { platform } = usePlatform();
   const [page, setPage] = useState(1);
 
-  const events = useEvents(platform, { where, limit, page, sort_by });
+  const events = useEvents({ where, limit, page, sort_by });
 
   const gridClasses = isStampView
     ? 'flex flex-wrap gap-4 py-2'

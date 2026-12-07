@@ -1,6 +1,5 @@
 import type { LinkedMetricObjectType } from '../types/metrics';
-import api from './api';
-import { isTrpcEnabled, throwApiError, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 
 export type LogMetricInput = {
   event: string;
@@ -26,10 +25,6 @@ export function linkedMetricFields(
 }
 
 const postMetric = async (body: LogMetricInput): Promise<void> => {
-  if (!isTrpcEnabled()) {
-    await api.post('/metric', body);
-    return;
-  }
   await trpc.metric.log.mutate(body).catch(throwApiError);
 };
 

@@ -1,25 +1,26 @@
 import React from 'react';
 
 import { screen, waitFor } from '@testing-library/react';
-import { fromJS } from 'immutable';
 
 import { renderWithNextIntl } from '../../test/utils';
+import { loadEvents } from '../../utils/events';
 import UpcomingEventsIntro from './index';
 
-const get = jest.fn();
-
-// A cold store: find() reads nothing until the provider re-renders.
+// EventsList's read stays cold: it shows nothing until its own read lands.
+jest.mock('../../utils/events', () => ({
+  loadEvents: jest.fn(),
+  useEvents: () => undefined,
+}));
 jest.mock('../../contexts/platform', () => ({
-  usePlatform: () => ({
-    platform: { event: { get, find: () => undefined } },
-  }),
+  usePlatform: () => ({ platform: { event: {} } }),
 }));
 
-describe('UpcomingEventsIntro on the legacy API', () => {
+describe('UpcomingEventsIntro', () => {
+  const get = loadEvents as jest.Mock;
   beforeEach(() => get.mockReset());
 
-  it('hides when the store get() returns no upcoming events', async () => {
-    get.mockResolvedValue({ results: fromJS([]) });
+  it('hides when there are no upcoming events', async () => {
+    get.mockResolvedValue([]);
 
     const { container } = renderWithNextIntl(<UpcomingEventsIntro />);
 
@@ -28,10 +29,8 @@ describe('UpcomingEventsIntro on the legacy API', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows when the store get() returns an upcoming event', async () => {
-    get.mockResolvedValue({
-      results: fromJS([{ _id: 'e1', slug: 'fest', name: 'Fest' }]),
-    });
+  it('shows when there is an upcoming event', async () => {
+    get.mockResolvedValue([{ _id: 'e1', slug: 'fest', name: 'Fest' }]);
 
     renderWithNextIntl(<UpcomingEventsIntro />);
 

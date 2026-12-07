@@ -9,24 +9,11 @@ import {
   getPreviousRange,
   getStatDelta,
   parseStatResponse,
-  statQueryToPath,
-  sumMetricValues,
 } from '../dashboardStats.helpers';
-import { isTrpcEnabled } from '../trpc';
 import { fetchUserCount } from '../users';
-
-const get = jest.fn();
-
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: (...args: unknown[]) => get(...args) },
-}));
-
-jest.mock('../trpc', () => ({ isTrpcEnabled: jest.fn() }));
 
 jest.mock('../users', () => ({ fetchUserCount: jest.fn() }));
 
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const mockedFetchUserCount = fetchUserCount as jest.Mock;
 
 const noFeatures: DashboardFeatures = {
@@ -160,25 +147,6 @@ describe('getDashboardStatSpecs', () => {
   });
 });
 
-describe('statQueryToPath', () => {
-  it('builds count, sum and metric paths', () => {
-    expect(statQueryToPath({ kind: 'count', model: 'user', where: {} })).toBe(
-      '/count/user',
-    );
-    expect(
-      statQueryToPath({
-        kind: 'sum',
-        model: 'booking',
-        field: 'duration',
-        where: {},
-      }),
-    ).toBe('/sum/booking/duration');
-    expect(statQueryToPath({ kind: 'metricSum', where: {}, limit: 10 })).toBe(
-      '/metric',
-    );
-  });
-});
-
 describe('parseStatResponse', () => {
   it('reads the results key the API actually returns', () => {
     expect(parseStatResponse({ results: 42 })).toBe(42);
@@ -195,46 +163,12 @@ describe('parseStatResponse', () => {
   });
 });
 
-describe('sumMetricValues', () => {
-  it('coerces the string-typed metric value', () => {
-    expect(sumMetricValues({ results: [{ value: '2' }, { value: '5' }] })).toBe(
-      7,
-    );
-  });
-
-  it('skips rows that are not numeric', () => {
-    expect(
-      sumMetricValues({ results: [{ value: 'great' }, { value: '3' }, {}] }),
-    ).toBe(3);
-    expect(sumMetricValues({})).toBe(0);
-  });
-});
-
 describe('fetchStatValue', () => {
   beforeEach(() => {
-    get.mockReset();
-    mockedEnabled.mockReset();
     mockedFetchUserCount.mockReset();
   });
 
-  it('sends the where clause and returns the scalar', async () => {
-    get.mockResolvedValue({ data: { results: 12 } });
-
-    const value = await fetchStatValue({
-      kind: 'count',
-      model: 'user',
-      where: { roles: { $in: ['member'] } },
-    });
-
-    expect(value).toBe(12);
-    expect(get).toHaveBeenCalledWith('/count/user', {
-      params: { where: { roles: { $in: ['member'] } } },
-    });
-    expect(mockedFetchUserCount).not.toHaveBeenCalled();
-  });
-
-  it('counts users over tRPC when it is enabled', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('counts users over tRPC', async () => {
     mockedFetchUserCount.mockResolvedValue(7);
 
     const value = await fetchStatValue({
@@ -247,26 +181,10 @@ describe('fetchStatValue', () => {
     expect(mockedFetchUserCount).toHaveBeenCalledWith({
       roles: { $in: ['member'] },
     });
-    expect(get).not.toHaveBeenCalled();
-  });
-
-  it('passes a limit for metric sums', async () => {
-    get.mockResolvedValue({ data: { results: [{ value: '4' }] } });
-
-    const value = await fetchStatValue({
-      kind: 'metricSum',
-      where: { event: 'token-sale' },
-      limit: 500,
-    });
-
-    expect(value).toBe(4);
-    expect(get).toHaveBeenCalledWith('/metric', {
-      params: { where: { event: 'token-sale' }, limit: 500 },
-    });
   });
 
   it('degrades to zero when a request fails', async () => {
-    get.mockRejectedValue(new Error('boom'));
+    mockedFetchUserCount.mockRejectedValue(new Error('boom'));
 
     await expect(
       fetchStatValue({ kind: 'count', model: 'user', where: {} }),

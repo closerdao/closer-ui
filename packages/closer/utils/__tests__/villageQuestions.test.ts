@@ -1,3 +1,4 @@
+import { trpcMock } from '../../test/trpcMock';
 import {
   VillageQuestion,
   VillageQuestionsError,
@@ -9,20 +10,6 @@ import {
   villageAnswerDrafts,
 } from '../villageQuestions';
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" villageQuestions imports.
-jest.mock('../api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  invalidateGetCache: jest.fn(),
-}));
-
-const api = jest.requireMock('../api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
-
 const question = (overrides: Partial<VillageQuestion> = {}): VillageQuestion =>
   ({
     id: 'a1',
@@ -33,25 +20,9 @@ const question = (overrides: Partial<VillageQuestion> = {}): VillageQuestion =>
     ...overrides,
   }) as VillageQuestion;
 
-jest.mock('../trpc', () => ({
-  ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(() => false),
-  trpc: {
-    lead: { questions: { query: jest.fn() }, answer: { mutate: jest.fn() } },
-  },
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-const { isTrpcEnabled, trpc } = jest.requireMock('../trpc');
-const lead = trpc.lead as {
-  questions: { query: jest.Mock };
-  answer: { mutate: jest.Mock };
-};
-
-beforeEach(() => {
-  isTrpcEnabled.mockReturnValue(false);
-  api.get.mockReset();
-  api.post.mockReset();
-});
+const lead = trpcMock.lead;
 
 describe('normalizeVillageQuestions', () => {
   it('reads the documented payload', () => {
@@ -158,68 +129,15 @@ describe('drafts and counts', () => {
   });
 });
 
-describe('the routes', () => {
-  it('reads the singular /village/:id/questions, past the cache', async () => {
-    api.get.mockResolvedValue({
-      data: { villageId: 'v1', questions: [{ id: 'a1', question: 'Who?' }] },
-    });
-
-    const result = await getVillageQuestions('v1');
-
-    expect(api.get).toHaveBeenCalledWith('/village/v1/questions', {
-      cache: false,
-    });
-    expect(result.questions).toHaveLength(1);
-  });
-
-  it('posts the answers and adopts the list that comes back', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        villageId: 'v1',
-        questions: [
-          { id: 'a1', question: 'Who?', answer: 'Us.', source: 'answered' },
-        ],
-      },
-    });
-
-    const result = await saveVillageAnswers('v1', [
-      { id: 'a1', answer: 'Us.' },
-    ]);
-
-    expect(api.post).toHaveBeenCalledWith('/village/v1/answers', {
-      answers: [{ id: 'a1', answer: 'Us.' }],
-    });
-    expect(result.questions[0].answer).toBe('Us.');
-  });
-
-  it('keeps the status so a caller can tell "not yours" from "went wrong"', async () => {
-    api.get.mockRejectedValue({
-      response: { status: 403, data: { error: 'Not your village' } },
-    });
-
-    await expect(getVillageQuestions('v1')).rejects.toMatchObject({
-      status: 403,
-      message: 'Not your village',
-    });
-    await expect(getVillageQuestions('v1')).rejects.toBeInstanceOf(
-      VillageQuestionsError,
-    );
-  });
-});
-
 describe('the procedures', () => {
-  beforeEach(() => isTrpcEnabled.mockReturnValue(true));
-
   it('reads the questions through lead.questions', async () => {
     lead.questions.query.mockResolvedValue({
       villageId: 'v1',
       questions: [{ id: 'a1', question: 'Who?' }],
     });
     const result = await getVillageQuestions('v1');
-    expect(isTrpcEnabled).toHaveBeenCalledWith('9.1a');
     expect(lead.questions.query).toHaveBeenCalledWith({ id: 'v1' });
     expect(result.questions).toHaveLength(1);
-    expect(api.get).not.toHaveBeenCalled();
   });
 
   it('posts the answers through lead.answer', async () => {
@@ -235,7 +153,6 @@ describe('the procedures', () => {
       answers: [{ id: 'a1', answer: 'Us.' }],
     });
     expect(result.questions[0].answer).toBe('Us.');
-    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('keeps the status of a failed procedure', async () => {

@@ -87,13 +87,10 @@ const QuestPage = ({
 
   const refreshQuest = useCallback(async () => {
     if (!initialQuest?.slug) return;
-    const fresh = await getQuest(initialQuest.slug, { force: true }).catch(
-      () => null,
-    );
+    const fresh = await getQuest(initialQuest.slug).catch(() => null);
     if (fresh) setQuest(fresh);
   }, [initialQuest?.slug]);
 
-  const slug = quest?.slug;
   const showLeaderboard =
     quest?.type !== 'raffle' || quest?.raffleConfig?.showLeaderboard !== false;
 

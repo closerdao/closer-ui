@@ -15,7 +15,6 @@ import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../../configCached';
-import { usePlatform } from '../../../../contexts/platform';
 import { useConfig } from '../../../../hooks/useConfig';
 import useRBAC from '../../../../hooks/useRBAC';
 import { GeneralConfig } from '../../../../types';
@@ -42,7 +41,6 @@ const LearnCategoryPage = ({ generalConfig, learningHubConfig }: Props) => {
   const defaultConfig = useConfig();
   const PLATFORM_NAME =
     generalConfig?.platformName || defaultConfig.platformName;
-  const { platform }: any = usePlatform();
 
   const [page, setPage] = useState(1);
 
@@ -56,10 +54,7 @@ const LearnCategoryPage = ({ generalConfig, learningHubConfig }: Props) => {
     page,
   };
 
-  const { lessons, allLessons, totalLessons, isLoading } = useLessons(
-    platform,
-    filter,
-  );
+  const { lessons, allLessons, totalLessons, isLoading } = useLessons(filter);
 
   const publicLessons = lessons?.filter(
     (lesson: Record<Lesson>) => !lesson.get('isDraft'),

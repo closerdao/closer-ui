@@ -16,10 +16,7 @@ export function useSalePaidRedirect(): void {
 
     (async () => {
       try {
-        const rows = await fetchSales(
-          { where: { _id: saleId }, limit: 1 },
-          { cache: false },
-        );
+        const rows = await fetchSales({ where: { _id: saleId }, limit: 1 });
         const list = Array.isArray(rows) ? rows : [];
         const first = list[0] as { status?: string } | undefined;
         if (

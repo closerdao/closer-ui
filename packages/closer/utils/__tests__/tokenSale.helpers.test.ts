@@ -1,11 +1,9 @@
-import api from '../api';
+import { trpcMock } from '../../test/trpcMock';
 import { waitForTokenSalePaidStatus } from '../tokenSale.helpers';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-  formatSearch: JSON.stringify,
-}));
+jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
+
+const listSales = trpcMock.sale.list.query;
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -13,34 +11,30 @@ it.each(['paid', 'completed'])(
   'stops polling immediately when a purchase is %s',
   async (status) => {
     const sale = { _id: 'sale-1', status };
-    (api.get as jest.Mock).mockResolvedValue({ data: { results: [sale] } });
+    listSales.mockResolvedValue([sale]);
     expect(
       await waitForTokenSalePaidStatus('sale-1', {
         maxAttempts: 3,
         intervalMs: 0,
       }),
     ).toEqual(sale);
-    expect(api.get).toHaveBeenCalledTimes(1);
-    expect(api.get).toHaveBeenCalledWith(
-      '/sale',
-      expect.objectContaining({ cache: false }),
+    expect(listSales).toHaveBeenCalledTimes(1);
+    expect(listSales).toHaveBeenCalledWith(
+      { id: sale._id, limit: 1 },
+      { signal: undefined },
     );
   },
 );
 
 it('continues polling an unconfirmed payment until it is completed', async () => {
-  (api.get as jest.Mock)
-    .mockResolvedValueOnce({
-      data: { results: [{ _id: 'sale-2', status: 'pending-payment' }] },
-    })
-    .mockResolvedValue({
-      data: { results: [{ _id: 'sale-2', status: 'completed' }] },
-    });
+  listSales
+    .mockResolvedValueOnce([{ _id: 'sale-2', status: 'pending-payment' }])
+    .mockResolvedValue([{ _id: 'sale-2', status: 'completed' }]);
   expect(
     await waitForTokenSalePaidStatus('sale-2', {
       maxAttempts: 3,
       intervalMs: 0,
     }),
   ).toMatchObject({ status: 'completed' });
-  expect(api.get).toHaveBeenCalledTimes(2);
+  expect(listSales).toHaveBeenCalledTimes(2);
 });

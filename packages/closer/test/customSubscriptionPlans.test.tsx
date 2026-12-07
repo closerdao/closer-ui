@@ -9,27 +9,19 @@ import userEvent from '@testing-library/user-event';
 
 import { useAuth } from '../contexts/auth';
 import { PaymentConfig } from '../types/api';
+import { calledProcedures, trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the app code imports. Mock the
-// real file path so the mock is the instance utils/subscriptionActions uses.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: {} })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+beforeEach(() => {
+  trpcMock.metric.log.mutate.mockResolvedValue({});
+});
 
-const api = jest.requireMock('../utils/api.js').default as {
-  get: jest.Mock;
-  post: jest.Mock;
-};
+const logMetricCall = trpcMock.metric.log.mutate;
 
 const mockPlans = [
   {
@@ -182,7 +174,6 @@ describe('CustomSubscriptionPlans', () => {
   describe('members', () => {
     beforeEach(() => {
       setUser(activeSubscriber);
-      api.post.mockResolvedValue({ data: {} });
     });
 
     it('points at the settings page instead of managing the membership here', async () => {
@@ -264,11 +255,10 @@ describe('CustomSubscriptionPlans', () => {
       );
 
       expect(routerPush()).toHaveBeenCalledWith('/settings/subscription');
-      // No subscription action runs from here; the only POST this block makes
-      // is the funnel metric.
+      // No subscription action runs from here; the only write is the funnel metric.
       expect(
-        api.post.mock.calls.filter((call) => call[0] !== '/metric'),
-      ).toHaveLength(0);
+        calledProcedures().filter((path) => path.endsWith('.mutate')),
+      ).toEqual(['trpc.metric.log.mutate']);
     });
   });
   /**
@@ -278,9 +268,7 @@ describe('CustomSubscriptionPlans', () => {
    */
   describe('performance funnel metrics', () => {
     const metricCalls = (event: string) =>
-      api.post.mock.calls.filter(
-        (call) => call[0] === '/metric' && call[1]?.event === event,
-      );
+      logMetricCall.mock.calls.filter(([body]) => body?.event === event);
 
     it('logs one page view when the plans are shown', async () => {
       setUser(null);
@@ -289,7 +277,7 @@ describe('CustomSubscriptionPlans', () => {
       await screen.findByText('Basic subscription');
 
       expect(metricCalls('page-view')).toHaveLength(1);
-      expect(metricCalls('page-view')[0][1]).toMatchObject({
+      expect(metricCalls('page-view')[0][0]).toMatchObject({
         category: 'subscriptions',
         value: 'view',
       });
@@ -304,7 +292,7 @@ describe('CustomSubscriptionPlans', () => {
       );
 
       expect(metricCalls('subscribe-button-click')).toHaveLength(1);
-      expect(metricCalls('subscribe-button-click')[0][1]).toMatchObject({
+      expect(metricCalls('subscribe-button-click')[0][0]).toMatchObject({
         category: 'subscriptions',
         value: 'subscribe',
       });

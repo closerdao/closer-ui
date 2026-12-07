@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FC } from 'react';
 
 import { Project } from '../../types/api';
-import { cdn } from '../../utils/api';
+import { cdn } from '../../utils/cdn';
 
 const stripHtml = (html: string): string =>
   html

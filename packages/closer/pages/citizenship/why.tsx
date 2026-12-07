@@ -2,12 +2,17 @@ import Head from 'next/head';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 
-import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useState } from 'react';
 
 import Autocomplete from '../../components/Autocomplete';
 import CitizenWhy from '../../components/CitizenWhy';
 import UserAvatarPlaceholder from '../../components/UserAvatarPlaceholder';
-import { Button, Heading, ProgressBar } from '../../components/ui';
+import {
+  Button,
+  ErrorMessage,
+  Heading,
+  ProgressBar,
+} from '../../components/ui';
 
 import { NextPage } from 'next';
 import { useTranslations } from 'next-intl';
@@ -18,8 +23,9 @@ import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { CitizenshipConfig } from '../../types/api';
 import { CitizenApplication } from '../../types/subscriptions';
-import api, { cdn } from '../../utils/api';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { cdn } from '../../utils/cdn';
+import { saveCitizenWhy } from '../../utils/citizenship';
 import { logMetric } from '../../utils/metrics';
 import { fetchUser, patchMe } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -49,7 +55,7 @@ const CitizenWhyPage: NextPage = () => {
   const userCitizenshipWhy = user?.citizenship?.why;
   const hasSubmittedWhy = Boolean(userCitizenshipWhy);
 
-  const stampedCitizenshipAppliedAtForUserIdRef = useRef<string | null>(null);
+  const [saveError, setSaveError] = useState<unknown>(null);
   // Who referred the applicant. Only asked when nothing set it earlier (e.g. a
   // referral signup link); once user.referredBy exists the question is replaced
   // by the referrer's name.
@@ -141,7 +147,6 @@ const CitizenWhyPage: NextPage = () => {
 
   useEffect(() => {
     if (!isLoading && !user) {
-      stampedCitizenshipAppliedAtForUserIdRef.current = null;
       router.push(`/signup?back=${router.asPath}`);
       return;
     }
@@ -152,47 +157,8 @@ const CitizenWhyPage: NextPage = () => {
 
     if (!citizenshipStatus && (hasSubmittedWhy || isMember)) {
       router.replace('/citizenship/validation');
-      return;
     }
-
-    if (stampedCitizenshipAppliedAtForUserIdRef.current === user._id) {
-      return;
-    }
-
-    if (
-      citizenshipStatus ||
-      userCitizenshipWhy ||
-      user.citizenship?.appliedAt ||
-      user.citizenship?.why
-    ) {
-      return;
-    }
-
-    stampedCitizenshipAppliedAtForUserIdRef.current = user._id;
-    // `citizenship` is not client-editable on the user model - a generic user
-    // patch would silently drop it - so the stamp goes through the dedicated
-    // application endpoint.
-    api
-      .post('/subscription/citizen/application', {})
-      .then(() => {
-        refetchUser();
-      })
-      .catch(() => {
-        if (stampedCitizenshipAppliedAtForUserIdRef.current === user._id) {
-          stampedCitizenshipAppliedAtForUserIdRef.current = null;
-        }
-      });
-  }, [
-    user,
-    isLoading,
-    refetchUser,
-    citizenshipStatus,
-    hasSubmittedWhy,
-    userCitizenshipWhy,
-    isMember,
-    router,
-    platform,
-  ]);
+  }, [user, isLoading, citizenshipStatus, hasSubmittedWhy, isMember, router]);
 
   useEffect(() => {
     if (userCitizenshipWhy && !application.why) {
@@ -215,14 +181,10 @@ const CitizenWhyPage: NextPage = () => {
   };
 
   const handleNext = async () => {
+    setSaveError(null);
     try {
-      // The why goes through the citizenship application endpoint (the
-      // `citizenship` field is not client-editable); referredBy is an
-      // editable user field and saves through the normal patch.
       await Promise.all([
-        api.post('/subscription/citizen/application', {
-          why: application?.why,
-        }),
+        saveCitizenWhy(application.why),
         referredByUser && !user?.referredBy
           ? patchMe(platform, user?._id || '', {
               referredBy: referredByUser._id,
@@ -237,7 +199,8 @@ const CitizenWhyPage: NextPage = () => {
         value: 'applied',
       });
     } catch (error) {
-      console.error('error with citizen application:', error);
+      setSaveError(error);
+      return;
     }
 
     router.push('/citizenship/validation?intent=apply');
@@ -322,7 +285,6 @@ const CitizenWhyPage: NextPage = () => {
                     )
                   ) : (
                     <Autocomplete
-                      endpoint="/user"
                       placeholder={t(
                         'subscriptions_citizen_referred_by_placeholder',
                       )}
@@ -346,6 +308,7 @@ const CitizenWhyPage: NextPage = () => {
                 </div>
               )}
               <div className="py-4">
+                {saveError ? <ErrorMessage error={saveError} /> : null}
                 <Button
                   isEnabled={Boolean(application?.why)}
                   onClick={handleNext}

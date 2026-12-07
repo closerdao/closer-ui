@@ -179,7 +179,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     setSaleLoading(true);
     setSaleFetchError(null);
     (async () => {
-      const fetched = await fetchTokenSaleById(saleIdTrimmed, { cache: false });
+      const fetched = await fetchTokenSaleById(saleIdTrimmed);
       if (cancelled) return;
       if (!fetched) {
         setSale(null);

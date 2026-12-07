@@ -33,7 +33,7 @@ const UpcomingEventsIntro = () => {
         setHasEvents(false);
         return;
       }
-      const events = await loadEvents(platform, filter);
+      const events = await loadEvents(filter);
       setHasEvents(Boolean(events?.length));
     };
 

@@ -7,7 +7,6 @@ import {
   HiOutlineCurrencyDollar,
   HiOutlineDocumentText,
   HiOutlineHome,
-  HiOutlineMail,
   HiOutlineUsers,
   HiOutlineXCircle,
 } from 'react-icons/hi';
@@ -77,13 +76,6 @@ export const IconCheckCircle = ({ className = 'mr-2' }: IconProps) => (
 );
 export const IconXCircle = ({ className = 'mr-2' }: IconProps) => (
   <HiOutlineXCircle
-    size={iconSize}
-    className={`${iconClass} ${className}`}
-    aria-hidden
-  />
-);
-export const IconMail = ({ className = 'mr-2' }: IconProps) => (
-  <HiOutlineMail
     size={iconSize}
     className={`${iconClass} ${className}`}
     aria-hidden

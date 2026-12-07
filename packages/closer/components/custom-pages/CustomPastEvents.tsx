@@ -32,7 +32,7 @@ const CustomPastEvents = ({ content }: Props) => {
         return;
       }
       setIsLoading(true);
-      const past = await loadEvents(platform, {
+      const past = await loadEvents({
         where: { end: { $lt: now } },
         limit: 20,
         sort_by: '-start',

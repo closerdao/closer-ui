@@ -23,7 +23,6 @@ import {
   proposalTemplates,
 } from '../../constants/proposalTemplates';
 import { useAuth } from '../../contexts/auth';
-import { usePlatform } from '../../contexts/platform';
 import { WalletState } from '../../contexts/wallet';
 import { ProposalReward } from '../../types';
 import { slugify } from '../../utils/common';
@@ -76,7 +75,6 @@ const CreateProposalPage: NextPage = () => {
   const router = useRouter();
   const { user } = useAuth();
   const { account } = useContext(WalletState);
-  const { platform } = usePlatform() as any;
   const t = useTranslations();
   const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Closer';
 
@@ -199,7 +197,7 @@ const CreateProposalPage: NextPage = () => {
       };
 
       // Submit proposal
-      await createProposal(platform, proposalData);
+      await createProposal(proposalData);
       console.log(
         'CreateProposal: Redirecting to governance with refetch=true',
       );
