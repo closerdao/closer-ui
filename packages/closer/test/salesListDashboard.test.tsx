@@ -34,6 +34,14 @@ const api = jest.requireMock('../utils/api.js').default as {
   post: jest.Mock;
 };
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { charge: { list: { query: jest.fn() } } },
+}));
+
+const chargeList = jest.requireMock('../utils/trpc').trpc.charge.list
+  .query as jest.Mock;
+
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
@@ -138,12 +146,10 @@ const renderDashboard = (
 describe('SalesListDashboard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    api.get.mockImplementation((url: string) => {
-      if (url === '/charge') {
-        return Promise.resolve({ data: { results: [charge] } });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    chargeList.mockResolvedValue([charge]);
+    api.get.mockImplementation(() =>
+      Promise.resolve({ data: { results: [] } }),
+    );
   });
 
   it('shows a truncated sale id with a copy button', async () => {
@@ -183,13 +189,8 @@ describe('SalesListDashboard', () => {
     await userEvent.click(toggles[0]);
 
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith(
-        '/charge',
-        expect.objectContaining({
-          params: expect.objectContaining({
-            where: encodeURIComponent(JSON.stringify({ saleId: SALE_ID })),
-          }),
-        }),
+      expect(chargeList).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: SALE_ID }),
       ),
     );
 

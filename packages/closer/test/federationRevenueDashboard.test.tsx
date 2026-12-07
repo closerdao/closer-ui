@@ -40,6 +40,22 @@ jest.mock('../utils/api.js', () => ({
 
 const api = jest.requireMock('../utils/api.js').default as { get: jest.Mock };
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    charge: {
+      list: { query: jest.fn() },
+      sum: { query: jest.fn() },
+      count: { query: jest.fn() },
+    },
+  },
+}));
+
+const charge = jest.requireMock('../utils/trpc').trpc.charge as Record<
+  'list' | 'sum' | 'count',
+  { query: jest.Mock }
+>;
+
 const platformFeeCharges = [
   {
     _id: 'fee-tdf-1',
@@ -90,30 +106,23 @@ const villages = [
   { _id: 'village-amagi', name: 'Amagi', onboardingStatus: 'live' },
 ];
 
-/** Answers each endpoint the hub view calls, by path and `where.type`. */
+const isPlatformFee = (input?: { types?: string[] }) =>
+  Boolean(input?.types?.includes('villagePlatformFee'));
+
+/** Answers each read the hub view makes, by path or charge `types`. */
 const routeApi = () => {
-  api.get.mockImplementation((path: string, config?: any) => {
-    const where = config?.params?.where || {};
-    if (path === '/charge') {
-      return Promise.resolve({
-        data: {
-          results:
-            where.type === 'villagePlatformFee'
-              ? platformFeeCharges
-              : subscriptionCharges,
-        },
-      });
-    }
+  charge.list.query.mockImplementation((input) =>
+    Promise.resolve(
+      isPlatformFee(input) ? platformFeeCharges : subscriptionCharges,
+    ),
+  );
+  charge.sum.query.mockImplementation((input) =>
+    Promise.resolve(isPlatformFee(input) ? 150 : 49),
+  );
+  charge.count.query.mockResolvedValue(3);
+  api.get.mockImplementation((path: string) => {
     if (path === '/village') {
       return Promise.resolve({ data: { results: villages } });
-    }
-    if (path === '/sum/charge/amount.total.val') {
-      return Promise.resolve({
-        data: { results: where.type === 'villagePlatformFee' ? 150 : 49 },
-      });
-    }
-    if (path === '/count/charge') {
-      return Promise.resolve({ data: { results: 3 } });
     }
     return Promise.resolve({ data: { results: [] } });
   });
@@ -121,6 +130,7 @@ const routeApi = () => {
 
 const callsTo = (path: string) =>
   api.get.mock.calls.filter((call) => call[0] === path);
+const chargeListCalls = () => charge.list.query.mock.calls;
 
 describe('RevenuePage on a federation hub', () => {
   const federationFlag = process.env.NEXT_PUBLIC_FEATURE_FEDERATION;
@@ -138,14 +148,12 @@ describe('RevenuePage on a federation hub', () => {
     routeApi();
   });
 
-  it('reads platform fees off /charge by type, not the operator ledger', async () => {
+  it('reads platform fees off the charge list by type, not the operator ledger', async () => {
     renderWithNextIntl(<RevenuePage />);
 
-    await waitFor(() => expect(callsTo('/charge').length).toBeGreaterThan(0));
+    await waitFor(() => expect(chargeListCalls().length).toBeGreaterThan(0));
 
-    const types = callsTo('/charge').map(
-      (call) => call[1]?.params?.where?.type,
-    );
+    const types = chargeListCalls().flatMap((call) => call[0]?.types ?? []);
     expect(types).toEqual(
       expect.arrayContaining(['villagePlatformFee', 'subscription']),
     );
@@ -205,9 +213,7 @@ describe('RevenuePage on a federation hub', () => {
       expect(screen.getByText('Hospitality')).toBeInTheDocument();
     });
     expect(
-      callsTo('/charge').filter(
-        (call) => call[1]?.params?.where?.type === 'villagePlatformFee',
-      ),
+      chargeListCalls().filter((call) => isPlatformFee(call[0])),
     ).toHaveLength(0);
   });
 });
