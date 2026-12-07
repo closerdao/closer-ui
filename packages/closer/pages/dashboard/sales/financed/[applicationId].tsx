@@ -644,7 +644,8 @@ const FinancedApplicationDetailPage = () => {
               </Card>
 
               {user.roles.includes('admin') &&
-                !isFinanceApplicationCancelled(application) && (
+                !isFinanceApplicationCancelled(application) &&
+                application.status !== 'completed' && (
                   <Card className="flex flex-col gap-3">
                     <FinancedApplyPaymentForm
                       applicationId={String(applicationId)}

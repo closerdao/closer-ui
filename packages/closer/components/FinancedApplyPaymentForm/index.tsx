@@ -7,20 +7,31 @@ import { FinanceApplication } from '../../types/subscriptions';
 import { parseMessageFromError } from '../../utils/common';
 import { getFinancedMonthlyAmountDue } from '../../utils/financeApplicationMonthlyDue';
 import {
+  FinanceAppliedPlan,
+  PendingFinancePayment,
   applyFinancePayment,
+  clearPendingFinancePayment,
   getNextFinancePaymentRemainingDue,
   isAllowedFinancePaymentProofFile,
+  isSpentFinancePaymentKey,
+  loadPendingFinancePayment,
+  savePendingFinancePayment,
   uploadFinancePaymentProof,
 } from '../../utils/financeApplyPayment';
 import { Button, Heading, Input } from '../ui';
 import Dropdown from '../ui/Select/Dropdown';
 
 const PAYMENT_METHODS = ['cash', 'crypto', 'bank-transfer', 'other'] as const;
+type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+const newPayment = (): PendingFinancePayment => ({
+  idempotencyKey: crypto.randomUUID(),
+});
 
 interface FinancedApplyPaymentFormProps {
   applicationId: string;
   application: FinanceApplication;
-  onApplied: (updated: FinanceApplication | null) => Promise<void> | void;
+  onApplied: (updated: FinanceAppliedPlan | null) => Promise<void> | void;
 }
 
 const FinancedApplyPaymentForm = ({
@@ -43,10 +54,13 @@ const FinancedApplyPaymentForm = ({
     suggestedAmount > 0 ? String(suggestedAmount) : '',
   );
   const [paymentDate, setPaymentDate] = useState('');
-  const [method, setMethod] = useState('bank-transfer');
+  const [method, setMethod] = useState<PaymentMethod>('bank-transfer');
   const [note, setNote] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingFinancePayment>(
+    () => loadPendingFinancePayment(applicationId) ?? newPayment(),
+  );
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -72,6 +86,13 @@ const FinancedApplyPaymentForm = ({
     }
     setProofFile(null);
     setProofPreviewUrl(null);
+    setPending(({ idempotencyKey }) => ({ idempotencyKey }));
+  };
+
+  const startNewPayment = () => {
+    clearPendingFinancePayment(applicationId);
+    clearProof();
+    setPending(newPayment());
   };
 
   const handleProofSelected = (event: ChangeEvent<HTMLInputElement>) => {
@@ -89,6 +110,8 @@ const FinancedApplyPaymentForm = ({
     if (proofPreviewUrl) {
       URL.revokeObjectURL(proofPreviewUrl);
     }
+    // The API refuses another proof under a key it already recorded.
+    setPending(newPayment());
     setProofFile(file);
     setProofPreviewUrl(
       file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
@@ -97,43 +120,44 @@ const FinancedApplyPaymentForm = ({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!proofFile || !(Number(amount) > 0)) {
+    if (!(proofFile || pending.proofUrl) || !(Number(amount) > 0)) {
       return;
     }
     setError('');
     setSuccess('');
     setIsSubmitting(true);
     try {
-      setIsUploading(true);
-      const proofUrl = await uploadFinancePaymentProof(proofFile);
-      setIsUploading(false);
+      let { proofUrl } = pending;
+      if (!proofUrl) {
+        setIsUploading(true);
+        proofUrl = await uploadFinancePaymentProof(proofFile as File);
+        setIsUploading(false);
+      }
+      const payment = { idempotencyKey: pending.idempotencyKey, proofUrl };
+      setPending(payment);
+      savePendingFinancePayment(applicationId, payment);
 
-      const body: {
-        amount: number;
-        proofUrl: string;
-        method: string;
-        date?: string;
-        note?: string;
-      } = {
+      const updated = await applyFinancePayment({
+        id: applicationId,
+        idempotencyKey: payment.idempotencyKey,
         amount: Number(amount),
         proofUrl,
         method,
-      };
-      if (paymentDate.trim()) {
-        body.date = paymentDate.trim();
-      }
-      if (note.trim()) {
-        body.note = note.trim();
-      }
-
-      const updated = await applyFinancePayment(applicationId, body);
-      await onApplied(updated);
-      clearProof();
+        date: paymentDate.trim() || undefined,
+        note: note.trim() || undefined,
+      });
+      startNewPayment();
       setNote('');
       setPaymentDate('');
       setSuccess(t('token_sales_dashboard_financed_apply_payment_success'));
+      await onApplied(updated);
     } catch (err) {
-      setError(parseMessageFromError(err));
+      const message = parseMessageFromError(err);
+      setError(message);
+      if (isSpentFinancePaymentKey(message)) {
+        startNewPayment();
+        await onApplied(null);
+      }
     } finally {
       setIsUploading(false);
       setIsSubmitting(false);
@@ -141,7 +165,10 @@ const FinancedApplyPaymentForm = ({
   };
 
   const canSubmit =
-    !isSubmitting && !isUploading && Number(amount) > 0 && Boolean(proofFile);
+    !isSubmitting &&
+    !isUploading &&
+    Number(amount) > 0 &&
+    Boolean(proofFile || pending.proofUrl);
 
   return (
     <div className="flex flex-col gap-3">
@@ -178,7 +205,7 @@ const FinancedApplyPaymentForm = ({
               )}`,
             ),
           }))}
-          onChange={(value: string) => setMethod(value)}
+          onChange={(value: string) => setMethod(value as PaymentMethod)}
         />
         <Input
           label={t('token_sales_dashboard_financed_apply_payment_note')}
@@ -197,7 +224,7 @@ const FinancedApplyPaymentForm = ({
           <label
             htmlFor="finance-payment-proof"
             className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-6 text-center transition-colors ${
-              proofFile
+              proofFile || pending.proofUrl
                 ? 'border-accent bg-accent-light'
                 : 'border-gray-300 hover:border-accent'
             }`}
@@ -217,6 +244,13 @@ const FinancedApplyPaymentForm = ({
                   {proofFile.name}
                 </span>
               </>
+            ) : pending.proofUrl ? (
+              <>
+                <FileText className="h-10 w-10 text-gray-500" />
+                <span className="text-sm text-gray-700 break-all">
+                  {pending.proofUrl.split('/').pop()}
+                </span>
+              </>
             ) : (
               <>
                 <Upload className="h-10 w-10 text-gray-400" />
@@ -233,7 +267,7 @@ const FinancedApplyPaymentForm = ({
               onChange={handleProofSelected}
             />
           </label>
-          {proofFile && (
+          {(proofFile || pending.proofUrl) && (
             <Button
               type="button"
               variant="secondary"

@@ -1,21 +1,54 @@
 import { UPLOAD_FILE_PATH } from '../constants';
 import { FileUploadResult } from '../types/api';
 import { FinanceApplication } from '../types/subscriptions';
-import api from './api';
+import { throwApiError, trpc } from './trpc';
 import { uploadForm } from './uploads';
 
-export type FinanceApplyPaymentRequest = {
-  amount: number;
-  proofUrl: string;
-  method?: string;
-  date?: string;
-  note?: string;
+export type FinanceApplyPaymentRequest = Parameters<
+  typeof trpc.token.applyFinancePayment.mutate
+>[0];
+
+export type FinanceAppliedPlan = Awaited<
+  ReturnType<typeof trpc.token.applyFinancePayment.mutate>
+>;
+
+// One payment's identity and its uploaded proof, kept until it is recorded.
+export type PendingFinancePayment = {
+  idempotencyKey: string;
+  proofUrl?: string;
 };
 
-export type FinanceApplyPaymentResponse = {
-  results?: FinanceApplication;
-  status?: string;
+const pendingStorageKey = (planId: string) => `financePayment:${planId}`;
+
+export const loadPendingFinancePayment = (
+  planId: string,
+): PendingFinancePayment | null => {
+  try {
+    const raw = sessionStorage.getItem(pendingStorageKey(planId));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 };
+
+export const savePendingFinancePayment = (
+  planId: string,
+  pending: PendingFinancePayment,
+) => {
+  try {
+    sessionStorage.setItem(pendingStorageKey(planId), JSON.stringify(pending));
+  } catch {}
+};
+
+export const clearPendingFinancePayment = (planId: string) => {
+  try {
+    sessionStorage.removeItem(pendingStorageKey(planId));
+  } catch {}
+};
+
+// These CONFLICTs mean the key is spent: reload the plan and start a new payment.
+export const isSpentFinancePaymentKey = (message: string) =>
+  /now applied|idempotencyKey was already used/.test(message);
 
 export const uploadFinancePaymentProof = async (
   file: File,
@@ -34,14 +67,9 @@ export const uploadFinancePaymentProof = async (
 };
 
 export const applyFinancePayment = async (
-  applicationId: string,
   body: FinanceApplyPaymentRequest,
-): Promise<FinanceApplication | null> => {
-  const response = await api.post<FinanceApplyPaymentResponse>(
-    `/token/financeapplication/${applicationId}/apply-payment`,
-    body,
-  );
-  return response?.data?.results || null;
+): Promise<FinanceAppliedPlan> => {
+  return trpc.token.applyFinancePayment.mutate(body).catch(throwApiError);
 };
 
 export const isAllowedFinancePaymentProofFile = (file: File): boolean =>
