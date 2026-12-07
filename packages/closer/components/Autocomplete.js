@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { fetchUsers } from '../utils/users';
 
 const Autocomplete = ({
-  endpoint,
   where = {},
   placeholder = 'Start typing...',
   value = [],
@@ -71,28 +70,21 @@ const Autocomplete = ({
             <div className="results">
               {options
                 .filter((o) => !value.map((v) => v._id).includes(o._id))
-                .map((option) => {
-                  switch (endpoint) {
-                    case '/user':
-                      return (
-                        <a
-                          href="#"
-                          key={option._id}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setSearch('');
-                            onChange(value.concat(option), option, 'ADD');
-                          }}
-                          className="user-preview"
-                        >
-                          <figure className="profile-photo"></figure>
-                          <span>{option.screenname}</span>
-                        </a>
-                      );
-                    default:
-                      return `No render method for ${endpoint}`;
-                  }
-                })}
+                .map((option) => (
+                  <a
+                    href="#"
+                    key={option._id}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setSearch('');
+                      onChange(value.concat(option), option, 'ADD');
+                    }}
+                    className="user-preview"
+                  >
+                    <figure className="profile-photo"></figure>
+                    <span>{option.screenname}</span>
+                  </a>
+                ))}
             </div>
           ) : (
             <p>{t('autocomplete_no_results')}</p>

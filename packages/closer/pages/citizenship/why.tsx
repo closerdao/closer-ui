@@ -323,7 +323,6 @@ const CitizenWhyPage: NextPage = () => {
                     )
                   ) : (
                     <Autocomplete
-                      endpoint="/user"
                       placeholder={t(
                         'subscriptions_citizen_referred_by_placeholder',
                       )}
