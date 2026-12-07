@@ -1,7 +1,6 @@
 import { TRPCClientError } from '@trpc/client';
 
-import api from '../api';
-import { isTrpcEnabled, trpc } from '../trpc';
+import { trpc } from '../trpc';
 import {
   deleteAccount,
   linkWallet,
@@ -12,14 +11,8 @@ import {
   updatePhone,
 } from '../user';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { post: jest.fn(), delete: jest.fn() },
-}));
-
 jest.mock('../trpc', () => ({
   ...jest.requireActual('../trpc'),
-  isTrpcEnabled: jest.fn(),
   trpc: {
     user: {
       touchActivity: { mutate: jest.fn() },
@@ -33,8 +26,6 @@ jest.mock('../trpc', () => ({
   },
 }));
 
-const mockedApi = api as unknown as { post: jest.Mock; delete: jest.Mock };
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const user = trpc.user as unknown as Record<
   | 'touchActivity'
   | 'linkWallet'
@@ -64,17 +55,7 @@ beforeEach(() => {
 });
 
 describe('touchActivity', () => {
-  it('posts to legacy /update-activity with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { status: 'Activity updated' } });
-
-    await expect(touchActivity()).resolves.toBeUndefined();
-    expect(mockedApi.post).toHaveBeenCalledWith('/update-activity');
-    expect(user.touchActivity.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.touchActivity with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.touchActivity', async () => {
     user.touchActivity.mutate.mockResolvedValue({
       status: 'Activity updated',
       lastactive: '2026-10-13T00:00:00.000Z',
@@ -82,7 +63,6 @@ describe('touchActivity', () => {
 
     await expect(touchActivity()).resolves.toBeUndefined();
     expect(user.touchActivity.mutate).toHaveBeenCalled();
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });
 
@@ -93,55 +73,25 @@ describe('linkWallet', () => {
     message: 'Signing in with code n1',
   };
 
-  it('posts to legacy /auth/web3/connect with the flag off and returns results', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { results: ada } });
-
-    await expect(linkWallet(signature)).resolves.toBe(ada);
-    expect(mockedApi.post).toHaveBeenCalledWith(
-      '/auth/web3/connect',
-      signature,
-    );
-    expect(user.linkWallet.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.linkWallet with the flag on and returns the user', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.linkWallet and returns the user', async () => {
     user.linkWallet.mutate.mockResolvedValue(ada);
 
     await expect(linkWallet(signature)).resolves.toBe(ada);
     expect(user.linkWallet.mutate).toHaveBeenCalledWith(signature);
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });
 
 describe('unlinkWallet', () => {
-  it('posts to legacy /auth/web3/unlink with the flag off, no body without an email', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { results: ada } });
-
-    await expect(unlinkWallet()).resolves.toBe(ada);
-    expect(mockedApi.post).toHaveBeenCalledWith('/auth/web3/unlink', undefined);
-    await unlinkWallet({ email: 'ada@example.com' });
-    expect(mockedApi.post).toHaveBeenLastCalledWith('/auth/web3/unlink', {
-      email: 'ada@example.com',
-    });
-    expect(user.unlinkWallet.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.unlinkWallet with the flag on and returns the user', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.unlinkWallet and returns the user', async () => {
     user.unlinkWallet.mutate.mockResolvedValue(ada);
 
     await expect(unlinkWallet({ email: 'ada@example.com' })).resolves.toBe(ada);
     expect(user.unlinkWallet.mutate).toHaveBeenCalledWith({
       email: 'ada@example.com',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused unlink in legacy error shape', async () => {
-    mockedEnabled.mockReturnValue(true);
     user.unlinkWallet.mutate.mockRejectedValue(
       trpcError('NOT_FOUND', 404, 'User not found'),
     );
@@ -166,26 +116,14 @@ describe('submitKyc', () => {
     country: 'PT',
   };
 
-  it('posts to legacy /auth/kyc with the flag off and returns results', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({ data: { results: ada } });
-
-    await expect(submitKyc(kyc)).resolves.toBe(ada);
-    expect(mockedApi.post).toHaveBeenCalledWith('/auth/kyc', kyc);
-    expect(user.submitKyc.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.submitKyc with the flag on and returns the user', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.submitKyc and returns the user', async () => {
     user.submitKyc.mutate.mockResolvedValue(ada);
 
     await expect(submitKyc(kyc)).resolves.toBe(ada);
     expect(user.submitKyc.mutate).toHaveBeenCalledWith(kyc);
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a refused declaration in legacy error shape', async () => {
-    mockedEnabled.mockReturnValue(true);
     user.submitKyc.mutate.mockRejectedValue(
       trpcError('BAD_REQUEST', 400, 'Country not supported'),
     );
@@ -197,21 +135,7 @@ describe('submitKyc', () => {
 });
 
 describe('updateEmail', () => {
-  it('posts to legacy /auth/email/update with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({
-      data: { results: { status: 'Email verification sent!' } },
-    });
-
-    await expect(updateEmail('new@example.com')).resolves.toBeUndefined();
-    expect(mockedApi.post).toHaveBeenCalledWith('/auth/email/update', {
-      email: 'new@example.com',
-    });
-    expect(user.updateEmail.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.updateEmail with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.updateEmail', async () => {
     user.updateEmail.mutate.mockResolvedValue({
       status: 'Email verification sent!',
     });
@@ -220,11 +144,9 @@ describe('updateEmail', () => {
     expect(user.updateEmail.mutate).toHaveBeenCalledWith({
       email: 'new@example.com',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a taken email in legacy error shape', async () => {
-    mockedEnabled.mockReturnValue(true);
     user.updateEmail.mutate.mockRejectedValue(
       trpcError('BAD_REQUEST', 400, 'Email already exists.'),
     );
@@ -236,21 +158,7 @@ describe('updateEmail', () => {
 });
 
 describe('updatePhone', () => {
-  it('posts to legacy /auth/phone/update with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.post.mockResolvedValue({
-      data: { results: { status: 'Text verification sent!' } },
-    });
-
-    await expect(updatePhone('+351 900 000 000')).resolves.toBeUndefined();
-    expect(mockedApi.post).toHaveBeenCalledWith('/auth/phone/update', {
-      phone: '+351 900 000 000',
-    });
-    expect(user.updatePhone.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.updatePhone with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.updatePhone', async () => {
     user.updatePhone.mutate.mockResolvedValue({
       status: 'Text verification sent!',
     });
@@ -259,11 +167,9 @@ describe('updatePhone', () => {
     expect(user.updatePhone.mutate).toHaveBeenCalledWith({
       phone: '+351 900 000 000',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rejects a failed text as legacy 503', async () => {
-    mockedEnabled.mockReturnValue(true);
     const message =
       'Could not send the verification text. Please try again later.';
     user.updatePhone.mutate.mockRejectedValue(
@@ -282,21 +188,10 @@ describe('deleteAccount', () => {
       'Your account and all associated data have been permanently deleted.',
   };
 
-  it('sends legacy DELETE /account with the flag off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi.delete.mockResolvedValue({ data: body });
-
-    await expect(deleteAccount()).resolves.toEqual(body);
-    expect(mockedApi.delete).toHaveBeenCalledWith('/account');
-    expect(user.deleteAccount.mutate).not.toHaveBeenCalled();
-  });
-
-  it('calls user.deleteAccount with the flag on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls user.deleteAccount', async () => {
     user.deleteAccount.mutate.mockResolvedValue(body);
 
     await expect(deleteAccount()).resolves.toEqual(body);
     expect(user.deleteAccount.mutate).toHaveBeenCalled();
-    expect(mockedApi.delete).not.toHaveBeenCalled();
   });
 });

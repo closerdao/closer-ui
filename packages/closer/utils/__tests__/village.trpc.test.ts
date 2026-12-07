@@ -1,5 +1,4 @@
-import api from '../api';
-import { isTrpcEnabled, trpc } from '../trpc';
+import { trpc } from '../trpc';
 import {
   approveVillage,
   createVillage,
@@ -19,7 +18,6 @@ import {
 
 jest.mock('../api', () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
   formatSearch: (where: unknown) => JSON.stringify(where),
   invalidateGetCache: jest.fn(),
 }));
@@ -28,7 +26,6 @@ jest.mock('../trpc', () => {
   const proc = () => ({ query: jest.fn(), mutate: jest.fn() });
   return {
     ...jest.requireActual('../trpc'),
-    isTrpcEnabled: jest.fn(),
     trpc: {
       village: Object.fromEntries(
         [
@@ -49,8 +46,6 @@ jest.mock('../trpc', () => {
   };
 });
 
-const mockedApi = api as unknown as Record<'get' | 'post' | 'patch', jest.Mock>;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const procs = trpc.village as unknown as Record<
   string,
   { query: jest.Mock; mutate: jest.Mock }
@@ -58,53 +53,9 @@ const procs = trpc.village as unknown as Record<
 const village = { _id: 'v1', name: 'Alpha' };
 beforeEach(() => {
   jest.clearAllMocks();
-  mockedEnabled.mockReturnValue(false);
 });
 
-describe('flag off: legacy routes', () => {
-  it('lists, reads and writes through axios', async () => {
-    mockedApi.get.mockImplementation(async (url: string) => ({
-      data: { results: url === '/village/alpha' ? village : [village] },
-    }));
-    mockedApi.post.mockResolvedValue({ data: { results: village } });
-    mockedApi.patch.mockResolvedValue({ data: { results: village } });
-    expect(await fetchVillages()).toEqual([village]);
-    expect(await getVillage('alpha')).toEqual(village);
-    expect(await isVillageSubdomainTaken('alpha', 'v2')).toBe(true);
-    expect(await fetchVillageCreatedBy('u1')).toEqual(village);
-    expect(await fetchFederationVillages(['v1'], [], 5)).toEqual({
-      results: [village],
-    });
-    expect(await approveVillage('v1')).toEqual(village);
-    expect(await updateVillage('v1', { name: 'B' })).toEqual(village);
-    expect(await resetVillageDeploy('v1')).toEqual(village);
-    await inviteVillageOwner('v1', 'a@b.c');
-    await createVillage({ name: 'A', coords: [1, 2] } as any);
-    expect(mockedApi.post).toHaveBeenCalledWith('/villages/v1/invite-owner', {
-      email: 'a@b.c',
-    });
-    expect(await deployVillage('v1', 'n')).toEqual({ village });
-    await suspendVillage('v1');
-    await reactivateVillage('v1');
-    await retireVillage('v1', 'alpha');
-    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/deploy', {
-      notes: 'n',
-    });
-    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/suspend', {});
-    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/reactivate', {});
-    expect(mockedApi.post).toHaveBeenCalledWith('/village/v1/retire', {
-      confirmSlug: 'alpha',
-    });
-    Object.values(procs).forEach((p) => {
-      expect(p.query).not.toHaveBeenCalled();
-      expect(p.mutate).not.toHaveBeenCalled();
-    });
-  });
-});
-
-describe('flag on: village procedures', () => {
-  beforeEach(() => mockedEnabled.mockReturnValue(true));
-
+describe('village procedures', () => {
   it('maps list filters to the procedure input', async () => {
     procs.list.query.mockResolvedValue([village]);
     expect(
@@ -119,7 +70,6 @@ describe('flag on: village procedures', () => {
       limit: 5,
       page: undefined,
     });
-    expect(mockedApi.get).not.toHaveBeenCalled();
   });
 
   it('returns [] when the list fails, null when get fails', async () => {
@@ -130,7 +80,7 @@ describe('flag on: village procedures', () => {
   });
 
   it('reads one village and the lookups', async () => {
-    procs.get.query.mockResolvedValue({ results: village });
+    procs.get.query.mockResolvedValue(village);
     procs.list.query.mockResolvedValue([village]);
     expect(await getVillage('alpha')).toEqual(village);
     expect(procs.get.query).toHaveBeenCalledWith({ idOrSlug: 'alpha' });
@@ -160,10 +110,10 @@ describe('flag on: village procedures', () => {
   });
 
   it('writes through the procedures', async () => {
-    procs.create.mutate.mockResolvedValue({ results: village });
-    procs.update.mutate.mockResolvedValue({ results: village });
+    procs.create.mutate.mockResolvedValue(village);
+    procs.update.mutate.mockResolvedValue(village);
     procs.approve.mutate.mockResolvedValue({ results: village });
-    procs.resetDeploy.mutate.mockResolvedValue({ results: village });
+    procs.resetDeploy.mutate.mockResolvedValue(village);
     procs.inviteOwner.mutate.mockResolvedValue({});
     expect(await createVillage({ name: 'A', coords: [1, 2] } as any)).toEqual(
       village,
@@ -180,7 +130,6 @@ describe('flag on: village procedures', () => {
       id: 'v1',
       email: 'a@b.c',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('rethrows a refusal as the axios-shaped error', async () => {
@@ -220,7 +169,6 @@ describe('flag on: village procedures', () => {
       id: 'v1',
       confirmSlug: 'alpha',
     });
-    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it("keeps legacy's code and status from data.debug on a refusal", async () => {
