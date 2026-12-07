@@ -71,6 +71,12 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source:
+          '/bookings/:slug([0-9a-fA-F]{24})/:step(food|questions|summary|confirmation|rules)',
+        destination: '/stay/:slug',
+        permanent: true,
+      },
+      {
         source: '/cohousing/application/:id/admin',
         destination: '/dashboard/cohousing/:id',
         permanent: true,
