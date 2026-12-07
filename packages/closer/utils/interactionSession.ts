@@ -1,14 +1,9 @@
-import axios from 'axios';
-
 import {
   INTERACTION_IS_HUMAN_EVENT,
   INTERACTION_IS_HUMAN_LOCAL_STORAGE_KEY,
   INTERACTION_SESSION_LOCAL_STORAGE_KEY,
 } from '../constants';
-import type { InteractionInitApiResponse } from '../types/interaction';
-import { isTrpcEnabled, plainTrpc, throwApiError } from './trpcBase';
-
-const baseURL = process.env.NEXT_PUBLIC_API_URL;
+import { plainTrpc, throwApiError } from './trpcBase';
 
 function getUtmFromLocation(): Record<string, string> | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -133,16 +128,8 @@ function setStoredInteractionSessionKey(key: string): void {
   }
 }
 
-// Legacy `POST /interaction/init`; the plain client, as the trpc client's headers wait for this call.
+// The plain client, as the trpc client's headers wait for this call.
 async function requestSessionKey(): Promise<string | undefined> {
-  if (!isTrpcEnabled()) {
-    const res = await axios.post<InteractionInitApiResponse>(
-      `${baseURL}/interaction/init`,
-      buildInitBody(),
-      { headers: { 'Content-Type': 'application/json' } },
-    );
-    return res?.data?.results?.sessionkey;
-  }
   const { sessionkey } = await plainTrpc()
     .interaction.init.mutate(buildInitBody())
     .catch(throwApiError);
@@ -153,7 +140,6 @@ let inflightInit: Promise<void> | null = null;
 
 export async function ensureInteractionSession(): Promise<void> {
   if (typeof window === 'undefined') return;
-  if (!isTrpcEnabled() && !baseURL) return;
   if (getStoredInteractionSessionKey()) return;
   if (!inflightInit) {
     inflightInit = (async () => {

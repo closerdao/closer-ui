@@ -25,6 +25,10 @@ jest.mock('../../utils/api.js', () => ({
 const api = jest.requireMock('../../utils/api.js').default;
 const get = api.get as jest.Mock;
 
+jest.mock('../../utils/events', () => ({ fetchEventsByIds: jest.fn() }));
+const fetchEvents = jest.requireMock('../../utils/events')
+  .fetchEventsByIds as jest.Mock;
+
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({
     user: { _id: 'u1' },
@@ -92,11 +96,10 @@ describe('/tickets', () => {
       if (url === '/tickets/mine') {
         return Promise.resolve({ data: { results: TICKETS } });
       }
-      if (url === '/event') {
-        return Promise.resolve({ data: { results: EVENTS } });
-      }
       return Promise.resolve({ data: { results: [] } });
     });
+    fetchEvents.mockReset();
+    fetchEvents.mockResolvedValue(EVENTS);
   });
 
   afterEach(() => {
@@ -118,13 +121,12 @@ describe('/tickets', () => {
     renderWithNextIntl(<MyTicketsPage />);
 
     await waitFor(() => {
-      expect(get).toHaveBeenCalledWith('/event', expect.anything());
+      expect(fetchEvents).toHaveBeenCalled();
     });
-    const eventCall = get.mock.calls.find(([url]) => url === '/event');
-    const where = decodeURIComponent(eventCall?.[1]?.params?.where);
-    expect(where).toContain('e-live');
-    expect(where).toContain('e-fresh');
-    expect(where).not.toContain('e-stale');
-    expect(where).not.toContain('e-stay');
+    const [ids] = fetchEvents.mock.calls[0];
+    expect(ids).toContain('e-live');
+    expect(ids).toContain('e-fresh');
+    expect(ids).not.toContain('e-stale');
+    expect(ids).not.toContain('e-stay');
   });
 });

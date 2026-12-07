@@ -13,19 +13,17 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
-import { usePlatform } from '../../contexts/platform';
 import { BookingConfig } from '../../types/api';
 import { parseMessageFromError } from '../../utils/common';
-import { isTrpcEnabled, trpc } from '../../utils/trpc';
+import { trpc } from '../../utils/trpc';
 import PageNotFound from '../not-found';
 
-// Survives client navigation, as the platform store does, so a return visit paints the last list first.
+// Survives client navigation, so a return visit paints the last list first.
 let lastFoodOptions: any;
 
 const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
   const t = useTranslations();
 
-  const { platform }: any = usePlatform();
   const { user } = useAuth();
   const isSpaceHost = user?.roles.includes('space-host');
   const isAdmin = user?.roles.includes('admin');
@@ -33,28 +31,17 @@ const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
     bookingConfig?.enabled &&
     process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 
-  const foodFilter = {
-    where: {},
-  };
-
-  const [trpcFoodOptions, setTrpcFoodOptions] = useState(lastFoodOptions);
-  const foodOptions = isTrpcEnabled()
-    ? trpcFoodOptions
-    : platform.food.find(foodFilter);
+  const [foodOptions, setFoodOptions] = useState(lastFoodOptions);
 
   const loadData = async () => {
-    if (isTrpcEnabled()) {
-      // platform.get sorts by -created and keeps the previous list when the request fails.
-      const results = await trpc.food.list
-        .query({ sortBy: '-created' })
-        .catch(() => null);
-      if (results) {
-        lastFoodOptions = fromJS(results);
-        setTrpcFoodOptions(lastFoodOptions);
-      }
-      return;
+    // A failed read keeps the previous list.
+    const results = await trpc.food.list
+      .query({ sortBy: '-created' })
+      .catch(() => null);
+    if (results) {
+      lastFoodOptions = fromJS(results);
+      setFoodOptions(lastFoodOptions);
     }
-    await Promise.all([platform.food.get(foodFilter, { force: true })]);
   };
 
   useEffect(() => {

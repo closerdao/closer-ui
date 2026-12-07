@@ -14,11 +14,14 @@ jest.mock('../EventPhoto', () => ({
 // jest.config's mapper does not cover from this depth - mock it by that path.
 jest.mock('../../utils/api.js', () => ({
   __esModule: true,
-  default: { post: jest.fn(), patch: jest.fn() },
+  default: { post: jest.fn() },
 }));
+jest.mock('../../utils/events', () => ({ updateEventPhoto: jest.fn() }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
 const api = require('../../utils/api.js').default;
+// eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
+const { updateEventPhoto } = require('../../utils/events');
 
 const PHOTO_ID = '507f1f77bcf86cd799439011';
 
@@ -32,9 +35,9 @@ const drop = (files: File[]) => {
 
 beforeEach(() => {
   api.post.mockReset();
-  api.patch.mockReset();
+  updateEventPhoto.mockReset();
   api.post.mockResolvedValue({ data: { results: { _id: PHOTO_ID } } });
-  api.patch.mockResolvedValue({ data: {} });
+  updateEventPhoto.mockResolvedValue(undefined);
 });
 
 describe('EventPhotoUploadSection', () => {
@@ -56,8 +59,8 @@ describe('EventPhotoUploadSection', () => {
 
     drop([new File(['x'], 'cover.jpg', { type: 'image/jpeg' })]);
 
-    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
-    expect(api.patch).toHaveBeenCalledWith('/event/e1', { photo: PHOTO_ID });
+    await waitFor(() => expect(updateEventPhoto).toHaveBeenCalledTimes(1));
+    expect(updateEventPhoto).toHaveBeenCalledWith('e1', PHOTO_ID);
     expect(setPhoto).toHaveBeenCalledWith(PHOTO_ID);
   });
 });

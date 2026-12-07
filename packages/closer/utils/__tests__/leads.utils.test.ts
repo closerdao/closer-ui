@@ -1,4 +1,3 @@
-import api from '../api';
 import {
   contactLead,
   enrichLead,
@@ -15,20 +14,14 @@ import {
   startLeadConversation,
   syncLeads,
 } from '../leads.utils';
-import { isTrpcEnabled, trpc } from '../trpc';
+import { trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  invalidateGetCache: jest.fn(),
-}));
 jest.mock('../village.utils', () => ({ approveVillage: jest.fn() }));
 jest.mock('../users', () => ({ fetchUsersWhere: jest.fn() }));
 jest.mock('../trpc', () => {
   const proc = () => ({ query: jest.fn(), mutate: jest.fn() });
   return {
     ...jest.requireActual('../trpc'),
-    isTrpcEnabled: jest.fn(),
     trpc: {
       lead: Object.fromEntries(
         [
@@ -52,8 +45,6 @@ jest.mock('../trpc', () => {
   };
 });
 
-const mockedApi = api as unknown as Record<'get' | 'post' | 'patch', jest.Mock>;
-const mockedEnabled = isTrpcEnabled as jest.Mock;
 const procs = trpc.lead as unknown as Record<
   string,
   { query: jest.Mock; mutate: jest.Mock }
@@ -64,7 +55,6 @@ const card = { _id: 'l1', title: 'Lead' };
 type Case = {
   name: string;
   run: () => Promise<unknown>;
-  legacy: { method: 'get' | 'post' | 'patch'; url: string };
   proc: string;
   kind: 'query' | 'mutate';
   input: unknown;
@@ -78,7 +68,6 @@ const cases: Case[] = [
   {
     name: 'fetchLead',
     run: () => fetchLead('l1'),
-    legacy: { method: 'get', url: '/leads/l1' },
     proc: 'get',
     kind: 'query',
     input: { id: 'l1' },
@@ -89,7 +78,6 @@ const cases: Case[] = [
   {
     name: 'fetchLeadsBoard',
     run: () => fetchLeadsBoard({ page: 1, q: '' }),
-    legacy: { method: 'get', url: '/leads' },
     proc: 'list',
     kind: 'query',
     input: { page: 1 },
@@ -99,7 +87,6 @@ const cases: Case[] = [
   {
     name: 'fetchLeadsCounts',
     run: () => fetchLeadsCounts({ q: 'x' }),
-    legacy: { method: 'get', url: '/leads/counts' },
     proc: 'counts',
     kind: 'query',
     input: { q: 'x' },
@@ -110,7 +97,6 @@ const cases: Case[] = [
   {
     name: 'patchLead',
     run: () => patchLead('l1', { notes: 'n' }),
-    legacy: { method: 'patch', url: '/leads/l1' },
     proc: 'update',
     kind: 'mutate',
     input: { id: 'l1', data: { notes: 'n' } },
@@ -121,7 +107,6 @@ const cases: Case[] = [
   {
     name: 'contactLead',
     run: () => contactLead('l1', { channel: 'email' }),
-    legacy: { method: 'post', url: '/leads/l1/contact' },
     proc: 'contact',
     kind: 'mutate',
     input: { id: 'l1', channel: 'email' },
@@ -131,7 +116,6 @@ const cases: Case[] = [
   {
     name: 'startLeadConversation',
     run: () => startLeadConversation('l1'),
-    legacy: { method: 'post', url: '/leads/l1/start' },
     proc: 'start',
     kind: 'mutate',
     input: { id: 'l1' },
@@ -141,7 +125,6 @@ const cases: Case[] = [
   {
     name: 'startConversationFromApplication',
     run: () => startConversationFromApplication('a1'),
-    legacy: { method: 'post', url: '/leads/start' },
     proc: 'startBatch',
     kind: 'mutate',
     input: { applicationId: 'a1' },
@@ -151,7 +134,6 @@ const cases: Case[] = [
   {
     name: 'inviteLeadToProgram',
     run: () => inviteLeadToProgram('l1', 'closer', { message: 'hi' }),
-    legacy: { method: 'post', url: '/leads/l1/invite' },
     proc: 'invite',
     kind: 'mutate',
     input: { id: 'l1', program: 'closer', message: 'hi' },
@@ -161,7 +143,6 @@ const cases: Case[] = [
   {
     name: 'enrichLead',
     run: () => enrichLead('l1'),
-    legacy: { method: 'post', url: '/leads/l1/enrich' },
     proc: 'enrich',
     kind: 'mutate',
     input: { id: 'l1' },
@@ -171,7 +152,6 @@ const cases: Case[] = [
   {
     name: 'syncLeads',
     run: () => syncLeads(),
-    legacy: { method: 'post', url: '/leads/sync' },
     proc: 'sync',
     kind: 'mutate',
     input: {},
@@ -181,7 +161,6 @@ const cases: Case[] = [
   {
     name: 'fetchVillageFit',
     run: () => fetchVillageFit('v1'),
-    legacy: { method: 'get', url: '/village/v1/fit' },
     proc: 'fit',
     kind: 'query',
     input: { id: 'v1' },
@@ -192,7 +171,6 @@ const cases: Case[] = [
   {
     name: 'fetchLeadActions',
     run: () => fetchLeadActions(),
-    legacy: { method: 'get', url: '/leads/actions' },
     proc: 'actions',
     kind: 'query',
     input: undefined,
@@ -203,7 +181,6 @@ const cases: Case[] = [
   {
     name: 'previewLeadEmail',
     run: () => previewLeadEmail({ send: 'lead_intro', leadIds: ['a', 'b'] }),
-    legacy: { method: 'get', url: '/leads/email' },
     proc: 'emailDraft',
     kind: 'query',
     input: { send: 'lead_intro', leadIds: ['a', 'b'] },
@@ -214,7 +191,6 @@ const cases: Case[] = [
   {
     name: 'sendLeadEmail',
     run: () => sendLeadEmail({ send: 'lead_intro', sampleId: 's' }),
-    legacy: { method: 'post', url: '/leads/email' },
     proc: 'sendEmail',
     kind: 'mutate',
     input: { send: 'lead_intro' },
@@ -227,29 +203,15 @@ const cases: Case[] = [
 beforeEach(() => jest.resetAllMocks());
 
 describe.each(cases)('$name', (c) => {
-  it('calls the legacy route when tRPC is off', async () => {
-    mockedEnabled.mockReturnValue(false);
-    mockedApi[c.legacy.method].mockResolvedValue({ data: c.response });
-    await expect(c.run()).resolves.toEqual(c.result);
-    expect(mockedEnabled).toHaveBeenCalledWith('9.1a');
-    expect(mockedApi[c.legacy.method].mock.calls[0][0]).toBe(c.legacy.url);
-    expect(procs[c.proc][c.kind]).not.toHaveBeenCalled();
-  });
-
-  it('calls the procedure when tRPC is on', async () => {
-    mockedEnabled.mockReturnValue(true);
+  it('calls the procedure', async () => {
     procs[c.proc][c.kind].mockResolvedValue(c.bare ?? c.response);
     await expect(c.run()).resolves.toEqual(c.result);
     expect(procs[c.proc][c.kind].mock.calls[0][0]).toEqual(c.input);
-    expect(mockedApi.get).not.toHaveBeenCalled();
-    expect(mockedApi.post).not.toHaveBeenCalled();
-    expect(mockedApi.patch).not.toHaveBeenCalled();
   });
 });
 
 describe('lead procedure failures', () => {
   it('reshapes a failed mutation into the axios error', async () => {
-    mockedEnabled.mockReturnValue(true);
     const { TRPCClientError } =
       jest.requireActual<typeof import('@trpc/client')>('@trpc/client');
     procs.start.mutate.mockRejectedValue(
@@ -265,7 +227,6 @@ describe('lead procedure failures', () => {
   });
 
   it('keeps fetchLead and fetchVillageFit swallowing a failed read', async () => {
-    mockedEnabled.mockReturnValue(true);
     procs.get.query.mockRejectedValue(new Error('x'));
     procs.fit.query.mockRejectedValue(new Error('x'));
     await expect(fetchLead('l1')).resolves.toBeNull();
