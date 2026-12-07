@@ -1,19 +1,26 @@
 import type { Stay } from '../../types/stay';
-import api from '../api';
 import {
   checkCreditsAvailability,
   getCreditsBalance,
   getStayAccommodationTokenTotal,
   getStayTokenPricePerNight,
 } from '../stays.api';
+import { trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
+jest.mock('../trpc', () => ({
+  ...jest.requireActual('../trpc'),
+  trpc: {
+    credit: {
+      availability: { mutate: jest.fn() },
+      balance: { query: jest.fn() },
+    },
   },
 }));
+
+const credit = trpc.credit as unknown as {
+  availability: { mutate: jest.Mock };
+  balance: { query: jest.Mock };
+};
 
 const baseStay = (overrides: Partial<Stay> = {}): Stay =>
   ({
@@ -53,7 +60,7 @@ describe('stays credits helpers', () => {
   });
 
   it('checkCreditsAvailability posts stay start and token amounts', async () => {
-    (api.post as jest.Mock).mockResolvedValue({ data: { results: true } });
+    credit.availability.mutate.mockResolvedValue(true);
     const stay = baseStay();
 
     await expect(
@@ -64,15 +71,15 @@ describe('stays credits helpers', () => {
       }),
     ).resolves.toBe(true);
 
-    expect(api.post).toHaveBeenCalledWith('/credits/availability', {
-      startDate: stay.start,
+    expect(credit.availability.mutate).toHaveBeenCalledWith({
+      startDate: new Date(stay.start).toISOString(),
       creditsAmount: 6,
       minCreditsAmount: 1,
     });
   });
 
   it('checkCreditsAvailability returns false on error', async () => {
-    (api.post as jest.Mock).mockRejectedValue(new Error('network'));
+    credit.availability.mutate.mockRejectedValue(new Error('network'));
     await expect(
       checkCreditsAvailability({
         startDate: '2026-09-12',
@@ -83,7 +90,7 @@ describe('stays credits helpers', () => {
   });
 
   it('getCreditsBalance parses numeric results', async () => {
-    (api.get as jest.Mock).mockResolvedValue({ data: { results: 4.34 } });
+    credit.balance.query.mockResolvedValue(4.34);
     await expect(getCreditsBalance()).resolves.toBe(4.34);
   });
 });
