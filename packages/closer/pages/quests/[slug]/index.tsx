@@ -91,7 +91,6 @@ const QuestPage = ({
     if (fresh) setQuest(fresh);
   }, [initialQuest?.slug]);
 
-  const slug = quest?.slug;
   const showLeaderboard =
     quest?.type !== 'raffle' || quest?.raffleConfig?.showLeaderboard !== false;
 

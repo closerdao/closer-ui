@@ -15,7 +15,6 @@ import type { TicketOption } from '../types/event';
 import type {
   AutoCancelExemptStay,
   BackendTokenStakePlan,
-  ChargedAwaitingSettlement,
   HostChangesPage,
   HostNote,
   PendingModification,

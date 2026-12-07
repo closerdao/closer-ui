@@ -52,14 +52,10 @@
     "eslint-config-custom": "workspace:*",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
-    "msw": "^1.2.1",
     "next-router-mock": "^0.9.3",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "tsconfig": "workspace:*",
     "typescript": "^6.0.3"
-  },
-  "msw": {
-    "workerDirectory": "public"
   }
 }

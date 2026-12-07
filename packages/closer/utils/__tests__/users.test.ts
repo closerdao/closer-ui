@@ -196,8 +196,6 @@ describe('fetchAuthor', () => {
 });
 
 describe('fetchUserCount', () => {
-  const where = { roles: { $in: ['member', 'citizen'] } };
-
   it('calls user.count with public filters', async () => {
     user.count.query.mockResolvedValue(7);
 

@@ -28,7 +28,6 @@ jest.mock('../users', () => ({ fetchUsers: jest.fn() }));
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
-type Procedures = Record<string, { query: jest.Mock } & { mutate: jest.Mock }>;
 const mockQuest = trpcMock.quest;
 
 const req = {

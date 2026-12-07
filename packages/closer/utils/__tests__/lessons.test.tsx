@@ -1,6 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
-import { fromJS } from 'immutable';
 
 import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
