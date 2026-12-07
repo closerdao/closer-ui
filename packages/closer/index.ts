@@ -322,7 +322,7 @@ export * from './types/';
 // Utils
 export { default as LocaleMessagesNextIntlBridge } from './components/LocaleMessagesNextIntlBridge';
 export { default as configCached } from './configCached';
-export { default as api, cdn } from './utils/api';
+export { cdn } from './utils/api';
 export { appGetInitialPropsWithMessages } from './utils/appLocaleMessages.helpers';
 export { getCachedConfig } from './utils/cachedConfig.helpers';
 export {

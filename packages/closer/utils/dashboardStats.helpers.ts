@@ -2,7 +2,6 @@ import type { DashboardFeatures } from '../components/Dashboard/dashboardFeature
 
 import { paidStatuses } from '../constants';
 import type { StayStatus } from '../types/stay';
-import api from './api';
 import { fetchBookingStat } from './bookings';
 import { fetchUserCount } from './users';
 
@@ -13,8 +12,8 @@ import { fetchUserCount } from './users';
  * `platform.booking.get()` list fetches capped at MAX_USERS_TO_FETCH (2000) and
  * MAX_BOOKINGS_TO_FETCH (3000) — so on any platform past those thresholds the
  * numbers were silently truncated. Every stat here is instead resolved by the
- * API's `/count/:model` and `/sum/:model/:field` aggregation endpoints: exact,
- * and a scalar over the wire instead of thousands of documents.
+ * API's user count and booking stat procedures: exact, and a scalar over the
+ * wire instead of thousands of documents.
  */
 
 export interface StatRange {
@@ -262,42 +261,13 @@ export const parseStatResponse = (data: unknown): number => {
   return 0;
 };
 
-export const statQueryToPath = (query: StatQuery): string => {
-  switch (query.kind) {
-    case 'count':
-      return `/count/${query.model}`;
-    case 'sum':
-      return `/sum/${query.model}/${query.field}`;
-    case 'metricSum':
-      return '/metric';
-  }
-};
-
-/** Sums the string-valued `value` field of a metric list response. */
-export const sumMetricValues = (data: unknown): number => {
-  const results = (data as { results?: unknown })?.results;
-  if (!Array.isArray(results)) return 0;
-  return results.reduce((total: number, row: any) => {
-    const value = Number(row?.value);
-    return Number.isFinite(value) ? total + value : total;
-  }, 0);
-};
-
 export const fetchStatValue = async (query: StatQuery): Promise<number> => {
   try {
     if (query.kind === 'count' && query.model === 'user')
       return await fetchUserCount(query.where);
     if (query.kind !== 'metricSum' && query.model === 'booking')
       return await fetchBookingStat(query);
-    const res = await api.get(statQueryToPath(query), {
-      params:
-        query.kind === 'metricSum'
-          ? { where: query.where, limit: query.limit }
-          : { where: query.where },
-    });
-    return query.kind === 'metricSum'
-      ? sumMetricValues(res?.data)
-      : parseStatResponse(res?.data);
+    return 0;
   } catch (err) {
     return 0;
   }

@@ -261,26 +261,6 @@ const EditModel: FC<Props> = ({
           : (await api.get(`${endpoint}/${id}`)).data.results;
 
         setData(modelData);
-
-        // Look out for dependent data
-        await Promise.all(
-          fields.map(async (field) => {
-            if (
-              field.type === 'autocomplete' &&
-              field.endpoint &&
-              modelData[field.name] &&
-              typeof modelData[field.name][0] !== 'object'
-            ) {
-              const params = {
-                where: { _id: { $in: modelData[field.name] } },
-              };
-              const {
-                data: { results },
-              } = await api.get(field.endpoint, { params });
-              update(field.name, results);
-            }
-          }),
-        );
       }
     } catch (err) {
       propagateError(err);

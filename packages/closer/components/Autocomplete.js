@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import api, { formatSearch } from '../utils/api';
 import { fetchUsers } from '../utils/users';
 
 const Autocomplete = ({
@@ -30,23 +29,10 @@ const Autocomplete = ({
 
     setLoading(true);
     try {
-      const results =
-        endpoint === '/user'
-          ? await fetchUsers({
-              where: { ...where, _search: text },
-              sort_by: '-created',
-            })
-          : (
-              await api.get(endpoint, {
-                params: {
-                  where: formatSearch({
-                    ...where,
-                    _search: text,
-                  }),
-                  sort_by: '-created',
-                },
-              })
-            ).data.results;
+      const results = await fetchUsers({
+        where: { ...where, _search: text },
+        sort_by: '-created',
+      });
       setOptions(results);
       setPastSearch(text);
       setLoading(false);
@@ -101,21 +87,6 @@ const Autocomplete = ({
                         >
                           <figure className="profile-photo"></figure>
                           <span>{option.screenname}</span>
-                        </a>
-                      );
-                    case '/channel':
-                      return (
-                        <a
-                          href="#"
-                          key={option._id}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setSearch('');
-                            onChange(value.concat(option), option, 'ADD');
-                          }}
-                          className="channel-preview"
-                        >
-                          <span>{option.name}</span>
                         </a>
                       );
                     default:

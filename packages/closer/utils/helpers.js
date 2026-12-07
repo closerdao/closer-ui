@@ -267,7 +267,6 @@ export const getSample = (field) => {
       return field.options && field.options[0] && field.options[0].value;
     case 'multi-select':
       return [];
-    case 'autocomplete':
     case 'currencies':
       return [
         {
