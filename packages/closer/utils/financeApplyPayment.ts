@@ -69,6 +69,12 @@ export const saveFinancePaymentDraft = (
   } catch {}
 };
 
+// A changed proof keeps the payment's key and details, so a reload cannot resend the discarded proof.
+export const dropFinancePaymentDraftProof = (planId: string) => {
+  const draft = loadFinancePaymentDraft(planId);
+  if (draft) saveFinancePaymentDraft(planId, { ...draft, proofUrl: undefined });
+};
+
 // shortcut: matches the API's message text, switch to an error reason field once the API exposes one
 export const isSpentFinancePaymentKey = (message: string) =>
   /now applied|idempotencyKey was already used/.test(message);

@@ -68,7 +68,7 @@ const storedDraft = () =>
 
 const renderForm = () => {
   const onApplied = jest.fn();
-  const { container } = renderWithNextIntl(
+  const { container, unmount } = renderWithNextIntl(
     <FinancedApplyPaymentForm
       applicationId="plan-1"
       application={application}
@@ -78,7 +78,7 @@ const renderForm = () => {
   const fileInput = container.querySelector(
     '#finance-payment-proof',
   ) as HTMLInputElement;
-  return { onApplied, fileInput };
+  return { onApplied, fileInput, unmount };
 };
 
 const submit = () =>
@@ -279,6 +279,54 @@ describe('FinancedApplyPaymentForm', () => {
     );
     expect(keyOfCall(1)).toBe(keyOfCall(0));
   });
+
+  it.each([
+    [
+      'clears',
+      () => userEvent.click(screen.getByRole('button', { name: /Remove/ })),
+    ],
+    [
+      're-picks',
+      () =>
+        userEvent.upload(
+          document.querySelector('#finance-payment-proof') as HTMLInputElement,
+          pdf('other.pdf'),
+        ),
+    ],
+  ])(
+    'after the admin %s the proof, a reload keeps the key but not the old proof',
+    async (_case, changeProof) => {
+      apply
+        .mockRejectedValueOnce(new TRPCClientError('fetch failed'))
+        .mockResolvedValueOnce({ _id: 'plan-1' });
+      const first = renderForm();
+
+      await userEvent.upload(first.fileInput, pdf('transfer.pdf'));
+      await submit();
+      await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
+      expect(storedDraft().proofUrl).toBe(PROOF);
+
+      await changeProof();
+      expect(storedDraft()).toEqual({
+        idempotencyKey: keyOfCall(0),
+        amount: 100,
+        method: 'bank-transfer',
+      });
+      first.unmount();
+
+      const { fileInput } = renderForm();
+      expect(screen.queryByText('proof.pdf')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Apply payment' }),
+      ).toBeDisabled();
+
+      await userEvent.upload(fileInput, pdf('new.pdf'));
+      await submit();
+      await waitFor(() => expect(apply).toHaveBeenCalledTimes(2));
+      expect(keyOfCall(1)).toBe(keyOfCall(0));
+      expect(upload).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('re-picking the proof after a lost response is refused, not recorded twice', async () => {
     apply

@@ -12,6 +12,7 @@ import {
   FinancePaymentDraft,
   applyFinancePayment,
   clearFinancePaymentDraft,
+  dropFinancePaymentDraftProof,
   getNextFinancePaymentRemainingDue,
   isAllowedFinancePaymentProofFile,
   isSpentFinancePaymentKey,
@@ -101,6 +102,7 @@ const FinancedApplyPaymentForm = ({
     setProofFile(null);
     setProofPreviewUrl(null);
     setPending(({ idempotencyKey }) => ({ idempotencyKey }));
+    dropFinancePaymentDraftProof(applicationId);
   };
 
   const startNewPayment = () => {
@@ -126,6 +128,7 @@ const FinancedApplyPaymentForm = ({
     }
     // Same key: if the old proof was recorded, the API refuses this one instead of recording twice.
     setPending(({ idempotencyKey }) => ({ idempotencyKey }));
+    dropFinancePaymentDraftProof(applicationId);
     setProofFile(file);
     setProofPreviewUrl(
       file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
