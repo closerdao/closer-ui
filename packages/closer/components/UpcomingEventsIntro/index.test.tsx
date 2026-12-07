@@ -25,7 +25,7 @@ describe('UpcomingEventsIntro', () => {
     const { container } = renderWithNextIntl(<UpcomingEventsIntro />);
 
     await waitFor(() => expect(get).toHaveBeenCalled());
-    expect(get.mock.calls[0][1]).toMatchObject({ limit: 1, sort_by: 'start' });
+    expect(get.mock.calls[0][0]).toMatchObject({ limit: 1, sort_by: 'start' });
     expect(container).toBeEmptyDOMElement();
   });
 

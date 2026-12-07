@@ -190,59 +190,57 @@ describe('ProposalComments', () => {
     expect(trpcPost.list.query).not.toHaveBeenCalled();
   });
 
-  describe('on tRPC', () => {
-    it('reads comments and replies through tRPC, leaving the store alone', async () => {
-      render(<ProposalComments proposal={PROPOSAL} />);
+  it('reads comments and replies through tRPC, leaving the store alone', async () => {
+    render(<ProposalComments proposal={PROPOSAL} />);
 
-      expect(await screen.findByText('Reply three')).toBeVisible();
-      expect(screen.getByText('First comment')).toBeVisible();
-      expect(trpcPost.list.query.mock.calls).toEqual([
-        [
-          {
-            parentType: 'proposal',
-            parentId: 'proposal-1',
-            limit: 1000,
-            sortBy: '-created',
-          },
-        ],
-        [
-          {
-            parentType: 'post',
-            parentIds: ['c1', 'c2'],
-            limit: 1000,
-            sortBy: '-created',
-          },
-        ],
-      ]);
-      expect(harness.get).not.toHaveBeenCalled();
-    });
-
-    it('shows a new comment without a reload', async () => {
-      trpcPost.create.mutate.mockResolvedValue({
-        _id: 'c3',
-        content: 'Third comment',
-        createdBy: 'u1',
-        created: '2026-01-03T00:00:00.000Z',
-        parentType: 'proposal',
-        parentId: 'proposal-1',
-      });
-      const { container } = render(<ProposalComments proposal={PROPOSAL} />);
-      await screen.findByText('Reply three');
-
-      fireEvent.change(container.querySelector('textarea')!, {
-        target: { value: 'Third comment' },
-      });
-      fireEvent.submit(container.querySelector('form')!);
-
-      expect(await screen.findByText('Third comment')).toBeVisible();
-      expect(trpcPost.create.mutate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          content: 'Third comment',
+    expect(await screen.findByText('Reply three')).toBeVisible();
+    expect(screen.getByText('First comment')).toBeVisible();
+    expect(trpcPost.list.query.mock.calls).toEqual([
+      [
+        {
           parentType: 'proposal',
           parentId: 'proposal-1',
-          visibility: 'public',
-        }),
-      );
+          limit: 1000,
+          sortBy: '-created',
+        },
+      ],
+      [
+        {
+          parentType: 'post',
+          parentIds: ['c1', 'c2'],
+          limit: 1000,
+          sortBy: '-created',
+        },
+      ],
+    ]);
+    expect(harness.get).not.toHaveBeenCalled();
+  });
+
+  it('shows a new comment without a reload', async () => {
+    trpcPost.create.mutate.mockResolvedValue({
+      _id: 'c3',
+      content: 'Third comment',
+      createdBy: 'u1',
+      created: '2026-01-03T00:00:00.000Z',
+      parentType: 'proposal',
+      parentId: 'proposal-1',
     });
+    const { container } = render(<ProposalComments proposal={PROPOSAL} />);
+    await screen.findByText('Reply three');
+
+    fireEvent.change(container.querySelector('textarea')!, {
+      target: { value: 'Third comment' },
+    });
+    fireEvent.submit(container.querySelector('form')!);
+
+    expect(await screen.findByText('Third comment')).toBeVisible();
+    expect(trpcPost.create.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: 'Third comment',
+        parentType: 'proposal',
+        parentId: 'proposal-1',
+        visibility: 'public',
+      }),
+    );
   });
 });

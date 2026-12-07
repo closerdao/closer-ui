@@ -209,12 +209,8 @@ every viewer of a quest asks for exactly the same rows.
 The shared axios client caches client-side GETs for five minutes, which quietly
 broke three things: the leaderboard "poll" re-read its own cache, an admin who
 locked or drew saw the quest sit unchanged, and an edit landed back on a stale
-detail page. Now: `…/me`, `…/leaderboard` and the action/entry reads always pass
-`cache: false`, every quest write calls `invalidateGetCache('/quest')`, and the
+detail page. Quest reads now go through tRPC, which has no client cache, and the
 detail page holds the quest in state and refetches it after each admin action.
-
-Worth knowing if you add endpoints here — a new read that moves during a quest
-needs the same treatment.
 
 ## What the UI needs back
 

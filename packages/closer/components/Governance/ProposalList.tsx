@@ -32,7 +32,7 @@ const ProposalList: React.FC<ProposalListProps> = ({ className }) => {
   const filter = (router.query.filter as string) || 'all';
   const shouldRefetch = router.query.refetch === 'true';
 
-  const { proposals, isLoading, loadProposals } = useProposals(platform);
+  const { proposals, isLoading, loadProposals } = useProposals();
   const proposalsMap = proposals || new Map();
 
   // Load proposals when component mounts or filter changes

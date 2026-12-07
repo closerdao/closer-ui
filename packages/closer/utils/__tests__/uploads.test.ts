@@ -58,7 +58,7 @@ beforeEach(() => {
   mockNotifySessionInvalid.mockReset();
 });
 
-describe('tRPC (NEXT_PUBLIC_TRPC_URL set)', () => {
+describe('uploads', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_TRPC_URL = TRPC_URL;
   });

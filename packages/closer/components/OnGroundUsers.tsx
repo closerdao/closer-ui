@@ -38,7 +38,7 @@ const OnGroundUsers = ({ bookingConfig }: OnGroundUsersProps) => {
 
     const load = async () => {
       try {
-        const userIds = await fetchOnSiteUserIds(platform);
+        const userIds = await fetchOnSiteUserIds();
 
         const count = userIds.length;
         setTotal(count);

@@ -6,7 +6,7 @@ import { uploadFaviconImage } from '../faviconUpload';
  */
 const file = { name: 'favicon.png', type: 'image/png' } as unknown as File;
 
-describe('tRPC (NEXT_PUBLIC_TRPC_URL set)', () => {
+describe('uploadFaviconImage', () => {
   const fetchMock = jest.fn();
   const realFetch = global.fetch;
 

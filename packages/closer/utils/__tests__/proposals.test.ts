@@ -50,17 +50,6 @@ const createData = {
   createdBy: 'u1',
 };
 
-const makePlatform = () => ({
-  proposal: {
-    find: jest.fn(),
-    areLoading: jest.fn(),
-    get: jest.fn().mockResolvedValue(undefined),
-    getOne: jest.fn().mockResolvedValue(undefined),
-    post: jest.fn().mockResolvedValue(undefined),
-    patch: jest.fn().mockResolvedValue(undefined),
-  },
-});
-
 const trpcError = (code: string, httpStatus: number, message: string) =>
   new TRPCClientError(message, {
     result: {
@@ -76,7 +65,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('proposals', () => {
   it("lists the citizens dashboard's proposals with only its limit", async () => {
     proposal.list.query.mockResolvedValue([budget, {}]);
 
@@ -110,37 +99,31 @@ describe('on tRPC', () => {
   });
 
   it('re-reads one by slug, undefined when the read fails', async () => {
-    const platform = makePlatform();
     proposal.get.query.mockResolvedValueOnce(budget);
     proposal.get.query.mockRejectedValueOnce(new Error('down'));
 
-    await expect(refetchProposal(platform, 'budget')).resolves.toBe(budget);
-    await expect(refetchProposal(platform, 'budget')).resolves.toBeUndefined();
+    await expect(refetchProposal('budget')).resolves.toBe(budget);
+    await expect(refetchProposal('budget')).resolves.toBeUndefined();
 
     expect(proposal.get.query).toHaveBeenCalledWith({ idOrSlug: 'budget' });
-    expect(platform.proposal.getOne).not.toHaveBeenCalled();
   });
 
   it('holds the list newest first in local state as Immutable', async () => {
-    const platform = makePlatform();
     proposal.list.query.mockResolvedValue([budget, {}]);
 
-    const { result } = renderHook(() => useProposals(platform));
+    const { result } = renderHook(() => useProposals());
     await act(() => result.current.loadProposals());
 
     expect(proposal.list.query).toHaveBeenCalledWith({ sortBy: '-created' });
     expect(result.current.proposals?.toJS()).toEqual([budget, {}]);
     expect(result.current.isLoading).toBe(false);
-    expect(platform.proposal.get).not.toHaveBeenCalled();
-    expect(platform.proposal.find).not.toHaveBeenCalled();
   });
 
   it('keeps the last list when a reload fails, as the store did', async () => {
-    const platform = makePlatform();
     proposal.list.query.mockResolvedValueOnce([budget]);
     proposal.list.query.mockRejectedValueOnce(new Error('down'));
 
-    const { result } = renderHook(() => useProposals(platform));
+    const { result } = renderHook(() => useProposals());
     await act(() => result.current.loadProposals());
     await act(() => result.current.loadProposals());
 
@@ -149,35 +132,31 @@ describe('on tRPC', () => {
   });
 
   it('creates through the procedure and rejects with the API text', async () => {
-    const platform = makePlatform();
     proposal.create.mutate.mockResolvedValueOnce(budget);
     proposal.create.mutate.mockRejectedValueOnce(
       trpcError('CONFLICT', 409, 'A similar entry already exists.'),
     );
 
-    await createProposal(platform, createData);
-    const error = await createProposal(platform, createData).catch((e) => e);
+    await createProposal(createData);
+    const error = await createProposal(createData).catch((e) => e);
 
     expect(proposal.create.mutate).toHaveBeenCalledWith(createData);
     expect(parseMessageFromError(error)).toBe(
       'A similar entry already exists.',
     );
-    expect(platform.proposal.post).not.toHaveBeenCalled();
   });
 
   it('updates by id and answers the saved proposal', async () => {
-    const platform = makePlatform();
     proposal.update.mutate.mockResolvedValue(budget);
 
-    await expect(
-      updateProposal(platform, 'p1', { title: 'Budget' }),
-    ).resolves.toBe(budget);
+    await expect(updateProposal('p1', { title: 'Budget' })).resolves.toBe(
+      budget,
+    );
 
     expect(proposal.update.mutate).toHaveBeenCalledWith({
       idOrSlug: 'p1',
       data: { title: 'Budget' },
     });
-    expect(platform.proposal.patch).not.toHaveBeenCalled();
   });
 
   it("votes and answers legacy's body, which is the procedure's", async () => {

@@ -21,7 +21,6 @@ import {
   patchMe,
   patchUser,
   updateMe,
-  updateOwnUser,
   usersByIdsFilter,
 } from '../users';
 
@@ -197,8 +196,6 @@ describe('fetchAuthor', () => {
 });
 
 describe('fetchUserCount', () => {
-  const where = { roles: { $in: ['member', 'citizen'] } };
-
   it('calls user.count with public filters', async () => {
     user.count.query.mockResolvedValue(7);
 
@@ -275,15 +272,6 @@ describe('updateMe', () => {
 
     await expect(updateMe(data)).resolves.toBe(ada);
     expect(user.updateMe.mutate).toHaveBeenCalledWith(data);
-  });
-});
-
-describe('updateOwnUser', () => {
-  it('calls user.updateMe', async () => {
-    user.updateMe.mutate.mockResolvedValue(ada);
-
-    await updateOwnUser('u1', { photo: null });
-    expect(user.updateMe.mutate).toHaveBeenCalledWith({ photo: null });
   });
 });
 

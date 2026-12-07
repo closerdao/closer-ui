@@ -113,7 +113,6 @@ export const fetchEvent = async (
 
 // The events for `filter` as plain objects; undefined when the read failed.
 export const loadEvents = async (
-  platform: Platform,
   filter: EventFilter,
 ): Promise<Event[] | undefined> => {
   const results = await queryEvents(filter).catch(() => null);
@@ -121,10 +120,7 @@ export const loadEvents = async (
 };
 
 // The events for `filter` in local state, as an Immutable List.
-export const useEvents = (
-  platform: Platform | undefined,
-  filter: EventFilter,
-): List<any> | undefined => {
+export const useEvents = (filter: EventFilter): List<any> | undefined => {
   const [loaded, setLoaded] = useState<{ key: string; events: List<any> }>();
   const filterKey = JSON.stringify(filter);
 

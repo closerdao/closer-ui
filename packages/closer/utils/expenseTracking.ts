@@ -4,10 +4,8 @@ type CombinedEntriesInput = Parameters<
   typeof trpc.expenseTracking.entries.query
 >[0];
 
-// `forceRefresh` busted the axios GET cache; tRPC has none, so it is ignored.
 export const fetchCombinedEntries = async (
   input: CombinedEntriesInput,
-  forceRefresh = false,
 ): Promise<unknown> => {
   return trpc.expenseTracking.entries.query(input).catch(throwApiError);
 };

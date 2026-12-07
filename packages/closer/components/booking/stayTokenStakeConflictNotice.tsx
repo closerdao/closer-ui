@@ -34,7 +34,7 @@ const StayTokenStakeConflictNotice = ({
   useEffect(() => {
     if (!user?._id) return;
     let cancelled = false;
-    fetchStayHoldingNights(stay, user._id)
+    fetchStayHoldingNights(stay)
       .then((found) => {
         if (!cancelled) setHoldingStay(found);
       })

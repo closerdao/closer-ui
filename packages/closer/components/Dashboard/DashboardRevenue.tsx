@@ -753,13 +753,6 @@ const DashboardRevenue = ({ timeFrame, fromDate, toDate }: Props) => {
         try {
           setIsStripeLoading(true);
           const payments = await fetchSubscriptionPayments({ start, end });
-          // const transactionsRes = await api.post('/stripe-data/transactions', {
-          //   start,
-          //   end,
-          // });
-
-          // console.log('transactionsRes=', transactionsRes.data.results);
-
           setStripeSubsPayments(payments);
         } catch (error) {
           console.log('Error fetching stripe subs payments:', error);

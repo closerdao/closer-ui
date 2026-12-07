@@ -32,7 +32,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('channels', () => {
   it('lists with the caller limit and sort', async () => {
     channel.list.query.mockResolvedValue([general, {}]);
 

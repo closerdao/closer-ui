@@ -12,7 +12,6 @@ import {
 jest.mock('../api', () => ({
   __esModule: true,
   formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  invalidateGetCache: jest.fn(),
   cdn: '',
 }));
 

@@ -13,39 +13,37 @@ describe('cancelling a draft stay', () => {
     jest.clearAllMocks();
   });
 
-  describe('with tRPC', () => {
-    it('deletes the draft through booking.removeDraft', async () => {
-      removeDraft.mockResolvedValue({ deleted: true });
+  it('deletes the draft through booking.removeDraft', async () => {
+    removeDraft.mockResolvedValue({ deleted: true });
 
-      await deleteDraftStay('stay_1');
+    await deleteDraftStay('stay_1');
 
-      expect(removeDraft).toHaveBeenCalledWith({ id: 'stay_1' });
-    });
+    expect(removeDraft).toHaveBeenCalledWith({ id: 'stay_1' });
+  });
 
-    it('rejects when nothing was deleted', async () => {
-      removeDraft.mockResolvedValue({ deleted: false });
+  it('rejects when nothing was deleted', async () => {
+    removeDraft.mockResolvedValue({ deleted: false });
 
-      const error = await deleteDraftStay('stay_1').catch((e: unknown) => e);
-      expect(parseMessageFromError(error)).toBe('Booking not found');
-    });
+    const error = await deleteDraftStay('stay_1').catch((e: unknown) => e);
+    expect(parseMessageFromError(error)).toBe('Booking not found');
+  });
 
-    it('rejects with the API message for a stay that is no draft', async () => {
-      removeDraft.mockRejectedValue(
-        new TRPCClientError('Only a draft stay can be deleted.', {
-          result: {
-            error: {
-              message: 'Only a draft stay can be deleted.',
-              code: -32600,
-              data: { code: 'BAD_REQUEST', httpStatus: 400, zodError: null },
-            },
+  it('rejects with the API message for a stay that is no draft', async () => {
+    removeDraft.mockRejectedValue(
+      new TRPCClientError('Only a draft stay can be deleted.', {
+        result: {
+          error: {
+            message: 'Only a draft stay can be deleted.',
+            code: -32600,
+            data: { code: 'BAD_REQUEST', httpStatus: 400, zodError: null },
           },
-        }),
-      );
+        },
+      }),
+    );
 
-      const error = await deleteDraftStay('stay_1').catch((e: unknown) => e);
-      expect(parseMessageFromError(error)).toBe(
-        'Only a draft stay can be deleted.',
-      );
-    });
+    const error = await deleteDraftStay('stay_1').catch((e: unknown) => e);
+    expect(parseMessageFromError(error)).toBe(
+      'Only a draft stay can be deleted.',
+    );
   });
 });

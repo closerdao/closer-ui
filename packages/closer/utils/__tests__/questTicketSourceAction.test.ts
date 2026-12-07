@@ -3,10 +3,6 @@ import type { QuestTicketSource } from '../../types/quest';
 import { publishQuest } from '../quests.api';
 import { getTicketSourceAction } from '../quests.helpers';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  invalidateGetCache: jest.fn(),
-}));
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
 const source = (over: Partial<QuestTicketSource> = {}): QuestTicketSource => ({

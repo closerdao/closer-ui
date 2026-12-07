@@ -52,7 +52,7 @@ const exemptStay = {
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `id${i}`);
 
-describe('host operations with tRPC', () => {
+describe('host operations', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });

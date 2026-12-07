@@ -9,10 +9,8 @@ type ReplaceData = Parameters<typeof trpc.config.replace.mutate>[0]['data'];
 type Body = { data: { results: any } };
 const body = (results: unknown): Body => ({ data: { results } });
 
-// Callers still pass `noCache`, which only the legacy GET cache read.
 export const fetchConfigs = async (
   options: Record<string, any>,
-  noCache: boolean,
 ): Promise<Body> => {
   const results = await trpc.config.list
     .query({ limit: options.limit, sortBy: options.sort_by } as ListInput)
@@ -20,10 +18,7 @@ export const fetchConfigs = async (
   return body(results);
 };
 
-export const fetchConfig = async (
-  slug: string,
-  noCache = false,
-): Promise<Body> => {
+export const fetchConfig = async (slug: string): Promise<Body> => {
   const results = await trpc.config.get
     .query({ idOrSlug: slug })
     .catch(throwApiErrorWithLegacy404);

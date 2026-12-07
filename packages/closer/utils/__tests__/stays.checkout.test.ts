@@ -12,7 +12,7 @@ const stay = trpcMock.stay;
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('on tRPC', () => {
+describe('stays.checkout', () => {
   it('calls the stay checkout procedures', async () => {
     stay.checkout.mutate!.mockResolvedValue({ settled: false });
     stay.confirmCheckout.mutate!.mockResolvedValue({ _id: 's1' });

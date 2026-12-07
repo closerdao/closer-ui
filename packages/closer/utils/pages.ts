@@ -10,12 +10,8 @@ export type SavedPage = PageRecord & { _id?: string };
 type CreateInput = Parameters<typeof trpc.page.create.mutate>[0];
 type UpdateInput = Parameters<typeof trpc.page.update.mutate>[0]['data'];
 
-type Platform = Record<string, any>;
-
-// Legacy `GET /page?where={slug}&limit=1`: the first match, null when there is none.
 export const fetchPageRecordBySlug = async (
   slug: string,
-  options?: { cache: false },
 ): Promise<PageRecord | null> => {
   return trpc.page.bySlug.query({ slug }).catch(throwApiError);
 };
@@ -26,23 +22,20 @@ export const fetchPageRecordById = async (
   return trpc.page.get.query({ id }).catch(throwApiError);
 };
 
-// Legacy `GET /page?limit=N` in the API's default order; `{}` stands for a page the caller cannot read.
+// `{}` stands for a page the caller cannot read.
 export const fetchPages = async (
   limit: number,
-  options?: { cache: false },
 ): Promise<PageRecord[] | undefined> => {
   return trpc.page.list.query({ limit }).catch(throwApiError);
 };
 
 export const createPageRecord = async (
-  platform: Platform,
   data: PageRecord,
 ): Promise<SavedPage | undefined> => {
   return trpc.page.create.mutate(data as CreateInput).catch(throwApiError);
 };
 
 export const updatePageRecord = async (
-  platform: Platform,
   id: string,
   data: PageRecord,
 ): Promise<SavedPage | undefined> => {
@@ -79,7 +72,6 @@ const throwPageAiError = (error: unknown): never => {
 };
 
 export const generatePage = async (
-  platform: Platform,
   prompt: string,
 ): Promise<{ results?: unknown } | undefined> => {
   const results = await trpc.page.generate
@@ -117,38 +109,32 @@ export const resetEditorPagesCache = () => {
 };
 
 // The editor sidebar's page list, newest first.
-export const useEditorPages = (platform: Platform) => {
+export const useEditorPages = () => {
   const [trpcPages, setTrpcPages] = useState(lastEditorPages);
 
-  const refresh = useCallback(
-    async (opts?: { force: boolean }) => {
-      // Keeps the previous list when the request fails.
-      const results = await trpc.page.list
-        .query({ limit: 200, sortBy: '-created' })
-        .catch(() => null);
-      if (results) {
-        lastEditorPages = results as PageListItem[];
-        setTrpcPages(lastEditorPages);
-      }
-    },
-    [platform],
-  );
+  const refresh = useCallback(async () => {
+    // Keeps the previous list when the request fails.
+    const results = await trpc.page.list
+      .query({ limit: 200, sortBy: '-created' })
+      .catch(() => null);
+    if (results) {
+      lastEditorPages = results as PageListItem[];
+      setTrpcPages(lastEditorPages);
+    }
+  }, []);
 
-  const update = useCallback(
-    async (id: string, data: PageRecord) => {
-      const updated = await updatePageRecord(platform, id, data);
-      // Swap the patched page into the list before the refetch lands.
-      if (updated) {
-        lastEditorPages =
-          lastEditorPages?.map((item) =>
-            item._id === id ? (updated as PageListItem) : item,
-          ) ?? null;
-        setTrpcPages(lastEditorPages);
-      }
-      return updated;
-    },
-    [platform],
-  );
+  const update = useCallback(async (id: string, data: PageRecord) => {
+    const updated = await updatePageRecord(id, data);
+    // Swap the patched page into the list before the refetch lands.
+    if (updated) {
+      lastEditorPages =
+        lastEditorPages?.map((item) =>
+          item._id === id ? (updated as PageListItem) : item,
+        ) ?? null;
+      setTrpcPages(lastEditorPages);
+    }
+    return updated;
+  }, []);
 
   return {
     pages: trpcPages,

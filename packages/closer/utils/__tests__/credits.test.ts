@@ -20,7 +20,7 @@ describe('credit procedures', () => {
     credit.claimOnboarding.mutate.mockResolvedValue({ alreadyClaimed: true });
     credit.awardBatch.mutate.mockResolvedValue([]);
 
-    await expect(fetchCreditsBalance({ cache: false })).resolves.toBe(9);
+    await expect(fetchCreditsBalance()).resolves.toBe(9);
     await expect(
       fetchCreditsAvailability({
         startDate: new Date('2036-01-31T00:00:00.000Z'),

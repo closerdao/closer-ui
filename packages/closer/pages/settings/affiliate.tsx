@@ -304,8 +304,8 @@ const AffiliatePage = () => {
   const loadCharges = async () => {
     const request = (chargesRequest.current += 1);
     const [referral, payout] = await Promise.all([
-      fetchStoreCharges(platform, filters.referralChargesFilter),
-      fetchStoreCharges(platform, filters.payoutsFilter),
+      fetchStoreCharges(filters.referralChargesFilter),
+      fetchStoreCharges(filters.payoutsFilter),
     ]);
     // A failed read keeps the rows already shown, as the store does; it is not an empty list.
     if (request === chargesRequest.current) {

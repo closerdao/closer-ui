@@ -1,7 +1,6 @@
 import type { Charge } from '../types/booking';
 import { throwApiError, trpc } from './trpc';
 
-type Platform = Record<string, any>;
 type DateValue = string | Date;
 type OneOf = string | { $in: readonly string[] };
 
@@ -24,9 +23,6 @@ export type ChargeListOptions = {
   limit?: number;
   page?: number;
   sortBy?: string;
-  // Unused since the legacy path went; callers still pass them.
-  cache?: false;
-  encodeWhere?: true;
 };
 
 type FilterInput = NonNullable<Parameters<typeof trpc.charge.count.query>[0]>;
@@ -104,10 +100,10 @@ export const removeCharge = async (id: string): Promise<void> => {
 };
 
 // A failed read resolves with nothing, which the callers' empty-list guards expect.
-export const fetchStoreCharges = async (
-  platform: Platform,
-  filter: { where: ChargeWhere; limit?: number },
-): Promise<Charge[] | undefined> => {
+export const fetchStoreCharges = async (filter: {
+  where: ChargeWhere;
+  limit?: number;
+}): Promise<Charge[] | undefined> => {
   const res = await listCharges(filter.where, { limit: filter.limit }).catch(
     () => undefined,
   );

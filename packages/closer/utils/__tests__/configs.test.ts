@@ -22,7 +22,7 @@ describe('config procedures', () => {
     cfg.replace.mutate.mockResolvedValue({ slug: 'a' });
 
     await expect(
-      fetchConfigs({ sort_by: '-created', limit: 100 }, false),
+      fetchConfigs({ sort_by: '-created', limit: 100 }),
     ).resolves.toEqual({
       data: { results: [{ slug: 'a' }] },
     });

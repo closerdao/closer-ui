@@ -1583,33 +1583,5 @@ export async function claimBookingAsFriend(bookingId: string): Promise<void> {
  */
 export const CANCELLED_BOOKING_VISIBLE_DAYS = 3;
 
-/**
- * Clause that keeps cancelled bookings out of the past-bookings list once they
- * are more than CANCELLED_BOOKING_VISIBLE_DAYS old. Everything that is not
- * cancelled passes through untouched.
- *
- * Returned wrapped in `$and` so it can be spread into a `where` that already
- * uses a top-level `$or` (the co-guest access clause) without either one
- * overwriting the other.
- */
-export const buildHideStaleCancelledBookingsClause = (
-  now: Date = new Date(),
-): Record<string, unknown> => ({
-  $and: [
-    {
-      $or: [
-        { status: { $ne: 'cancelled' } },
-        {
-          end: {
-            $gte: dayjs(now)
-              .subtract(CANCELLED_BOOKING_VISIBLE_DAYS, 'day')
-              .toDate(),
-          },
-        },
-      ],
-    },
-  ],
-});
-
 export const isHourlyListing = (listing: Pick<Listing, 'priceDuration'>) =>
   listing.priceDuration === 'hour';

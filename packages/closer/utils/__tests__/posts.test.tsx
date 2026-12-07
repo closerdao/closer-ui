@@ -62,7 +62,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('posts', () => {
   it('lists by parent and channel, newest first', async () => {
     post.list.query.mockResolvedValue([hello, {}]);
 

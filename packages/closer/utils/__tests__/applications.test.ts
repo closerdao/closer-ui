@@ -76,7 +76,7 @@ describe('toApplicationFilterInput', () => {
   });
 });
 
-describe('on tRPC', () => {
+describe('applications', () => {
   it('lists newest first under the store filter', async () => {
     const platform = makePlatform();
     const filter = {

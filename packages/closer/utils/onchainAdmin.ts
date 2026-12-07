@@ -44,7 +44,6 @@ const throwOnchainError = (error: unknown): never => {
   throw Object.assign(apiError, { isAxiosError: true });
 };
 
-// Legacy `POST /safe/proposals`; resolves to its `results`.
 export const postSafeProposal = async (
   input: ProposeInput,
 ): Promise<SafeProposalResult> => {
@@ -53,14 +52,12 @@ export const postSafeProposal = async (
     .catch(throwOnchainError)) as SafeProposalResult;
 };
 
-// Legacy `POST /safe/token-distribution-batches`; resolves to its `results`.
 export const postDistributionBatch = async (input: CreateBatchInput) => {
   return trpc.safe.createDistributionBatch
     .mutate(input)
     .catch(throwOnchainError);
 };
 
-// Legacy `POST /safe/token-distribution-batches/sync`; resolves to its `results`.
 export const postDistributionBatchSync = async (input: SyncBatchesInput) => {
   return trpc.safe.syncDistributionBatches
     .mutate(input)

@@ -71,7 +71,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('stays.search', () => {
   it('searches with the same payload and returns the same body', async () => {
     stay.search.query.mockResolvedValue(searchBody);
 
@@ -109,9 +109,7 @@ describe('on tRPC', () => {
   it('reads a guest night count', async () => {
     stay.nightsByUser.query.mockResolvedValue(nights);
 
-    await expect(fetchGuestNights('u1', { cache: false })).resolves.toBe(
-      nights,
-    );
+    await expect(fetchGuestNights('u1')).resolves.toBe(nights);
     expect(stay.nightsByUser.query).toHaveBeenCalledWith({ userId: 'u1' });
   });
 

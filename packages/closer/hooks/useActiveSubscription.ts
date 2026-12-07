@@ -116,9 +116,9 @@ export const useActiveSubscription = (plans: SubscriptionPlan[] = []) => {
       value: 'manage',
     });
 
-    const portalUrl = await fetchCustomerPortalUrl(user?.email || '');
+    const portalUrl = await fetchCustomerPortalUrl();
     router.push(portalUrl);
-  }, [router, user]);
+  }, [router]);
 
   /**
    * Runs an in-page subscription action, refreshing the user afterwards so the

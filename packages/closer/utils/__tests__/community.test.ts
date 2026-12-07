@@ -56,7 +56,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('community', () => {
   it('lists with the API defaults, or the sitemap limit', async () => {
     project.list.query.mockResolvedValue([garden]);
     role.list.query.mockResolvedValue([cook]);

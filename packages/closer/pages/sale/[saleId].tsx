@@ -80,10 +80,7 @@ const SaleSummaryPage = () => {
       setIsLoadingSale(true);
       setSaleError(null);
       try {
-        const rows = await fetchSales(
-          { where: { _id: id }, limit: 1 },
-          { cache: false },
-        );
+        const rows = await fetchSales({ where: { _id: id }, limit: 1 });
         const list = Array.isArray(rows) ? rows : [];
         const first = (list[0] || null) as TokenSale | null;
         if (!first) {

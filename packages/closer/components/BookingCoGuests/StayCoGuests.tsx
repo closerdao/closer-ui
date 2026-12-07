@@ -23,10 +23,7 @@ interface Props {
   onGuestsChange?: (guestIds: string[]) => void;
 }
 
-/**
- * Co-guest list plus the member search that writes it. booking.guests is not
- * patchable, so every change goes through POST/DELETE /stays/:id/guests.
- */
+// booking.guests is not patchable, so every change goes through the stay's add/remove guest procedures.
 const StayCoGuests = ({
   stayId,
   createdBy,

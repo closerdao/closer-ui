@@ -46,7 +46,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('articles', () => {
   it('lists in the default order with only the sitemap limit', async () => {
     article.list.query.mockResolvedValue([post, {}]);
 

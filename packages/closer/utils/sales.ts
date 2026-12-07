@@ -59,10 +59,10 @@ const toListInput = ({ where, limit, page, sort_by }: SaleListParams) => ({
   ...(sort_by !== undefined && { sortBy: sort_by }),
 });
 
-// Legacy `GET /sale`; resolves to its `results`. Legacy ignores `sort`, so tRPC gets no sort for it either.
+// `sort` is not sent: closer-api never sorted by it.
 export const fetchSales = async (
   params: SaleListParams,
-  config: { cache?: false; signal?: AbortSignal } = {},
+  config: { signal?: AbortSignal } = {},
 ): Promise<unknown> => {
   return trpc.sale.list
     .query(toListInput(params), { signal: config.signal })
@@ -92,7 +92,7 @@ export const loadSaleCount = (platform: Platform, filter: SaleListParams) =>
         .catch(throwApiError),
   });
 
-// Legacy `GET /count/sale`; resolves to the legacy body `{ results }`.
+// Wrapped as `{ results }`, the body callers read.
 export const countSales = async (where: Record<string, unknown>) => {
   const results = await trpc.sale.count
     .query(toSaleFilterInput(where))
@@ -100,7 +100,7 @@ export const countSales = async (where: Record<string, unknown>) => {
   return { results };
 };
 
-// Legacy `GET /sum/sale/:field`; resolves to the legacy body `{ results }`.
+// Wrapped as `{ results }`, the body callers read.
 export const sumSales = async (
   field: string,
   where: Record<string, unknown>,
@@ -111,12 +111,10 @@ export const sumSales = async (
   return { results };
 };
 
-// Legacy `POST /sale/manual`; resolves to its `results`.
 export const createManualSale = async (body: ManualSaleInput) => {
   return trpc.sale.createManual.mutate(body).catch(throwApiError);
 };
 
-// Legacy `POST /sale/buyer-match`.
 export const matchSaleBuyer = async (body: {
   saleId: string;
   matchedSaleId: string;
@@ -124,12 +122,10 @@ export const matchSaleBuyer = async (body: {
   await trpc.sale.matchBuyer.mutate(body).catch(throwApiError);
 };
 
-// Legacy `POST /sale/init`; resolves to its `results`.
 export const initSale = async (body: SaleInitInput): Promise<unknown> => {
   return trpc.sale.init.mutate(body).catch(throwApiError);
 };
 
-// Legacy `POST /sale/:id/confirm-card`; resolves to its `results`.
 export const confirmSaleCard = async (
   saleId: string,
   paymentId: string,
@@ -139,7 +135,6 @@ export const confirmSaleCard = async (
     .catch(throwApiError);
 };
 
-// Legacy `POST /sale/:id/confirm-crypto`.
 export const confirmSaleCrypto = async (
   saleId: string,
   txHash: string,
@@ -149,7 +144,6 @@ export const confirmSaleCrypto = async (
     .catch(throwApiError);
 };
 
-// Legacy `POST /sale/:id/confirm-token-sale`.
 export const confirmTokenSale = async (
   saleId: string,
   txHash: unknown,

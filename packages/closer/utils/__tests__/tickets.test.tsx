@@ -39,15 +39,6 @@ const organiserPage = (page: number): TicketFilter => ({
   page,
 });
 
-const makePlatform = () => ({
-  ticket: {
-    find: jest.fn(),
-    findCount: jest.fn(),
-    get: jest.fn().mockResolvedValue(undefined),
-    getCount: jest.fn().mockResolvedValue(undefined),
-  },
-});
-
 const trpcError = (code: string, httpStatus: number, message: string) =>
   new TRPCClientError(message, {
     result: {
@@ -63,7 +54,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('tickets', () => {
   it('reads mine and one ticket on the browser client', async () => {
     ticket.mine.query.mockResolvedValue([paid]);
     ticket.get.query.mockResolvedValue(read);
@@ -151,12 +142,11 @@ describe('on tRPC', () => {
   });
 
   it("lists the event page's tickets newest first and counts the approved ones", async () => {
-    const platform = makePlatform();
     ticket.list.query.mockResolvedValue([paid, pending, {}]);
     ticket.count.query.mockResolvedValue(1);
 
     const { result } = renderHook(() =>
-      useEventTickets(platform, eventPageList, eventPageCount),
+      useEventTickets(eventPageList, eventPageCount),
     );
     expect(result.current.tickets).toBeUndefined();
     await act(() =>
@@ -182,7 +172,7 @@ describe('on tRPC', () => {
     );
 
     const { result } = renderHook(() =>
-      useEventTickets(makePlatform(), eventPageList, eventPageCount),
+      useEventTickets(eventPageList, eventPageCount),
     );
     await act(() => result.current.loadCount());
 
@@ -195,8 +185,7 @@ describe('on tRPC', () => {
     ticket.count.query.mockResolvedValue(21);
 
     const { result, rerender } = renderHook(
-      ({ page }) =>
-        useEventTickets(makePlatform(), organiserPage(page), organiserCount),
+      ({ page }) => useEventTickets(organiserPage(page), organiserCount),
       { initialProps: { page: 1 } },
     );
     await act(() =>

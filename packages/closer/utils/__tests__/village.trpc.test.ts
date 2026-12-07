@@ -19,7 +19,6 @@ import {
 jest.mock('../api', () => ({
   __esModule: true,
   formatSearch: (where: unknown) => JSON.stringify(where),
-  invalidateGetCache: jest.fn(),
 }));
 jest.mock('../users', () => ({ fetchUsersWhere: jest.fn() }));
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());

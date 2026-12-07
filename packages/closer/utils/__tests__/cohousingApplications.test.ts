@@ -45,7 +45,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('cohousingApplications', () => {
   it('lists under the applicant or co-signer filter', async () => {
     const platform = makePlatform();
     const filter = {

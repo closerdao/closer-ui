@@ -1,8 +1,6 @@
-import { server } from '@/test/server';
 import { renderWithProviders } from '@/test/utils';
 
 import { screen } from '@testing-library/react';
-import { rest } from 'msw';
 
 import Events from '../../../pages/legacy/events';
 import eventsMock from './events.json';
@@ -82,12 +80,6 @@ describe('Events', () => {
   });
 
   it('should render and have proper subtitles', async () => {
-    server.use(
-      rest.get('*/event', (req, res, ctx) => {
-        return res(ctx.json({ results: eventsMock }));
-      }),
-    );
-
     renderWithProviders(<Events generalConfig={null} eventsConfig={null} />);
 
     // Check for the headings

@@ -6,7 +6,6 @@ import {
   PEOPLE_COUNT_MIN,
   ROOMS_COUNT_MIN,
   VILLAGE_ADMIN_SETTABLE_STATUSES,
-  VILLAGE_COLLECTION,
   VILLAGE_DEPLOYED_STATUS,
   VILLAGE_DEPLOYER_ROLES,
   VILLAGE_LIFECYCLE_ROLES,
@@ -29,7 +28,7 @@ import {
   VillageSearchResponse,
   VillageSocialNetwork,
 } from '../types/village';
-import { formatSearch, invalidateGetCache } from './api';
+import { formatSearch } from './api';
 import { isSubscriptionActive } from './subscriptions.helpers';
 import { throwApiError, toApiError, trpc } from './trpc';
 import { fetchUsersWhere } from './users';
@@ -217,14 +216,6 @@ export async function getVillage(idOrSlug: string): Promise<Village | null> {
   }
 }
 
-/**
- * Client GETs are cached for five minutes, so every write below has to drop
- * the village reads it invalidates — otherwise an edit only shows up after a
- * hard reload. The prefix also covers the plural `/villages/...` routes.
- */
-const invalidateVillageReads = () =>
-  invalidateGetCache(`/${VILLAGE_COLLECTION}`);
-
 export async function createVillage(
   payload: CreateVillageInput,
 ): Promise<Village> {
@@ -236,7 +227,6 @@ export async function createVillage(
     visibility: payload.visibility || 'public',
   };
   const data = await trpc.village.create.mutate(body).catch(throwApiError);
-  invalidateVillageReads();
   return data as Village;
 }
 
@@ -247,7 +237,6 @@ export async function createVillage(
  */
 export async function approveVillage(id: string): Promise<Village | null> {
   const data = await trpc.village.approve.mutate({ id }).catch(throwApiError);
-  invalidateVillageReads();
   return (data?.results as Village) ?? null;
 }
 
@@ -284,7 +273,6 @@ export async function updateVillage(
   const data = await trpc.village.update
     .mutate({ idOrSlug: id, data: body })
     .catch(throwApiError);
-  invalidateVillageReads();
   return data as Village;
 }
 
@@ -415,7 +403,6 @@ export async function deployVillage(
     const data = await trpc.village.deploy
       .mutate({ id, notes: notes || undefined })
       .catch(throwDeployError);
-    invalidateVillageReads();
     const body = data?.results || data || {};
     // Only adopt something that looks like a Village: a 202 with only a `warning` carries none.
     const village =
@@ -479,7 +466,6 @@ export async function resetVillageDeploy(id: string): Promise<Village> {
     const data = await trpc.village.resetDeploy
       .mutate({ id })
       .catch(throwDeployError);
-    invalidateVillageReads();
     return data as Village;
   } catch (err) {
     throw toDeployVillageError(err);
@@ -662,7 +648,6 @@ async function postVillageLifecycleAction(
     const data = await trpc.village[action]
       .mutate({ id, ...body })
       .catch(throwDeployError);
-    invalidateVillageReads();
     const responseBody = data?.results || data || {};
     const village =
       responseBody && typeof responseBody === 'object' && '_id' in responseBody
@@ -756,7 +741,6 @@ export async function inviteVillageOwner(
   email: string,
 ): Promise<void> {
   await trpc.village.inviteOwner.mutate({ id, email }).catch(throwApiError);
-  invalidateVillageReads();
 }
 
 /**

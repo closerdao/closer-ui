@@ -3,7 +3,7 @@ import { throwApiError, trpc } from './trpc';
 
 type SubscribeInput = Parameters<typeof trpc.newsletter.subscribe.mutate>[0];
 
-// Legacy `POST /subscribe`; a form's `screenname` goes through as to legacy, which ignored it, and the API strips it.
+// A form's `screenname` is sent along; the API strips it.
 export const subscribe = async (
   input: SubscribeInput & { screenname?: string },
 ): Promise<{ status: string; isHuman?: true }> => {

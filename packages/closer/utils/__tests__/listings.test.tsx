@@ -1,6 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
-import { fromJS } from 'immutable';
 
 import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
@@ -57,7 +56,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('on tRPC', () => {
+describe('listings', () => {
   it('lists with only the caller limit, in the default order', async () => {
     listing.list.query.mockResolvedValue([dorm, {}]);
 
@@ -74,10 +73,9 @@ describe('on tRPC', () => {
     listing.get.query.mockResolvedValue(dorm);
 
     await expect(fetchListing('dorm')).resolves.toBe(dorm);
-    await fetchListing('dorm', { cache: false });
     await fetchListing('dorm', { token: undefined });
 
-    expect(listing.get.query).toHaveBeenCalledTimes(3);
+    expect(listing.get.query).toHaveBeenCalledTimes(2);
     expect(listing.get.query).toHaveBeenCalledWith({ idOrSlug: 'dorm' });
     expect(trpcFor).not.toHaveBeenCalled();
   });

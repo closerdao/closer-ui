@@ -48,7 +48,6 @@ import Pagination from './Pagination';
 import { Heading, Spinner } from './ui';
 
 interface Props {
-  filter: any;
   query: BookingListQuery;
   page: number;
   setPage: Dispatch<SetStateAction<number>>;
@@ -66,7 +65,6 @@ const allListingsFilter: ListingFilter = {
 };
 
 const Bookings = ({
-  filter,
   query,
   page,
   setPage,
@@ -85,7 +83,7 @@ const Bookings = ({
     isSpaceHost || user?.roles?.includes('admin'),
   );
 
-  const bookings = platform.booking.find(bookingListFilter(filter, query));
+  const bookings = platform.booking.find(bookingListFilter(query));
   const { hostNotes } = useHostNotes(
     canManageBookings && bookings
       ? bookings.map((b: any) => b.get('_id')).toJS()
@@ -141,13 +139,13 @@ const Bookings = ({
 
   const error = bookings && bookings.get('error');
 
-  const total = findBookingListTotal(platform, filter, query);
+  const total = findBookingListTotal(platform, query);
 
   const [loading, setLoading] = useState(false);
 
   const loadData = async () => {
     try {
-      loadBookingList(platform, filter, query);
+      loadBookingList(platform, query);
       setLoading(true);
       if (bookings) {
         await Promise.all([
@@ -170,10 +168,8 @@ const Bookings = ({
   };
 
   useEffect(() => {
-    if (filter) {
-      loadData();
-    }
-  }, [filter, query, page, bookings]);
+    loadData();
+  }, [query, page, bookings]);
 
   const handleExportCsv = useCallback(() => {
     if (!bookings) return;

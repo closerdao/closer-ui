@@ -15,7 +15,6 @@ import type { TicketOption } from '../types/event';
 import type {
   AutoCancelExemptStay,
   BackendTokenStakePlan,
-  ChargedAwaitingSettlement,
   HostChangesPage,
   HostNote,
   PendingModification,
@@ -92,7 +91,7 @@ export const tokenBalanceToRequestedWei = (
 
 export const getCreditsBalance = async (): Promise<number> => {
   try {
-    const raw = await fetchCreditsBalance({ cache: false });
+    const raw = await fetchCreditsBalance();
     const num = typeof raw === 'number' ? raw : Number(raw);
     return Number.isFinite(num) ? num : 0;
   } catch {
@@ -718,7 +717,7 @@ export type EventAvailability = {
   ticketOptions: TicketOption[];
 };
 
-// Legacy `GET /stays/event/:id/availability`: the event's free places and each ticket option's.
+// The event's free places and each ticket option's.
 export const fetchEventAvailability = async (
   eventId: string,
 ): Promise<EventAvailability> => {
@@ -736,10 +735,9 @@ export type GuestNights = {
   lastStay: string | null;
 };
 
-// Legacy `GET /stays/nights/:userId`; rejects when the caller may not read that guest's history.
+// Rejects when the caller may not read that guest's history.
 export const fetchGuestNights = async (
   userId: string,
-  options?: { cache: false },
 ): Promise<GuestNights> => {
   return trpc.stay.nightsByUser.query({ userId }).catch(throwApiError);
 };
@@ -1215,9 +1213,8 @@ export const removeStayGuest = async (
   id: string,
   userId: string,
 ): Promise<Stay> => {
-  // Matches the existing request as the server reads it: no userId.
-  const result = await trpc.stay.removeGuest
-    .mutate({ id })
+  const result = await trpc.stay.removeGuestById
+    .mutate({ id, userId })
     .catch(throwApiError);
   return unwrapStay(result);
 };

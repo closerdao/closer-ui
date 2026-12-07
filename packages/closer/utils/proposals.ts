@@ -6,8 +6,6 @@ import type { Proposal } from '../types/proposal';
 import { throwApiError, trpc, trpcFor } from './trpc';
 import { VotingPowerSupply, parseWalletSums } from './votingPower.helpers';
 
-type Platform = Record<string, any>;
-
 type CreateInput = Parameters<typeof trpc.proposal.create.mutate>[0];
 type UpdateInput = Parameters<typeof trpc.proposal.update.mutate>[0]['data'];
 type VoteInput = Omit<Parameters<typeof trpc.proposal.vote.mutate>[0], 'id'>;
@@ -16,7 +14,7 @@ type PublishInput = Omit<
   'id'
 >;
 
-// Legacy `GET /proposal?limit=N`; `{}` stands for a proposal the caller cannot read.
+// `{}` stands for a proposal the caller cannot read.
 export const fetchProposals = async (limit: number): Promise<Proposal[]> => {
   const results = await trpc.proposal.list
     .query({ limit })
@@ -24,7 +22,7 @@ export const fetchProposals = async (limit: number): Promise<Proposal[]> => {
   return results as Proposal[];
 };
 
-// Legacy `GET /proposal/:search` for a server render, with its cookie token.
+// For a server render, with its cookie token.
 export const fetchProposal = async (
   idOrSlug: string,
   options: { token: string | undefined },
@@ -36,7 +34,6 @@ export const fetchProposal = async (
 };
 
 export const refetchProposal = async (
-  platform: Platform,
   slug: string,
 ): Promise<Proposal | undefined> => {
   const result = await trpc.proposal.get
@@ -46,7 +43,7 @@ export const refetchProposal = async (
 };
 
 // The governance list, Immutable, in local state.
-export const useProposals = (platform: Platform) => {
+export const useProposals = () => {
   const [trpcProposals, setTrpcProposals] = useState<List<any>>();
   const [isTrpcLoading, setIsTrpcLoading] = useState(false);
 
@@ -60,7 +57,7 @@ export const useProposals = (platform: Platform) => {
     } finally {
       setIsTrpcLoading(false);
     }
-  }, [platform?.proposal]);
+  }, []);
 
   return {
     proposals: trpcProposals,
@@ -70,14 +67,12 @@ export const useProposals = (platform: Platform) => {
 };
 
 export const createProposal = async (
-  platform: Platform,
   data: CreateInput & Record<string, unknown>,
 ): Promise<void> => {
   await trpc.proposal.create.mutate(data).catch(throwApiError);
 };
 
 export const updateProposal = async (
-  platform: Platform,
   id: string,
   data: UpdateInput,
 ): Promise<Proposal | undefined> => {
@@ -87,12 +82,11 @@ export const updateProposal = async (
   return result as Proposal;
 };
 
-// Legacy `POST /proposals/:id/vote`: `{message, vote, results, userVote}`.
 export const castProposalVote = async (id: string, data: VoteInput) => {
   return trpc.proposal.vote.mutate({ id, ...data }).catch(throwApiError);
 };
 
-// Legacy `POST /proposals/:id/publish` answers `{proposal}`; the procedure answers the proposal.
+// Wrapped as `{ proposal }`, the shape callers read.
 export const publishProposal = async (
   id: string,
   data: PublishInput,
@@ -103,7 +97,7 @@ export const publishProposal = async (
   return { proposal: proposal as Proposal };
 };
 
-// Legacy `POST /proposals/:id/finalize` answers `{proposal}`; the procedure answers the proposal.
+// Wrapped as `{ proposal }`, the shape callers read.
 export const finalizeProposalResult = async (
   id: string,
 ): Promise<{ proposal: Proposal }> => {
@@ -113,7 +107,7 @@ export const finalizeProposalResult = async (
   return { proposal: proposal as Proposal };
 };
 
-// Legacy `GET /sum/user/wallet` answers `{results: {tdf, presence, sweat}}`.
+// parseWalletSums reads a `{ results }` body.
 export const fetchVotingPowerSupply = async (): Promise<VotingPowerSupply> => {
   const results = await trpc.proposal.votingPowerSupply
     .query()

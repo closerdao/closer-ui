@@ -3,7 +3,6 @@ import React, { useContext, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
-import { usePlatform } from '../../contexts/platform';
 import { WalletDispatch, WalletState } from '../../contexts/wallet';
 import { createProposalSignatureHash } from '../../utils/crypto';
 import { createProposal } from '../../utils/proposals';
@@ -21,7 +20,6 @@ const CreateProposal: React.FC<CreateProposalProps> = ({ onClose }) => {
   const { isWalletReady, account } = useContext(WalletState);
   const { signMessage } = useContext(WalletDispatch);
   const { user } = useAuth();
-  const { platform } = usePlatform() as any;
   const t = useTranslations();
 
   const [title, setTitle] = useState('');
@@ -105,8 +103,7 @@ const CreateProposal: React.FC<CreateProposalProps> = ({ onClose }) => {
         managedBy: [],
       };
 
-      // Submit proposal to platform context
-      await createProposal(platform, proposalData);
+      await createProposal(proposalData);
       onClose();
     } catch (err) {
       setError(

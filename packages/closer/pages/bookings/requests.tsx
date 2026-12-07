@@ -13,22 +13,11 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
-import { mergeBookingSearchWhere } from '../../utils/bookingSearch.helpers';
 import { BookingListQuery, useBookingSearch } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
 import PageNotFound from '../not-found';
 
 const loadTime = new Date();
-
-const defaultWhere = {
-  end: { $gte: loadTime },
-  $or: [
-    { status: 'pending' },
-    {
-      'pendingModification.requiresHostApproval': true,
-    },
-  ],
-};
 
 interface Props {
   bookingConfig: any;
@@ -43,15 +32,8 @@ const BookingsRequests = ({ bookingConfig }: Props) => {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
-  const { searchWhere, search, isSearching } = useBookingSearch(searchTerm);
+  const { search, isSearching } = useBookingSearch(searchTerm);
 
-  const filter = useMemo(
-    () => ({
-      where: mergeBookingSearchWhere(defaultWhere, searchWhere),
-      sort_by: '-created',
-    }),
-    [searchWhere],
-  );
   const query = useMemo<BookingListQuery>(
     () => ({
       hostList: {
@@ -90,7 +72,6 @@ const BookingsRequests = ({ bookingConfig }: Props) => {
           />
 
           <Bookings
-            filter={filter}
             query={query}
             setPage={setPage}
             page={page}

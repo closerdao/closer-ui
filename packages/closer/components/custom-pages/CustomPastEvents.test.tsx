@@ -37,7 +37,7 @@ describe('CustomPastEvents', () => {
       'href',
       '/events/fest',
     );
-    expect(get.mock.calls[0][1]).toMatchObject({
+    expect(get.mock.calls[0][0]).toMatchObject({
       limit: 20,
       sort_by: '-start',
     });
