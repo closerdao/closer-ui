@@ -66,6 +66,8 @@ const request = (load, fallback) =>
   load ? load().then((results) => ({ data: { results } })) : fallback();
 const noLoad = (model) =>
   Promise.reject(new Error(`platform.${model}: pass a tRPC load`));
+const configOnly = (model, method) =>
+  Promise.reject(new Error(`platform.${model}.${method}: config only`));
 const CACHE_DURATION_MS = 5 * 60 * 1000;
 const init = (state) => {
   return state.withMutations((map) => {
@@ -517,7 +519,9 @@ export const PlatformProvider = ({ children }) => {
         post: (data) => {
           const filterKey = filterToKey(data);
           dispatch({ type: constants.POST_INIT, model, filterKey });
-          return (model === 'config' ? createConfig(data) : noLoad(model))
+          return (
+            model === 'config' ? createConfig(data) : configOnly(model, 'post')
+          )
             .then((res) => {
               const results = fromJS(res.data.results);
               const action = {
@@ -575,7 +579,11 @@ export const PlatformProvider = ({ children }) => {
         },
         put: (_id, data) => {
           dispatch({ type: constants.PUT_INIT, model, _id, data });
-          return (model === 'config' ? replaceConfig(_id, data) : noLoad(model))
+          return (
+            model === 'config'
+              ? replaceConfig(_id, data)
+              : configOnly(model, 'put')
+          )
             .then((res) => {
               const results = fromJS(res.data.results);
               const action = {
