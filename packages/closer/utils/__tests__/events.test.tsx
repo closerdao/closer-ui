@@ -258,34 +258,29 @@ describe('on tRPC', () => {
   });
 
   it("maps the calendars' filters, the store's -created default included", async () => {
-    const platform = makePlatform();
     event.list.query.mockResolvedValue([fest]);
 
-    await expect(loadEvents(platform, upcomingFilter)).resolves.toEqual([fest]);
-    await loadEvents(platform, pastFilter);
-    await loadEvents(platform, { where: { end: { $gt: NOW } } });
+    await expect(loadEvents(upcomingFilter)).resolves.toEqual([fest]);
+    await loadEvents(pastFilter);
+    await loadEvents({ where: { end: { $gt: NOW } } });
 
     expect(event.list.query.mock.calls).toEqual([
       [{ endAfter: ISO, limit: 100, sortBy: 'start' }],
       [{ endBefore: ISO, limit: 20, sortBy: '-start' }],
       [{ endAfter: ISO, sortBy: '-created' }],
     ]);
-    expect(platform.event.get).not.toHaveBeenCalled();
   });
 
   it('resolves undefined on a failed read, as the store does', async () => {
     event.list.query.mockRejectedValue(new Error('boom'));
 
-    await expect(
-      loadEvents(makePlatform(), pastFilter),
-    ).resolves.toBeUndefined();
+    await expect(loadEvents(pastFilter)).resolves.toBeUndefined();
   });
 
   it("sends the profile's attended filter to attendedBy", async () => {
     event.attendedBy.query.mockResolvedValue([camp]);
-    const platform = makePlatform();
 
-    const { result } = renderHook(() => useEvents(platform, profileFilter));
+    const { result } = renderHook(() => useEvents(profileFilter));
 
     expect(result.current).toBeUndefined();
     await waitFor(() => expect(result.current?.count()).toBe(1));
@@ -298,13 +293,10 @@ describe('on tRPC', () => {
       page: 1,
       sortBy: '-start',
     });
-    expect(platform.event.get).not.toHaveBeenCalled();
-    expect(platform.event.find).not.toHaveBeenCalled();
   });
 
   it('sends no ids before the attended ids land, and nothing without a member', async () => {
     event.attendedBy.query.mockResolvedValue([]);
-    const platform = makePlatform();
     const noIds: EventFilter = {
       ...profileFilter,
       where: {
@@ -318,8 +310,8 @@ describe('on tRPC', () => {
       where: { $or: [{}], visibility: 'public', end: { $lt: NOW } },
     };
 
-    renderHook(() => useEvents(platform, noIds));
-    const { result } = renderHook(() => useEvents(platform, noMember));
+    renderHook(() => useEvents(noIds));
+    const { result } = renderHook(() => useEvents(noMember));
 
     await waitFor(() =>
       expect(event.attendedBy.query).toHaveBeenCalledTimes(1),
@@ -337,12 +329,10 @@ describe('on tRPC', () => {
   it("shows nothing for a new filter until its own read lands, as the store's find", async () => {
     event.list.query.mockResolvedValueOnce([fest]);
     event.list.query.mockRejectedValueOnce(new Error('boom'));
-    const platform = makePlatform();
 
-    const { result, rerender } = renderHook(
-      ({ filter }) => useEvents(platform, filter),
-      { initialProps: { filter: { ...pastFilter, page: 1 } } },
-    );
+    const { result, rerender } = renderHook(({ filter }) => useEvents(filter), {
+      initialProps: { filter: { ...pastFilter, page: 1 } },
+    });
     await waitFor(() => expect(result.current?.count()).toBe(1));
     rerender({ filter: { ...pastFilter, page: 2 } });
     await waitFor(() => expect(event.list.query).toHaveBeenCalledTimes(2));

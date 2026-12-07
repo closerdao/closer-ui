@@ -12,8 +12,6 @@ import {
   BOOKING_STATUS_OPTIONS,
   BOOKING_TYPE_OPTIONS,
 } from '../../constants';
-import { usePlatform } from '../../contexts/platform';
-import { mergeBookingSearchWhere } from '../../utils/bookingSearch.helpers';
 import {
   BookingListQuery,
   HostListInput,
@@ -26,22 +24,14 @@ import BookingsSearchBar from '../BookingsSearchBar';
 const loadTime = new Date();
 
 interface Props {
-  setFilter: Dispatch<SetStateAction<any>>;
   setQuery: Dispatch<SetStateAction<BookingListQuery>>;
   page: number;
   setPage: Dispatch<SetStateAction<number>>;
   defaultWhere: any;
 }
 
-const BookingsFilter = ({
-  setFilter,
-  setQuery,
-  page,
-  setPage,
-  defaultWhere,
-}: Props) => {
+const BookingsFilter = ({ setQuery, page, setPage, defaultWhere }: Props) => {
   const t = useTranslations();
-  const { platform }: any = usePlatform();
 
   const [showFilters, setShowFilters] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -51,7 +41,7 @@ const BookingsFilter = ({
   const [bookingType, setBookingType] = useState('any');
   const [bookingStatus, setBookingStatus] = useState('any');
   const [searchTerm, setSearchTerm] = useState('');
-  const { searchWhere, search, isSearching } = useBookingSearch(searchTerm);
+  const { search, isSearching } = useBookingSearch(searchTerm);
   const [selectedEvent, setSelectedEvent] = useState({
     label: 'any',
     value: 'any',
@@ -75,7 +65,7 @@ const BookingsFilter = ({
     },
   };
 
-  const events = useEvents(platform, eventsFilter);
+  const events = useEvents(eventsFilter);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -98,48 +88,12 @@ const BookingsFilter = ({
 
   useEffect(() => {
     setPage(1);
-  }, [filterValues, searchWhere, search]);
+  }, [filterValues, search]);
 
   useEffect(() => {
     const dateFromObj = new Date(filterValues.dateFrom);
     dateFromObj.setDate(dateFromObj.getDate() - 1);
 
-    const where = {
-      ...(filterValues.type === 'event' && { eventId: { $exists: true } }),
-      ...(filterValues.type === 'volunteer' && {
-        'volunteerInfo.bookingType': 'volunteer',
-      }),
-      ...(filterValues.type === 'residency' && {
-        'volunteerInfo.bookingType': 'residence',
-      }),
-      ...(filterValues.type === 'stay' && {
-        volunteerId: { $exists: false },
-        volunteerInfo: { $exists: false },
-        eventId: { $exists: false },
-      }),
-      ...(filterValues.status !== 'any'
-        ? { status: [bookingStatus] }
-        : defaultWhere),
-      ...(filterValues.selectedEvent.label !== 'any' && {
-        eventId: filterValues.selectedEvent.value,
-      }),
-      ...(filterValues.dateTo &&
-        filterValues.dateFrom && {
-          start: {
-            $lte: new Date(filterValues.dateTo),
-            $gte: dateFromObj,
-          },
-        }),
-    };
-
-    const getFilter = {
-      where: mergeBookingSearchWhere(where, searchWhere),
-      limit: BOOKINGS_PER_PAGE,
-      sort_by: filterValues.sortBy,
-      page: page,
-    };
-
-    setFilter(getFilter as any);
     setQuery({
       hostList: {
         ...(filterValues.type !== 'any' && {
@@ -162,7 +116,7 @@ const BookingsFilter = ({
         page,
       },
     });
-  }, [filterValues, page, searchWhere, search]);
+  }, [filterValues, page, search]);
 
   useEffect(() => {
     if (dateFrom && dateTo) {

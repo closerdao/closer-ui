@@ -58,7 +58,6 @@ const StayUpcomingBookingsPage = ({ bookingConfig }: Props) => {
         </div>
         {list ? (
           <Bookings
-            filter={list.filter}
             query={list.query}
             page={page}
             setPage={setPage}

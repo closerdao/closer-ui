@@ -74,10 +74,9 @@ describe('on tRPC', () => {
     listing.get.query.mockResolvedValue(dorm);
 
     await expect(fetchListing('dorm')).resolves.toBe(dorm);
-    await fetchListing('dorm', { cache: false });
     await fetchListing('dorm', { token: undefined });
 
-    expect(listing.get.query).toHaveBeenCalledTimes(3);
+    expect(listing.get.query).toHaveBeenCalledTimes(2);
     expect(listing.get.query).toHaveBeenCalledWith({ idOrSlug: 'dorm' });
     expect(trpcFor).not.toHaveBeenCalled();
   });

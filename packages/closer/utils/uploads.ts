@@ -49,8 +49,6 @@ const uploadError = async (response: Response): Promise<Error> => {
 export const uploadForm = async <T>(
   path: string,
   formData: FormData,
-  // shortcut: unused; callers still pass their old switch group, drop it with them.
-  _group?: string,
 ): Promise<{ data: T }> => {
   let response = await postForm(path, formData);
   if (response.status === 401) {

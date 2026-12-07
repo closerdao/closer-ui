@@ -109,9 +109,7 @@ describe('on tRPC', () => {
   it('reads a guest night count', async () => {
     stay.nightsByUser.query.mockResolvedValue(nights);
 
-    await expect(fetchGuestNights('u1', { cache: false })).resolves.toBe(
-      nights,
-    );
+    await expect(fetchGuestNights('u1')).resolves.toBe(nights);
     expect(stay.nightsByUser.query).toHaveBeenCalledWith({ userId: 'u1' });
   });
 

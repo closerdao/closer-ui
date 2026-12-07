@@ -5,8 +5,6 @@ import { List, fromJS } from 'immutable';
 import type { Ticket, TicketStatus, TicketWithEvent } from '../types/ticket';
 import { throwApiError, trpc, trpcFor } from './trpc';
 
-type Platform = Record<string, any>;
-
 // The store filters the event pages send: one event's tickets, optionally by status.
 export type TicketFilter = {
   where: { event?: string; status?: string | { $in: string[] } };
@@ -28,7 +26,6 @@ const clientFor = (token: string | undefined) =>
 
 // The event's ticket list and count, held in local state as Immutable.
 export const useEventTickets = (
-  platform: Platform,
   listFilter: TicketFilter,
   countFilter: TicketFilter,
 ) => {

@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import { UPCOMING_BOOKING_STATUSES } from '../../constants';
 import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   BookingListQuery,
@@ -67,20 +68,13 @@ beforeEach(() => {
 });
 
 describe('upcomingBookingsList', () => {
-  it('builds the access `where` and the matching mine input', () => {
-    const { filter, query } = upcomingBookingsList(guest, 50);
+  it('builds the mine input', () => {
+    const { query } = upcomingBookingsList(guest, 50);
 
-    expect(filter.limit).toBe(50);
-    expect(filter.where.$or).toEqual([
-      { createdBy: 'u1' },
-      { guests: { $in: ['u1'] } },
-      expect.objectContaining({ $and: expect.any(Array) }),
-    ]);
-    expect(filter.where.end.$gt).toBeInstanceOf(Date);
     expect(query).toEqual({
       mine: {
         userId: 'u1',
-        statuses: filter.where.status,
+        statuses: [...UPCOMING_BOOKING_STATUSES],
         endAfter: expect.any(String),
         limit: 50,
         sortBy: '-created',
@@ -90,11 +84,9 @@ describe('upcomingBookingsList', () => {
 });
 
 describe('pastBookingsList', () => {
-  it('hides stale cancelled stays in both shapes', () => {
-    const { filter, query } = pastBookingsList(guest, 50);
+  it('hides stale cancelled stays', () => {
+    const { query } = pastBookingsList(guest, 50);
 
-    expect(filter.where.end.$lt).toBeInstanceOf(Date);
-    expect(filter.where.$and).toHaveLength(1);
     expect(query).toEqual({
       mine: {
         userId: 'u1',
@@ -112,12 +104,11 @@ describe('pastBookingsList', () => {
   });
 });
 
-const filter = { where: { status: 'pending' }, limit: 15 };
 const query: BookingListQuery = { hostList: { needsHostAction: true } };
 
 describe('bookingListFilter', () => {
   it('keys the store by the query', () => {
-    expect(bookingListFilter(filter, query)).toEqual({ query });
+    expect(bookingListFilter(query)).toEqual({ query });
   });
 });
 
@@ -129,7 +120,7 @@ describe('loadBookingList', () => {
       total: 40,
     });
 
-    loadBookingList(platform, filter, query);
+    loadBookingList(platform, query);
     expect(platform.booking.get).toHaveBeenCalledTimes(1);
     expect(platform.booking.get.mock.calls[0][0]).toEqual({ query });
     await expect(runLoad(platform.booking.get)).resolves.toEqual([
@@ -145,7 +136,7 @@ describe('loadBookingList', () => {
     const platform = makePlatform();
     booking.mine.query.mockResolvedValue({ bookings: [], total: 0 });
 
-    loadBookingList(platform, filter, { mine: { limit: 50 } });
+    loadBookingList(platform, { mine: { limit: 50 } });
     await runLoad(platform.booking.get);
     expect(booking.mine.query).toHaveBeenCalledWith({ limit: 50 });
   });
@@ -156,7 +147,7 @@ describe('loadBookingList', () => {
       trpcError('FORBIDDEN', 403, 'Forbidden'),
     );
 
-    loadBookingList(platform, filter, query);
+    loadBookingList(platform, query);
     const error = await runLoad(platform.booking.get).catch((e: unknown) => e);
     expect(parseMessageFromError(error)).toBe('Forbidden');
     expect(platform.booking.setCount).not.toHaveBeenCalled();
@@ -168,7 +159,7 @@ describe('findBookingListTotal', () => {
     const platform = makePlatform();
     platform.booking.findCount.mockReturnValue(40);
 
-    expect(findBookingListTotal(platform, filter, query)).toBe(40);
+    expect(findBookingListTotal(platform, query)).toBe(40);
     expect(platform.booking.findCount).toHaveBeenCalledWith({ query });
   });
 });
@@ -182,7 +173,6 @@ describe('useBookingSearch', () => {
     rerender({ term: ' Ana ' });
     expect(result.current.isSearching).toBe(true);
     await waitFor(() => expect(result.current.search).toBe('Ana'));
-    expect(result.current.searchWhere).toBeNull();
     expect(result.current.isSearching).toBe(false);
   });
 });
@@ -282,10 +272,7 @@ describe('fetchOnSiteUserIds', () => {
   it('reads onSiteNow', async () => {
     booking.onSiteNow.query.mockResolvedValue(['u1', 'u2']);
 
-    await expect(fetchOnSiteUserIds(makePlatform())).resolves.toEqual([
-      'u1',
-      'u2',
-    ]);
+    await expect(fetchOnSiteUserIds()).resolves.toEqual(['u1', 'u2']);
   });
 
   it('answers none when onSiteNow fails', async () => {
@@ -293,7 +280,7 @@ describe('fetchOnSiteUserIds', () => {
       trpcError('UNAUTHORIZED', 401, 'Unauthorized'),
     );
 
-    await expect(fetchOnSiteUserIds(makePlatform())).resolves.toEqual([]);
+    await expect(fetchOnSiteUserIds()).resolves.toEqual([]);
   });
 });
 
@@ -305,7 +292,7 @@ describe('fetchBookingsEndingFrom', () => {
     });
 
     await expect(
-      fetchBookingsEndingFrom(guest, '2026-05-01T00:00:00.000Z'),
+      fetchBookingsEndingFrom('2026-05-01T00:00:00.000Z'),
     ).resolves.toEqual([{ _id: 'b1' }]);
     expect(booking.mine.query).toHaveBeenCalledWith({
       statuses: expect.arrayContaining(['pending', 'paid']),
@@ -342,7 +329,7 @@ describe('fetchOverlappingOwnStays', () => {
       total: 1,
     });
 
-    await expect(fetchOverlappingOwnStays(stay, 'u1')).resolves.toEqual([
+    await expect(fetchOverlappingOwnStays(stay)).resolves.toEqual([
       { _id: 'b2' },
     ]);
     expect(booking.mine.query).toHaveBeenCalledWith({
@@ -358,7 +345,6 @@ describe('fetchOverlappingOwnStays', () => {
 
 describe('fetchCitizenNights', () => {
   const windowStart = new Date('2024-01-01T00:00:00.000Z');
-  const now = new Date('2026-01-01T00:00:00.000Z');
 
   it('reads citizenNights', async () => {
     booking.citizenNights.query.mockResolvedValue({
@@ -367,7 +353,7 @@ describe('fetchCitizenNights', () => {
     });
 
     await expect(
-      fetchCitizenNights(['u1', 'u2'], windowStart, now),
+      fetchCitizenNights(['u1', 'u2'], windowStart),
     ).resolves.toEqual({ u1: 5, u2: 0 });
     expect(booking.citizenNights.query).toHaveBeenCalledWith({
       userIds: ['u1', 'u2'],
@@ -380,16 +366,12 @@ describe('fetchCitizenNights', () => {
       nightsByUser: { u1: 0 },
       bookings: 0,
     });
-    await expect(fetchCitizenNights(['u1'], windowStart, now)).resolves.toBe(
-      null,
-    );
+    await expect(fetchCitizenNights(['u1'], windowStart)).resolves.toBe(null);
 
     booking.citizenNights.query.mockRejectedValueOnce(
       trpcError('UNAUTHORIZED', 401, 'Unauthorized'),
     );
-    await expect(fetchCitizenNights(['u1'], windowStart, now)).resolves.toBe(
-      null,
-    );
+    await expect(fetchCitizenNights(['u1'], windowStart)).resolves.toBe(null);
   });
 });
 

@@ -280,7 +280,7 @@ const FirstStepsPage = () => {
         // `_id` is the `std:` virtual id and `isDefault` marks it as unsaved;
         // neither belongs on the record being created.
         const { _id, isDefault, ...payload } = doc;
-        const created = await createPageRecord(platform, payload);
+        const created = await createPageRecord(payload);
         if (!created?._id) {
           setError(t('pages_editor_new_page_create_error'));
           return;

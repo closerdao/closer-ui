@@ -5,10 +5,7 @@ type ClaimInput = Parameters<typeof trpc.credit.claimOnboarding.mutate>[0];
 
 export type ReferralCredit = { amount: number };
 
-// Callers still pass `cache: false`, which only the legacy GET cache read.
-export const fetchCreditsBalance = async (
-  _options: { cache?: false } = {},
-): Promise<unknown> => {
+export const fetchCreditsBalance = async (): Promise<unknown> => {
   return trpc.credit.balance.query().catch(throwApiError);
 };
 

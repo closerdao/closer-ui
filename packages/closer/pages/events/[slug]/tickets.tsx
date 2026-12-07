@@ -16,7 +16,6 @@ import PageNotAllowed from '../../401';
 import config from '../../../configCached';
 import { TICKETS_PER_PAGE } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
-import { usePlatform } from '../../../contexts/platform';
 import { Event } from '../../../types';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import { parseMessageFromError } from '../../../utils/common';
@@ -37,7 +36,6 @@ const EventTickets = ({ event, eventsConfig }: Props) => {
   const t = useTranslations();
 
   const { user } = useAuth();
-  const { platform }: any = usePlatform();
 
   const [page, setPage] = useState(1);
 
@@ -52,7 +50,6 @@ const EventTickets = ({ event, eventsConfig }: Props) => {
   };
 
   const { tickets, count, loadTickets, loadCount } = useEventTickets(
-    platform,
     paginatedFilter,
     ticketsFilter,
   );

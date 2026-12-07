@@ -273,15 +273,6 @@ export const updateMe = async (data: UserUpdate): Promise<User> => {
   return user as unknown as User;
 };
 
-// The caller's own user, by its id.
-export const updateOwnUser = async (
-  id: string,
-  data: UserUpdate,
-): Promise<User> => {
-  const user = await trpc.user.updateMe.mutate(data).catch(throwApiError);
-  return user as unknown as User;
-};
-
 export type NearbyUser = {
   _id: string;
   screenname?: string | null;

@@ -122,9 +122,7 @@ describe('subscription procedures', () => {
     subscription.customerPortal.query.mockResolvedValue({
       sessionUrl: 'https://portal',
     });
-    await expect(fetchCustomerPortalUrl('m@x.io')).resolves.toBe(
-      'https://portal',
-    );
+    await expect(fetchCustomerPortalUrl()).resolves.toBe('https://portal');
     expect(subscription.customerPortal.query).toHaveBeenCalledWith();
   });
 });

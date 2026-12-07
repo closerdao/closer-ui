@@ -18,7 +18,6 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
-import { usePlatform } from '../../../contexts/platform';
 import { Lesson } from '../../../types/lesson';
 import { SubscriptionPlan } from '../../../types/subscriptions';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
@@ -60,7 +59,6 @@ const LessonPage = ({
     : null;
   const { asPath } = useRouter();
   const { user, refetchUser } = useAuth();
-  const { platform }: any = usePlatform();
 
   const isLearningHubEnabled = learningHubConfig && learningHubConfig?.enabled;
   const [hasRefetchedUser, setHasRefetchedUser] = useState(false);
@@ -131,7 +129,7 @@ const LessonPage = ({
       };
 
     const charges = chargeFilter
-      ? await fetchStoreCharges(platform, chargeFilter)
+      ? await fetchStoreCharges(chargeFilter)
       : undefined;
 
     if (charges && charges.length > 0) {

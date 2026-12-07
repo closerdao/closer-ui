@@ -34,15 +34,6 @@ const farmingFilter: LessonFilter = {
   page: 2,
 };
 
-const makePlatform = () => ({
-  lesson: {
-    find: jest.fn(),
-    findCount: jest.fn(),
-    get: jest.fn().mockResolvedValue(undefined),
-    getCount: jest.fn().mockResolvedValue(undefined),
-  },
-});
-
 const trpcError = (code: string, httpStatus: number, message: string) =>
   new TRPCClientError(message, {
     result: {
@@ -68,19 +59,17 @@ describe('on tRPC', () => {
   });
 
   it("lists the admin dashboard's courses newest first", async () => {
-    const platform = makePlatform();
     lesson.list.query.mockResolvedValue([soil]);
 
-    await expect(fetchRecentLessons(platform)).resolves.toEqual([soil]);
+    await expect(fetchRecentLessons()).resolves.toEqual([soil]);
 
     expect(lesson.list.query).toHaveBeenCalledWith({ sortBy: '-created' });
-    expect(platform.lesson.get).not.toHaveBeenCalled();
   });
 
   it("resolves the admin dashboard's courses to undefined when the read fails, as the store does", async () => {
     lesson.list.query.mockRejectedValue(new Error('down'));
 
-    await expect(fetchRecentLessons(makePlatform())).resolves.toBeUndefined();
+    await expect(fetchRecentLessons()).resolves.toBeUndefined();
   });
 
   it('reads one by id or slug on the browser client', async () => {
@@ -139,13 +128,12 @@ describe('on tRPC', () => {
   });
 
   it('holds the three reads in local state as Immutable', async () => {
-    const platform = makePlatform();
     lesson.list.query.mockImplementation(async (input) =>
       input.limit ? [soil, {}] : [soil, draft],
     );
     lesson.count.query.mockResolvedValue(11);
 
-    const { result } = renderHook(() => useLessons(platform, allFilter));
+    const { result } = renderHook(() => useLessons(allFilter));
     await waitFor(() => expect(result.current.totalLessons).toBe(11));
 
     expect(result.current.lessons?.toJS()).toEqual([soil, {}]);
@@ -156,16 +144,13 @@ describe('on tRPC', () => {
       [{ limit: 10, page: 1, sortBy: '-created' }],
     ]);
     expect(lesson.count.query.mock.calls).toEqual([[{}]]);
-    expect(platform.lesson.get).not.toHaveBeenCalled();
-    expect(platform.lesson.find).not.toHaveBeenCalled();
   });
 
   it('sends the category and page of a filtered read', async () => {
-    const platform = makePlatform();
     lesson.list.query.mockResolvedValue([]);
     lesson.count.query.mockResolvedValue(0);
 
-    const { result } = renderHook(() => useLessons(platform, farmingFilter));
+    const { result } = renderHook(() => useLessons(farmingFilter));
     await waitFor(() => expect(result.current.totalLessons).toBe(0));
 
     expect(lesson.list.query).toHaveBeenLastCalledWith({
@@ -178,7 +163,6 @@ describe('on tRPC', () => {
   });
 
   it('swallows a failed read as the store did, keeping the previous lessons', async () => {
-    const platform = makePlatform();
     lesson.list.query.mockResolvedValue([soil]);
     lesson.count.query.mockResolvedValueOnce(1);
     lesson.count.query.mockRejectedValueOnce(
@@ -186,7 +170,7 @@ describe('on tRPC', () => {
     );
 
     const { result, rerender } = renderHook(
-      ({ filter }) => useLessons(platform, filter),
+      ({ filter }) => useLessons(filter),
       { initialProps: { filter: allFilter } },
     );
     await waitFor(() => expect(result.current.totalLessons).toBe(1));

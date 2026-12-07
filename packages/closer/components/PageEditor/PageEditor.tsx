@@ -18,7 +18,6 @@ import {
   normalizePageSlug,
 } from '../../constants/standardPages';
 import { useAuth } from '../../contexts/auth';
-import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import useRBAC from '../../hooks/useRBAC';
 import PageNotFound from '../../pages/not-found';
@@ -149,12 +148,11 @@ const PageEditor = ({ initialPage, pages }: Props) => {
   const router = useRouter();
   const { user } = useAuth();
   const { hasAccess } = useRBAC();
-  const { platform } = usePlatform();
   const {
     pages: storedPages,
     refresh: refreshPages,
     update: updatePage,
-  } = useEditorPages(platform);
+  } = useEditorPages();
   const config = useConfig();
 
   // `t` is read through a ref so `toEditorPage` keeps a stable identity: it is
@@ -309,7 +307,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
           const liveSections = defaults
             ? (stripForApi(defaults).sections as unknown[])
             : [];
-          updated = await createPageRecord(platform, {
+          updated = await createPageRecord({
             ...settings,
             sections: liveSections,
           });
@@ -399,7 +397,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
             pendingPersistRef.current = true;
           }
         }
-        await refreshPages({ force: true });
+        await refreshPages();
         clearMenuPagesCache();
         return true;
       } catch (err) {
@@ -430,7 +428,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
         }
       }
     },
-    [platform, updatePage, refreshPages, router, isStandardPage],
+    [updatePage, refreshPages, router, isStandardPage],
   );
 
   const persistRef = useRef(persist);
@@ -722,7 +720,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
     if (!window.confirm(t('pages_editor_delete_page_confirm'))) return;
     try {
       await deletePageRecord(page._id);
-      await refreshPages({ force: true });
+      await refreshPages();
       clearMenuPagesCache();
       const rest = editorPages.filter((x) => x._id !== page._id);
       if (rest[0]) {
@@ -753,7 +751,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
       setSaveStatus('saving');
       if (page._id && !isStandardPageVirtualId(page._id)) {
         await deletePageRecord(page._id);
-        await refreshPages({ force: true });
+        await refreshPages();
       }
       const href = editorHrefForPage(defaults);
       window.location.assign(href);
@@ -804,7 +802,6 @@ const PageEditor = ({ initialPage, pages }: Props) => {
             const defaults = buildDefaultStandardPageDoc(update.slug ?? '');
             if (!defaults) continue;
             const created = await createPageRecord(
-              platform,
               stripForApi({
                 ...defaults,
                 menuSection: update.menuSection,
@@ -823,7 +820,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
             menuOrder: update.menuOrder,
           });
         }
-        await refreshPages({ force: true });
+        await refreshPages();
         clearMenuPagesCache();
         if (mountedRef.current) setMenuOverrides({});
       } catch (err) {
@@ -832,12 +829,12 @@ const PageEditor = ({ initialPage, pages }: Props) => {
         setSaveErrorMessage(formatPageSaveError(raw) || raw || null);
         setSaveStatus('error');
         // Updates before the failed one landed; show the order the server now has.
-        await refreshPages({ force: true });
+        await refreshPages();
         clearMenuPagesCache();
         if (mountedRef.current) setMenuOverrides({});
       }
     },
-    [platform, updatePage, refreshPages],
+    [updatePage, refreshPages],
   );
 
   /**
@@ -926,7 +923,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
         } else {
           setLocalizationErrors(errors);
         }
-        await refreshPages({ force: true });
+        await refreshPages();
         clearMenuPagesCache();
       } catch (err) {
         if (!mountedRef.current) return;
@@ -983,7 +980,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
         applyServerPage(results);
       }
       setSelectedLocalId(null);
-      await refreshPages({ force: true });
+      await refreshPages();
       clearMenuPagesCache();
     } catch (err) {
       if (!mountedRef.current) return;
@@ -1285,7 +1282,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
             if (submit.mode === 'manual') {
               payload = buildNewPagePayload(submit.data);
             } else {
-              const genAction = await generatePage(platform, submit.prompt);
+              const genAction = await generatePage(submit.prompt);
               const generated = toPlain(genAction?.results) as
                 Record<string, unknown> | undefined;
               if (!generated || typeof generated !== 'object') {
@@ -1324,7 +1321,7 @@ const PageEditor = ({ initialPage, pages }: Props) => {
               );
               return;
             }
-            const created = await createPageRecord(platform, payload);
+            const created = await createPageRecord(payload);
             const id = created?._id;
             if (!id) {
               setNewPageError(t('pages_editor_new_page_create_error'));

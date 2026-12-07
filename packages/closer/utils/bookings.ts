@@ -3,11 +3,7 @@ import dayjs from 'dayjs';
 import { UPCOMING_BOOKING_STATUSES } from '../constants';
 import { useDebounce } from '../hooks/useDebounce';
 import type { Booking, StakeConflictStay } from '../types/booking';
-import {
-  CANCELLED_BOOKING_VISIBLE_DAYS,
-  buildHideStaleCancelledBookingsClause,
-} from './booking.helpers';
-import { buildMyBookingsAccessOr } from './bookingCoGuests.helpers';
+import { CANCELLED_BOOKING_VISIBLE_DAYS } from './booking.helpers';
 import type { StatQuery } from './dashboardStats.helpers';
 import { ACTIVE_BOOKING_STATUSES } from './events.helpers';
 import {
@@ -54,17 +50,7 @@ const queryBookingList = (query: BookingListQuery) =>
 export const upcomingBookingsList = (
   user: { _id: string; email?: string },
   limit: number,
-): { filter: BookingFilter; query: BookingListQuery } => ({
-  filter: {
-    where: {
-      $or: buildMyBookingsAccessOr(user),
-      status: UPCOMING_BOOKING_STATUSES,
-      end: {
-        $gt: new Date(),
-      },
-    },
-    limit,
-  },
+): { query: BookingListQuery } => ({
   query: {
     mine: {
       userId: user._id,
@@ -80,15 +66,7 @@ export const upcomingBookingsList = (
 export const pastBookingsList = (
   user: { _id: string; email?: string },
   limit: number,
-): { filter: BookingFilter; query: BookingListQuery } => ({
-  filter: {
-    where: {
-      $or: buildMyBookingsAccessOr(user),
-      end: { $lt: new Date() },
-      ...buildHideStaleCancelledBookingsClause(),
-    },
-    limit,
-  },
+): { query: BookingListQuery } => ({
   query: {
     mine: {
       userId: user._id,
@@ -103,18 +81,14 @@ export const pastBookingsList = (
 });
 
 // Bookings' store key: the query, which carries the host search.
-export const bookingListFilter = (
-  filter: BookingFilter,
-  query: BookingListQuery,
-) => ({ query });
+export const bookingListFilter = (query: BookingListQuery) => ({ query });
 
 // Bookings' list into the store, and its total where `findBookingListTotal` reads it.
 export const loadBookingList = (
   platform: Platform,
-  filter: BookingFilter,
   query: BookingListQuery,
 ) => {
-  const key = bookingListFilter(filter, query);
+  const key = bookingListFilter(query);
   platform.booking.get(key, {
     load: () =>
       queryBookingList(query)
@@ -128,17 +102,14 @@ export const loadBookingList = (
 
 export const findBookingListTotal = (
   platform: Platform,
-  filter: BookingFilter,
   query: BookingListQuery,
-): number | undefined =>
-  platform.booking.findCount(bookingListFilter(filter, query));
+): number | undefined => platform.booking.findCount(bookingListFilter(query));
 
 // The host search term, sent as typed and searched server-side.
 export const useBookingSearch = (term: string) => {
   const trimmed = term.trim();
   const debounced = useDebounce(trimmed, 300);
   return {
-    searchWhere: null,
     search: debounced || undefined,
     isSearching: trimmed !== debounced,
   };
@@ -213,15 +184,12 @@ export const loadOwnBookings = (
   });
 
 // The people of paid stays spanning now, createdBy then paidBy per booking; none when the read fails.
-export const fetchOnSiteUserIds = async (
-  platform: Platform,
-): Promise<string[]> => {
+export const fetchOnSiteUserIds = async (): Promise<string[]> => {
   return trpc.booking.onSiteNow.query().catch(() => []);
 };
 
 // The ticket modal's own active bookings ending on or after the event's start, which may already cover it.
 export const fetchBookingsEndingFrom = async (
-  user: { _id: string; email?: string },
   eventStart: Bound,
 ): Promise<Booking[]> => {
   const { bookings } = await trpc.booking.mine
@@ -255,7 +223,6 @@ export const fetchAttendedEventBookings = async (
 // The guest's other active stays overlapping `stay`.
 export const fetchOverlappingOwnStays = async (
   stay: StakeConflictStay,
-  userId: string,
 ): Promise<Booking[]> => {
   const { bookings } = await trpc.booking.mine
     .query({
@@ -275,7 +242,6 @@ export const fetchOverlappingOwnStays = async (
 export const fetchCitizenNights = async (
   userIds: string[],
   windowStart: Date,
-  now: Date,
 ): Promise<Record<string, number> | null> => {
   const result = await trpc.booking.citizenNights
     .query({ userIds, windowStart: windowStart.toISOString() })

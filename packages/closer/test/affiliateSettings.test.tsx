@@ -117,7 +117,7 @@ describe('AffiliatePage (settings)', () => {
     });
     (usePlatform as jest.Mock).mockReturnValue({ platform: makePlatform() });
     (fetchStoreCharges as jest.Mock).mockImplementation(
-      async (_platform: unknown, filter: { where?: { type?: string } }) =>
+      async (filter: { where?: { type?: string } }) =>
         filter?.where?.type === 'affiliatePayout' ? [] : charges,
     );
   });

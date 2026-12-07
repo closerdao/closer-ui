@@ -14,9 +14,6 @@ export type ListingFilter = {
   sort_by?: string;
 };
 
-// `token` is a server render's cookie token, which the browser's own client cannot see.
-type ListingReadOptions = { cache: false } | { token: string | undefined };
-
 // In the API's default order; `{}` stands for a listing the caller cannot read.
 export const fetchListings = async (params?: {
   limit: number;
@@ -25,12 +22,12 @@ export const fetchListings = async (params?: {
   return results as Listing[];
 };
 
-// A 404 rejection if missing; a channel-only grant is NOT_FOUND too.
+// A 404 rejection if missing; a channel-only grant is NOT_FOUND too. `token` is a server render's cookie token.
 export const fetchListing = async (
   idOrSlug: string,
-  options?: ListingReadOptions,
+  options?: { token: string | undefined },
 ): Promise<Listing> => {
-  const token = options && 'token' in options ? options.token : undefined;
+  const token = options?.token;
   const result = await (token ? trpcFor(token) : trpc).listing.get
     .query({ idOrSlug })
     .catch(throwApiError);

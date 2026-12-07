@@ -62,7 +62,7 @@ const toListInput = ({ where, limit, page, sort_by }: SaleListParams) => ({
 // Legacy `GET /sale`; resolves to its `results`. Legacy ignores `sort`, so tRPC gets no sort for it either.
 export const fetchSales = async (
   params: SaleListParams,
-  config: { cache?: false; signal?: AbortSignal } = {},
+  config: { signal?: AbortSignal } = {},
 ): Promise<unknown> => {
   return trpc.sale.list
     .query(toListInput(params), { signal: config.signal })

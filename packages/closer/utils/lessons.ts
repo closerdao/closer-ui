@@ -10,8 +10,6 @@ import {
   trpcFor,
 } from './trpc';
 
-type Platform = Record<string, any>;
-
 type CreateInput = Parameters<typeof trpc.lesson.create.mutate>[0];
 type UpdateInput = Parameters<typeof trpc.lesson.update.mutate>[0]['data'];
 
@@ -40,9 +38,7 @@ export const fetchLessons = async (limit: number): Promise<Lesson[]> => {
 };
 
 // The store's unfiltered `get()`: newest first, the API's default page size.
-export const fetchRecentLessons = async (
-  platform: Platform,
-): Promise<Lesson[] | undefined> => {
+export const fetchRecentLessons = async (): Promise<Lesson[] | undefined> => {
   // The store's get resolves on a failed read, which the admin page's `!courses` guard expects.
   const results = await trpc.lesson.list
     .query({ sortBy: '-created' })
@@ -70,7 +66,7 @@ type LessonsState = {
 };
 
 // The category page's three reads in local state, as Immutable Lists.
-export const useLessons = (platform: Platform, filter: LessonFilter) => {
+export const useLessons = (filter: LessonFilter) => {
   const [isLoading, setIsLoading] = useState(false);
   const [trpcState, setTrpcState] = useState<LessonsState>({});
   const filterKey = JSON.stringify(filter);

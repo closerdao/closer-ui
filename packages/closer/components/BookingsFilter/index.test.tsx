@@ -12,7 +12,6 @@ describe('BookingsFilter', () => {
         setPage={jest.fn()}
         page={1}
         defaultWhere={{}}
-        setFilter={jest.fn()}
         setQuery={jest.fn()}
       />,
     );
@@ -54,7 +53,6 @@ describe('BookingsFilter', () => {
           setPage={jest.fn()}
           page={2}
           defaultWhere={defaultWhere}
-          setFilter={jest.fn()}
           setQuery={setQuery}
         />,
       );
@@ -76,7 +74,6 @@ describe('BookingsFilter', () => {
           setPage={jest.fn()}
           page={1}
           defaultWhere={defaultWhere}
-          setFilter={jest.fn()}
           setQuery={setQuery}
         />,
       );
@@ -97,7 +94,6 @@ describe('BookingsFilter', () => {
           setPage={jest.fn()}
           page={1}
           defaultWhere={defaultWhere}
-          setFilter={jest.fn()}
           setQuery={setQuery}
         />,
       );
@@ -152,7 +148,6 @@ describe('BookingsFilter', () => {
           setPage={jest.fn()}
           page={1}
           defaultWhere={defaultWhere}
-          setFilter={jest.fn()}
           setQuery={setQuery}
         />,
       );

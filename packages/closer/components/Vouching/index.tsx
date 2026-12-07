@@ -192,12 +192,8 @@ const Vouching = ({
     try {
       setLoading(true);
       const [nights] = await Promise.all([
-        // `cache: false` skips api.js's 5-minute GET cache — eligibility must
-        // reflect the guest's current nights, not a value from a previous
-        // profile visit. The guest and hosts can read the total; other
-        // viewers are refused, which just means eligibility is unknown here,
-        // not that the section is broken.
-        fetchGuestNights(userId, { cache: false }).catch(() => null),
+        // Only the guest and hosts may read the total; a refusal leaves eligibility unknown.
+        fetchGuestNights(userId).catch(() => null),
         loadUsers(platform, userFilter),
       ]);
       if (nights) {

@@ -6,8 +6,6 @@ import type { Proposal } from '../types/proposal';
 import { throwApiError, trpc, trpcFor } from './trpc';
 import { VotingPowerSupply, parseWalletSums } from './votingPower.helpers';
 
-type Platform = Record<string, any>;
-
 type CreateInput = Parameters<typeof trpc.proposal.create.mutate>[0];
 type UpdateInput = Parameters<typeof trpc.proposal.update.mutate>[0]['data'];
 type VoteInput = Omit<Parameters<typeof trpc.proposal.vote.mutate>[0], 'id'>;
@@ -36,7 +34,6 @@ export const fetchProposal = async (
 };
 
 export const refetchProposal = async (
-  platform: Platform,
   slug: string,
 ): Promise<Proposal | undefined> => {
   const result = await trpc.proposal.get
@@ -46,7 +43,7 @@ export const refetchProposal = async (
 };
 
 // The governance list, Immutable, in local state.
-export const useProposals = (platform: Platform) => {
+export const useProposals = () => {
   const [trpcProposals, setTrpcProposals] = useState<List<any>>();
   const [isTrpcLoading, setIsTrpcLoading] = useState(false);
 
@@ -60,7 +57,7 @@ export const useProposals = (platform: Platform) => {
     } finally {
       setIsTrpcLoading(false);
     }
-  }, [platform?.proposal]);
+  }, []);
 
   return {
     proposals: trpcProposals,
@@ -70,14 +67,12 @@ export const useProposals = (platform: Platform) => {
 };
 
 export const createProposal = async (
-  platform: Platform,
   data: CreateInput & Record<string, unknown>,
 ): Promise<void> => {
   await trpc.proposal.create.mutate(data).catch(throwApiError);
 };
 
 export const updateProposal = async (
-  platform: Platform,
   id: string,
   data: UpdateInput,
 ): Promise<Proposal | undefined> => {

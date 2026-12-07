@@ -253,7 +253,7 @@ export const fetchPageBySlug = async (
 
   for (const candidate of candidates) {
     try {
-      const hit = await fetchPageRecordBySlug(candidate, { cache: false });
+      const hit = await fetchPageRecordBySlug(candidate);
       if (hit) {
         return toPageDoc(hit, {
           isStandard: Boolean(getStandardPageDefinition(normalized)),
@@ -271,7 +271,7 @@ export const fetchPageBySlug = async (
   if (normalized === '/') return null;
 
   try {
-    const list = await fetchPages(200, { cache: false });
+    const list = await fetchPages(200);
     if (Array.isArray(list)) {
       const hit = list.find(
         (page) =>

@@ -8,7 +8,7 @@ import { useAuth } from '../../contexts/auth';
 import { parseMessageFromError } from '../../utils/common';
 import { updateModelPhoto } from '../../utils/community';
 import { uploadPhoto } from '../../utils/uploads';
-import { type UserUpdate, updateOwnUser } from '../../utils/users';
+import { type UserUpdate, updateMe } from '../../utils/users';
 import UserAvatarPlaceholder from '../UserAvatarPlaceholder';
 import UploadPhotoButton from './UploadPhotoButton';
 
@@ -54,7 +54,7 @@ const UploadPhoto: FC<Props> = ({
 
     try {
       if (model === 'user') {
-        await updateOwnUser(id, { photo: null });
+        await updateMe({ photo: null });
       } else {
         await updateModelPhoto(model, id, null);
       }
@@ -93,7 +93,7 @@ const UploadPhoto: FC<Props> = ({
             photo: photoIds.length === 1 ? photoIds[0] : photoIds,
           };
           if (model === 'user') {
-            await updateOwnUser(id, data as UserUpdate);
+            await updateMe(data as UserUpdate);
           } else {
             await updateModelPhoto(model, id, data.photo);
           }

@@ -92,7 +92,7 @@ export const tokenBalanceToRequestedWei = (
 
 export const getCreditsBalance = async (): Promise<number> => {
   try {
-    const raw = await fetchCreditsBalance({ cache: false });
+    const raw = await fetchCreditsBalance();
     const num = typeof raw === 'number' ? raw : Number(raw);
     return Number.isFinite(num) ? num : 0;
   } catch {
@@ -739,7 +739,6 @@ export type GuestNights = {
 // Legacy `GET /stays/nights/:userId`; rejects when the caller may not read that guest's history.
 export const fetchGuestNights = async (
   userId: string,
-  options?: { cache: false },
 ): Promise<GuestNights> => {
   return trpc.stay.nightsByUser.query({ userId }).catch(throwApiError);
 };

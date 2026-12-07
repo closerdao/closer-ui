@@ -80,8 +80,6 @@ const normalizeQuest = (quest: Quest): Quest => {
 };
 
 export interface GetQuestsParams extends RequestOptions {
-  /** Unused: tRPC reads have no client cache to skip. */
-  force?: boolean;
   status?: QuestStatus | QuestStatus[];
   category?: ListInput['category'];
   limit?: number;
@@ -112,7 +110,7 @@ export const getQuests = async ({
 /** :slug accepts a slug or an ObjectId on every quest route. */
 export const getQuest = async (
   slug: string,
-  options: RequestOptions & { force?: boolean } = {},
+  options: RequestOptions = {},
 ): Promise<Quest | null> => {
   const quest = await clientFor(options)
     .quest.get.query({ idOrSlug: slug })

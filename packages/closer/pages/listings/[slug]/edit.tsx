@@ -70,9 +70,7 @@ const EditListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
 
     void (async () => {
       // The store's getOne resolved undefined on any failure, so every miss shows the same error.
-      const loaded = await fetchListing(slug, { cache: false }).catch(
-        () => undefined,
-      );
+      const loaded = await fetchListing(slug).catch(() => undefined);
       if (cancelled) return;
       if (!loaded?._id) {
         setListing(null);

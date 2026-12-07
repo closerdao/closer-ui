@@ -186,7 +186,7 @@ const EventPageContent = ({
     count: approvedTicketsCount,
     loadTickets,
     loadCount,
-  } = useEventTickets(platform, ticketsFilter, allTicketFilter);
+  } = useEventTickets(ticketsFilter, allTicketFilter);
 
   const start = event && event.start && dayjs(event.start);
   const end = event && event.end && dayjs(event.end);

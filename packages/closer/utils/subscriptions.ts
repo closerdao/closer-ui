@@ -55,10 +55,7 @@ export const postResumeSubscription = async () => {
   return { results };
 };
 
-// Legacy `GET /stripe/create-customer-portal`; the API ignores the email and uses the session's.
-export const fetchCustomerPortalUrl = async (
-  email: string,
-): Promise<string> => {
+export const fetchCustomerPortalUrl = async (): Promise<string> => {
   const { sessionUrl } = await trpc.subscription.customerPortal
     .query()
     .catch(throwApiError);

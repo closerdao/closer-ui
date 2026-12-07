@@ -98,11 +98,11 @@ describe('on tRPC', () => {
   it('lets the store read resolve empty on a failed read', async () => {
     charge.list.query!.mockRejectedValue(badRequest('nope'));
     await expect(
-      fetchStoreCharges({}, { where: { type: 'product' }, limit: 10 }),
+      fetchStoreCharges({ where: { type: 'product' }, limit: 10 }),
     ).resolves.toBeUndefined();
     charge.list.query!.mockResolvedValue([{ _id: 'c1' }]);
     await expect(
-      fetchStoreCharges({}, { where: { type: 'product' } }),
+      fetchStoreCharges({ where: { type: 'product' } }),
     ).resolves.toEqual([{ _id: 'c1' }]);
   });
 
