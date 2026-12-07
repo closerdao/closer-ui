@@ -76,7 +76,7 @@ beforeEach(() => {
   createPaymentMethod.mockResolvedValue({ paymentMethod: { id: 'pm_1' } });
 });
 
-describe('flag on', () => {
+describe('credit procedures', () => {
   it('credit.pay then credit.confirmPayment get the whole payloads', async () => {
     pay.mockResolvedValue(intent('succeeded'));
     confirm.mockResolvedValue({ result: 'ok' });

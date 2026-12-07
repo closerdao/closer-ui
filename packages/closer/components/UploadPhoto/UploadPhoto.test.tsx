@@ -13,15 +13,15 @@ jest.mock('../../contexts/auth', () => ({
   }),
 }));
 
-// The "../../utils/api" the component imports resolves to utils/api.js, which
-// jest.config's mapper does not cover from this depth - mock it by that path.
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: { post: jest.fn(), patch: jest.fn() },
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: { user: { updateMe: { mutate: jest.fn() } } },
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
-const api = require('../../utils/api.js').default;
+const { trpc } = require('../../utils/trpc');
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
 
 const PHOTO_ID = '507f1f77bcf86cd799439011';
 
@@ -34,10 +34,20 @@ const drop = (files: File[]) => {
 };
 
 beforeEach(() => {
-  api.post.mockReset();
-  api.patch.mockReset();
-  api.post.mockResolvedValue({ data: { results: { _id: PHOTO_ID } } });
-  api.patch.mockResolvedValue({ data: {} });
+  process.env.NEXT_PUBLIC_TRPC_URL = 'http://api.test/trpc';
+  global.fetch = fetchMock;
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue({
+    status: 201,
+    ok: true,
+    json: async () => ({ results: { _id: PHOTO_ID } }),
+  });
+  trpc.user.updateMe.mutate.mockReset();
+  trpc.user.updateMe.mutate.mockResolvedValue({});
+});
+afterEach(() => {
+  delete process.env.NEXT_PUBLIC_TRPC_URL;
+  global.fetch = realFetch;
 });
 
 describe('UploadPhoto', () => {
@@ -52,8 +62,12 @@ describe('UploadPhoto', () => {
 
     drop([new File(['x'], 'me.png', { type: 'image/png' })]);
 
-    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
-    expect(api.patch).toHaveBeenCalledWith('/user/u1', { photo: PHOTO_ID });
+    await waitFor(() =>
+      expect(trpc.user.updateMe.mutate).toHaveBeenCalledTimes(1),
+    );
+    expect(trpc.user.updateMe.mutate).toHaveBeenCalledWith({
+      photo: PHOTO_ID,
+    });
     expect(onSave).toHaveBeenCalledWith(PHOTO_ID);
   });
 });

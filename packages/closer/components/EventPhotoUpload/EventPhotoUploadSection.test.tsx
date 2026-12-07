@@ -10,20 +10,14 @@ jest.mock('../EventPhoto', () => ({
   default: () => null,
 }));
 
-// The "../../utils/api" the component imports resolves to utils/api.js, which
-// jest.config's mapper does not cover from this depth - mock it by that path.
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: { post: jest.fn() },
-}));
 jest.mock('../../utils/events', () => ({ updateEventPhoto: jest.fn() }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
-const api = require('../../utils/api.js').default;
 // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
 const { updateEventPhoto } = require('../../utils/events');
 
 const PHOTO_ID = '507f1f77bcf86cd799439011';
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
 
 const drop = (files: File[]) => {
   const input = document.querySelector(
@@ -34,10 +28,18 @@ const drop = (files: File[]) => {
 };
 
 beforeEach(() => {
-  api.post.mockReset();
+  global.fetch = fetchMock;
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue({
+    status: 201,
+    ok: true,
+    json: async () => ({ results: { _id: PHOTO_ID } }),
+  });
   updateEventPhoto.mockReset();
-  api.post.mockResolvedValue({ data: { results: { _id: PHOTO_ID } } });
   updateEventPhoto.mockResolvedValue(undefined);
+});
+afterEach(() => {
+  global.fetch = realFetch;
 });
 
 describe('EventPhotoUploadSection', () => {

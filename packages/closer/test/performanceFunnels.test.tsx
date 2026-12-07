@@ -36,6 +36,7 @@ jest.mock('../utils/trpc', () => ({
     },
     application: { count: { query: jest.fn() } },
     booking: { funnelCounts: { query: jest.fn() } },
+    user: { adminCount: { query: jest.fn() } },
   },
 }));
 
@@ -181,9 +182,10 @@ describe('every filter a funnel reads is also fetched', () => {
   });
 
   it('subscriptions fetches the 3+ months subscriber count', async () => {
-    mockedApiGet.mockImplementation((url: string) =>
-      Promise.resolve({ data: { results: url === '/count/user' ? 2 : 0 } }),
+    mockedApiGet.mockImplementation(() =>
+      Promise.resolve({ data: { results: 0 } }),
     );
+    trpc.user.adminCount.query.mockResolvedValue(2);
 
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
@@ -198,21 +200,17 @@ describe('every filter a funnel reads is also fetched', () => {
       Promise.resolve({ data: { results: 0 } }),
     );
 
+    trpc.user.adminCount.query.mockResolvedValue(0);
+
     renderInPlatform(<SubscriptionsFunnel {...funnelProps} />);
 
+    // A subscribedAfter alongside it would ask for a subscribeDate both inside
+    // the window and older than three months, which never matches.
     await waitFor(() => {
-      expect(
-        mockedApiGet.mock.calls.some((call) => call[0] === '/count/user'),
-      ).toBe(true);
+      expect(trpc.user.adminCount.query).toHaveBeenCalledWith({
+        subscribedBefore: expect.any(String),
+      });
     });
-
-    const threeMonthCall = mockedApiGet.mock.calls.find(
-      (call) => call[0] === '/count/user' && whereOf(call).includes('$lte'),
-    );
-    expect(threeMonthCall).toBeDefined();
-    // A $gte alongside it would ask for a subscribeDate both inside the window
-    // and older than three months, which never matches.
-    expect(whereOf(threeMonthCall as any[])).not.toContain('$gte');
   });
 
   it('citizenship fetches the become-citizen button clicks', async () => {

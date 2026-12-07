@@ -22,12 +22,17 @@ jest.mock('../../utils/api.js', () => ({
   setOnSessionInvalid: jest.fn(),
 }));
 
-const api = jest.requireMock('../../utils/api.js').default;
-const get = api.get as jest.Mock;
-
 jest.mock('../../utils/events', () => ({ fetchEventsByIds: jest.fn() }));
 const fetchEvents = jest.requireMock('../../utils/events')
   .fetchEventsByIds as jest.Mock;
+
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: { ticket: { mine: { query: jest.fn() } } },
+}));
+
+const mine = jest.requireMock('../../utils/trpc').trpc.ticket.mine
+  .query as jest.Mock;
 
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({
@@ -91,13 +96,8 @@ const TICKETS: Ticket[] = [
 describe('/tickets', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW });
-    get.mockReset();
-    get.mockImplementation((url: string) => {
-      if (url === '/tickets/mine') {
-        return Promise.resolve({ data: { results: TICKETS } });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    mine.mockReset();
+    mine.mockResolvedValue(TICKETS);
     fetchEvents.mockReset();
     fetchEvents.mockResolvedValue(EVENTS);
   });

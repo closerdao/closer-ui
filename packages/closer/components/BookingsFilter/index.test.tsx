@@ -3,16 +3,10 @@ import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithNextIntl } from '../../test/utils';
-import { isTrpcEnabled } from '../../utils/trpc';
 import BookingsFilter from './index';
 
 jest.mock('../../utils/searchUser', () => ({
   fetchUsersBySearchQuery: jest.fn(),
-}));
-
-jest.mock('../../utils/trpc', () => ({
-  ...jest.requireActual('../../utils/trpc'),
-  isTrpcEnabled: jest.fn(() => false),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -59,58 +53,8 @@ describe('BookingsFilter', () => {
     expect(datesButton).toBeInTheDocument();
   });
 
-  it('should apply the default where clause when no status is selected', () => {
-    const setFilter = jest.fn();
-    const defaultWhere = { status: { $nin: ['open', 'draft'] } };
-
-    renderWithNextIntl(
-      <BookingsFilter
-        setPage={jest.fn()}
-        page={1}
-        defaultWhere={defaultWhere}
-        setFilter={setFilter}
-        setQuery={jest.fn()}
-      />,
-    );
-
-    expect(setFilter).toHaveBeenCalledWith(
-      expect.objectContaining({ where: defaultWhere }),
-    );
-  });
-
-  it('should override the default where clause when drafts are selected', () => {
-    const setFilter = jest.fn();
-    const defaultWhere = { status: { $nin: ['open', 'draft'] } };
-
-    renderWithNextIntl(
-      <BookingsFilter
-        setPage={jest.fn()}
-        page={1}
-        defaultWhere={defaultWhere}
-        setFilter={setFilter}
-        setQuery={jest.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /filters/i }));
-    fireEvent.change(screen.getAllByRole('combobox')[0], {
-      target: { value: 'draft' },
-    });
-
-    const lastFilter = setFilter.mock.calls[setFilter.mock.calls.length - 1][0];
-    expect(lastFilter.where).toEqual({ status: ['draft'] });
-  });
-
   describe('with tRPC', () => {
     const defaultWhere = { status: { $nin: ['open', 'draft'] } };
-
-    beforeEach(() => {
-      (isTrpcEnabled as jest.Mock).mockReturnValue(true);
-    });
-
-    afterEach(() => {
-      (isTrpcEnabled as jest.Mock).mockReturnValue(false);
-    });
 
     const lastQuery = (setQuery: jest.Mock) =>
       setQuery.mock.calls[setQuery.mock.calls.length - 1][0];

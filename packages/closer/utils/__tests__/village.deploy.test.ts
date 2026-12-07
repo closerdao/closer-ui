@@ -19,12 +19,27 @@ import {
 // which is a different module than the "./api" village.utils imports.
 jest.mock('../api.js', () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
   formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
   invalidateGetCache: jest.fn(),
 }));
 
-const api = jest.requireMock('../api.js').default as { post: jest.Mock };
+jest.mock('../trpc', () => ({
+  ...jest.requireActual('../trpc'),
+  trpc: {
+    village: {
+      deploy: { mutate: jest.fn() },
+      resetDeploy: { mutate: jest.fn() },
+      suspend: { mutate: jest.fn() },
+      reactivate: { mutate: jest.fn() },
+      retire: { mutate: jest.fn() },
+    },
+  },
+}));
+
+const procs = jest.requireMock('../trpc').trpc.village as Record<
+  'deploy' | 'resetDeploy' | 'suspend' | 'reactivate' | 'retire',
+  { mutate: jest.Mock }
+>;
 
 const village = (overrides: Partial<Village> = {}): Village =>
   ({
@@ -45,23 +60,24 @@ const axiosError = (status: number, data: unknown) =>
   });
 
 beforeEach(() => {
-  api.post.mockReset();
+  jest.clearAllMocks();
 });
 
 describe('deployVillage', () => {
-  it('posts to the singular /village/:id/deploy route', async () => {
-    api.post.mockResolvedValue({ data: { results: village() } });
+  it('sends the deploy with its notes', async () => {
+    procs.deploy.mutate.mockResolvedValue({ results: village() });
 
     await deployVillage('v1', 'ship it');
 
-    expect(api.post).toHaveBeenCalledWith('/village/v1/deploy', {
+    expect(procs.deploy.mutate).toHaveBeenCalledWith({
+      id: 'v1',
       notes: 'ship it',
     });
   });
 
   it('returns the updated village on a clean 202', async () => {
-    api.post.mockResolvedValue({
-      data: { results: village({ onboardingStatus: 'deploy_requested' }) },
+    procs.deploy.mutate.mockResolvedValue({
+      results: village({ onboardingStatus: 'deploy_requested' }),
     });
 
     const result = await deployVillage('v1');
@@ -71,11 +87,9 @@ describe('deployVillage', () => {
   });
 
   it('keeps the warning when procurement did not answer', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        results: village({ onboardingStatus: 'deploy_requested' }),
-        warning: 'procurement_unreachable',
-      },
+    procs.deploy.mutate.mockResolvedValue({
+      results: village({ onboardingStatus: 'deploy_requested' }),
+      warning: 'procurement_unreachable',
     });
 
     const result = await deployVillage('v1');
@@ -88,8 +102,8 @@ describe('deployVillage', () => {
   // ended in the raw response body, so the page adopted an object with no
   // name or slug and rendered it as a village.
   it('returns no village when the response carries none', async () => {
-    api.post.mockResolvedValue({
-      data: { warning: 'procurement_unreachable' },
+    procs.deploy.mutate.mockResolvedValue({
+      warning: 'procurement_unreachable',
     });
 
     const result = await deployVillage('v1');
@@ -99,7 +113,7 @@ describe('deployVillage', () => {
   });
 
   it('passes the procurement error text and code through verbatim', async () => {
-    api.post.mockRejectedValue(
+    procs.deploy.mutate.mockRejectedValue(
       axiosError(409, { error: 'Slug already taken', code: 'slug_taken' }),
     );
 
@@ -111,7 +125,7 @@ describe('deployVillage', () => {
   });
 
   it('reads a nested {error: {message, code}} body too', async () => {
-    api.post.mockRejectedValue(
+    procs.deploy.mutate.mockRejectedValue(
       axiosError(422, {
         error: { message: 'No founder email', code: 'no_email' },
       }),
@@ -125,7 +139,7 @@ describe('deployVillage', () => {
   });
 
   it('falls back to the thrown message when there is no response body', async () => {
-    api.post.mockRejectedValue(new Error('Network Error'));
+    procs.deploy.mutate.mockRejectedValue(new Error('Network Error'));
 
     await expect(deployVillage('v1')).rejects.toMatchObject({
       message: 'Network Error',
@@ -135,26 +149,24 @@ describe('deployVillage', () => {
 });
 
 describe('resetVillageDeploy', () => {
-  it('posts to the singular /village/:id/reset-deploy route with no body', async () => {
-    api.post.mockResolvedValue({
-      data: { results: village({ onboardingStatus: 'subscribed' }) },
-    });
+  it('sends the reset with the village id only', async () => {
+    procs.resetDeploy.mutate.mockResolvedValue(
+      village({ onboardingStatus: 'subscribed' }),
+    );
 
     await resetVillageDeploy('v1');
 
-    expect(api.post).toHaveBeenCalledWith('/village/v1/reset-deploy');
+    expect(procs.resetDeploy.mutate).toHaveBeenCalledWith({ id: 'v1' });
   });
 
   it('returns the reset village', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        results: village({
-          onboardingStatus: 'subscribed',
-          deployRequest: { status: 'none' },
-          deployError: null,
-        }),
-      },
-    });
+    procs.resetDeploy.mutate.mockResolvedValue(
+      village({
+        onboardingStatus: 'subscribed',
+        deployRequest: { status: 'none' },
+        deployError: null,
+      }),
+    );
 
     const result = await resetVillageDeploy('v1');
 
@@ -164,7 +176,7 @@ describe('resetVillageDeploy', () => {
   });
 
   it('passes a 409 reset_deploy_not_allowed through verbatim', async () => {
-    api.post.mockRejectedValue(
+    procs.resetDeploy.mutate.mockRejectedValue(
       axiosError(409, {
         error: 'Village is managed by procurement.',
         code: 'reset_deploy_not_allowed',
@@ -179,7 +191,7 @@ describe('resetVillageDeploy', () => {
   });
 
   it('passes a 403 through verbatim', async () => {
-    api.post.mockRejectedValue(
+    procs.resetDeploy.mutate.mockRejectedValue(
       axiosError(403, { error: 'Must be admin to reset a village deploy.' }),
     );
 
@@ -408,45 +420,44 @@ describe('villageAdminSettableStatuses — retired', () => {
 });
 
 describe('village lifecycle actions', () => {
-  it('suspend posts to /village/:id/suspend with no body', async () => {
-    api.post.mockResolvedValue({
-      data: { results: village({ onboardingStatus: 'live' }) },
+  it('suspend sends the village id only', async () => {
+    procs.suspend.mutate.mockResolvedValue({
+      results: village({ onboardingStatus: 'live' }),
     });
 
     const result = await suspendVillage('v1');
 
-    expect(api.post).toHaveBeenCalledWith('/village/v1/suspend', {});
+    expect(procs.suspend.mutate).toHaveBeenCalledWith({ id: 'v1' });
     expect(result.village?.onboardingStatus).toBe('live');
   });
 
-  it('reactivate posts to /village/:id/reactivate with no body', async () => {
-    api.post.mockResolvedValue({
-      data: { results: village({ onboardingStatus: 'suspended' }) },
+  it('reactivate sends the village id only', async () => {
+    procs.reactivate.mutate.mockResolvedValue({
+      results: village({ onboardingStatus: 'suspended' }),
     });
 
     await reactivateVillage('v1');
 
-    expect(api.post).toHaveBeenCalledWith('/village/v1/reactivate', {});
+    expect(procs.reactivate.mutate).toHaveBeenCalledWith({ id: 'v1' });
   });
 
-  it('retire posts to /village/:id/retire with the confirmSlug body', async () => {
-    api.post.mockResolvedValue({
-      data: { results: village({ onboardingStatus: 'live' }) },
+  it('retire sends the confirmSlug', async () => {
+    procs.retire.mutate.mockResolvedValue({
+      results: village({ onboardingStatus: 'live' }),
     });
 
     await retireVillage('v1', 'riverbank');
 
-    expect(api.post).toHaveBeenCalledWith('/village/v1/retire', {
+    expect(procs.retire.mutate).toHaveBeenCalledWith({
+      id: 'v1',
       confirmSlug: 'riverbank',
     });
   });
 
   it('returns a warning without a village on an unconfirmed 202', async () => {
-    api.post.mockResolvedValue({
-      data: {
-        results: village({ onboardingStatus: 'live' }),
-        warning: 'Procurement could not be reached.',
-      },
+    procs.suspend.mutate.mockResolvedValue({
+      results: village({ onboardingStatus: 'live' }),
+      warning: 'Procurement could not be reached.',
     });
 
     const result = await suspendVillage('v1');
@@ -455,7 +466,7 @@ describe('village lifecycle actions', () => {
   });
 
   it('surfaces a 4xx from procurement verbatim', async () => {
-    api.post.mockRejectedValue(
+    procs.retire.mutate.mockRejectedValue(
       axiosError(400, {
         error:
           "confirmSlug must equal the village slug ('riverbank') to retire.",
@@ -472,7 +483,7 @@ describe('village lifecycle actions', () => {
   });
 
   it('surfaces a 409 for an unmanaged village', async () => {
-    api.post.mockRejectedValue(
+    procs.suspend.mutate.mockRejectedValue(
       axiosError(409, {
         error: 'Village is not procurement-managed.',
         code: 'not_procurement_managed',
