@@ -1,40 +1,42 @@
 import type { Stripe } from '@stripe/stripe-js';
 
-import api from '../api';
 import { checkoutStayWithStripe } from '../stayStripeCheckout';
+import { trpc } from '../trpc';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
+jest.mock('../trpc', () => ({
+  ...jest.requireActual('../trpc'),
+  trpc: {
+    stay: {
+      get: { query: jest.fn() },
+      checkout: { mutate: jest.fn() },
+      confirmCheckout: { mutate: jest.fn() },
+    },
+  },
 }));
 
-const mockedApi = api as unknown as { get: jest.Mock; post: jest.Mock };
-
-const CHECKOUT = '/stays/stay_1/checkout';
-const CONFIRM = '/stays/stay_1/checkout/confirm';
+const stayProcs = trpc.stay as unknown as {
+  get: { query: jest.Mock };
+  checkout: { mutate: jest.Mock };
+  confirmCheckout: { mutate: jest.Mock };
+};
+const getStay = stayProcs.get.query;
 
 const checkoutReply = (
   paymentIntent: { id: string; status: string; client_secret?: string } | null,
   extra: Record<string, unknown> = {},
 ) => ({
-  data: {
-    results: {
-      paymentIntent,
-      fiatAmount: 100,
-      tokensAmount: 0,
-      creditsSpent: 0,
-      needsTokenStake: false,
-      ...extra,
-    },
-  },
+  paymentIntent,
+  fiatAmount: 100,
+  tokensAmount: 0,
+  creditsSpent: 0,
+  needsTokenStake: false,
+  ...extra,
 });
 
 const httpError = (status: number, error = 'nope') =>
   Object.assign(new Error(error), { response: { status, data: { error } } });
 
-const stayWithStatus = (status: string) => ({
-  data: { results: { _id: 'stay_1', status } },
-});
+const stayWithStatus = (status: string) => ({ _id: 'stay_1', status });
 
 const stripeReturning = (result: unknown) =>
   ({
@@ -43,14 +45,13 @@ const stripeReturning = (result: unknown) =>
 
 const routePosts = (
   checkout: () => Promise<unknown>,
-  confirm: () => Promise<unknown> = () => Promise.resolve({ data: {} }),
-) =>
-  mockedApi.post.mockImplementation((url: string) =>
-    url === CHECKOUT ? checkout() : confirm(),
-  );
+  confirm: () => Promise<unknown> = () => Promise.resolve({}),
+) => {
+  stayProcs.checkout.mutate.mockImplementation(checkout);
+  stayProcs.confirmCheckout.mutate.mockImplementation(confirm);
+};
 
-const confirmCalls = () =>
-  mockedApi.post.mock.calls.filter(([url]) => url === CONFIRM);
+const confirmCalls = () => stayProcs.confirmCheckout.mutate.mock.calls;
 
 const run = (stripe: Stripe | null = null) =>
   checkoutStayWithStripe({
@@ -62,7 +63,7 @@ const run = (stripe: Stripe | null = null) =>
 describe('checkoutStayWithStripe', () => {
   beforeEach(() => {
     jest.resetAllMocks();
-    mockedApi.get.mockResolvedValue(stayWithStatus('pending-payment'));
+    getStay.mockResolvedValue(stayWithStatus('pending-payment'));
   });
 
   it('skips /confirm when the server settled inline', async () => {
@@ -82,7 +83,9 @@ describe('checkoutStayWithStripe', () => {
     );
 
     expect(await run()).toMatchObject({ status: 'ok' });
-    expect(confirmCalls()).toEqual([[CONFIRM, { paymentIntentId: 'pi_1' }]]);
+    expect(confirmCalls()).toEqual([
+      [{ id: 'stay_1', paymentIntentId: 'pi_1' }],
+    ]);
   });
 
   it('still confirms a processing intent and reports it finalising', async () => {
@@ -168,7 +171,7 @@ describe('checkoutStayWithStripe', () => {
       () => Promise.resolve(checkoutReply({ id: 'pi_1', status: 'succeeded' })),
       () => Promise.reject(new Error('Network Error')),
     );
-    mockedApi.get.mockResolvedValue(stayWithStatus('paid'));
+    getStay.mockResolvedValue(stayWithStatus('paid'));
 
     expect(await run()).toMatchObject({ status: 'ok' });
   });
@@ -184,12 +187,10 @@ describe('checkoutStayWithStripe', () => {
 
   it('shows success when /checkout throws but the stay is paid', async () => {
     routePosts(() => Promise.reject(new Error('Network Error')));
-    mockedApi.get.mockResolvedValue(stayWithStatus('paid'));
+    getStay.mockResolvedValue(stayWithStatus('paid'));
 
     expect(await run()).toEqual({ status: 'ok', checkout: null });
-    expect(mockedApi.get).toHaveBeenCalledWith('/stays/stay_1', {
-      cache: false,
-    });
+    expect(getStay).toHaveBeenCalledWith({ id: 'stay_1' });
   });
 
   it('shows the error when /checkout throws and the stay is unpaid', async () => {
@@ -236,20 +237,16 @@ describe('checkoutStayWithStripe', () => {
   // closer-api#668: a paid stay still owes the delta of a change it holds.
   it('is not fooled by a paid stay whose held change is still unpaid', async () => {
     routePosts(() => Promise.reject(new Error('Network Error')));
-    mockedApi.get.mockResolvedValue({
-      data: {
-        results: {
-          _id: 'stay_1',
-          status: 'paid',
-          createdBy: 'user_1',
-          pendingModification: {
-            id: 'hold_1',
-            status: 'pending-payment',
-            requestedBy: 'user_1',
-            expiresAt: '2099-01-01T00:00:00.000Z',
-            quote: { fiatDelta: 80, currency: 'EUR' },
-          },
-        },
+    getStay.mockResolvedValue({
+      _id: 'stay_1',
+      status: 'paid',
+      createdBy: 'user_1',
+      pendingModification: {
+        id: 'hold_1',
+        status: 'pending-payment',
+        requestedBy: 'user_1',
+        expiresAt: '2099-01-01T00:00:00.000Z',
+        quote: { fiatDelta: 80, currency: 'EUR' },
       },
     });
 
@@ -268,17 +265,13 @@ describe('checkoutStayWithStripe', () => {
       },
     };
     const stayWith = (over: Record<string, unknown>) => ({
-      data: {
-        results: {
-          _id: 'stay_1',
-          status: 'paid',
-          createdBy: 'user_1',
-          start: '2027-03-01T15:00:00.000Z',
-          end: '2027-03-04T11:00:00.000Z',
-          duration: 3,
-          ...over,
-        },
-      },
+      _id: 'stay_1',
+      status: 'paid',
+      createdBy: 'user_1',
+      start: '2027-03-01T15:00:00.000Z',
+      end: '2027-03-04T11:00:00.000Z',
+      duration: 3,
+      ...over,
     });
     const pay = () =>
       checkoutStayWithStripe({
@@ -288,10 +281,10 @@ describe('checkoutStayWithStripe', () => {
         change: heldChange,
       });
 
-    mockedApi.get.mockResolvedValue(stayWith({}));
+    getStay.mockResolvedValue(stayWith({}));
     expect(await pay()).toEqual({ status: 'finalising' });
 
-    mockedApi.get.mockResolvedValue(
+    getStay.mockResolvedValue(
       stayWith({ end: '2027-03-06T11:00:00.000Z', duration: 5 }),
     );
     expect(await pay()).toEqual({ status: 'ok', checkout: null });
@@ -335,12 +328,10 @@ describe('checkoutStayWithStripe', () => {
           },
         });
 
-      mockedApi.get.mockResolvedValue({ data: { results: current } });
+      getStay.mockResolvedValue(current);
       expect(await pay()).toEqual({ status: 'finalising' });
 
-      mockedApi.get.mockResolvedValue({
-        data: { results: { ...current, ...applied } },
-      });
+      getStay.mockResolvedValue({ ...current, ...applied });
       expect(await pay()).toEqual({ status: 'ok', checkout: null });
     },
   );
@@ -356,7 +347,7 @@ describe('checkoutStayWithStripe', () => {
         () =>
           Promise.reject(httpError(status, 'The payment has been refunded.')),
       );
-      mockedApi.get.mockResolvedValue(stayWithStatus('paid'));
+      getStay.mockResolvedValue(stayWithStatus('paid'));
 
       expect(await run()).toEqual({
         status: 'failed',

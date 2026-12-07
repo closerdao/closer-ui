@@ -19,9 +19,13 @@ jest.mock('../index', () => ({
     '../pages/stripe-connect/callback',
   ).default,
 }));
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { post: jest.fn(() => new Promise(() => undefined)) },
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    stripeConnect: {
+      complete: { mutate: jest.fn(() => new Promise(() => undefined)) },
+    },
+  },
 }));
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { roles: ['admin'] }, isLoading: false }),
@@ -36,7 +40,8 @@ jest.mock('../components/StripeConnectPrompt', () => ({
   ),
 }));
 
-const api = jest.requireMock('../utils/api.js').default as { post: jest.Mock };
+const completeStripeConnect = jest.requireMock('../utils/trpc').trpc
+  .stripeConnect.complete.mutate as jest.Mock;
 
 const callOAuthState = (
   handler: (req: NextApiRequest, res: NextApiResponse) => unknown,
@@ -82,7 +87,7 @@ const callbackProps = {
 };
 
 beforeEach(() => {
-  api.post.mockClear();
+  completeStripeConnect.mockClear();
   global.fetch = jest.fn(() =>
     Promise.resolve({ ok: true, json: () => Promise.resolve({ state: 's' }) }),
   ) as unknown as typeof fetch;
@@ -107,7 +112,7 @@ describe('village-app Stripe Connect', () => {
   it('completes with the fixed redirectUri, not the Host-derived one', async () => {
     renderWithNextIntl(<VillageCallbackPage {...callbackProps} />);
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/stripe/connect/complete', {
+      expect(completeStripeConnect).toHaveBeenCalledWith({
         code: 'ac_123',
         redirectUri: FIXED_URI,
       }),
@@ -144,7 +149,7 @@ describe('other apps (tdf) keep per-origin Stripe Connect', () => {
 
     renderWithNextIntl(<TdfCallbackPage {...callbackProps} code="ac_456" />);
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/stripe/connect/complete', {
+      expect(completeStripeConnect).toHaveBeenCalledWith({
         code: 'ac_456',
         redirectUri: callbackProps.redirectUri,
       }),
@@ -184,7 +189,7 @@ describe('village-app callback checks state against the nonce cookie', () => {
     expect(
       await screen.findByText('Session verification failed'),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(completeStripeConnect).not.toHaveBeenCalled();
   };
 
   it('refuses when state is missing', async () => {
@@ -221,7 +226,7 @@ describe('village-app callback checks state against the nonce cookie', () => {
     const props = await renderCallback({ code: 'ac_789', state }, cookie);
     expect(props).toMatchObject({ code: 'ac_789', invalidState: false });
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/stripe/connect/complete', {
+      expect(completeStripeConnect).toHaveBeenCalledWith({
         code: 'ac_789',
         redirectUri: FIXED_URI,
       }),
@@ -238,7 +243,7 @@ describe('village-app callback checks state against the nonce cookie', () => {
     expect(
       await screen.findByText('Stripe authorization was denied'),
     ).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(completeStripeConnect).not.toHaveBeenCalled();
   });
 
   it('shows a Stripe error without sending a code', async () => {
@@ -254,6 +259,6 @@ describe('village-app callback checks state against the nonce cookie', () => {
     );
     expect(props).toMatchObject({ code: null, errorMessage: 'Bad scope' });
     expect(await screen.findByText('Bad scope')).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(completeStripeConnect).not.toHaveBeenCalled();
   });
 });

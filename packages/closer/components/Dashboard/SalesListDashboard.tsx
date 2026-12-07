@@ -764,11 +764,11 @@ const SalesListDashboard = ({
           total + Number(batch.saleCount || 0),
         0,
       );
-      const safeUrl = batches.find(
-        (batch: { safeUrl?: string }) => batch.safeUrl,
-      )?.safeUrl;
+      const safeUrl = batches
+        .map((batch) => batch.safeUrl)
+        .find((url): url is string => typeof url === 'string' && url !== '');
       setSafeProposalUrl(safeUrl ?? '');
-      setSafeProposalSkipped(skipped);
+      setSafeProposalSkipped(skipped as SafeProposalSkippedSale[]);
       setSafeProposalSummary(
         batches.length > 0
           ? t('token_sales_dashboard_safe_batch_created_summary', {

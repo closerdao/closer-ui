@@ -23,6 +23,14 @@ jest.mock('../utils/api.js', () => ({
   invalidateGetCache: jest.fn(),
 }));
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { page: { create: { mutate: jest.fn().mockResolvedValue({}) } } },
+}));
+
+const createPage = jest.requireMock('../utils/trpc').trpc.page.create
+  .mutate as jest.Mock;
+
 const api = jest.requireMock('../utils/api.js').default as {
   get: jest.Mock;
   post: jest.Mock;
@@ -63,7 +71,6 @@ const makePlatform = (rows: any[] = []) => ({
     post: jest.fn().mockResolvedValue({}),
     put: jest.fn().mockResolvedValue({ type: 'PUT_SUCCESS' }),
   },
-  page: { post: jest.fn().mockResolvedValue({}) },
   user: { patch: jest.fn().mockResolvedValue({}) },
 });
 
@@ -205,7 +212,7 @@ describe('the features step', () => {
 
 describe('the pages step', () => {
   it('seeds a page with the identity that was just saved, not the snapshot', async () => {
-    const platform = setup({
+    setup({
       step: 'pages',
       config: {
         general: {
@@ -221,9 +228,9 @@ describe('the pages step', () => {
     await userEvent.click(screen.getByTestId('first-steps-create-page-home'));
 
     await waitFor(() => {
-      expect(platform.page.post).toHaveBeenCalled();
+      expect(createPage).toHaveBeenCalled();
     });
-    const [payload] = (platform.page.post as jest.Mock).mock.calls[0];
+    const [payload] = createPage.mock.calls[0];
     expect(payload.slug).toBe('/');
     // The virtual id and the unsaved marker must not reach the record.
     expect(payload._id).toBeUndefined();

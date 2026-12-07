@@ -16,6 +16,18 @@ jest.mock('../utils/api.js', () => ({
   setOnSessionInvalid: jest.fn(),
 }));
 
+const mockGetStay = jest.fn((_input: unknown) => Promise.resolve(null));
+
+// A server render with no cookie may use either client; both read the same stay.
+jest.mock('../utils/trpc', () => {
+  const stay = { get: { query: (input: unknown) => mockGetStay(input) } };
+  return {
+    ...jest.requireActual('../utils/trpc'),
+    trpc: { stay },
+    trpcFor: () => ({ stay }),
+  };
+});
+
 const STAY_ID = '6a8b2dd0d70758e3651fe31f';
 
 const getInitialProps = StayBookingSummaryPage.getInitialProps as (
@@ -29,7 +41,10 @@ const requestedUrls = () =>
   jest.mocked(api.get).mock.calls.map(([url]) => String(url));
 
 describe('stay detail getInitialProps', () => {
-  beforeEach(() => jest.mocked(api.get).mockClear());
+  beforeEach(() => {
+    jest.mocked(api.get).mockClear();
+    mockGetStay.mockClear();
+  });
 
   it('does not fetch a stay when the route param is missing', async () => {
     const props = await getInitialProps(buildContext({}));
@@ -37,14 +52,16 @@ describe('stay detail getInitialProps', () => {
     expect(
       requestedUrls().filter((url) => /^\/(stays|booking)\//.test(url)),
     ).toEqual([]);
+    expect(mockGetStay).not.toHaveBeenCalled();
     expect(props.booking).toBeNull();
   });
 
   it('fetches the stay and booking for a valid id', async () => {
     await getInitialProps(buildContext({ slug: STAY_ID }));
 
+    expect(mockGetStay).toHaveBeenCalledWith({ id: STAY_ID });
     expect(requestedUrls()).toEqual(
-      expect.arrayContaining([`/stays/${STAY_ID}`, `/booking/${STAY_ID}`]),
+      expect.arrayContaining([`/booking/${STAY_ID}`]),
     );
   });
 });

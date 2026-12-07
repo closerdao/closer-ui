@@ -149,7 +149,7 @@ function SubscriptionCheckoutForm({
     };
 
     // 3d secure required for this payment
-    if (created.status === 'requires_action') {
+    if (created.status === 'requires_action' && created.clientSecret) {
       onReadyFor3ds?.();
       try {
         const confirmationResult = await stripe?.confirmCardPayment(

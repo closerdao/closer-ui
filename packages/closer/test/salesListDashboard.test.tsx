@@ -34,6 +34,20 @@ const api = jest.requireMock('../utils/api.js').default as {
   post: jest.Mock;
 };
 
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: {
+    onchainAdmin: { recipients: { query: jest.fn() } },
+    safe: { distributionBatches: { query: jest.fn() } },
+    sale: { createManual: { mutate: jest.fn() } },
+  },
+}));
+
+const { trpc } = jest.requireMock('../utils/trpc');
+const recipients = trpc.onchainAdmin.recipients.query as jest.Mock;
+const distributionBatches = trpc.safe.distributionBatches.query as jest.Mock;
+const createManualSale = trpc.sale.createManual.mutate as jest.Mock;
+
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
@@ -144,6 +158,8 @@ describe('SalesListDashboard', () => {
       }
       return Promise.resolve({ data: { results: [] } });
     });
+    recipients.mockResolvedValue([]);
+    distributionBatches.mockResolvedValue([]);
   });
 
   it('shows a truncated sale id with a copy button', async () => {
@@ -211,31 +227,19 @@ describe('SalesListDashboard', () => {
   });
 
   it('gives admins the token Safe controls and wallet view', async () => {
-    api.get.mockImplementation((url: string) => {
-      if (url === '/onchain-admin/recipients') {
-        return Promise.resolve({
-          data: {
-            results: [
-              {
-                _id: 'user-9',
-                screenname: 'Jeppe',
-                hasWallet: true,
-                walletAddress: '0x1111111111111111111111111111111111111111',
-              },
-            ],
-          },
-        });
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    recipients.mockResolvedValue([
+      {
+        _id: 'user-9',
+        screenname: 'Jeppe',
+        hasWallet: true,
+        walletAddress: '0x1111111111111111111111111111111111111111',
+      },
+    ]);
 
     renderDashboard(['admin']);
 
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith(
-        '/onchain-admin/recipients',
-        expect.objectContaining({ params: { ids: 'user-9' } }),
-      ),
+      expect(recipients).toHaveBeenCalledWith({ ids: 'user-9' }),
     );
     expect((await screen.findAllByText(/0x1111.*1111/)).length).toBeGreaterThan(
       0,
@@ -262,64 +266,45 @@ describe('SalesListDashboard', () => {
   });
 
   it('ignores a superseded recipient response from the previous sales view', async () => {
-    const firstRecipients = deferred<{ data: { results: unknown[] } }>();
-    const secondRecipients = deferred<{ data: { results: unknown[] } }>();
-    api.get.mockImplementation((url: string, config?: any) => {
-      if (url === '/onchain-admin/recipients') {
-        return config?.params?.ids === 'user-9'
-          ? firstRecipients.promise
-          : secondRecipients.promise;
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    const firstRecipients = deferred<unknown[]>();
+    const secondRecipients = deferred<unknown[]>();
+    recipients.mockImplementation(({ ids }: { ids?: string }) =>
+      ids === 'user-9' ? firstRecipients.promise : secondRecipients.promise,
+    );
 
     const view = renderDashboard(['admin']);
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith(
-        '/onchain-admin/recipients',
-        expect.objectContaining({ params: { ids: 'user-9' } }),
-      ),
+      expect(recipients).toHaveBeenCalledWith({ ids: 'user-9' }),
     );
 
     view.rerender(dashboard([secondSale]));
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith(
-        '/onchain-admin/recipients',
-        expect.objectContaining({ params: { ids: 'user-10' } }),
-      ),
+      expect(recipients).toHaveBeenCalledWith({ ids: 'user-10' }),
     );
 
     await act(async () => {
-      secondRecipients.resolve({
-        data: {
-          results: [
-            {
-              _id: 'user-10',
-              screenname: 'Latest buyer',
-              hasWallet: true,
-              walletAddress: '0x2222222222222222222222222222222222222222',
-            },
-          ],
+      secondRecipients.resolve([
+        {
+          _id: 'user-10',
+          screenname: 'Latest buyer',
+          hasWallet: true,
+          walletAddress: '0x2222222222222222222222222222222222222222',
         },
-      });
+      ]);
     });
     expect((await screen.findAllByText(/0x2222.*2222/)).length).toBeGreaterThan(
       0,
     );
 
     await act(async () => {
-      firstRecipients.resolve({
-        data: {
-          results: [
-            {
-              _id: 'user-9',
-              screenname: 'Superseded buyer',
-              hasWallet: true,
-              walletAddress: '0x1111111111111111111111111111111111111111',
-            },
-          ],
+      firstRecipients.resolve([
+        {
+          _id: 'user-9',
+          screenname: 'Superseded buyer',
+          hasWallet: true,
+          walletAddress: '0x1111111111111111111111111111111111111111',
         },
-      });
+      ]);
     });
     await waitFor(() => {
       expect(screen.queryAllByText(/0x1111.*1111/)).toHaveLength(0);
@@ -328,59 +313,42 @@ describe('SalesListDashboard', () => {
   });
 
   it('ignores a superseded distribution-status response', async () => {
-    const firstStatuses = deferred<{ data: { results: unknown[] } }>();
-    const secondStatuses = deferred<{ data: { results: unknown[] } }>();
-    api.get.mockImplementation((url: string, config?: any) => {
-      if (url === '/onchain-admin/recipients') {
-        const userId = config?.params?.ids;
-        return Promise.resolve({
-          data: {
-            results: [
-              {
-                _id: userId,
-                screenname: `Buyer ${userId}`,
-                hasWallet: true,
-                walletAddress:
-                  userId === 'user-9'
-                    ? '0x1111111111111111111111111111111111111111'
-                    : '0x2222222222222222222222222222222222222222',
-              },
-            ],
-          },
-        });
-      }
-      if (url === '/safe/token-distribution-batches') {
-        return config?.params?.saleIds === SALE_ID
-          ? firstStatuses.promise
-          : secondStatuses.promise;
-      }
-      return Promise.resolve({ data: { results: [] } });
-    });
+    const firstStatuses = deferred<unknown[]>();
+    const secondStatuses = deferred<unknown[]>();
+    recipients.mockImplementation(({ ids }: { ids?: string }) =>
+      Promise.resolve([
+        {
+          _id: ids,
+          screenname: `Buyer ${ids}`,
+          hasWallet: true,
+          walletAddress:
+            ids === 'user-9'
+              ? '0x1111111111111111111111111111111111111111'
+              : '0x2222222222222222222222222222222222222222',
+        },
+      ]),
+    );
+    distributionBatches.mockImplementation(
+      ({ saleIds }: { saleIds: string }) =>
+        saleIds === SALE_ID ? firstStatuses.promise : secondStatuses.promise,
+    );
 
     const view = renderDashboard(['admin']);
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith(
-        '/safe/token-distribution-batches',
-        expect.objectContaining({
-          params: expect.objectContaining({ saleIds: SALE_ID }),
-        }),
+      expect(distributionBatches).toHaveBeenCalledWith(
+        expect.objectContaining({ saleIds: SALE_ID }),
       ),
     );
 
     view.rerender(dashboard([secondSale]));
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith(
-        '/safe/token-distribution-batches',
-        expect.objectContaining({
-          params: expect.objectContaining({ saleIds: secondSale._id }),
-        }),
+      expect(distributionBatches).toHaveBeenCalledWith(
+        expect.objectContaining({ saleIds: secondSale._id }),
       ),
     );
 
     await act(async () => {
-      secondStatuses.resolve({
-        data: { results: [distributionStatus(secondSale._id, 'completed')] },
-      });
+      secondStatuses.resolve([distributionStatus(secondSale._id, 'completed')]);
     });
     expect(
       (
@@ -391,9 +359,7 @@ describe('SalesListDashboard', () => {
     ).toBeGreaterThan(0);
 
     await act(async () => {
-      firstStatuses.resolve({
-        data: { results: [distributionStatus(SALE_ID, 'pending')] },
-      });
+      firstStatuses.resolve([distributionStatus(SALE_ID, 'pending')]);
     });
     await waitFor(() => {
       expect(
@@ -425,9 +391,7 @@ describe('SalesListDashboard', () => {
       }
       return Promise.resolve({ data: { results: [] } });
     });
-    api.post.mockResolvedValue({
-      data: { results: { saleId: SALE_ID } },
-    });
+    createManualSale.mockResolvedValue({ saleId: SALE_ID });
 
     renderDashboard(['team'], onRefetch);
 
@@ -459,9 +423,8 @@ describe('SalesListDashboard', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Create sale/i }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith(
-      '/sale/manual',
+    await waitFor(() => expect(createManualSale).toHaveBeenCalled());
+    expect(createManualSale).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-9',
         product_type: 'tokens',

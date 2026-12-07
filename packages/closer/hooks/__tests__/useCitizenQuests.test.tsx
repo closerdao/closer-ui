@@ -6,6 +6,7 @@ import { WalletState } from '../../contexts/wallet';
 // `.js` so the request resolves straight to the real module rather than through
 // the `utils/api` name mapper, which is how the rest of the suite mocks it.
 import api from '../../utils/api.js';
+import { trpc } from '../../utils/trpc';
 import { useCitizenQuests } from '../useCitizenQuests';
 
 /*
@@ -25,6 +26,11 @@ jest.mock('../../utils/api.js', () => ({
   formatSearch: () => '',
   invalidateGetCache: jest.fn(),
   cdn: '',
+}));
+
+jest.mock('../../utils/trpc', () => ({
+  ...jest.requireActual('../../utils/trpc'),
+  trpc: { stay: { nightsByUser: { query: jest.fn() } } },
 }));
 
 jest.mock('../../contexts/auth', () => ({
@@ -50,6 +56,9 @@ const respondWith = (responses: Record<string, any>) => {
     const match = Object.keys(responses).find((key) => url.includes(key));
     return Promise.resolve({ data: match ? responses[match] : {} });
   });
+  (trpc.stay.nightsByUser.query as unknown as jest.Mock).mockImplementation(
+    () => Promise.resolve(responses['stays/nights']?.results),
+  );
 };
 
 const DISCONNECTED = {

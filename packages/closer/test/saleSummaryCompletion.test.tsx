@@ -41,12 +41,12 @@ jest.mock('next-intl', () => {
   });
   return { useTranslations: () => translate };
 });
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn() },
-  formatSearch: JSON.stringify,
+jest.mock('../utils/trpc', () => ({
+  ...jest.requireActual('../utils/trpc'),
+  trpc: { sale: { list: { query: jest.fn() } } },
 }));
-const api = jest.requireMock('../utils/api.js').default;
+const listSales = jest.requireMock('../utils/trpc').trpc.sale.list
+  .query as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -62,22 +62,18 @@ beforeEach(() => {
 it.each(['token', 'tokens'])(
   'shows purchase success for a completed crypto %s sale',
   async (product_type) => {
-    api.get.mockResolvedValue({
-      data: {
-        results: [
-          {
-            _id: 'sale-1',
-            product_type,
-            status: 'completed',
-            paymentMethod: 'crypto',
-            quantity: 3,
-            total_price: 803.92,
-            currency: 'EUR',
-            tx_hash: `0x${'a'.repeat(64)}`,
-          },
-        ],
+    listSales.mockResolvedValue([
+      {
+        _id: 'sale-1',
+        product_type,
+        status: 'completed',
+        paymentMethod: 'crypto',
+        quantity: 3,
+        total_price: 803.92,
+        currency: 'EUR',
+        tx_hash: `0x${'a'.repeat(64)}`,
       },
-    });
+    ]);
     render(<SaleSummaryPage />);
     expect(
       await screen.findByText('sale_summary_festive_lead'),
@@ -95,22 +91,18 @@ it.each(['token', 'tokens'])(
 );
 
 it('keeps the payment reminder for a pending bank transfer', async () => {
-  api.get.mockResolvedValue({
-    data: {
-      results: [
-        {
-          _id: 'sale-2',
-          product_type: 'token',
-          status: 'pending-payment',
-          paymentMethod: 'bank',
-          memoCode: 'REFERENCE',
-          quantity: 3,
-          total_price: 803.92,
-          currency: 'EUR',
-        },
-      ],
+  listSales.mockResolvedValue([
+    {
+      _id: 'sale-2',
+      product_type: 'token',
+      status: 'pending-payment',
+      paymentMethod: 'bank',
+      memoCode: 'REFERENCE',
+      quantity: 3,
+      total_price: 803.92,
+      currency: 'EUR',
     },
-  });
+  ]);
   render(<SaleSummaryPage />);
   expect(
     await screen.findByText('sale_summary_bank_transfer_compact_intro'),
