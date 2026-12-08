@@ -142,8 +142,9 @@ const CitizensFunnelPage = () => {
   const hasAccessToFunnel = hasAccess('CitizenFunnel') && isCitizenshipEnabled;
   const isAdmin = Boolean(user?.roles?.includes('admin'));
 
-  // Applications page on the server; the citizens tab pages its full list here.
+  // Applications page and filter on the server; the citizens tab pages its full list here.
   const applicationsPage = tab === 'applications' ? page : 1;
+  const applicationsStage = tab === 'applications' ? stageFilter : null;
 
   const loadProposals = useCallback(async () => {
     try {
@@ -183,6 +184,8 @@ const CitizensFunnelPage = () => {
 
     setLoading(true);
     setHasError(false);
+    // A failure after the funnel answered keeps its strip and headcount.
+    let stripLoaded = false;
     try {
       // The stage strip sits above every tab, so every tab's read carries its counts.
       const thresholds = {
@@ -205,9 +208,10 @@ const CitizensFunnelPage = () => {
             : {
                 tab: 'applications',
                 ...thresholds,
-                ...(stageFilter && { stage: stageFilter }),
+                ...(applicationsStage && { stage: applicationsStage }),
                 page: applicationsPage,
-                limit: CITIZEN_FUNNEL_LIST_LIMIT,
+                // Config shows only the strip.
+                limit: tab === 'config' ? 1 : CITIZEN_FUNNEL_LIST_LIMIT,
               };
       const [funnel, proposals] = await Promise.all([
         fetchCitizenFunnel(input),
@@ -216,6 +220,7 @@ const CitizensFunnelPage = () => {
       if (!isCurrent()) return;
       setStageCounts(funnel.stages);
       setCitizenTotal(funnel.citizens);
+      stripLoaded = true;
       setApplicationRows([]);
       setCitizenRows([]);
       setRecommendedRows([]);
@@ -283,8 +288,10 @@ const CitizensFunnelPage = () => {
     } catch {
       if (!isCurrent()) return;
       setHasError(true);
-      setStageCounts({});
-      setCitizenTotal(0);
+      if (!stripLoaded) {
+        setStageCounts({});
+        setCitizenTotal(0);
+      }
       setApplicationRows([]);
       setCitizenRows([]);
       setRecommendedRows([]);
@@ -295,10 +302,10 @@ const CitizensFunnelPage = () => {
     }
   }, [
     applicationsPage,
+    applicationsStage,
     baseFunnelConfig,
     loadNightsByUser,
     loadProposals,
-    stageFilter,
     tab,
   ]);
 

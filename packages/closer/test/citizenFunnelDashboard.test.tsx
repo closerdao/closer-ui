@@ -7,6 +7,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useAuth } from '../contexts/auth';
 import useRBAC from '../hooks/useRBAC';
 import CitizensFunnelPage from '../pages/dashboard/citizens/[tab]';
+import { fetchCitizenNights } from '../utils/bookings';
 import { calledProcedures, trpcMock } from './trpcMock';
 import { renderWithNextIntl } from './utils';
 
@@ -47,6 +48,13 @@ jest.mock('../utils/cachedConfig.helpers', () => ({
   ),
 }));
 
+jest.mock('../utils/bookings', () => {
+  const actual = jest.requireActual('../utils/bookings');
+  return {
+    ...actual,
+    fetchCitizenNights: jest.fn(actual.fetchCitizenNights),
+  };
+});
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
 const mockedCitizenNights = trpcMock.booking.citizenNights.query;
@@ -324,6 +332,10 @@ describe('CitizensFunnelPage', () => {
       ).toContain(String(citizens.length));
       unmount();
     }
+    // Config shows only the strip, so it asks for the fewest rows.
+    expect(funnel).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tab: 'applications', limit: 1 }),
+    );
   });
 
   it('surfaces a failed read instead of showing an empty funnel', async () => {
@@ -349,5 +361,75 @@ describe('CitizensFunnelPage', () => {
     expect(
       screen.getAllByText('Presence for this window could not be read.').length,
     ).toBe(2);
+  });
+  it('keeps the strip when a read after the funnel fails', async () => {
+    setTab('citizens');
+    (fetchCitizenNights as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+
+    renderWithNextIntl(<CitizensFunnelPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load citizen funnel data.',
+    );
+    expect(
+      within(strip()).getByRole('button', { name: /ready/i }).textContent,
+    ).toContain('1');
+    expect(
+      within(strip()).getByRole('button', { name: /citizens/i }).textContent,
+    ).toContain(String(citizens.length));
+  });
+
+  it('pages applications on the server and starts a picked stage on page 1', async () => {
+    setTab('applications');
+    funnel.mockImplementation(async () => ({
+      stages: { ...stages, applied: 60 },
+      citizens: citizens.length,
+      rows: [ada, grace],
+    }));
+
+    renderWithNextIntl(<CitizensFunnelPage />);
+
+    await screen.findByText('Ada Lovelace');
+    fireEvent.click(screen.getByRole('link', { name: '2' }));
+    await waitFor(() => {
+      expect(funnel).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tab: 'applications', page: 2 }),
+      );
+    });
+    await screen.findByText('Ada Lovelace');
+    fireEvent.click(within(strip()).getByRole('button', { name: /ready/i }));
+    await waitFor(() => {
+      expect(funnel).toHaveBeenLastCalledWith(
+        expect.objectContaining({ stage: 'ready', page: 1 }),
+      );
+    });
+  });
+
+  it("shows the picked stage's rows", async () => {
+    setTab('applications');
+    funnel.mockImplementation(async ({ stage }: { stage?: string }) => ({
+      stages,
+      citizens: citizens.length,
+      rows: stage === 'presence' ? [grace] : [ada, grace],
+    }));
+
+    renderWithNextIntl(<CitizensFunnelPage />);
+
+    await screen.findByText('Ada Lovelace');
+    fireEvent.click(within(strip()).getByRole('button', { name: /presence/i }));
+    expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
+  });
+
+  it('does not reload Citizens when a strip stage is picked there', async () => {
+    setTab('citizens');
+    mockedCitizenNights.mockResolvedValue({ nightsByUser: {}, bookings: 0 });
+
+    renderWithNextIntl(<CitizensFunnelPage />);
+
+    await screen.findByText('Alan Turing');
+    fireEvent.click(within(strip()).getByRole('button', { name: /ready/i }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(funnel).toHaveBeenCalledTimes(1);
   });
 });
