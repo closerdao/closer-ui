@@ -10,16 +10,16 @@ catalog:
   react-ga: ^3.3.1
   nextjs-google-analytics: ^2.3.7
   '@types/react': ^19.3.3
-  jest: ^29.5.0
-  jest-environment-jsdom: ^29.5.0
-  '@types/node': ^18.15.3
+  jest: ^30.5.2
+  jest-environment-jsdom: ^30.5.2
+  '@types/node': ^26.6.11
   next: 16.5.0
   react: ^19.3.1
   react-dom: ^19.3.1
   '@next/mdx': 16.5.0
-  '@mdx-js/loader': ^2.3.0
-  '@mdx-js/react': ^2.3.0
-  '@sentry/nextjs': ^8.55.2
+  '@mdx-js/loader': ^3.1.1
+  '@mdx-js/react': ^3.1.1
+  '@sentry/nextjs': ^11.23.0
   '@t3-oss/env-nextjs': ^0.13.11
   '@tailwindcss/forms': ^0.5.11
   '@tailwindcss/line-clamp': ^0.4.4
@@ -27,13 +27,13 @@ catalog:
   '@types/leaflet': ^1.9.23
   autoprefixer: 10.7.1
   postcss: ^8.5.34
-  tailwindcss: ^3.0.7
+  tailwindcss: ^4.3.5
   gray-matter: ^4.0.3
   leaflet: ^1.9.4
   react-icons: ^5.7.0
-  next-intl: ^3.26.5
+  next-intl: ^4.16.3
   posthog-js: ^1.457.11
-  eslint: ^9.39.5
+  eslint: ^10.16.0
 
 overrides:
   # jest-dom 7 peer-requires @testing-library/dom >=10 <11, which pnpm would
