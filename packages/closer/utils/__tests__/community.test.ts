@@ -72,7 +72,7 @@ describe('community', () => {
     expect(volunteer.list.query.mock.calls).toEqual([[{}], [{ limit: 500 }]]);
   });
 
-  it('rejects a failed list as the axios error callers read', async () => {
+  it('rejects a failed list as the API error callers read', async () => {
     project.list.query.mockRejectedValue(
       trpcError('INTERNAL_SERVER_ERROR', 500, 'boom'),
     );
@@ -185,7 +185,7 @@ describe('community', () => {
     expect(mockedIsHuman).toHaveBeenCalledWith({ isHuman: true });
   });
 
-  it('throws the axios-shaped error from a failed webinar signup or message', async () => {
+  it('throws the API error from a failed webinar signup or message', async () => {
     webinar.register.mutate.mockRejectedValue(
       trpcError('BAD_REQUEST', 400, 'Turnstile verification failed'),
     );

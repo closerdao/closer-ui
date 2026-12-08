@@ -1,5 +1,3 @@
-import axios from 'axios';
-
 import {
   AMBASSADOR_ROLE,
   PEOPLE_COUNT_MAX,
@@ -31,9 +29,6 @@ import {
 import { isSubscriptionActive } from './subscriptions.helpers';
 import { throwApiError, toApiError, trpc } from './trpc';
 import { fetchUsersWhere } from './users';
-
-const formatSearch = (where: unknown) =>
-  encodeURIComponent(JSON.stringify(where));
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -420,7 +415,7 @@ export async function deployVillage(
   }
 }
 
-// tRPC carries legacy's `code`, and a status it has no code for, in `data.debug`; toDeployVillageError reads them off the axios shape.
+// tRPC carries legacy's `code`, and a status it has no code for, in `data.debug`; toDeployVillageError reads them off `response.data`.
 const throwDeployError = (error: unknown): never => {
   const apiError = toApiError(error) as {
     response?: { status?: number; data: Record<string, unknown> };
@@ -749,7 +744,7 @@ export async function inviteVillageOwner(
  * A village that is live runs its own Closer instance, so its events live on
  * *its* API rather than ours.
  *
- * Plain axios on purpose: the signed-in user's access token must never travel
+ * Plain fetch on purpose: the signed-in user's access token must never travel
  * to a host a village operator controls.
  */
 export async function fetchVillageEvents(
@@ -762,29 +757,27 @@ export async function fetchVillageEvents(
     .replace(/\/trpc$/i, '');
   if (!/^https?:\/\//i.test(base)) return [];
 
-  const now = new Date().toISOString();
-  const where = formatSearch({ end: { $gt: now } });
   const input = encodeURIComponent(
-    JSON.stringify({ endAfter: now, sortBy: 'start', limit }),
+    JSON.stringify({
+      endAfter: new Date().toISOString(),
+      sortBy: 'start',
+      limit,
+    }),
   );
-  // Built by hand rather than through axios `params`: `formatSearch` already
-  // percent-encodes, and the serializer would encode it a second time.
-  const query = `?where=${where}&sort_by=start&limit=${limit}`;
-
-  // We cannot tell which API a village runs: the tRPC one first, then legacy REST (`/events` in case it fronts the plural).
-  for (const url of [
-    `${base}/trpc/event.list?input=${input}`,
-    `${base}/event${query}`,
-    `${base}/events${query}`,
-  ]) {
-    try {
-      const { data } = await axios.get(url, { timeout: 8000 });
-      const results = data?.result?.data || data?.results || data;
-      // The tRPC list keeps a hidden event as a placeholder without an `_id`.
-      if (Array.isArray(results)) return results.filter((event) => event?._id);
-    } catch {
-      // Try the next API; an unreachable village just shows no events.
-    }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`${base}/trpc/event.list?input=${input}`, {
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const results = (await response.json())?.result?.data;
+    // The tRPC list keeps a hidden event as a placeholder without an `_id`.
+    if (Array.isArray(results)) return results.filter((event) => event?._id);
+  } catch {
+    // An unreachable village just shows no events.
+  } finally {
+    clearTimeout(timeout);
   }
   return [];
 }

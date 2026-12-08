@@ -45,7 +45,7 @@ Ship `apps/village-app` as a deployable, brand-editable Closer instance that can
   - Verified with `yarn install --frozen-lockfile`.
   - Verified with `yarn workspace village-app build`.
   - Verified with `PORT=3105 yarn workspace village-app start`.
-  - Verified `/` returns Coming Soon and `noindex,nofollow` with no `NEXT_PUBLIC_API_URL`.
+  - Verified `/` returns Coming Soon and `noindex,nofollow` with no API URL set.
   - Verified `/stay` returns `200` from the built app.
 
 ## V2 Track

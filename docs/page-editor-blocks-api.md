@@ -8,22 +8,25 @@
 
 ## Summary
 
-Update the `Page` API so the dashboard Page Editor and public standard-page routes can save and load the full block catalog. Prefer a **flexible `data` Mixed/object** on sections (do not reject unknown nested keys). Expand any `type` enum to the full list below. Support **standard pages** (fixed slugs) that are created on first editor save via `POST /page`.
+Update the `Page` API so the dashboard Page Editor and public standard-page routes can save and load the full block catalog. Prefer a **flexible `data` Mixed/object** on sections (do not reject unknown nested keys). Expand any `type` enum to the full list below. Support **standard pages** (fixed slugs) that are created on first editor save via `page.create`.
 
 No data migration is required for existing pages; new fields and types are additive.
 
 ---
 
-## 1. Endpoints (unchanged paths, updated contracts)
+## 1. Procedures (tRPC `page` router, wrappers in `packages/closer/utils/pages.ts`)
 
-| Method   | Path                                          | Purpose                                                          |
-| -------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| `GET`    | `/page`                                       | List / filter pages (`limit`, `where` e.g. `{ slug }`)           |
-| `GET`    | `/page/:id`                                   | Fetch by Mongo ObjectId                                          |
-| `POST`   | `/page`                                       | Create page (custom pages **and** first save of a standard page) |
-| `PUT`    | `/page/:id`                                   | Update existing page by ObjectId                                 |
-| `DELETE` | `/page/:id`                                   | Delete page (frontend blocks delete for standard slugs)          |
-| `POST`   | `/page/generate` (or existing generate route) | AI generate — returns page-shaped JSON                           |
+| Procedure       | Purpose                                                          |
+| --------------- | ---------------------------------------------------------------- |
+| `page.list`     | List pages (`limit`, `sortBy`)                                   |
+| `page.bySlug`   | Fetch by slug                                                    |
+| `page.get`      | Fetch by Mongo ObjectId                                          |
+| `page.create`   | Create page (custom pages **and** first save of a standard page) |
+| `page.update`   | Update existing page by ObjectId                                 |
+| `page.remove`   | Delete page (frontend blocks delete for standard slugs)          |
+| `page.generate` | AI generate — returns page-shaped JSON                           |
+| `page.edit`     | AI edit of an existing page                                      |
+| `page.publish`  | Publish a page                                                   |
 
 Auth for write/generate: users with **PlatformSettings** (RBAC). Public read by slug is used for CMS-rendered URLs.
 
@@ -76,7 +79,7 @@ Auth for write/generate: users with **PlatformSettings** (RBAC). Public read by 
 - Persist section `_id` when present (update-in-place); assign new ids for new sections.
 - Do **not** require a strict sub-schema for `data.settings` / `data.content` — use Mixed / nested objects.
 - `slug` must remain unique. Standard slugs are locked in the UI but still must validate as `/path` form.
-- First save of a standard page: client `POST`s without a real `_id` (virtual id `std:/volunteer` is **client-only** — never send `std:` to the API as `_id`).
+- First save of a standard page: client calls `page.create` without a real `_id` (virtual id `std:/volunteer` is **client-only** — never send `std:` to the API as `_id`).
 
 ### List / get response
 
@@ -160,7 +163,7 @@ These types are treated as **dynamic** in the UI (no section background chrome).
 | `upcomingEvents`, `events`, `reviews`, `supplyGraph`, `priceHistory`, `subscriptionPlans`, `fundraiserProgress`, `fundraiserMilestones`, `fundraiserRewards` | layout blocks + team/press + CTAs + `fundraiser`, `tokenStats`, `dailyContribution`, etc. |
 | `webinar`, `eventsCalendar` (settings only)                                                                                                                  |                                                                                           |
 
-Backend does **not** need new endpoints for dynamic blocks — they reuse existing booking/events/token/fundraiser/subscriptions APIs. Persist whatever `data` the editor sends.
+Backend does **not** need new procedures for dynamic blocks — they reuse existing booking/events/token/fundraiser/subscriptions APIs. Persist whatever `data` the editor sends.
 
 ---
 
@@ -731,10 +734,10 @@ TDF marketing landings (`/abela-art-faire`, `/artists`, `/learn-more`, `/impact-
 
 **Backend expectations:**
 
-1. Allow `POST /page` with these slugs (create override).
-2. Enforce **unique slug**; updating a standard page uses `PUT /page/:id` after create.
+1. Allow `page.create` with these slugs (create override).
+2. Enforce **unique slug**; updating a standard page uses `page.update` after create.
 3. Prefer **not** deleting by slug restriction server-side unless desired; frontend already prevents delete and uses delete only for “reset to default”.
-4. Query by slug: `GET /page?where={"slug":"/volunteer"}&limit=1` must work (same as custom pages).
+4. Query by slug: `page.bySlug` with `{ slug: "/volunteer" }` must work (same as custom pages).
 5. Optional: mark `isStandard: true` when slug ∈ set above (frontend also derives this).
 
 Client-only virtual ids (`std:/volunteer`) are **never** sent as Mongo `_id`.
@@ -758,8 +761,8 @@ Backend should **persist tokens as opaque strings**. Resolution happens on the c
 1. **Expand / open `sections.type`** to accept the full enum in §4 (or store free string).
 2. **Keep `sections[].data` Mixed** — nested `settings` / `content` / `background` with arbitrary nested arrays/objects.
 3. **Persist** `title`, `slug`, `description`, `ogImage`, `sections`, `aiMeta`.
-4. **Create on POST** for first standard-page save (slug uniqueness only).
-5. **Do not require** new micro-endpoints for dynamic blocks.
+4. **Create on `page.create`** for first standard-page save (slug uniqueness only).
+5. **Do not require** new procedures for dynamic blocks.
 6. **Surface Mongoose validation errors** as clear messages (editor parses `Page validation failed: …`).
 7. **No migration** — existing documents remain valid; unused legacy gallery fields can be ignored.
 
@@ -767,10 +770,10 @@ Backend should **persist tokens as opaque strings**. Resolution happens on the c
 
 ## 10. Acceptance tests
 
-- [ ] `POST /page` with `type: "teamMembers"` (and nested `members`) round-trips unchanged.
-- [ ] `POST /page` with `type: "timeline"` / `collapsibleFaq` / `dailyContribution` / `eventsCalendar` succeeds.
-- [ ] `POST /page` with `slug: "/volunteer"` then `GET /page?where={slug:"/volunteer"}` returns it.
-- [ ] `PUT /page/:id` updating `sections` order and nested list items persists.
+- [ ] `page.create` with `type: "teamMembers"` (and nested `members`) round-trips unchanged.
+- [ ] `page.create` with `type: "timeline"` / `collapsibleFaq` / `dailyContribution` / `eventsCalendar` succeeds.
+- [ ] `page.create` with `slug: "/volunteer"` then `page.bySlug` with `{ slug: "/volunteer" }` returns it.
+- [ ] `page.update` updating `sections` order and nested list items persists.
 - [ ] Rejecting unknown nested keys does **not** strip `content` fields the editor sends.
 - [ ] Saving a page whose strings contain `_i18n_foo` returns `_i18n_foo` on read.
 

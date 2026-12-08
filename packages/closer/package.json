@@ -45,7 +45,6 @@
     "@tailwindcss/line-clamp": "catalog:",
     "@trpc/client": "11.36.3",
     "@trpc/server": "11.36.3",
-    "axios": "^1.22.0",
     "bson": "^6.7.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

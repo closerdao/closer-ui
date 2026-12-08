@@ -47,7 +47,7 @@ type ApiError = Error & {
   response?: { status?: number; data?: { error?: string } };
 };
 
-// An axios error, or a tRPC one in its shape.
+// A tRPC error reshaped by toApiError, or a plain Error.
 const apiErrorMessage = (err: unknown) => {
   const { response, message } = err as ApiError;
   return response?.data?.error || message;

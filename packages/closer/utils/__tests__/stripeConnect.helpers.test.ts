@@ -142,8 +142,7 @@ describe('stripeConnect.helpers gating', () => {
     ).not.toBeNull();
   });
 
-  it('ignores NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT', () => {
-    process.env.NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT = 'acct_from_env';
+  it('resolves the connected account from config only', () => {
     expect(
       getResolvedStripeConnectedAccountId({
         connectedAccountId: 'acct_config',

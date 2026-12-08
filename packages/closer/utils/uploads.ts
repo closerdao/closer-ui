@@ -28,7 +28,7 @@ const postForm = (path: string, formData: FormData): Promise<Response> => {
   });
 };
 
-// Same shape as the axios rejection parseMessageFromError reads (`response.data.error`).
+// Same shape as toApiError, which parseMessageFromError reads (`response.data.error`).
 const uploadError = async (response: Response): Promise<Error> => {
   const data = await response.json().catch(() => undefined);
   if (!data) {

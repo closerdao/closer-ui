@@ -1,5 +1,3 @@
-import axios from 'axios';
-
 import { parseMessageFromError } from './common';
 import { postReportIssue } from './hubEndpoints';
 
@@ -51,14 +49,14 @@ export const formatMessage = (message: any) => {
 };
 
 export const formatErrorForReport = (err: unknown): string => {
-  const axiosErr = err as { response?: { status?: number; data?: unknown } };
-  const status = axiosErr.response?.status;
+  const httpErr = err as { response?: { status?: number; data?: unknown } };
+  const status = httpErr.response?.status;
   const message = parseMessageFromError(err);
   if (status == null) {
     return message;
   }
   let result = `${message} (HTTP ${status})`;
-  const data = axiosErr.response?.data;
+  const data = httpErr.response?.data;
   if (data != null && message === 'Something went wrong') {
     try {
       result += ` — ${JSON.stringify(data)}`;
@@ -73,53 +71,8 @@ export const reportIssue = async (
 ) => {
   try {
     const formattedMessage = formatMessage(message);
-    // await sendTelegramNotification(formattedMessage);
-
     await postReportIssue({ message: formattedMessage, userEmail });
   } catch (error) {
     console.error('Error in reportIssue:', error);
-  }
-};
-
-export const sendTelegramNotification = async (message: any) => {
-  try {
-    const telegramToken = process.env.NEXT_PUBLIC_TELEGRAM_BOT_TOKEN;
-
-    if (!telegramToken) {
-      console.error('Telegram bot token is not configured');
-      return;
-    }
-
-    const chatIds = ['767616895'];
-    const formattedMessage = formatMessage(message);
-
-    if (!formattedMessage) {
-      console.error('No message to send to Telegram');
-      return;
-    }
-
-    // Use Promise.allSettled to handle all requests and not fail if one fails
-    const promises = chatIds.map(async (chatId) => {
-      try {
-        await axios.post(
-          `https://api.telegram.org/bot${telegramToken}/sendMessage`,
-          {
-            chat_id: chatId,
-            text: `[TDF ERROR] ${
-              process.env.ENVIRONMENT === 'development' ? '[DEV]' : '[PROD]'
-            } [${new Date().toLocaleString('en-US', {
-              hour12: false,
-            })}] ${formattedMessage}`,
-            parse_mode: 'Markdown',
-          },
-        );
-      } catch (error) {
-        console.error(`Error sending TG message to chat ${chatId}:`, error);
-      }
-    });
-
-    await Promise.allSettled(promises);
-  } catch (error) {
-    console.error('Error in sendTelegramNotification:', error);
   }
 };

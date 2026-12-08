@@ -127,7 +127,7 @@ describe('uploads', () => {
     expect(parseMessageFromError(error)).toBe('Something went wrong');
   });
 
-  it('reads a fetch rejection as axios "Network Error"', async () => {
+  it('reads a fetch rejection as "Network Error"', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
     const error = await failureOf(uploadPhoto(formWithFile()));
     expect(parseMessageFromError(error)).toBe('Network Error');
