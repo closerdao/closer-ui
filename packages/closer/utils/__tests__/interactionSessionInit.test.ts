@@ -44,28 +44,6 @@ describe('ensureInteractionSession', () => {
     expect(storedKey()).toBe(sessionKey);
   });
 
-  it('calls interaction.init with no legacy API URL', async () => {
-    trpcMock.interaction.init.mutate.mockResolvedValue({
-      sessionkey: sessionKey,
-    });
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    delete process.env.NEXT_PUBLIC_API_URL;
-    try {
-      let ensure: () => Promise<void> = async () => {};
-      jest.isolateModules(() => {
-        ensure = jest.requireActual(
-          '../interactionSession',
-        ).ensureInteractionSession;
-      });
-      await ensure();
-    } finally {
-      process.env.NEXT_PUBLIC_API_URL = apiUrl;
-    }
-
-    expect(trpcMock.interaction.init.mutate).toHaveBeenCalled();
-    expect(storedKey()).toBe(sessionKey);
-  });
-
   it('logs a tRPC rate limit as the legacy 429', async () => {
     const message = 'Too many requests, please try again in 60 s.';
     trpcMock.interaction.init.mutate.mockRejectedValue(

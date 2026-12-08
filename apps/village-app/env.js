@@ -6,9 +6,6 @@ const optionalString = z.string().optional();
 const optionalBooleanString = z.enum(['true', 'false']).optional();
 
 export const villageAppEnvShape = {
-  NEXT_PUBLIC_API_URL: optionalUrl.describe(
-    'Required for a connected Village Deployment. Optional only for local or empty Coming Soon smoke tests.',
-  ),
   NEXT_PUBLIC_PLATFORM_URL: optionalUrl.describe(
     'Canonical public URL for the deployed village app.',
   ),
@@ -58,7 +55,6 @@ export const villageAppEnvShape = {
 export const villageAppEnvSchema = z.object(villageAppEnvShape);
 
 export const requiredProvisioningEnvKeys = [
-  'NEXT_PUBLIC_API_URL',
   'NEXT_PUBLIC_APP_NAME',
   'NEXT_PUBLIC_PLATFORM_URL',
 ];
@@ -103,7 +99,6 @@ export const defaultedProvisioningEnvKeys = [
 export const env = createEnv({
   client: villageAppEnvShape,
   experimental__runtimeEnv: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_PLATFORM_URL: process.env.NEXT_PUBLIC_PLATFORM_URL,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_DEFAULT_TIMEZONE: process.env.NEXT_PUBLIC_DEFAULT_TIMEZONE,

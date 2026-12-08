@@ -10,16 +10,6 @@ import {
   upgradeStandardPageFromDefaults,
 } from '../standardPages';
 
-// These cover the resolution rules, not the API. Without this the DB lookups
-// they trigger go out over the wire and every miss resolves api.example.com
-// for real, which is slow and fills the run with connection errors.
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(async () => ({ data: { results: [] } })) },
-  formatSearch: () => '',
-  cdn: '',
-}));
-
 // A fixed village so the assertions do not depend on whichever config
 // snapshot the last build generated.
 jest.mock('../buildTimeConfig.helpers', () => {

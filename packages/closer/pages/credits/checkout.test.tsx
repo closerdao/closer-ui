@@ -23,13 +23,6 @@ jest.mock('../../components/CreditsCheckoutForm', () => ({
   ),
 }));
 
-jest.mock('../../components/CreditsCryptoPayment', () => ({
-  __esModule: true,
-  default: ({ credits }: { credits: number }) => (
-    <div data-testid="crypto-form">{`crypto:${credits}`}</div>
-  ),
-}));
-
 let mockAuth: Record<string, unknown> = {
   isAuthenticated: true,
   isLoading: false,
@@ -49,14 +42,6 @@ jest.mock('../../components/CreditsListingPreview', () => ({
 
 let cachedConfigs: Record<string, any> = {};
 let savedConfigs: Record<string, any> = {};
-
-jest.mock('../../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-}));
 
 jest.mock('../../utils/cachedConfig.helpers', () => ({
   getCachedConfig: (slug: string) => cachedConfigs[slug] ?? null,
@@ -159,34 +144,6 @@ describe('credit checkout', () => {
     expect(screen.getByTestId('card-form')).toHaveTextContent('card:7:210');
   });
 
-  it('offers crypto only when the village allows it', async () => {
-    renderWithNextIntl(<CheckoutPage />);
-    expect(screen.queryByRole('tab', { name: 'Pay with crypto' })).toBeNull();
-  });
-
-  it('switches to the stablecoin form on the crypto tab', async () => {
-    cachedConfigs.credit = enabledCredit({ allowCryptoPayment: true });
-    renderWithNextIntl(<CheckoutPage />);
-
-    await userEvent.click(screen.getByRole('tab', { name: 'Pay with crypto' }));
-
-    expect(screen.getByTestId('crypto-form')).toHaveTextContent('crypto:3');
-    expect(screen.queryByTestId('card-form')).toBeNull();
-  });
-
-  it('keeps selling in crypto when card payments are switched off', () => {
-    cachedConfigs.credit = enabledCredit({ allowCryptoPayment: true });
-    cachedConfigs.payment = { enabled: false };
-
-    renderWithNextIntl(<CheckoutPage />);
-
-    expect(
-      screen.getByRole('tab', { name: 'Pay with crypto' }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('crypto-form')).toHaveTextContent('crypto:3');
-    expect(screen.queryByTestId('card-form')).toBeNull();
-  });
-
   it('hides the card form when Stripe Connect is not ready', () => {
     cachedConfigs.payment = {
       enabled: true,
@@ -201,24 +158,6 @@ describe('credit checkout', () => {
     expect(
       screen.getByText(/card payments are not available yet/i),
     ).toBeInTheDocument();
-  });
-
-  it('sells in crypto when Stripe Connect is not ready', () => {
-    cachedConfigs.credit = enabledCredit({ allowCryptoPayment: true });
-    cachedConfigs.payment = {
-      enabled: true,
-      cardPayment: true,
-      connectedAccountId: 'acct_test',
-      webhookLive: false,
-    };
-
-    renderWithNextIntl(<CheckoutPage />);
-
-    expect(screen.getByTestId('crypto-form')).toHaveTextContent('crypto:3');
-    expect(screen.queryByTestId('card-form')).toBeNull();
-    expect(
-      screen.queryByText(/card payments are not available yet/i),
-    ).toBeNull();
   });
 
   it('waits for the session to load before bouncing to signup', () => {

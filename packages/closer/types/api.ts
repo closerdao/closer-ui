@@ -431,28 +431,8 @@ export type CreditConfig = {
   creditPricePerUnit?: number;
   minPurchase?: number;
   maxPurchase?: number;
-  /** Whether the checkout offers the stablecoin tab next to the card one. */
-  allowCryptoPayment?: boolean;
   packages?: CreditPackage[];
   volumeDiscounts?: CreditVolumeDiscount[];
-};
-
-/** Step 1 of POST /credits/payment/token (no `txHash`). */
-export type CreditTokenPaymentQuote = {
-  creditsAmount: number;
-  fiatAmount: number;
-  currency: string;
-  chainId: number;
-  treasuryAddress: string;
-  stablecoinSymbol: string;
-  stablecoinAddresses: string[];
-};
-
-/** Step 2 of POST /credits/payment/token ({ txHash }). */
-export type CreditTokenPaymentConfirmResponse = {
-  creditsAmount: number;
-  balance: number | null;
-  verified: boolean;
 };
 
 export type InvestPageOptions = {

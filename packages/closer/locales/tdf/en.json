@@ -56,7 +56,6 @@
   "referrals_description_cap": "Max 🥕 {max} per month; resets on the 1st.",
   "referrals_citizen_description": "Earn {var} $TDF for every friend who becomes a TDF citizen.",
   "referrals_citizen_bonus": "Limited-time bonus: {bonus} $TDF per new citizen until {date} (normally {base}).",
-  "referrals_citizen_tokens_earned": "$TDF earned",
   "referrals_credits_link": "More on 🥕 credits",
   "buttons_apply_to_stay": "Apply to Stay",
   "bookings_checkout_step_visitors_guide": "Visitors Guide",

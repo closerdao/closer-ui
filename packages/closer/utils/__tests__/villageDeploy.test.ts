@@ -9,12 +9,6 @@ import {
   suggestVillageSubdomain,
 } from '../village.utils';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  cdn: '',
-}));
-
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
 const village = trpcMock.village;

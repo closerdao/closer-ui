@@ -9,7 +9,7 @@ The Village App must be deployable before a Village has public content. Provisio
 A Village Deployment is deployable when the frontend has:
 
 - `NEXT_PUBLIC_APP_NAME` set to the Village slug. **Required, no default.**
-- `NEXT_PUBLIC_API_URL` pointing at the Village backend.
+- `NEXT_PUBLIC_TRPC_URL` pointing at the Village's tRPC backend.
 - `NEXT_PUBLIC_PLATFORM_URL` or equivalent deployment domain.
 - `NEXT_PUBLIC_DEFAULT_TIMEZONE`, or a backend `general.timeZone` config value.
 - Optional CDN/media environment values used by shared Closer features.

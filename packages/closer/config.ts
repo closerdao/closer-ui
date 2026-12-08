@@ -673,10 +673,6 @@ export const configDescription: ConfigType[] = [
         type: 'number',
         default: 100,
       },
-      allowCryptoPayment: {
-        type: 'boolean',
-        default: false,
-      },
       packages: {
         type: [
           {

@@ -9,14 +9,6 @@ import { Village } from '../types/village';
 import { DeployVillageError } from '../utils/village.utils';
 import { renderWithNextIntl } from './utils';
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" the utils import.
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-}));
-
 const village = (overrides: Partial<Village> = {}): Village =>
   ({
     _id: 'v1',

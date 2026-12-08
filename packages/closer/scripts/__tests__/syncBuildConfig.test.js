@@ -353,11 +353,8 @@ describe('resolveConfigUrl', () => {
     );
   });
 
-  it('returns null without a tRPC URL, whatever else is set', () => {
+  it('returns null without a tRPC URL', () => {
     expect(resolveConfigUrl({})).toBeNull();
-    expect(
-      resolveConfigUrl({ NEXT_PUBLIC_API_URL: 'https://api.example.com' }),
-    ).toBeNull();
   });
 });
 

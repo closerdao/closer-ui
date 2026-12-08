@@ -1,13 +1,6 @@
 import type { PageDoc, PageSection } from '../../types/page';
 import { localizePageForVisitor, readPagePublishState } from '../standardPages';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(async () => ({ data: { results: [] } })) },
-  formatSearch: () => '',
-  cdn: '',
-}));
-
 const hero = (title: string, id = 'a'): PageSection => ({
   _id: id,
   type: 'hero',
