@@ -21,7 +21,6 @@ import { useTranslations } from 'next-intl';
 import PageNotAllowed from '../../401';
 import { MAX_USERS_TO_FETCH } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
-import { usePlatform } from '../../../contexts/platform';
 import { useConfig } from '../../../hooks/useConfig';
 import useRBAC from '../../../hooks/useRBAC';
 import { CitizenshipConfig, GeneralConfig } from '../../../types';
@@ -36,36 +35,23 @@ import { fetchCitizenNights } from '../../../utils/bookings';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import {
   CITIZEN_FUNNEL_LIST_LIMIT,
-  buildApplicationsWhere,
-  buildCitizensWhere,
-  buildRecommendedWhere,
   citizenFunnelTabPath,
   computeMinVouches,
-  countStages,
   countVotesForUserInWindow,
-  deriveApplicationStage,
   evaluateCitizenAtRisk,
-  mapUserToFunnelSignals,
   resolveCitizenFunnelTab,
   resolveCitizenshipFunnelConfig,
   scoreCitizenRecommendation,
   sortRecommendedByScore,
 } from '../../../utils/citizenFunnel.helpers';
-import { fetchCitizenFinanceTotals } from '../../../utils/financeApplications';
+import {
+  CitizenFunnelInput,
+  fetchCitizenFunnel,
+} from '../../../utils/citizenship';
 import { fetchProposals } from '../../../utils/proposals';
-import { loadUserCount, loadUsers } from '../../../utils/users';
 import PageNotFound from '../../not-found';
 
-// A failed read shows no financing rather than failing the funnel.
-const loadFinanceByUser = async (userIds: string[]) => {
-  const totals = userIds.length
-    ? await fetchCitizenFinanceTotals(userIds).catch(() => null)
-    : null;
-  return {
-    financedByUser: totals?.financedTokens ?? {},
-    delinquentUsers: new Set(totals?.delinquent ?? []),
-  };
-};
+type FunnelRow = Awaited<ReturnType<typeof fetchCitizenFunnel>>['rows'][number];
 
 type EnrichedCitizenRow = {
   signals: CitizenFunnelUserSignals;
@@ -77,37 +63,21 @@ type RecommendedRow = {
   recommendation: CitizenRecommendedScore;
 };
 
-const toPlainUser = (row: any) => (row?.toJS ? row.toJS() : row);
-
-/**
- * A failed `platform.<model>.get` never rejects: its catch dispatches an error
- * action and resolves with `undefined`. Reading `results` off that silently
- * turns an unauthorised or broken read into an empty funnel, so treat a missing
- * action (or one carrying an error) as the failure it is.
- */
-const assertLoaded = (action: any) => {
-  if (!action || action.error) {
-    throw new Error(String(action?.error || 'Request failed'));
-  }
-  return action;
-};
-
-const resultsOrThrow = (action: any): any[] => {
-  const loaded = assertLoaded(action);
-  const rows = loaded.results?.toJS?.() ?? loaded.results ?? [];
-  return Array.isArray(rows) ? rows : [];
-};
-
-const countOrThrow = (action: any): number => {
-  const count = Number(assertLoaded(action).results);
-  return Number.isFinite(count) ? count : 0;
-};
+const toSignals = (
+  row: FunnelRow,
+  extras: Partial<CitizenFunnelUserSignals> = {},
+): CitizenFunnelUserSignals => ({
+  nightsInMaintenanceWindow: null,
+  votesInPrimaryWindow: null,
+  votesInAltWindow: null,
+  ...row,
+  ...extras,
+});
 
 const CitizensFunnelPage = () => {
   const t = useTranslations();
   const router = useRouter();
   const { user } = useAuth();
-  const { platform } = usePlatform() as { platform: any };
   const { hasAccess } = useRBAC();
 
   const defaultConfig = useConfig();
@@ -140,6 +110,9 @@ const CitizensFunnelPage = () => {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [stageCounts, setStageCounts] = useState<
+    Partial<Record<CitizenApplicationStage, number>>
+  >({});
   const [applicationRows, setApplicationRows] = useState<
     CitizenFunnelUserSignals[]
   >([]);
@@ -169,10 +142,8 @@ const CitizensFunnelPage = () => {
   const hasAccessToFunnel = hasAccess('CitizenFunnel') && isCitizenshipEnabled;
   const isAdmin = Boolean(user?.roles?.includes('admin'));
 
-  const stageCounts = useMemo(
-    () => countStages(applicationRows, funnelConfig),
-    [applicationRows, funnelConfig],
-  );
+  // Applications page on the server; the citizens tab pages its full list here.
+  const applicationsPage = tab === 'applications' ? page : 1;
 
   const loadProposals = useCallback(async () => {
     try {
@@ -207,159 +178,94 @@ const CitizensFunnelPage = () => {
   );
 
   const load = useCallback(async () => {
-    if (!platform?.user?.get) return;
     const generation = ++loadGenerationRef.current;
     const isCurrent = () => generation === loadGenerationRef.current;
 
     setLoading(true);
     setHasError(false);
-    /**
-     * The strip and the tab list are two reads, and only the second one can
-     * fail per-tab. Clearing everything on any failure meant a broken
-     * Recommended query blanked the application counts the strip had already
-     * loaded, so remember how far we got.
-     */
-    let stripLoaded = false;
     try {
-      /**
-       * The stage strip sits above every tab, so the applications list and the
-       * citizen headcount behind it load whichever tab is open.
-       *
-       * Applications in progress are a bounded set, so they come back in one
-       * page and are filtered client-side. Paging them server-side made the
-       * strip count only the visible page and the stage filter hide rows the
-       * pager still counted.
-       */
-      const [applicationsAction, citizenCountAction] = await Promise.all([
-        loadUsers(
-          platform,
-          {
-            where: buildApplicationsWhere(),
-            limit: MAX_USERS_TO_FETCH,
-            page: 1,
-            sort_by: '-citizenship.appliedAt',
-          },
-          { force: true },
-        ),
-        loadUserCount(platform, { where: buildCitizensWhere() }),
+      // The stage strip sits above every tab, so every tab's read carries its counts.
+      const thresholds = {
+        minStayDuration: baseFunnelConfig.minStayDuration,
+        tokensRequired: baseFunnelConfig.tokensRequired,
+      };
+      const input: CitizenFunnelInput =
+        tab === 'citizens'
+          ? { tab, ...thresholds, limit: MAX_USERS_TO_FETCH }
+          : tab === 'recommended'
+            ? {
+                tab,
+                ...thresholds,
+                minNights: baseFunnelConfig.funnelRecommendedMinNights,
+                limit: Math.max(
+                  baseFunnelConfig.funnelRecommendedLimit,
+                  CITIZEN_FUNNEL_LIST_LIMIT,
+                ),
+              }
+            : {
+                tab: 'applications',
+                ...thresholds,
+                ...(stageFilter && { stage: stageFilter }),
+                page: applicationsPage,
+                limit: CITIZEN_FUNNEL_LIST_LIMIT,
+              };
+      const [funnel, proposals] = await Promise.all([
+        fetchCitizenFunnel(input),
+        tab === 'citizens' ? loadProposals() : null,
       ]);
       if (!isCurrent()) return;
-      const citizenCount = countOrThrow(citizenCountAction);
-      const applicants = resultsOrThrow(applicationsAction).map(toPlainUser);
-      const finance = await loadFinanceByUser(
-        applicants.map((u) => String(u._id)).filter(Boolean),
-      );
-      if (!isCurrent()) return;
-      setCitizenTotal(citizenCount);
-      setApplicationRows(
-        applicants.map((u) =>
-          mapUserToFunnelSignals(u, {
-            financedTokens: finance.financedByUser[String(u._id)] || 0,
-            hasDelinquentFinancePlan: finance.delinquentUsers.has(
-              String(u._id),
-            ),
-            minVouchesNeeded: computeMinVouches(citizenCount),
-          }),
-        ),
-      );
-      stripLoaded = true;
+      setStageCounts(funnel.stages);
+      setCitizenTotal(funnel.citizens);
+      setApplicationRows([]);
+      setCitizenRows([]);
+      setRecommendedRows([]);
 
       if (tab === 'applications' || tab === 'config') {
-        setCitizenRows([]);
-        setRecommendedRows([]);
+        const minVouchesNeeded = computeMinVouches(funnel.citizens);
+        setApplicationRows(
+          funnel.rows.map((row) => toSignals(row, { minVouchesNeeded })),
+        );
         return;
       }
 
       if (tab === 'citizens') {
-        const [listAction, proposals] = await Promise.all([
-          loadUsers(
-            platform,
-            {
-              where: buildCitizensWhere(),
-              limit: MAX_USERS_TO_FETCH,
-              page: 1,
-              sort_by: '-lastactive',
-            },
-            { force: true },
-          ),
-          loadProposals(),
-        ]);
+        const nightsByUser = await loadNightsByUser(
+          funnel.rows.map((row) => row.userId),
+          baseFunnelConfig.maintenanceNightsWindowYears,
+        );
         if (!isCurrent()) return;
-        const list = resultsOrThrow(listAction).map(toPlainUser);
-        const userIds = list.map((u) => String(u._id)).filter(Boolean);
-        const [nightsByUser, citizenFinance] = await Promise.all([
-          loadNightsByUser(
-            userIds,
-            baseFunnelConfig.maintenanceNightsWindowYears,
-          ),
-          loadFinanceByUser(userIds),
-        ]);
-        if (!isCurrent()) return;
-
-        const enriched: EnrichedCitizenRow[] = list.map((u) => {
-          const userId = String(u._id);
-          const signals = mapUserToFunnelSignals(u, {
-            financedTokens: citizenFinance.financedByUser[userId] || 0,
-            hasDelinquentFinancePlan:
-              citizenFinance.delinquentUsers.has(userId),
-            nightsInMaintenanceWindow: nightsByUser
-              ? (nightsByUser[userId] ?? 0)
-              : null,
-            votesInPrimaryWindow: countVotesForUserInWindow(
-              proposals,
-              userId,
-              baseFunnelConfig.maintenanceVoteWindowYears,
-            ),
-            votesInAltWindow: countVotesForUserInWindow(
-              proposals,
-              userId,
-              baseFunnelConfig.maintenanceAltVoteWindowYears,
-            ),
-          });
-          return {
-            signals,
-            evaluation: evaluateCitizenAtRisk(signals, baseFunnelConfig),
-          };
-        });
-
-        setCitizenRows(enriched);
-        setRecommendedRows([]);
+        setCitizenRows(
+          funnel.rows.map((row) => {
+            const signals = toSignals(row, {
+              nightsInMaintenanceWindow: nightsByUser
+                ? (nightsByUser[row.userId] ?? 0)
+                : null,
+              votesInPrimaryWindow: countVotesForUserInWindow(
+                proposals,
+                row.userId,
+                baseFunnelConfig.maintenanceVoteWindowYears,
+              ),
+              votesInAltWindow: countVotesForUserInWindow(
+                proposals,
+                row.userId,
+                baseFunnelConfig.maintenanceAltVoteWindowYears,
+              ),
+            });
+            return {
+              signals,
+              evaluation: evaluateCitizenAtRisk(signals, baseFunnelConfig),
+            };
+          }),
+        );
         return;
       }
 
-      const where = buildRecommendedWhere(
-        baseFunnelConfig.funnelRecommendedMinNights,
-      );
-      const listAction = await loadUsers(
-        platform,
-        {
-          where,
-          limit: Math.max(
-            baseFunnelConfig.funnelRecommendedLimit,
-            CITIZEN_FUNNEL_LIST_LIMIT,
-          ),
-          page: 1,
-          sort_by: '-stats.all_time.presence',
-        },
-        { force: true },
-      );
-      if (!isCurrent()) return;
-      const list = resultsOrThrow(listAction).map(toPlainUser);
-      const recommendedFinance = await loadFinanceByUser(
-        list.map((u) => String(u._id)).filter(Boolean),
-      );
-      if (!isCurrent()) return;
       const scored = sortRecommendedByScore(
-        list.map((u) => {
-          const signals = mapUserToFunnelSignals(u, {
-            financedTokens:
-              recommendedFinance.financedByUser[String(u._id)] || 0,
-          });
-          const tokens = signals.tokenBalance + signals.financedTokens;
-          const nights = signals.totalNights ?? 0;
+        funnel.rows.map((row) => {
+          const signals = toSignals(row);
           const recommendation = scoreCitizenRecommendation(
-            nights,
-            tokens,
+            signals.totalNights ?? 0,
+            signals.tokenBalance + signals.financedTokens,
             baseFunnelConfig.minStayDuration,
             baseFunnelConfig.tokensRequired,
             baseFunnelConfig.recommendedNightsWeight,
@@ -374,14 +280,12 @@ const CitizensFunnelPage = () => {
           recommendation,
         })),
       );
-      setCitizenRows([]);
     } catch {
       if (!isCurrent()) return;
       setHasError(true);
-      if (!stripLoaded) {
-        setApplicationRows([]);
-        setCitizenTotal(0);
-      }
+      setStageCounts({});
+      setCitizenTotal(0);
+      setApplicationRows([]);
       setCitizenRows([]);
       setRecommendedRows([]);
     } finally {
@@ -389,41 +293,36 @@ const CitizensFunnelPage = () => {
         setLoading(false);
       }
     }
-  }, [baseFunnelConfig, loadNightsByUser, loadProposals, platform?.user, tab]);
+  }, [
+    applicationsPage,
+    baseFunnelConfig,
+    loadNightsByUser,
+    loadProposals,
+    stageFilter,
+    tab,
+  ]);
 
   useEffect(() => {
     if (user && hasAccessToFunnel) load();
   }, [hasAccessToFunnel, load, user?._id]);
-
-  const filteredApplications = useMemo(() => {
-    if (!stageFilter) return applicationRows;
-    return applicationRows.filter(
-      (row) => deriveApplicationStage(row, funnelConfig) === stageFilter,
-    );
-  }, [applicationRows, funnelConfig, stageFilter]);
 
   const filteredCitizens = useMemo(() => {
     if (healthFilter === 'all') return citizenRows;
     return citizenRows.filter((row) => row.evaluation.isAtRisk);
   }, [citizenRows, healthFilter]);
 
+  const applicationsTotal = stageFilter
+    ? stageCounts[stageFilter] || 0
+    : Object.values(stageCounts).reduce((sum, count) => sum + count, 0);
+
   /** Only the two paged tabs have a list to page through. */
   const listTotal =
     tab === 'citizens'
       ? filteredCitizens.length
       : tab === 'applications'
-        ? filteredApplications.length
+        ? applicationsTotal
         : 0;
   const pageStart = (page - 1) * CITIZEN_FUNNEL_LIST_LIMIT;
-
-  const visibleApplications = useMemo(
-    () =>
-      filteredApplications.slice(
-        pageStart,
-        pageStart + CITIZEN_FUNNEL_LIST_LIMIT,
-      ),
-    [filteredApplications, pageStart],
-  );
 
   const visibleCitizens = useMemo(
     () =>
@@ -587,7 +486,7 @@ const CitizensFunnelPage = () => {
               <span className="sr-only">{t('citizen_funnel_loading')}</span>
             </div>
           ) : tab === 'applications' ? (
-            visibleApplications.length === 0 ? (
+            applicationRows.length === 0 ? (
               <p className="text-sm text-gray-600 py-8">
                 {stageFilter
                   ? t('citizen_funnel_empty_stage')
@@ -595,7 +494,7 @@ const CitizensFunnelPage = () => {
               </p>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 items-start">
-                {visibleApplications.map((signals) => (
+                {applicationRows.map((signals) => (
                   <CitizenFunnelApplicationRow
                     key={signals.userId}
                     signals={signals}
