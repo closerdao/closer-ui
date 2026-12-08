@@ -2175,6 +2175,7 @@
   "token_sales_dashboard_financed_apply_payment_uploading": "Uploading proof…",
   "token_sales_dashboard_financed_apply_payment_submit": "Apply payment",
   "token_sales_dashboard_financed_apply_payment_success": "Payment applied successfully.",
+  "token_sales_dashboard_financed_apply_payment_check_plan": "Check the payments listed on this plan before recording another payment.",
   "token_sales_dashboard_financed_charge_proof": "Proof",
   "token_sales_dashboard_financed_charge_proof_view": "View",
   "event_ticket_modal_title": "Choose your ticket",

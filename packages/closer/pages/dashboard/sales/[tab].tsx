@@ -315,10 +315,10 @@ const SalesDashboardPage = () => {
   }, [saleFilterParams, isProductTab, activeTab]);
 
   useEffect(() => {
-    if (activeTab === 'financed') {
+    if (activeTab === 'financed' && user) {
       loadFinancedData();
     }
-  }, [financedFilterParams, activeTab]);
+  }, [financedFilterParams, activeTab, user?._id]);
 
   const salesWithBuyer = (sales || []).map((sale: { toJS?: () => unknown }) => {
     const saleData = sale.toJS ? sale.toJS() : sale;

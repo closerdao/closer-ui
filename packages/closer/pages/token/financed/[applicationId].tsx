@@ -44,12 +44,15 @@ import {
   getFinancedMonthlyAmountDue,
   getScheduleMonthAmountDue,
 } from '../../../utils/financeApplicationMonthlyDue';
-import { getNextPaymentDueDateForFinance } from '../../../utils/financeApplicationScheduleHelpers';
+import {
+  getNextPaymentAmountForFinance,
+  getNextPaymentDueDateForFinance,
+} from '../../../utils/financeApplicationScheduleHelpers';
 import {
   getFinanceRepaymentProgress,
   getFinanceTotalRepayable,
 } from '../../../utils/financeApplicationTotals';
-import { loadFinanceApplications } from '../../../utils/financeApplications';
+import { loadFinanceApplication } from '../../../utils/financeApplications';
 import {
   canCancelFinanceApplication,
   getFinanceCancellationSummary,
@@ -61,7 +64,6 @@ import {
   financeApplicationStatusLabelKey,
   paymentScheduleRowStatusLabelKey,
 } from '../../../utils/orderStatusBadge';
-import { financeApplicationListFromGetAction } from '../../../utils/platformFinanceApplication';
 import { fetchSales } from '../../../utils/sales';
 import { cancelFinance } from '../../../utils/token.api';
 import PageNotFound from '../../not-found';
@@ -162,17 +164,12 @@ const FinancedTokenApplicationPage = () => {
       setError(null);
       setIsLoadingApplication(true);
       try {
-        const params = {
-          where: { _id: id, userId: user._id },
-          limit: 1,
-        };
-        const action = await loadFinanceApplications(
-          platformRef.current,
-          params,
-          { force: true },
-        );
-        const rows = financeApplicationListFromGetAction(action);
-        const first = (rows[0] || null) as FinanceApplication | null;
+        // `get` sends the plan's charges and paid totals; `list` sends charge ids only.
+        const action = await loadFinanceApplication(platformRef.current, id, {
+          force: true,
+        });
+        const first = (action?.results?.toJS?.() ??
+          null) as FinanceApplication | null;
         if (!cancelled && seq === detailFetchSeq.current) {
           if (!first) {
             setError(t('token_financed_not_found'));
@@ -302,19 +299,9 @@ const FinancedTokenApplicationPage = () => {
   const nextPaymentDate = application
     ? getNextPaymentDueDateForFinance(application)
     : null;
-  // Pair the amount with the date so the headline figure comes from the same
-  // installment, rather than a generic monthly average.
-  const nextPaymentAmount = useMemo(() => {
-    if (!nextPaymentDate) {
-      return 0;
-    }
-    const due = nextPaymentDate.getTime();
-    const row = scheduleRows.find(
-      (item) =>
-        item.paymentDate?.getTime() === due && item.status === 'pending',
-    );
-    return getScheduleMonthAmountDue(row, monthlyInstallmentDue);
-  }, [nextPaymentDate, scheduleRows, monthlyInstallmentDue]);
+  const nextPaymentAmount = application
+    ? getNextPaymentAmountForFinance(application)
+    : 0;
   const totalRepayable = useMemo(
     () => getFinanceTotalRepayable(application),
     [application],
@@ -328,10 +315,10 @@ const FinancedTokenApplicationPage = () => {
     depositAmount,
     isDepositPaid,
   } = cancellationSummary;
-  const repaymentProgress = getFinanceRepaymentProgress(
-    paidChargesTotal,
-    totalRepayable,
-  );
+  const repaymentProgress =
+    paidChargesTotal === null
+      ? null
+      : getFinanceRepaymentProgress(paidChargesTotal, totalRepayable);
   const canCancel = canCancelFinanceApplication(application);
   const isCancelled = isFinanceApplicationCancelled(application);
   const visibleScheduleRows = useMemo(() => {
@@ -606,25 +593,29 @@ const FinancedTokenApplicationPage = () => {
                   </p>
                   <p className="text-sm">
                     <span className="font-bold">
-                      {formatIsoFiatAmount(paidChargesTotal, 'EUR')}
+                      {paidChargesTotal === null
+                        ? '-'
+                        : formatIsoFiatAmount(paidChargesTotal, 'EUR')}
                     </span>
                     {' / '}
                     {formatIsoFiatAmount(totalRepayable, 'EUR')}
                   </p>
                 </div>
-                <div
-                  className="h-2 w-full overflow-hidden rounded-full bg-neutral"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(repaymentProgress * 100)}
-                  aria-label={t('token_financed_repaid_label')}
-                >
+                {repaymentProgress !== null && (
                   <div
-                    className="h-full bg-accent"
-                    style={{ width: `${repaymentProgress * 100}%` }}
-                  />
-                </div>
+                    className="h-2 w-full overflow-hidden rounded-full bg-neutral"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(repaymentProgress * 100)}
+                    aria-label={t('token_financed_repaid_label')}
+                  >
+                    <div
+                      className="h-full bg-accent"
+                      style={{ width: `${repaymentProgress * 100}%` }}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between gap-3">
@@ -969,7 +960,12 @@ const FinancedTokenApplicationPage = () => {
                     {t('token_financed_cancel_total_paid')}
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
-                    {formatIsoFiatAmount(cancellationSummary.totalPaid, 'EUR')}
+                    {cancellationSummary.totalPaid === null
+                      ? '-'
+                      : formatIsoFiatAmount(
+                          cancellationSummary.totalPaid,
+                          'EUR',
+                        )}
                   </span>
                 </div>
                 {cancellationSummary.isDepositPaid ? (
@@ -991,10 +987,12 @@ const FinancedTokenApplicationPage = () => {
                     {t('token_financed_cancel_amount_to_convert')}
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
-                    {formatIsoFiatAmount(
-                      cancellationSummary.amountToConvert,
-                      'EUR',
-                    )}
+                    {cancellationSummary.amountToConvert === null
+                      ? '-'
+                      : formatIsoFiatAmount(
+                          cancellationSummary.amountToConvert,
+                          'EUR',
+                        )}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -1002,7 +1000,7 @@ const FinancedTokenApplicationPage = () => {
                     {t('token_financed_cancel_estimated_tokens')}
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
-                    {cancellationSummary.estimatedTokens}
+                    {cancellationSummary.estimatedTokens ?? '-'}
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 leading-relaxed">
