@@ -1,7 +1,7 @@
 # Volunteer residencies — how closer-ui talks to the API
 
-Everything goes through the tRPC `residency` router; the client wrappers are in
-`utils/residencies.ts`.
+Agreement operations go through the tRPC `residency` router; the client wrappers are in
+`utils/residencies.ts`. Room availability and payment use the `stay` procedures named below.
 
 ## What this flow is, and what it must not look like
 
@@ -290,7 +290,7 @@ failures never fail the request.
 
 ## Checklist
 
-- [x] Client calls the `residency` router only.
+- [x] Agreement operations call the `residency` router only.
 - [x] The stay is not created client-side. One `residency.submitApplication` does both.
 - [x] The rendered program comes from the response, not from browser-side arithmetic.
 - [x] `seasonFiatOwed` line is hidden when 0.

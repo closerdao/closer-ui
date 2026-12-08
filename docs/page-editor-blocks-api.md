@@ -23,7 +23,7 @@ No data migration is required for existing pages; new fields and types are addit
 | `page.get`      | Fetch by Mongo ObjectId                                          |
 | `page.create`   | Create page (custom pages **and** first save of a standard page) |
 | `page.update`   | Update existing page by ObjectId                                 |
-| `page.remove`   | Delete page (frontend blocks delete for standard slugs)          |
+| `page.remove`   | Delete page; for a standard slug only Reset to default calls it  |
 | `page.generate` | AI generate — returns page-shaped JSON                           |
 | `page.edit`     | AI edit of an existing page                                      |
 | `page.publish`  | Publish a page                                                   |

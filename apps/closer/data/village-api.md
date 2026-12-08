@@ -19,8 +19,10 @@ Villages are served by the tRPC `village` router. The client wrappers live in
 | `village.reactivate`  | Bring a managed suspended village back (admin/team)        |
 | `village.retire`      | Soft-delete a managed village for good (admin/team)        |
 
-A refusal carries its HTTP status and `code` in the tRPC error's `data.debug`; the
-wrappers reshape it into `{ response: { status, data: { error, code } } }`.
+A refusal carries its HTTP status and `code` in the tRPC error's `data.debug`. `deployVillage`,
+`resetVillageDeploy` and the lifecycle wrappers throw a `DeployVillageError` with top-level `status`,
+`code` and message; the other wrappers throw `{ response: { status, data: { error } } }` through
+`throwApiError`, without `code`.
 
 ## Deploy
 
@@ -32,14 +34,17 @@ The route writes `deployRequest` + `onboardingStatus: deploy_requested`, freezes
 procurement. Every later state is written onto the Village by procurement itself; nothing is marked
 by hand.
 
-| Status    | Meaning                                                                            |
-| --------- | ---------------------------------------------------------------------------------- |
-| Village   | Recorded and handed to procurement                                                 |
-| `warning` | Recorded, but procurement did not answer (5xx / timeout). Still `deploy_requested` |
-| `403`     | Caller may not deploy this village                                                 |
-| `409`     | A deploy is already requested or running                                           |
-| `422`     | No founder email, or an invalid slug                                               |
-| `503`     | Procurement is not configured                                                      |
+Success returns `{ results, warning? }`, `results` being the Village; `deployVillage` returns it as
+`{ village, warning }`.
+
+| Status                | Meaning                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `results`             | Recorded and handed to procurement                                                 |
+| `results` + `warning` | Recorded, but procurement did not answer (5xx / timeout). Still `deploy_requested` |
+| `403`                 | Caller may not deploy this village                                                 |
+| `409`                 | A deploy is already requested or running                                           |
+| `422`                 | No founder email, or an invalid slug                                               |
+| `503`                 | Procurement is not configured                                                      |
 
 A 4xx from procurement is passed through verbatim as `{ error, code }` — surface that text.
 
@@ -131,10 +136,12 @@ None of the three change `onboardingStatus` themselves — unlike Deploy, there 
 optimistically. The status change arrives later through procurement's write-back, so the UI must
 refetch rather than assume the request already landed.
 
+Success returns the same `{ results, warning? }` as Deploy, and the wrappers `{ village, warning }`.
+
 | Status                               | Meaning                                                    |
 | ------------------------------------ | ---------------------------------------------------------- |
-| Village                              | Recorded and handed to procurement (`deployError` cleared) |
-| `warning`                            | Recorded, but procurement did not answer (5xx / timeout)   |
+| `results`                            | Recorded and handed to procurement (`deployError` cleared) |
+| `results` + `warning`                | Recorded, but procurement did not answer (5xx / timeout)   |
 | `400` `confirm_slug_mismatch`        | `confirmSlug` did not equal the slug (retire only)         |
 | `400` `{action}_precondition_failed` | Village is not in the required status                      |
 | `403`                                | Caller is not admin/team                                   |
