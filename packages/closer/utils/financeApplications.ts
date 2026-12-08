@@ -72,7 +72,3 @@ export const loadFinanceApplication = (
     ...opts,
     load: () => trpc.financeApplication.get.query({ id }).catch(throwApiError),
   });
-
-// Per member: tokens on financed plans, and who has a delinquent plan.
-export const fetchCitizenFinanceTotals = (userIds: string[]) =>
-  trpc.financeApplication.citizenTotals.query({ userIds }).catch(throwApiError);

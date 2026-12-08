@@ -26,6 +26,14 @@ export const saveCitizenWhy = async (
   return trpc.citizenship.saveWhy.mutate({ why }).catch(throwApiError);
 };
 
+export type CitizenFunnelInput = Parameters<
+  typeof trpc.citizenship.funnel.query
+>[0];
+
+// The citizens dashboard: stage counts, citizen headcount and one tab's rows.
+export const fetchCitizenFunnel = (input: CitizenFunnelInput) =>
+  trpc.citizenship.funnel.query(input).catch(throwApiError);
+
 export const fetchHasStayedMinDuration =
   async (): Promise<HasStayedMinDurationResult> => {
     return trpc.citizenship.hasStayedMinDuration.query().catch(throwApiError);
