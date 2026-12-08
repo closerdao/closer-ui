@@ -1,4 +1,8 @@
 import { FinanceApplication } from '../types/subscriptions';
+import {
+  getFinancedMonthlyAmountDue,
+  getScheduleMonthAmountDue,
+} from './financeApplicationMonthlyDue';
 import { isFinanceApplicationCancelled } from './financeCancellation';
 
 export type FinanceScheduleRow = {
@@ -29,15 +33,25 @@ export function getNextPaymentDueDateForFinance(
   if (isFinanceApplicationCancelled(application)) {
     return null;
   }
-  const schedule = getFinanceScheduleRows(application.paymentsScheduled);
-  const now = new Date();
-  const pendingSorted = schedule.filter(
-    (item) => item.status === 'pending' && item.paymentDate,
+  // An overdue month is still the next one due: the API fills months in order.
+  const firstUnpaid = getFinanceScheduleRows(
+    application.paymentsScheduled,
+  ).find((row) => row.status !== 'paid' && row.paymentDate);
+  return firstUnpaid?.paymentDate ?? null;
+}
+
+// The API's amount due next, down payment first; the next month's scheduled amount when it sent none.
+export function getNextPaymentAmountForFinance(
+  application: FinanceApplication,
+): number {
+  if (typeof application.nextAmountDue === 'number') {
+    return application.nextAmountDue;
+  }
+  const rows = getFinanceScheduleRows(application.paymentsScheduled);
+  return getScheduleMonthAmountDue(
+    rows.find((row) => row.status !== 'paid' && row.paymentDate),
+    getFinancedMonthlyAmountDue(application, rows.length),
   );
-  const nextFuture = pendingSorted.find(
-    (item) => item.paymentDate && item.paymentDate >= now,
-  );
-  return nextFuture?.paymentDate || pendingSorted[0]?.paymentDate || null;
 }
 
 export type FinanceMenuHighlight =

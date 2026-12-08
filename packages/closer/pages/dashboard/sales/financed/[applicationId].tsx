@@ -26,7 +26,10 @@ import {
   getFinancedMonthlyAmountDue,
   getScheduleMonthAmountDue,
 } from '../../../../utils/financeApplicationMonthlyDue';
-import { getNextPaymentDueDateForFinance } from '../../../../utils/financeApplicationScheduleHelpers';
+import {
+  getNextPaymentAmountForFinance,
+  getNextPaymentDueDateForFinance,
+} from '../../../../utils/financeApplicationScheduleHelpers';
 import {
   getFinanceRepaymentProgress,
   getFinanceTotalRepayable,
@@ -59,6 +62,15 @@ const getScheduleRows = (
       amountPaid: value.amountPaid,
       paymentDate: value.paymentDate ? new Date(value.paymentDate) : null,
     }));
+};
+
+// Old Monerium charges store the value as text; a bare charge id has none.
+const chargeAmount = (charge: any): number | null => {
+  const val = charge?.amount?.total?.val;
+  if (typeof val !== 'number' && !(typeof val === 'string' && val.trim())) {
+    return null;
+  }
+  return Number.isFinite(Number(val)) ? Number(val) : null;
 };
 
 const formatDate = (value?: string | Date | null, locale?: string) => {
@@ -103,11 +115,12 @@ const FinancedApplicationDetailPage = () => {
     : applicationRaw || null;
 
   useEffect(() => {
-    if (!applicationId || !platform?.financeapplication) {
+    if (!user || !applicationId || !platform?.financeapplication) {
       return;
     }
-    loadFinanceApplication(platform, applicationId as string);
-  }, [applicationId]);
+    // A list read caches the plan without its charges and totals, so read the detail.
+    loadFinanceApplication(platform, applicationId as string, { force: true });
+  }, [applicationId, user?._id]);
 
   const paymentScheduleRows = useMemo(
     () => getScheduleRows(application?.paymentsScheduled || {}),
@@ -124,17 +137,9 @@ const FinancedApplicationDetailPage = () => {
   const nextPaymentDate = application
     ? getNextPaymentDueDateForFinance(application)
     : null;
-  const nextPaymentAmount = useMemo(() => {
-    if (!nextPaymentDate) {
-      return 0;
-    }
-    const due = nextPaymentDate.getTime();
-    const row = paymentScheduleRows.find(
-      (item) =>
-        item.paymentDate?.getTime() === due && item.status === 'pending',
-    );
-    return getScheduleMonthAmountDue(row, monthlyInstallmentDue);
-  }, [nextPaymentDate, paymentScheduleRows, monthlyInstallmentDue]);
+  const nextPaymentAmount = application
+    ? getNextPaymentAmountForFinance(application)
+    : 0;
   const totalRepayable = useMemo(
     () => getFinanceTotalRepayable(application),
     [application],
@@ -143,10 +148,11 @@ const FinancedApplicationDetailPage = () => {
     () => getFinanceCancellationSummary(application),
     [application],
   );
-  const repaymentProgress = getFinanceRepaymentProgress(
-    cancellationSummary.totalPaid,
-    totalRepayable,
-  );
+  const { totalPaid } = cancellationSummary;
+  const repaymentProgress =
+    totalPaid === null
+      ? null
+      : getFinanceRepaymentProgress(totalPaid, totalRepayable);
   const chargeStatusLabel = (status: string | undefined) => {
     switch (status) {
       case 'paid':
@@ -158,6 +164,8 @@ const FinancedApplicationDetailPage = () => {
         return t('order_status_cancelled');
       case 'completed':
         return t('order_status_completed');
+      case 'refunded':
+        return t('order_status_refunded');
       default:
         return status || '-';
     }
@@ -167,33 +175,32 @@ const FinancedApplicationDetailPage = () => {
   const availableToDistribute = Math.max(tokensAccrued - tokensDistributed, 0);
   const tokenDistributions = application?.tokenDistributions || [];
   const charges = application?.charges || [];
-  const paidChargesTotal = charges
-    .filter((charge: any) => charge?.status === 'paid')
-    .reduce(
-      (total: number, charge: any) => total + (charge?.amount?.total?.val || 0),
-      0,
-    );
   const downPaymentAmount = application?.downPaymentAmount || 0;
   const totalContractFiat = application?.totalToPayInFiat || 0;
   const totalContractTokens = application?.tokensToFinance || 0;
   const isFinalRoundReached =
     paymentScheduleRows.length > 0 && paidMonths === paymentScheduleRows.length;
-  const effectivePayments = isFinalRoundReached
-    ? paidChargesTotal
-    : Math.max(paidChargesTotal - downPaymentAmount, 0);
+  const effectivePayments =
+    totalPaid === null
+      ? null
+      : isFinalRoundReached
+        ? totalPaid
+        : Math.max(totalPaid - downPaymentAmount, 0);
   const effectiveContractFiat = isFinalRoundReached
     ? totalContractFiat
     : Math.max(totalContractFiat - downPaymentAmount, 0);
   const tokensDueByPayments =
-    effectiveContractFiat > 0
-      ? Number(
-          (
-            (Math.min(effectivePayments, effectiveContractFiat) /
-              effectiveContractFiat) *
-            totalContractTokens
-          ).toFixed(6),
-        )
-      : 0;
+    effectivePayments === null
+      ? '-'
+      : effectiveContractFiat > 0
+        ? Number(
+            (
+              (Math.min(effectivePayments, effectiveContractFiat) /
+                effectiveContractFiat) *
+              totalContractTokens
+            ).toFixed(6),
+          )
+        : 0;
 
   const handleSubmitDistribution = async (event: FormEvent) => {
     event.preventDefault();
@@ -290,11 +297,13 @@ const FinancedApplicationDetailPage = () => {
                     </p>
                     <p className="text-sm">
                       <span className="font-bold">
-                        {formatIsoFiatAmount(
-                          cancellationSummary.totalPaid,
-                          platformCurrency,
-                          intlLocale,
-                        )}
+                        {totalPaid === null
+                          ? '-'
+                          : formatIsoFiatAmount(
+                              totalPaid,
+                              platformCurrency,
+                              intlLocale,
+                            )}
                       </span>
                       {' / '}
                       {formatIsoFiatAmount(
@@ -304,19 +313,21 @@ const FinancedApplicationDetailPage = () => {
                       )}
                     </p>
                   </div>
-                  <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-neutral"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(repaymentProgress * 100)}
-                    aria-label={t('token_financed_repaid_label')}
-                  >
+                  {repaymentProgress !== null && (
                     <div
-                      className="h-full bg-accent"
-                      style={{ width: `${repaymentProgress * 100}%` }}
-                    />
-                  </div>
+                      className="h-2 w-full overflow-hidden rounded-full bg-neutral"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(repaymentProgress * 100)}
+                      aria-label={t('token_financed_repaid_label')}
+                    >
+                      <div
+                        className="h-full bg-accent"
+                        style={{ width: `${repaymentProgress * 100}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-3">
@@ -530,39 +541,43 @@ const FinancedApplicationDetailPage = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {charges.map((charge: any) => {
+                      {charges.map((charge: any, index: number) => {
+                        const amount = chargeAmount(charge);
                         const proofUrl =
                           charge?.meta?.proofOfPaymentUrl ||
                           charge?.meta?.uploadedDocumentUrl ||
                           null;
                         return (
                           <tr
-                            key={charge.id || charge._id}
+                            key={charge?.id || charge?._id || index}
                             className="border-b border-gray-100"
                           >
                             <td className="p-3 text-sm">
-                              {formatDate(charge.date, intlLocale)}
+                              {formatDate(charge?.date, intlLocale)}
                             </td>
                             <td className="p-3 text-sm">
-                              {charge.method || '-'}
+                              {charge?.method || '-'}
                             </td>
                             <td className="p-3">
                               <Badge
                                 variant={
-                                  charge.status === 'paid'
+                                  charge?.status === 'paid'
                                     ? 'default'
                                     : 'secondary'
                                 }
                               >
-                                {chargeStatusLabel(charge.status)}
+                                {chargeStatusLabel(charge?.status)}
                               </Badge>
                             </td>
                             <td className="p-3 text-sm font-medium tabular-nums">
-                              {formatIsoFiatAmount(
-                                charge?.amount?.total?.val || 0,
-                                charge?.amount?.total?.cur || platformCurrency,
-                                intlLocale,
-                              )}
+                              {amount === null
+                                ? '-'
+                                : formatIsoFiatAmount(
+                                    amount,
+                                    charge?.amount?.total?.cur ||
+                                      platformCurrency,
+                                    intlLocale,
+                                  )}
                             </td>
                             <td className="p-3 text-sm">
                               {proofUrl ? (
@@ -644,9 +659,11 @@ const FinancedApplicationDetailPage = () => {
               </Card>
 
               {user.roles.includes('admin') &&
-                !isFinanceApplicationCancelled(application) && (
+                !isFinanceApplicationCancelled(application) &&
+                application.status !== 'completed' && (
                   <Card className="flex flex-col gap-3">
                     <FinancedApplyPaymentForm
+                      key={String(applicationId)}
                       applicationId={String(applicationId)}
                       application={application}
                       onApplied={async (updated) => {

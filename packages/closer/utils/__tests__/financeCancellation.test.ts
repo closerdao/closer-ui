@@ -22,11 +22,6 @@ const buildApplication = (
     ...overrides,
   }) as FinanceApplication;
 
-const paidCharge = (val: number) => ({
-  status: 'paid',
-  amount: { total: { val } },
-});
-
 describe('canCancelFinanceApplication', () => {
   it('allows cancelling contracts that are still running', () => {
     expect(
@@ -83,9 +78,7 @@ describe('isFinanceApplicationCancelled', () => {
 describe('getFinanceCancellationSummary', () => {
   it('excludes the forfeited deposit from the amount converted to tokens', () => {
     const summary = getFinanceCancellationSummary(
-      buildApplication({
-        charges: [paidCharge(900), paidCharge(300), paidCharge(300)],
-      }),
+      buildApplication({ totalPaid: 1500 }),
     );
 
     expect(summary.totalPaid).toBe(1500);
@@ -96,19 +89,16 @@ describe('getFinanceCancellationSummary', () => {
     expect(summary.estimatedTokens).toBeCloseTo(2.222222, 5);
   });
 
-  it('ignores charges that are not paid', () => {
+  it('takes the paid total from the API, not from the charges', () => {
     const summary = getFinanceCancellationSummary(
       buildApplication({
-        charges: [
-          paidCharge(900),
-          { status: 'pending-payment', amount: { total: { val: 300 } } },
-        ],
+        totalPaid: 900,
+        charges: [{ status: 'paid', amount: { total: { val: '300' } } }],
       }),
     );
 
     expect(summary.totalPaid).toBe(900);
     expect(summary.amountToConvert).toBe(0);
-    expect(summary.estimatedTokens).toBe(0);
   });
 
   it('converts nothing while the deposit is still unpaid', () => {
@@ -116,7 +106,7 @@ describe('getFinanceCancellationSummary', () => {
       buildApplication({
         status: 'pending-payment',
         isDownPaymentMade: false,
-        charges: [],
+        totalPaid: 0,
       }),
     );
 
@@ -127,7 +117,7 @@ describe('getFinanceCancellationSummary', () => {
 
   it('never subtracts more deposit than was actually paid', () => {
     const summary = getFinanceCancellationSummary(
-      buildApplication({ charges: [paidCharge(400)] }),
+      buildApplication({ totalPaid: 400 }),
     );
 
     expect(summary.amountToConvert).toBe(0);
@@ -135,21 +125,33 @@ describe('getFinanceCancellationSummary', () => {
 
   it('caps the token estimate at the full contract', () => {
     const summary = getFinanceCancellationSummary(
-      buildApplication({
-        charges: [paidCharge(900), paidCharge(20000)],
-      }),
+      buildApplication({ totalPaid: 20900 }),
     );
 
     expect(summary.estimatedTokens).toBe(30);
   });
 
-  it('returns zeroes for a missing application', () => {
+  it('leaves the paid figures unknown when the API sent no paid total', () => {
+    const summary = getFinanceCancellationSummary(
+      buildApplication({ charges: ['charge-1'] }),
+    );
+
+    expect(summary).toEqual({
+      totalPaid: null,
+      depositAmount: 900,
+      isDepositPaid: true,
+      amountToConvert: null,
+      estimatedTokens: null,
+    });
+  });
+
+  it('returns unknowns for a missing application', () => {
     expect(getFinanceCancellationSummary(null)).toEqual({
-      totalPaid: 0,
+      totalPaid: null,
       depositAmount: 0,
       isDepositPaid: false,
-      amountToConvert: 0,
-      estimatedTokens: 0,
+      amountToConvert: null,
+      estimatedTokens: null,
     });
   });
 });
