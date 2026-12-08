@@ -320,7 +320,6 @@ export {
   buildMergedConfig,
   mergePaymentValueWithBookingCurrencyFallback,
 } from './utils/config.utils';
-export { invalidateConfigCache } from './utils/configCache';
 export {
   clearInteractionSession,
   ensureInteractionSession,

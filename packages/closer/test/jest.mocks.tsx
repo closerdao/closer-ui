@@ -7,8 +7,6 @@ process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
 process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS = 'true';
 process.env.NEXT_PUBLIC_CDN_URL =
   process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.example.com';
-process.env.NEXT_PUBLIC_API_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'https://api.example.com';
 
 // Suites that opt into `@jest-environment node` have no window.
 if (typeof window !== 'undefined') {
@@ -50,9 +48,7 @@ jest.mock('next/image', () => ({
   },
 }));
 
-// The real interaction session POSTs to the API with raw axios, so it escapes
-// the mocked `utils/api` and resolves api.example.com for real in every suite
-// that renders a form. Keep the pure helpers, stub the network.
+// Every suite that renders a form would otherwise open a real interaction session; keep the pure helpers, stub the network.
 jest.mock('../utils/interactionSession', () => {
   const actual = jest.requireActual('../utils/interactionSession');
   return {
@@ -84,27 +80,3 @@ jest.mock('next/router', () => ({
     isPreview: false,
   }),
 }));
-
-jest.mock('../utils/api', () => {
-  const mockApi = {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-    patch: jest.fn(() => Promise.resolve({ data: {} })),
-    put: jest.fn(() => Promise.resolve({ data: {} })),
-    delete: jest.fn(() => Promise.resolve({ data: {} })),
-    defaults: { headers: {} },
-    interceptors: {
-      request: { use: jest.fn() },
-      response: { use: jest.fn() },
-    },
-  };
-  const formatSearch = (where: unknown) =>
-    typeof where !== 'undefined'
-      ? encodeURIComponent(JSON.stringify(where))
-      : '';
-  return {
-    __esModule: true,
-    default: mockApi,
-    formatSearch,
-  };
-});

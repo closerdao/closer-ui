@@ -13,16 +13,6 @@ import { renderWithNextIntl } from './utils';
  * automatically, and by the banner every time after that.
  */
 
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  formatSearch: () => '',
-  invalidateGetCache: jest.fn(),
-}));
-
 jest.mock('../components/Dashboard/AdminLayout', () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => (
@@ -76,11 +66,9 @@ const configRows = (bySlug: Record<string, any>) =>
 const setup = ({
   config = {},
   settings = {},
-  pages = [] as any[],
 }: {
   config?: Record<string, any>;
   settings?: Record<string, any>;
-  pages?: any[];
 } = {}) => {
   const rows = configRows(config);
   const platform = {
@@ -100,13 +88,6 @@ const setup = ({
   });
   (usePlatform as jest.Mock).mockReturnValue({ platform });
   mockUseRBAC.mockReturnValue({ hasAccess: () => true });
-
-  const api = jest.requireMock('../utils/api.js').default;
-  api.get.mockImplementation((url: string) =>
-    Promise.resolve({
-      data: { results: url === '/page' ? pages : [] },
-    }),
-  );
 
   return platform;
 };
@@ -180,7 +161,6 @@ describe('an instance that is already set up', () => {
   it('neither redirects nor banners', async () => {
     setup({
       config: completeConfig,
-      pages: [{ _id: '65f0abc', slug: '/' }],
       settings: {
         first_steps: {
           skipped: ['money', 'team'],
@@ -201,7 +181,6 @@ describe('an instance that is already set up', () => {
     // where a village most needs telling.
     setup({
       config: completeConfig,
-      pages: [{ _id: '65f0abc', slug: '/' }],
       settings: {
         first_steps: {
           skipped: ['money', 'team'],

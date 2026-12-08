@@ -15,12 +15,6 @@ jest.mock('../components/CommunityMap', () => ({
   default: () => <div data-testid="community-map" />,
 }));
 
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-}));
-
 const mockedUseAuth = useAuth as unknown as jest.Mock;
 
 describe('LaunchVillagePage federation gate', () => {

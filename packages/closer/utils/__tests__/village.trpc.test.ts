@@ -16,10 +16,6 @@ import {
   updateVillage,
 } from '../village.utils';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  formatSearch: (where: unknown) => JSON.stringify(where),
-}));
 jest.mock('../users', () => ({ fetchUsersWhere: jest.fn() }));
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 

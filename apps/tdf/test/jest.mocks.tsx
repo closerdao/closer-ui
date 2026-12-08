@@ -8,8 +8,6 @@ process.env.NEXT_PUBLIC_FEATURE_VOLUNTEERING = 'true';
 process.env.NEXT_PUBLIC_APP_NAME = 'tdf';
 process.env.NEXT_PUBLIC_CDN_URL =
   process.env.NEXT_PUBLIC_CDN_URL || 'https://cdn.example.com';
-process.env.NEXT_PUBLIC_API_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'https://api.example.com';
 process.env.NEXT_PUBLIC_PLATFORM_STRIPE_PUB_KEY =
   process.env.NEXT_PUBLIC_PLATFORM_STRIPE_PUB_KEY || 'pk_test_mock';
 

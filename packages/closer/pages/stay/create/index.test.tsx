@@ -480,9 +480,6 @@ describe('/stay/create focused on one listing', () => {
       results: [sharedGlamping],
       duration: 13,
     });
-    jest
-      .requireMock('../../../utils/api')
-      .default.get.mockResolvedValueOnce({ data: {} });
     const user = userEvent.setup();
     renderPage();
 

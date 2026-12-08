@@ -5,13 +5,6 @@ import {
   storedApplicationToVillageInitial,
 } from '../applicationAnswersStorage';
 
-jest.mock('../api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-  cdn: '',
-}));
-
 beforeEach(() => {
   localStorage.clear();
 });

@@ -21,19 +21,6 @@ jest.mock('closer/hooks/useRBAC', () => ({
   }),
 }));
 
-jest.mock('closer/utils/api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn((url: string) => {
-      if (url.includes('count'))
-        return Promise.resolve({ data: { results: 0 } });
-      return Promise.resolve({ data: { results: [] } });
-    }),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-    defaults: { headers: {} },
-  },
-}));
-
 describe('ManageUsersPage', () => {
   beforeEach(() => {
     mockHasAccess.mockImplementation(() => false);

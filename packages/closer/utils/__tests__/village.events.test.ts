@@ -37,6 +37,10 @@ describe('fetchVillageEvents', () => {
     expect(get.mock.calls[1][0]).toMatch(
       /^https:\/\/api\.village\.test\/event\?where=.*&sort_by=start&limit=3$/,
     );
+    const where = new URL(get.mock.calls[1][0]).searchParams.get('where');
+    expect(JSON.parse(where as string)).toEqual({
+      end: { $gt: expect.any(String) },
+    });
   });
 
   it('returns nothing when no API answers or the URL is unusable', async () => {
