@@ -3,9 +3,10 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
-import { PlatformProvider } from '../contexts/platform';
+import { PlatformProvider, usePlatform } from '../contexts/platform';
 import messagesBase from '../locales/base-en.json';
 import FinancedApplicationDetailPage from '../pages/dashboard/sales/financed/[applicationId]';
+import { loadFinanceApplications } from '../utils/financeApplications';
 import { trpcMock } from './trpcMock';
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
@@ -112,6 +113,18 @@ const plan = {
   nextAmountDue: 33.86,
 };
 
+// Loads the plan list first, as the list page does, then shows the page.
+const AfterListLoad = ({ children }: { children: React.ReactNode }) => {
+  const { platform }: any = usePlatform();
+  const [listed, setListed] = React.useState(false);
+  React.useEffect(() => {
+    loadFinanceApplications(platform, { limit: 20 }).then(() =>
+      setListed(true),
+    );
+  }, []);
+  return listed ? <>{children}</> : null;
+};
+
 const renderPage = () =>
   render(
     <NextIntlClientProvider
@@ -136,6 +149,36 @@ const chargeRows = () => {
 };
 
 describe('financed sale detail page', () => {
+  it('reads the plan detail even when the list just cached the plan', async () => {
+    trpcMock.financeApplication.list.query.mockResolvedValue([
+      {
+        ...plan,
+        charges: ['c1', 'c2', 'c3'],
+        totalPaid: undefined,
+        outstandingDownPayment: undefined,
+        nextAmountDue: undefined,
+      },
+    ]);
+    getPlan.mockResolvedValue(plan);
+    render(
+      <NextIntlClientProvider
+        locale="en"
+        messages={messagesBase}
+        timeZone="Europe/Lisbon"
+      >
+        <PlatformProvider>
+          <AfterListLoad>
+            <FinancedApplicationDetailPage />
+          </AfterListLoad>
+        </PlatformProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(await screen.findByText('€349.32')).toBeInTheDocument();
+    expect(getPlan).toHaveBeenCalledWith({ id: 'plan-1' });
+    expect(screen.getByLabelText('Amount')).toHaveValue(33.86);
+  });
+
   it('shows repaid from the API total and each charge as returned', async () => {
     getPlan.mockResolvedValue(plan);
     renderPage();

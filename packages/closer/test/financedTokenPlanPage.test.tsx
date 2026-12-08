@@ -4,9 +4,10 @@ import { render, screen } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { NextIntlClientProvider } from 'next-intl';
 
-import { PlatformProvider } from '../contexts/platform';
+import { PlatformProvider, usePlatform } from '../contexts/platform';
 import messagesBase from '../locales/base-en.json';
 import FinancedTokenApplicationPage from '../pages/token/financed/[applicationId]';
+import { loadFinanceApplications } from '../utils/financeApplications';
 import { calledProcedures, trpcMock } from './trpcMock';
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
@@ -71,6 +72,18 @@ const plan = {
   nextAmountDue: 255.46,
 };
 
+// Loads the plan list first, as the list page does, then shows the page.
+const AfterListLoad = ({ children }: { children: React.ReactNode }) => {
+  const { platform }: any = usePlatform();
+  const [listed, setListed] = React.useState(false);
+  React.useEffect(() => {
+    loadFinanceApplications(platform, { limit: 20 }).then(() =>
+      setListed(true),
+    );
+  }, []);
+  return listed ? <>{children}</> : null;
+};
+
 const renderPage = () =>
   render(
     <NextIntlClientProvider
@@ -106,6 +119,34 @@ describe('member financed plan page', () => {
     expect(calledProcedures()).not.toContain(
       'trpc.financeApplication.list.query',
     );
+  });
+
+  it('reads the plan detail even when the list just cached the plan', async () => {
+    trpcMock.financeApplication.list.query.mockResolvedValue([
+      {
+        ...plan,
+        charges: ['c1'],
+        totalPaid: undefined,
+        nextAmountDue: undefined,
+      },
+    ]);
+    getPlan.mockResolvedValue(plan);
+    render(
+      <NextIntlClientProvider
+        locale="en"
+        messages={messagesBase}
+        timeZone="Europe/Lisbon"
+      >
+        <PlatformProvider>
+          <AfterListLoad>
+            <FinancedTokenApplicationPage />
+          </AfterListLoad>
+        </PlatformProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(await screen.findByText('€349.32')).toBeInTheDocument();
+    expect(getPlan).toHaveBeenCalledWith({ id: 'plan-1' });
   });
 
   it('shows not found when the server answers not found', async () => {

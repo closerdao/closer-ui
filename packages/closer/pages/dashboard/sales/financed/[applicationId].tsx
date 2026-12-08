@@ -118,7 +118,8 @@ const FinancedApplicationDetailPage = () => {
     if (!user || !applicationId || !platform?.financeapplication) {
       return;
     }
-    loadFinanceApplication(platform, applicationId as string);
+    // A list read caches the plan without its charges and totals, so read the detail.
+    loadFinanceApplication(platform, applicationId as string, { force: true });
   }, [applicationId, user?._id]);
 
   const paymentScheduleRows = useMemo(
