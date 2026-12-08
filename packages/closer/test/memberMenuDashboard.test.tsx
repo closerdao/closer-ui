@@ -48,12 +48,6 @@ jest.mock('../components/FinancedTokenMenuWidget', () => ({
   default: () => null,
 }));
 
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: { get: jest.fn(() => Promise.resolve({ data: { results: [] } })) },
-  formatSearch: () => '',
-}));
-
 const flags = {
   ready: true,
   reserveToken: 'EURt',

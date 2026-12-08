@@ -10,7 +10,6 @@ afterEach(() => {
 });
 
 it('names a missing tRPC URL', () => {
-  process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com';
   delete process.env.NEXT_PUBLIC_TRPC_URL;
   render(<ApiUrlWarning />);
 
@@ -19,8 +18,7 @@ it('names a missing tRPC URL', () => {
   );
 });
 
-it('stays hidden when both URLs are set', () => {
-  process.env.NEXT_PUBLIC_API_URL = 'https://api.example.com';
+it('stays hidden when the tRPC URL is set', () => {
   process.env.NEXT_PUBLIC_TRPC_URL = 'https://api.example.com/trpc';
   render(<ApiUrlWarning />);
 

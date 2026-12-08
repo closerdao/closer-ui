@@ -28,10 +28,12 @@ import {
   VillageSearchResponse,
   VillageSocialNetwork,
 } from '../types/village';
-import { formatSearch } from './api';
 import { isSubscriptionActive } from './subscriptions.helpers';
 import { throwApiError, toApiError, trpc } from './trpc';
 import { fetchUsersWhere } from './users';
+
+const formatSearch = (where: unknown) =>
+  encodeURIComponent(JSON.stringify(where));
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -747,9 +749,8 @@ export async function inviteVillageOwner(
  * A village that is live runs its own Closer instance, so its events live on
  * *its* API rather than ours.
  *
- * Deliberately not routed through `api`: that client is pinned to our own
- * base URL and attaches the signed-in user's access token to every request,
- * which must never travel to a host a village operator controls.
+ * Plain axios on purpose: the signed-in user's access token must never travel
+ * to a host a village operator controls.
  */
 export async function fetchVillageEvents(
   apiUrl?: string,

@@ -18,13 +18,6 @@ import {
   villageAdminSettableStatuses,
 } from '../village.utils';
 
-// jest.config maps the bare "../utils/api" specifier to test/__mocks__/api.js,
-// which is a different module than the "./api" village.utils imports.
-jest.mock('../api.js', () => ({
-  __esModule: true,
-  formatSearch: (where: unknown) => encodeURIComponent(JSON.stringify(where)),
-}));
-
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
 const procs = trpcMock.village;

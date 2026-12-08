@@ -1,10 +1,8 @@
 import Head from 'next/head';
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { useCallback, useEffect, useState } from 'react';
 
-import UserAvatarPlaceholder from '../../components/UserAvatarPlaceholder';
 import { Button, Card, Heading, Row } from '../../components/ui';
 import Progress from '../../components/ui/ProgressBar/Progress';
 
@@ -15,7 +13,6 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
 import { useConfig } from '../../hooks/useConfig';
-import { cdn } from '../../utils/cdn';
 import { fetchConfig } from '../../utils/configs';
 import { fetchReferralCredits } from '../../utils/credits';
 import { getNextMonthName } from '../../utils/helpers';
@@ -39,26 +36,6 @@ interface ReferralConfigValue {
   bonusEndDate?: string;
 }
 
-interface ReferralTokenReward {
-  amount: number;
-  currency: string;
-  status: 'pending' | 'paid' | 'cancelled';
-}
-
-interface ReferralProgressRow {
-  _id: string;
-  screenname?: string;
-  slug?: string;
-  photo?: string | null;
-  isCitizen: boolean;
-  progress: {
-    hasApplied: boolean;
-    isVouched: boolean;
-    hasStayedForMinDuration: boolean;
-    hasActiveFinancedPlan: boolean;
-  } | null;
-}
-
 const ReferralsPage = () => {
   const t = useTranslations();
   const { APP_NAME } = useConfig();
@@ -77,9 +54,6 @@ const ReferralsPage = () => {
   const [referralConfig, setReferralConfig] =
     useState<ReferralConfigValue | null>(null);
   const [citizensReferredByMe, setCitizensReferredByMe] = useState<number>();
-  // No API serves token rewards or citizen progress yet; the block renders empty until one does.
-  const tokenRewards: ReferralTokenReward[] = [];
-  const referralProgress: ReferralProgressRow[] = [];
 
   const isCitizen = Boolean(user?.roles?.includes('member'));
 
@@ -101,27 +75,6 @@ const ReferralsPage = () => {
     !dayjs().isAfter(dayjs(bonusEndDate), 'day'),
   );
   const isCitizenProgramEnabled = baseTokensPerCitizen > 0;
-
-  const tokensEarned = tokenRewards
-    .filter((reward) => reward.status !== 'cancelled')
-    .reduce((sum, reward) => sum + (reward.amount || 0), 0);
-  const tokensPending = tokenRewards
-    .filter((reward) => reward.status === 'pending')
-    .reduce((sum, reward) => sum + (reward.amount || 0), 0);
-
-  const referralsInProgress = referralProgress.filter(
-    (row) => !row.isCitizen && row.progress,
-  );
-
-  const missingSteps = (
-    progress: NonNullable<ReferralProgressRow['progress']>,
-  ) =>
-    [
-      !progress.hasApplied && t('referrals_citizen_missing_apply'),
-      !progress.isVouched && t('referrals_citizen_missing_vouch'),
-      !progress.hasStayedForMinDuration && t('referrals_citizen_missing_stay'),
-      !progress.hasActiveFinancedPlan && t('referrals_citizen_missing_finance'),
-    ].filter(Boolean) as string[];
 
   useEffect(() => {
     setCanNativeShare(
@@ -368,73 +321,7 @@ const ReferralsPage = () => {
                 rowKey={t('referrals_citizen_onboarded')}
                 value={citizensReferredByMe ?? 0}
               />
-              <Row
-                rowKey={t('referrals_citizen_tokens_earned')}
-                value={tokensEarned}
-              />
-              {tokensPending > 0 ? (
-                <Row
-                  rowKey={t('referrals_citizen_tokens_pending')}
-                  value={tokensPending}
-                />
-              ) : null}
             </div>
-            {referralsInProgress.length > 0 ? (
-              <div className="flex flex-col gap-3 border-t border-border pt-4">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {t('referrals_citizen_in_progress_heading', {
-                    count: referralsInProgress.length,
-                  })}
-                </h3>
-                <ul className="flex flex-col gap-3">
-                  {referralsInProgress.map((row) => {
-                    const missing = missingSteps(row.progress!);
-                    return (
-                      <li key={row._id} className="flex items-start gap-3">
-                        {row.photo ? (
-                          <Image
-                            src={`${cdn}${row.photo}-profile-sm.jpg`}
-                            alt=""
-                            width={32}
-                            height={32}
-                            className="rounded-full mt-0.5"
-                          />
-                        ) : (
-                          <UserAvatarPlaceholder size="sm" />
-                        )}
-                        <div className="flex flex-col gap-1 min-w-0">
-                          <Link
-                            href={`/members/${row.slug || row._id}`}
-                            className="text-sm font-medium text-foreground hover:underline truncate"
-                          >
-                            {row.screenname}
-                          </Link>
-                          {missing.length > 0 ? (
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs text-muted-foreground">
-                                {t('referrals_citizen_missing_label')}
-                              </span>
-                              {missing.map((step) => (
-                                <span
-                                  key={step}
-                                  className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent"
-                                >
-                                  {step}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              {t('referrals_citizen_requirements_met')}
-                            </span>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
           </section>
         ) : null}
 

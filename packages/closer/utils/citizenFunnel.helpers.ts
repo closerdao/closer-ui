@@ -10,7 +10,6 @@ import {
   CitizenAtRiskReason,
   CitizenFunnelTab,
   CitizenFunnelUserSignals,
-  CitizenFunnelVouch,
   CitizenPresenceStatus,
   CitizenRecommendedScore,
 } from '../types/citizenFunnel';
@@ -114,25 +113,6 @@ export const resolveCitizenshipFunnelConfig = (
     config?.presenceReminderMonths ?? DEFAULT_AT_RISK_MONTHS,
   ),
 });
-
-export const isCitizenRole = (roles: string[] | undefined): boolean =>
-  Boolean(roles?.includes('member') || roles?.includes('citizen'));
-
-export const hasCitizenshipApplicationInProgress = (user: {
-  roles?: string[];
-  citizenship?: {
-    why?: string | null;
-    status?: string | null;
-    appliedAt?: string | Date | null;
-  } | null;
-}): boolean => {
-  if (isCitizenRole(user.roles)) return false;
-  return Boolean(
-    user.citizenship?.why ||
-    user.citizenship?.status ||
-    user.citizenship?.appliedAt,
-  );
-};
 
 export const isFoundingCitizen = (
   signals: Pick<
@@ -293,147 +273,6 @@ export const scoreCitizenRecommendation = (
   };
 };
 
-export const buildApplicationsWhere = () => ({
-  $and: [
-    { roles: { $nin: ['member', 'citizen'] } },
-    {
-      $or: [
-        { 'citizenship.appliedAt': { $exists: true } },
-        { 'citizenship.why': { $exists: true, $ne: '' } },
-        { 'citizenship.status': { $exists: true } },
-      ],
-    },
-  ],
-});
-
-export const buildCitizensWhere = () => ({
-  roles: { $in: ['member', 'citizen'] },
-});
-
-/**
- * `stats.all_time.presence` is the only nights field the API will accept.
- * `where` keys are checked against the user model's field list before the query
- * runs, and a top-level `presence` field does not exist there — so the legacy
- * `$or` fallback did not widen the query, it made the whole request 400.
- */
-export const buildRecommendedWhere = (minNights: number) => ({
-  roles: { $nin: ['member', 'citizen'] },
-  'stats.all_time.presence': { $gte: minNights },
-});
-
-export const extractTokenBalance = (user: any): number => {
-  const wallet = user?.stats?.wallet;
-  return Number(wallet?.tdf ?? wallet?.TDF ?? user?.tokenBalance ?? 0) || 0;
-};
-
-export const extractTotalNights = (user: any): number => {
-  return (
-    Number(
-      user?.stats?.all_time?.presence ??
-        user?.stats?.presence?.totalNights ??
-        user?.presence ??
-        0,
-    ) || 0
-  );
-};
-
-/**
- * `vouched` arrives as an Immutable List on the platform path and a plain array
- * from a raw API read, and each entry can itself be an Immutable Map.
- */
-export const extractVouches = (user: any): CitizenFunnelVouch[] => {
-  const raw = user?.vouched;
-  const list =
-    typeof raw?.toJS === 'function'
-      ? raw.toJS()
-      : typeof raw?.toArray === 'function'
-        ? raw.toArray()
-        : Array.isArray(raw)
-          ? raw
-          : [];
-  return list.map((entry: any) => {
-    const vouch = typeof entry?.toJS === 'function' ? entry.toJS() : entry;
-    return {
-      vouchedBy: vouch?.vouchedBy ?? null,
-      vouchedAt: vouch?.vouchedAt ?? null,
-      message: vouch?.message ?? null,
-    };
-  });
-};
-
-export const extractVouchCount = (user: any): number =>
-  extractVouches(user).length;
-
-/** `stats.wallet` holds the $TDF, $Presence and $Sweat balances. */
-export const extractWalletBalance = (user: any, key: string): number =>
-  Number(user?.stats?.wallet?.[key] ?? 0) || 0;
-
-const toFiniteOrNull = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === '') return null;
-  const num = Number(value);
-  return Number.isFinite(num) ? num : null;
-};
-
-export const mapUserToFunnelSignals = (
-  user: any,
-  extras: Partial<
-    Pick<
-      CitizenFunnelUserSignals,
-      | 'financedTokens'
-      | 'hasDelinquentFinancePlan'
-      | 'nightsInMaintenanceWindow'
-      | 'votesInPrimaryWindow'
-      | 'votesInAltWindow'
-      | 'totalNights'
-      | 'minVouchesNeeded'
-    >
-  > = {},
-): CitizenFunnelUserSignals => {
-  const roles: string[] = Array.isArray(user?.roles) ? user.roles : [];
-  const totalNights =
-    extras.totalNights !== undefined
-      ? extras.totalNights
-      : extractTotalNights(user);
-
-  const vouches = extractVouches(user);
-
-  return {
-    userId: String(user?._id || ''),
-    screenname: user?.screenname,
-    slug: user?.slug,
-    email: user?.email,
-    photo: user?.photo ?? null,
-    roles,
-    created: user?.created ?? null,
-    lastActive: user?.lastactive ?? null,
-    citizenshipAppliedAt: user?.citizenship?.appliedAt ?? null,
-    citizenshipStatus: user?.citizenship?.status ?? null,
-    citizenshipWhy: user?.citizenship?.why ?? null,
-    citizenshipDate: user?.citizenship?.date ?? null,
-    citizenshipTokensToFinance: toFiniteOrNull(
-      user?.citizenship?.tokensToFinance,
-    ),
-    citizenshipTotalToPayInFiat: toFiniteOrNull(
-      user?.citizenship?.totalToPayInFiat,
-    ),
-    tokenBalance: extractTokenBalance(user),
-    presenceBalance: extractWalletBalance(user, 'presence'),
-    sweatBalance: extractWalletBalance(user, 'sweat'),
-    walletAddress: user?.walletAddress ?? null,
-    kycPassed: Boolean(user?.kycPassed),
-    subscriptionPlan: user?.subscription?.plan ?? null,
-    financedTokens: extras.financedTokens ?? 0,
-    hasDelinquentFinancePlan: extras.hasDelinquentFinancePlan ?? false,
-    totalNights,
-    nightsInMaintenanceWindow: extras.nightsInMaintenanceWindow ?? null,
-    vouchCount: vouches.length,
-    vouches,
-    votesInPrimaryWindow: extras.votesInPrimaryWindow ?? null,
-    votesInAltWindow: extras.votesInAltWindow ?? null,
-    minVouchesNeeded: extras.minVouchesNeeded,
-  };
-};
-
 const proposalHasVoteBuckets = (proposal: {
   votes?: {
     yes?: unknown;
@@ -493,26 +332,5 @@ export const sortRecommendedByScore = <
     if (b.nights !== a.nights) return b.nights - a.nights;
     return b.tokens - a.tokens;
   });
-
-export const countStages = (
-  rows: CitizenFunnelUserSignals[],
-  config: Pick<
-    ResolvedCitizenshipFunnelConfig,
-    'minStayDuration' | 'tokensRequired' | 'minVouches'
-  >,
-): Record<CitizenApplicationStage | 'citizen', number> => {
-  const counts = CITIZEN_APPLICATION_STAGES.reduce(
-    (acc, stage) => {
-      acc[stage] = 0;
-      return acc;
-    },
-    { citizen: 0 } as Record<CitizenApplicationStage | 'citizen', number>,
-  );
-  rows.forEach((signals) => {
-    const stage = deriveApplicationStage(signals, config);
-    counts[stage] += 1;
-  });
-  return counts;
-};
 
 export { CITIZEN_APPLICATION_STAGES };

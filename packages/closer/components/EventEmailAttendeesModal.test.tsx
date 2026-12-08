@@ -4,16 +4,6 @@ import { renderWithNextIntl } from '../test/utils';
 import { emailEventAttendees } from '../utils/events';
 import EventEmailAttendeesModal from './EventEmailAttendeesModal';
 
-jest.mock('../utils/api.js', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(() => Promise.resolve({ data: { results: [] } })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-  },
-  cdn: '',
-  formatSearch: (where: unknown) => JSON.stringify(where),
-}));
-
 jest.mock('../utils/events', () => ({ emailEventAttendees: jest.fn() }));
 
 const mockedPost = emailEventAttendees as jest.Mock;

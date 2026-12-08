@@ -22,9 +22,6 @@ const appSlug = z
   .default('closer');
 
 export const closerAppEnvShape = {
-  NEXT_PUBLIC_API_URL: optionalUrl.describe(
-    'Closer platform API base URL. Also used at build time by sync-build-config.',
-  ),
   NEXT_PUBLIC_PLATFORM_URL: optionalUrl.describe(
     'Canonical public URL for the deployed app. Used for sitemap and OG tags.',
   ),
@@ -81,10 +78,7 @@ export const closerAppEnvShape = {
 
 export const closerAppEnvSchema = z.object(closerAppEnvShape);
 
-export const requiredProvisioningEnvKeys = [
-  'NEXT_PUBLIC_API_URL',
-  'NEXT_PUBLIC_PLATFORM_URL',
-];
+export const requiredProvisioningEnvKeys = ['NEXT_PUBLIC_PLATFORM_URL'];
 
 export const env = createEnv({
   client: closerAppEnvShape,

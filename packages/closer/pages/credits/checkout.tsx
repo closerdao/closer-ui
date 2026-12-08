@@ -6,12 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 
 import CreditsCheckoutForm from '../../components/CreditsCheckoutForm';
-import CreditsCryptoPayment from '../../components/CreditsCryptoPayment';
 import CreditsListingPreview from '../../components/CreditsListingPreview';
-import {
-  type PaymentMethodTab,
-  PaymentMethodTabs,
-} from '../../components/PaymentMethodTabs';
 import {
   BackButton,
   Card,
@@ -93,9 +88,6 @@ const CreditsCheckoutPage: NextPage = () => {
     () => createStripePromise(paymentConfig, routed.accountId),
     [paymentConfig, routed.accountId],
   );
-  const isCryptoEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true' &&
-    Boolean(creditConfig?.allowCryptoPayment);
 
   const pricePerUnit = getCreditPricePerUnit(
     creditConfig,
@@ -118,15 +110,6 @@ const CreditsCheckoutPage: NextPage = () => {
   const [credits, setCredits] = useState(() =>
     parseCreditAmountFromQuery(router.query.amount, limits),
   );
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodTab>(() =>
-    !cardPaymentReady && isCryptoEnabled ? 'crypto' : 'card',
-  );
-
-  useEffect(() => {
-    if (!cardPaymentReady && isCryptoEnabled) {
-      setPaymentMethod('crypto');
-    }
-  }, [cardPaymentReady, isCryptoEnabled]);
 
   // The query is only readable after hydration on a statically served page,
   // so the amount from `?amount=` lands on the second render.
@@ -375,23 +358,8 @@ const CreditsCheckoutPage: NextPage = () => {
               {t('subscriptions_checkout_payment_subtitle')}
             </Heading>
 
-            {isCryptoEnabled && (
-              <PaymentMethodTabs
-                active={paymentMethod}
-                onChange={setPaymentMethod}
-                className="mb-6"
-              />
-            )}
-
             <div className="mb-10">
-              {paymentMethod === 'crypto' && isCryptoEnabled ? (
-                <CreditsCryptoPayment
-                  credits={credits}
-                  total={price.total}
-                  isEnabled={credits > 0}
-                  onSuccess={onSuccess}
-                />
-              ) : !cardPaymentReady ? (
+              {!cardPaymentReady ? (
                 <Information>{t('stay_create_card_unavailable')}</Information>
               ) : isPaymentEnabled ? (
                 <Elements
@@ -405,10 +373,6 @@ const CreditsCheckoutPage: NextPage = () => {
                     onSuccess={onSuccess}
                   />
                 </Elements>
-              ) : isCryptoEnabled ? (
-                <Information>
-                  {t('credits_checkout_card_disabled_use_crypto')}
-                </Information>
               ) : (
                 <ErrorMessage error={t('checkout_payment_disabled_error')} />
               )}
