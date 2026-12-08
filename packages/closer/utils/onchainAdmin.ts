@@ -32,7 +32,7 @@ type SyncBatchesInput = Parameters<
   typeof trpc.safe.syncDistributionBatches.mutate
 >[0];
 
-// tRPC carries legacy's `code` and error details in `data.debug`; getApiErrorDetails reads them off an axios error body.
+// tRPC carries legacy's `code` and error details in `data.debug`; getApiErrorDetails reads them off `response.data`.
 const throwOnchainError = (error: unknown): never => {
   const apiError = toApiError(error) as { response?: { data: object } };
   if (apiError.response) {
@@ -41,7 +41,7 @@ const throwOnchainError = (error: unknown): never => {
       (error as { data?: { debug?: object } }).data?.debug,
     );
   }
-  throw Object.assign(apiError, { isAxiosError: true });
+  throw apiError;
 };
 
 export const postSafeProposal = async (

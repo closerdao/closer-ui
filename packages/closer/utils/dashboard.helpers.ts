@@ -1,6 +1,5 @@
 import { BigNumber } from '@ethersproject/bignumber';
 import { formatEther } from '@ethersproject/units';
-import axios from 'axios';
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
@@ -532,19 +531,23 @@ export const getTokenSales = (txs: TokenTransaction[]): SalesResult => {
   };
 };
 
+const getJson = async (url: string) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
+
 export const getAllTokenTransactions = async () => {
   try {
     const celoApiBaseUrl = 'https://explorer.celo.org/mainnet/api';
     const latestBlockUrl =
       'https://explorer.celo.org/mainnet/api?module=block&action=eth_block_number';
 
-    const latestBlockResponse = await axios.get(latestBlockUrl);
-    const data = latestBlockResponse.data;
+    const data = await getJson(latestBlockUrl);
     const latestBlockNumber = parseInt(data.result, 16);
     const oldBlockNumber = Math.max(0, latestBlockNumber - 10000000);
     const apiUrl = `${celoApiBaseUrl}?module=token&action=tokentx&contractaddress=${BLOCKCHAIN_DAO_TOKEN.address}&fromBlock=${oldBlockNumber}&toBlock=${latestBlockNumber}`;
-    const response = await axios.get(apiUrl);
-    const tokenTransactions = response.data.result;
+    const tokenTransactions = (await getJson(apiUrl)).result;
 
     return tokenTransactions;
   } catch (error) {

@@ -278,7 +278,7 @@ const MemberPage = ({
       setIsSavingAbout(true);
       setAboutError(null);
       // platform patch never rejects — a failed request comes back as a
-      // PATCH_ERROR action carrying the axios error, so check for it here.
+      // PATCH_ERROR action carrying the API error, so check for it here.
       const action = await patchMe(platform, currentUser?._id as string, {
         about: aboutDraft,
       });

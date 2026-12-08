@@ -22,7 +22,7 @@ export {
   toApiError,
 } from './trpcBase';
 
-// The axios 401 interceptor: an anonymous caller retries once on a fresh interaction session; then one refresh through the shared promise and cross-tab lock, one retry.
+// On a 401 an anonymous caller retries once on a fresh interaction session; then one refresh through the shared promise and cross-tab lock, one retry.
 const refreshOnUnauthorized: TRPCLink<AppRouter> =
   () =>
   ({ op, next }) =>
@@ -139,7 +139,7 @@ const createClient = (readToken: () => string | undefined) =>
       refreshOnUnauthorized,
       httpBatchLink({
         url: process.env.NEXT_PUBLIC_TRPC_URL ?? '',
-        // As the axios request interceptor: a browser gets its interaction session first, then sends it beside the token.
+        // A browser gets its interaction session first, then sends it beside the token.
         async headers() {
           await ensureInteractionSession();
           const token = readToken();

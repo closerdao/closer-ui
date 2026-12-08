@@ -97,7 +97,7 @@ describe('trpc client', () => {
     expect(new Headers(init.headers).has('x-interaction-session')).toBe(false);
   });
 
-  it('gets the interaction session first and sends it, as the axios interceptor', async () => {
+  it('gets the interaction session first and sends it', async () => {
     mockGetAccessToken.mockReturnValue('jwt-123');
     mockSessionKey.mockReturnValue('session-key');
     respond(200, [{ result: { data: [] } }]);
@@ -348,7 +348,7 @@ describe('toApiError', () => {
     });
   });
 
-  it('reports an HTTP error without a JSON body the way axios does', async () => {
+  it('reports an HTTP error without a JSON body as "Something went wrong"', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('<html>502 Bad Gateway</html>', {
         status: 502,
@@ -363,7 +363,7 @@ describe('toApiError', () => {
     );
   });
 
-  it('reports an unreachable API the way axios does', async () => {
+  it('reports an unreachable API as "Network Error"', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
 
     const error = await failureOf(trpc.food.list.query());

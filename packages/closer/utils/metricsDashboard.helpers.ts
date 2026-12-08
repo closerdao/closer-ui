@@ -7,7 +7,7 @@ import type {
   TokenFunnelResults,
 } from '../types/metricsDashboard';
 
-// The `error` text of a failed read: axios's response body, or the same shape the tRPC path throws.
+// The `error` text of a failed read, off the `response.data` toApiError builds.
 export function readMetricsApiMessage(err: unknown): string | null {
   const d = (err as { response?: { data?: unknown } } | null)?.response?.data;
   if (

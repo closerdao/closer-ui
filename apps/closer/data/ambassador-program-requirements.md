@@ -6,8 +6,8 @@ Source: Ambassador Guide (Bart, Nov 2025) + product constraints below. This is a
 
 - **Ambassadors are users with affiliate status.** Signing up as Ambassador sets `user.affiliate` (existing field). Rewards, dashboards, and commission tiers reuse `AffiliateConfig` (stays / events / subscriptions / token sales / products). Do **not** build a parallel 5%/10% commission engine; guide percentages are commercial narrative—actual rates are admin-configurable affiliate rates.
 - **Badge / role:** Ambassadors are identifiable via affiliate status plus a visible **Ambassador** badge (and optionally `roles` containing `ambassador` for filtering/admin). UI copy on closer.earth can say “Ambassador” while backend storage remains affiliate-backed.
-- **Village entity = `Village`** via base CRUD `/village` ([closer-api#493](https://github.com/closerdao/closer-api/pull/493), merged). UI must not overload volunteer `Project`.
-- **Edit ACL:** Ambassador and village owner are both in `Village.managedBy` (baseFields). Creators/managers may PATCH village fields.
+- **Village entity = `Village`** via the tRPC `village` router. UI must not overload volunteer `Project`.
+- **Edit ACL:** Ambassador and village owner are both in `Village.managedBy` (baseFields). Creators/managers may update village fields.
 - **Deployments via Procurement.** Tier 1 has **€0 setup**. Customers subscribe at **€49/month (first month free)**; then Ambassador or customer **requests app deployment**. Deploy is **human-gated initially** (Procurement app), automated later.
 
 ## Current baseline
@@ -15,8 +15,8 @@ Source: Ambassador Guide (Bart, Nov 2025) + product constraints below. This is a
 | Area               | Today                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------- |
 | Ambassador product | Affiliate + friend-referral exist; Ambassador branding on closer.earth                 |
-| Map                | API-backed `/village` with static pin fallback                                         |
-| Villages API       | Base CRUD `/village` (merged closer-api#493)                                           |
+| Map                | API-backed `village.list` with static pin fallback                                     |
+| Villages API       | tRPC `village` router                                                                  |
 | Deployments        | Procurement app (human-gated queue in closer.earth admin)                              |
 | Rewards            | Affiliate dashboards under `/affiliate`, `/settings/affiliate`, `/dashboard/affiliate` |
 
@@ -65,9 +65,9 @@ flowchart LR
 
 ### F1. Ambassador page + profiles
 
-### F2. API-backed regenerative map (`GET /village`)
+### F2. API-backed regenerative map (`village.list`)
 
-### F3. Add & manage villages on the map (Tier 0) — `POST/PATCH /village`
+### F3. Add & manage villages on the map (Tier 0) — `village.create` / `village.update`
 
 ### F4. Attribution & rewards (affiliate reuse via `referredBy`)
 
@@ -120,8 +120,8 @@ See [ambassador-phase3-network-epics.md](./ambassador-phase3-network-epics.md).
 | `/settings/affiliate`     | Earnings (existing)             |
 | `/dashboard/deploy-queue` | Human-gated Procurement handoff |
 
-Types: `packages/closer/types/village.ts`. API: base CRUD `/village`.
+Types: `packages/closer/types/village.ts`. API: the tRPC `village` router.
 
 ## API reference
 
-See [village-api.md](./village-api.md). Merged backend: [closer-api#493](https://github.com/closerdao/closer-api/pull/493).
+See [village-api.md](./village-api.md).

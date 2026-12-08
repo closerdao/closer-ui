@@ -40,7 +40,7 @@ const validationMessage = (message: string, zodError: FlattenedZodError) => {
 
 type ErrorData = { httpStatus?: number; zodError?: FlattenedZodError | null };
 
-// Reshapes a tRPC failure into the axios error parseMessageFromError reads (`response.data.error`).
+// Reshapes a tRPC failure into the error parseMessageFromError reads (`response.data.error`).
 export const toApiError = (error: unknown): unknown => {
   if (!(error instanceof TRPCClientError)) return error;
   const data = error.data as ErrorData | undefined;
@@ -64,7 +64,7 @@ export const throwApiError = (error: unknown): never => {
   throw toApiError(error);
 };
 
-// Legacy's 404 body is `{ results: null }` with no error text, as axios rejected it.
+// A 404 keeps the `{ results: null }` body and status-code message the callers check for.
 export const throwApiErrorWithLegacy404 = (error: unknown): never => {
   if (
     error instanceof TRPCClientError &&
