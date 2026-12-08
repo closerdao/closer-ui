@@ -195,7 +195,7 @@ describe('StayHostActions', () => {
       booking,
       refund: {
         refundVal: 50,
-        stripe: { status: 'failed-before-create', error: 'card_declined' },
+        stripe: { status: 'failed', error: 'card_declined' },
       },
     });
     renderWithNextIntl(<Harness status="paid" onStayChange={onStayChange} />);
@@ -208,6 +208,53 @@ describe('StayHostActions', () => {
       await screen.findByText(/the refund failed: card_declined/),
     ).toBeInTheDocument();
     expect(onStayChange).toHaveBeenCalledWith(booking);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('unticks the cancel confirm when the target status changes', async () => {
+    renderWithNextIntl(<Harness status="confirmed" />);
+
+    await chooseCancelled();
+    await userEvent.click(screen.getByLabelText(/This cannot be undone/));
+    await userEvent.selectOptions(
+      screen.getByLabelText('New status'),
+      'pending',
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText('New status'),
+      'cancelled',
+    );
+
+    expect(screen.getByLabelText(/This cannot be undone/)).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('a non-cancel target sets the status with the reason and asks no confirm', async () => {
+    mockedSetStatus.mockResolvedValue({ _id: 'stay_1', status: 'pending' });
+    renderWithNextIntl(<Harness status="confirmed" />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Host actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Set status' }));
+    await userEvent.selectOptions(
+      screen.getByLabelText('New status'),
+      'pending',
+    );
+
+    expect(
+      screen.queryByLabelText(/This cannot be undone/),
+    ).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Reason'), 'Back to review');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(mockedSetStatus).toHaveBeenCalledWith(
+        'stay_1',
+        'confirmed',
+        'pending',
+        'Back to review',
+      ),
+    );
+    expect(mockedCancel).not.toHaveBeenCalled();
   });
 
   it.each([

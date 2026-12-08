@@ -21,12 +21,15 @@ const SetStatusAction = ({ stayId, status, onDone, onClose }: Props) => {
   const targets = hostSettableStatuses(status);
   const [target, setTarget] = useState<StayStatus | ''>('');
   const [cancelConfirmed, setCancelConfirmed] = useState(false);
+  const [isCancelled, setIsCancelled] = useState(false);
   const isCancel = target === 'cancelled';
 
   return (
     <HostReasonModal
       title={t('host_actions_set_status')}
-      canSubmit={Boolean(target) && (!isCancel || cancelConfirmed)}
+      canSubmit={
+        Boolean(target) && !isCancelled && (!isCancel || cancelConfirmed)
+      }
       withReason={!isCancel}
       onClose={onClose}
       onSubmit={async (reason) => {
@@ -37,8 +40,9 @@ const SetStatusAction = ({ stayId, status, onDone, onClose }: Props) => {
         }
         const { booking, refund } = await cancelStay(stayId);
         await onDone(booking);
-        // The API still cancels when Stripe refuses the refund before creating one; keep the modal open to say so.
-        if (refund?.stripe?.status === 'failed-before-create') {
+        setIsCancelled(true);
+        // If the response reports the refund did not go through, tell the host.
+        if (String(refund?.stripe?.status ?? '').startsWith('failed')) {
           throw new Error(
             t('host_actions_cancel_refund_failed', {
               error: String(refund.stripe.error ?? ''),
@@ -56,7 +60,10 @@ const SetStatusAction = ({ stayId, status, onDone, onClose }: Props) => {
             id="host-status"
             className={FIELD_CONTROL_CLASS}
             value={target}
-            onChange={(event) => setTarget(event.target.value as StayStatus)}
+            onChange={(event) => {
+              setTarget(event.target.value as StayStatus);
+              setCancelConfirmed(false);
+            }}
           >
             <option value="" disabled>
               {formatStatus(status)}
