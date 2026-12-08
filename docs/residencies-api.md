@@ -1,9 +1,7 @@
 # Volunteer residencies — how closer-ui talks to the API
 
-Everything lives under `/residencies`. `POST /residency-agreements` and
-`GET /residency-agreements` no longer exist and return 404; they never shipped
-outside api-47, so there is no compatibility shim and nothing in this repo
-should reference them.
+Agreement operations go through the tRPC `residency` router; the client wrappers are in
+`utils/residencies.ts`. Room availability and payment use the `stay` procedures named below.
 
 ## What this flow is, and what it must not look like
 
@@ -30,29 +28,29 @@ what the API is built to preserve, and the UI has to preserve it too:
   end participation at any time. Never render a countdown, a penalty warning,
   a refund percentage or a "you committed to N months" line.
 - Paid team roles are arranged separately under a work or services contract and
-  do not come through these endpoints.
+  do not come through these procedures.
 
-## Endpoints
+## Procedures
 
-| Method | Path                       | Who                            | What                                                        |
-| ------ | -------------------------- | ------------------------------ | ----------------------------------------------------------- |
-| POST   | `/residencies/apply`       | any member                     | Sign the agreement, book the stay, file the season          |
-| GET    | `/residencies`             | any member                     | The caller's own agreements (all of them, for a space-host) |
-| POST   | `/residencies/:id/approve` | space-host                     | Countersign for the association, activate the stay          |
-| POST   | `/residencies/:id/cancel`  | the volunteer, or a space-host | End participation, release the stay                         |
+| Procedure                     | Who                            | What                                                        |
+| ----------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| `residency.submitApplication` | any member                     | Sign the agreement, book the stay, file the season          |
+| `residency.list`              | any member                     | The caller's own agreements (all of them, for a space-host) |
+| `residency.approve`           | space-host                     | Countersign for the association, activate the stay          |
+| `residency.cancel`            | the volunteer, or a space-host | End participation, release the stay                         |
 
-All four are authenticated and return `{ results: … }`, or `{ error: "…" }`
-with a 400/401. The error messages are written to be shown to a volunteer, so
+All four need a signed-in caller. A refusal is a tRPC error with a 400/401
+status. The error messages are written to be shown to a volunteer, so
 render them directly — `parseMessageFromError` already does.
 
-## `POST /residencies/apply`
+## `residency.submitApplication`
 
 One request creates the stay and files the signed agreement atomically. **Do
-not create the stay client-side**: a `POST /stays` followed by a separate
+not create the stay client-side**: a `stay.create` followed by a separate
 agreement call leaves an orphan stay behind every time the second call fails.
-That is the whole reason this endpoint exists.
+That is the whole reason this procedure exists.
 
-`buildAgreementSubmission` in `utils/residency.helpers.ts` builds the body:
+`buildAgreementSubmission` in `utils/residency.helpers.ts` builds the input:
 `roleId`, `roleTitle`, `agreementVersion`, `stay` (or null), `agreementBody`,
 `acceptedAt`, `acknowledgedIds`, `selection`, `standing`, and a `program`
 carrying **only** `startDate` and `endDate`.
@@ -71,7 +69,7 @@ agreement, the two differ, and the response is the one that was signed. The
 roles page shows the returned agreement in `ResidencyAgreementCard` for exactly
 this reason.
 
-Response: `{ results: { agreement, stay } }`. The stay is a **`pending`**
+Returns `{ agreement, stay }`. The stay is a **`pending`**
 Booking — never self-confirmed, the same rule any team booking follows — or
 null for a self-housed volunteer. It waits for a space-host to approve. Two
 payment targets are written onto it from the server's program, and both are
@@ -129,10 +127,10 @@ the app, because a season holds a room for months.
 Open to residents is not the same thing as open _then_, and apply books a real
 stay — so a taken listing is a 400 arriving after the volunteer has read and
 agreed to a whole season. `useResidencyAvailability` asks
-`POST /stays/listing/:id/availability` about each resident listing over the
+`stay.listingAvailability` about each resident listing over the
 window on screen, with the same `{ adults: 1, isTeamBooking: true }` the
 agreement's stay carries; asking anything else would grey out rooms apply
-accepts. The per-listing endpoint rather than `/stays/search`: search filters
+accepts. The per-listing procedure rather than `stay.search`: search filters
 by what a listing is open for, so a room missing from its results is
 indistinguishable from a taken one, and it returns no calendar to count the
 clash off — the tool shows how many days of the window a room is spoken for,
@@ -140,7 +138,7 @@ because three nights inside a three-month season is a date to move rather than
 a dead end.
 
 It fails open. A room the platform could not answer for stays pickable: the
-endpoint checks again at apply time, and a flaky network is not a reason to
+procedure checks again at apply time, and a flaky network is not a reason to
 tell a volunteer the village is full.
 
 ### Rejections
@@ -151,7 +149,7 @@ unticked; dates outside the named season; listing not open to residents;
 `stay.listingId` ≠ `selection.accommodationId`; an overlapping live agreement.
 
 Config completeness is worth handling before the tool draws anything. The
-endpoint requires `associationName`, `legalFramework`, `agreementVersion`,
+procedure requires `associationName`, `legalFramework`, `agreementVersion`,
 `noticeWeeks`, `expenseReimbursementDays`, `presenceScaleMax`, `sweatRate`,
 `sweatMaxBonus`, `presenceTiers` and `seasons`. `parseResidencyConfig` treats
 the same set as required, and the page names whatever is missing one by one
@@ -170,22 +168,22 @@ visible `[•]` in the agreement rather than an empty clause. **An unset
 `providesInsurance` means no policy** — never render "the association insures
 you" off an unset box.
 
-## `GET /residencies`
+## `residency.list`
 
 The caller's own agreements; a space-host gets everyone's. Query: `roleId`,
 `stayId`, `status` (comma-separated), `limit` (1–100, default 50), and
-`mine=true` so a host can ask for just their own. Newest first, so there is no
+`mine: true` so a host can ask for just their own. Newest first, so there is no
 sort to send. Agreements are private and carry a confidentiality clause — only
 the volunteer who signed and a space-host can read one, and there is no public
 view to build.
 
-## `POST /residencies/:id/approve`
+## `residency.approve`
 
-Space-host only; body ignored. The association countersigns: the agreement
+Space-host only; input `{ id }`. The association countersigns: the agreement
 moves to `countersigned` with `countersignedBy` / `countersignedAt`, and the
 stay the season reserved moves `pending → confirmed`, then reconciles.
 
-Response `{ results: { agreement, stay } }`, `stay` null for a self-housed
+Returns `{ agreement, stay }`, `stay` null for a self-housed
 volunteer. **Read `stay.status` to decide what to show next:**
 
 - `paid` — nothing was owed (both targets 0, the normal case): done. Do not
@@ -214,10 +212,10 @@ This is the existing stay payment flow — nothing residency-specific. The
 volunteer is sent to the stay's payment page (`getBookingPaymentCheckoutPath`)
 and uses:
 
-- `POST /stays/:id/token-stake` — verifies the on-chain accommodation stake
+- `stay.stakeTokens` — verifies the on-chain accommodation stake
   against `stay.tokensTarget` and records it. Pass 1 of the settlement, the
   volunteer's own tokens.
-- `POST /stays/:id/checkout` then `/checkout/confirm` — for `stay.fiatTarget`,
+- `stay.checkout` then `stay.confirmCheckout` — for `stay.fiatTarget`,
   when it is above zero.
 
 **How much to stake, per night.** The server verifies each night on chain
@@ -233,8 +231,8 @@ per-night stake from. Two figures on the stay are **not** what to stake:
 - `stay.rentalToken` is 0 on every team booking.
 
 `tokensTarget` is the single source of truth for tokens owed, and `fiatTarget`
-for euros. Both survive a `PATCH /stays/:id/options` or
-`POST /stays/:id/payment-method` — the server refuses to rewrite a residency
+for euros. Both survive a `stay.setOptions` or
+`stay.setPaymentMethod` — the server refuses to rewrite a residency
 stay's targets from its (zero) team price lock — so the payment-method switch
 is withheld on a residency stay (`canChangeStayPaymentMethod`), and the token
 rail is offered once the stay is `confirmed` even though `volunteerInfo` would
@@ -249,17 +247,17 @@ or pay, and only when there is something.
 
 ### A residency stay cannot be edited on its own
 
-`POST /stays/:id/extend`, `/upgrade`, `/guests` and `/shorten` return 400 for
+Changing its dates, room or guests is refused with a 400 for
 a stay with `residencyAgreementId` — its dates and room are the agreement's
 frozen program, and changing them would leave the two disagreeing. The path to
-a different room or different dates is `POST /residencies/:id/cancel` followed
-by a fresh `POST /residencies/apply`. `/stay/[slug]` withholds those controls
+a different room or different dates is `residency.cancel` followed
+by a fresh `residency.submitApplication`. `/stay/[slug]` withholds those controls
 on a residency stay and says why, with a link to `/residencies`, rather than
 surfacing the error.
 
-## `POST /residencies/:id/cancel`
+## `residency.cancel`
 
-The volunteer or a space-host. Body: `{ "reason": "…" }`, optional, in the
+The volunteer or a space-host. Input `{ id, reason? }`, the reason in the
 leaver's own words.
 
 Either party may end participation at any time, without penalty and without
@@ -275,8 +273,8 @@ the button, not a penalty, and a space-host can always end one.
 The related stay is cancelled through the guest-cancellation path, releasing
 the room, and the agreement moves to `cancelled` with `cancelledBy`,
 `cancelledAt` and `cancelReason`. `cancelled` records that it happened — it is
-not a state machine and nothing is clawed back. Response
-`{ results: { agreement, stay, refund } }`; `refund` is a no-op shape for a
+not a state machine and nothing is clawed back. Returns
+`{ agreement, stay, refund }`; `refund` is a no-op shape for a
 booking with nothing paid on it, and needs no rendering.
 
 ## Emails
@@ -292,8 +290,8 @@ failures never fail the request.
 
 ## Checklist
 
-- [x] Client points at `/residencies/*`; no reference to `/residency-agreements` remains.
-- [x] The stay is not created client-side. One `POST /residencies/apply` does both.
+- [x] Agreement operations call the `residency` router only.
+- [x] The stay is not created client-side. One `residency.submitApplication` does both.
 - [x] The rendered program comes from the response, not from browser-side arithmetic.
 - [x] `seasonFiatOwed` line is hidden when 0.
 - [x] No euro figure appears for accommodation, meals, utilities, or the token allocation.

@@ -168,7 +168,7 @@ describe.each(cases)('$name', (c) => {
 });
 
 describe('lead procedure failures', () => {
-  it('reshapes a failed mutation into the axios error', async () => {
+  it('reshapes a failed mutation into the API error', async () => {
     const { TRPCClientError } =
       jest.requireActual<typeof import('@trpc/client')>('@trpc/client');
     procs.start.mutate.mockRejectedValue(

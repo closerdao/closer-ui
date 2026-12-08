@@ -5343,6 +5343,8 @@
   "host_actions_set_status_label": "Novo estado",
   "host_actions_set_status_none": "Uma estadia {status} não pode mudar de estado manualmente.",
   "host_actions_set_status_paid_note": "Pago e pagamento pendente não estão na lista: resultam dos pagamentos registados na estadia.",
+  "host_actions_cancel_confirm": "Cancel this stay. The guest is refunded by the cancellation policy, their tickets are released and they get the cancellation email. This cannot be undone.",
+  "host_actions_cancel_refund_failed": "The stay is cancelled, but the refund failed: {error}. Refund the guest in Stripe.",
   "host_actions_sync_stripe": "Sincronizar com o Stripe",
   "host_actions_sync_stripe_loading": "A pedir ao Stripe os pagamentos desta estadia…",
   "host_actions_sync_stripe_none": "O Stripe não tem pagamentos para esta estadia.",

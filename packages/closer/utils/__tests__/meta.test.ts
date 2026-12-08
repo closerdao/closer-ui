@@ -41,7 +41,7 @@ describe('fetchUrlPreview', () => {
     expect(meta.urlPreview.query).toHaveBeenCalledWith({ url: preview.url });
   });
 
-  it('reshapes a refused URL into the axios error', async () => {
+  it('reshapes a refused URL into the API error', async () => {
     meta.urlPreview.query.mockRejectedValue(
       new TRPCClientError('This URL cannot be previewed.', {
         result: {

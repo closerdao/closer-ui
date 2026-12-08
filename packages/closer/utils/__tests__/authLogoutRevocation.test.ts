@@ -5,8 +5,8 @@ import { revokeSession } from '../authSession';
  * Logout revokes the refresh token server-side (auth.logout) so the
  * token can't keep minting sessions after the user leaves. Revocation is
  * best-effort: local logout must complete even when the endpoint is missing
- * or down, and the call must bypass the api instance so a 401 can never
- * trigger the refresh-and-retry interceptor mid-logout.
+ * or down, and the call must go through plainTrpc so a 401 can never
+ * trigger the refresh-and-retry link mid-logout.
  */
 let accessToken: string | undefined;
 let refreshToken: string | undefined;

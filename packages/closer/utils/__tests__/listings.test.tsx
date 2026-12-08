@@ -99,7 +99,7 @@ describe('listings', () => {
     ).rejects.toMatchObject({ response: { status: 404 } });
   });
 
-  it('rejects a missing listing with the 404 axios gave', async () => {
+  it('rejects a missing listing with the legacy 404 shape', async () => {
     listing.get.query.mockRejectedValue(notFound());
 
     await expect(fetchListing('gone')).rejects.toMatchObject({

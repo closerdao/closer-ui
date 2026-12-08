@@ -133,7 +133,6 @@ export const registerForWebinar = async (
   input: WebinarInput,
 ): Promise<void> => {
   const result = await trpc.webinar.register.mutate(input).catch(throwApiError);
-  // tRPC skips the axios response interceptor that does this.
   applyInteractionIsHumanFromResponse(result);
 };
 

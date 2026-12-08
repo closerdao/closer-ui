@@ -53,7 +53,7 @@ describe('ticketsApi', () => {
     });
   });
 
-  it('rethrows a failure as the axios error the pages read', async () => {
+  it('rethrows a failure as the API error the pages read', async () => {
     const { TRPCClientError } = jest.requireActual('@trpc/client');
     ticket.init.mutate!.mockRejectedValue(
       new TRPCClientError('Sold out', {

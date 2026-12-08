@@ -1,22 +1,30 @@
-import axios from 'axios';
-
 import { fetchVillageEvents } from '../village.utils';
 
-const get = jest.spyOn(axios, 'get');
 const fest = { _id: 'e1', name: 'Fest' };
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  global.fetch = fetchMock;
+});
+afterAll(() => {
+  global.fetch = realFetch;
+});
+
+const answer = (body: unknown, ok = true) =>
+  fetchMock.mockResolvedValueOnce({ ok, json: async () => body });
 
 describe('fetchVillageEvents', () => {
-  beforeEach(() => get.mockReset());
-
-  it('reads the tRPC list first and drops hidden placeholders', async () => {
-    get.mockResolvedValueOnce({ data: { result: { data: [fest, {}] } } });
+  it('reads the tRPC list and drops hidden placeholders', async () => {
+    answer({ result: { data: [fest, {}] } });
 
     await expect(
       fetchVillageEvents('https://api.village.test/', 2),
     ).resolves.toEqual([fest]);
 
-    expect(get).toHaveBeenCalledTimes(1);
-    const url = new URL(get.mock.calls[0][0]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = new URL(fetchMock.mock.calls[0][0]);
     expect(url.origin + url.pathname).toBe(
       'https://api.village.test/trpc/event.list',
     );
@@ -27,29 +35,29 @@ describe('fetchVillageEvents', () => {
     });
   });
 
-  it('falls back to the legacy REST list', async () => {
-    get.mockRejectedValueOnce(new Error('404'));
-    get.mockResolvedValueOnce({ data: { results: [fest] } });
+  it('accepts a URL that already ends in /trpc', async () => {
+    answer({ result: { data: [fest] } });
 
     await expect(
-      fetchVillageEvents('https://api.village.test'),
+      fetchVillageEvents('https://api.village.test/trpc'),
     ).resolves.toEqual([fest]);
-    expect(get.mock.calls[1][0]).toMatch(
-      /^https:\/\/api\.village\.test\/event\?where=.*&sort_by=start&limit=3$/,
+    expect(fetchMock.mock.calls[0][0]).toMatch(
+      /^https:\/\/api\.village\.test\/trpc\/event\.list\?/,
     );
-    const where = new URL(get.mock.calls[1][0]).searchParams.get('where');
-    expect(JSON.parse(where as string)).toEqual({
-      end: { $gt: expect.any(String) },
-    });
   });
 
-  it('returns nothing when no API answers or the URL is unusable', async () => {
-    get.mockRejectedValue(new Error('down'));
-
+  it('returns nothing when the API fails or the URL is unusable', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('down'));
     await expect(
       fetchVillageEvents('https://api.village.test'),
     ).resolves.toEqual([]);
-    expect(get).toHaveBeenCalledTimes(3);
+
+    answer({ error: 'nope' }, false);
+    await expect(
+      fetchVillageEvents('https://api.village.test'),
+    ).resolves.toEqual([]);
+
     await expect(fetchVillageEvents('village.test')).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

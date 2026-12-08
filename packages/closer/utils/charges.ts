@@ -64,7 +64,7 @@ const toChargeFilter = (where: ChargeWhere): FilterInput => {
   return filter;
 };
 
-// As the axios response the call sites read `data.results` from.
+// Wrapped as `{ data: { results } }`, the shape the call sites read.
 export const listCharges = async <T = Charge>(
   where: ChargeWhere,
   { limit, page, sortBy }: ChargeListOptions = {},

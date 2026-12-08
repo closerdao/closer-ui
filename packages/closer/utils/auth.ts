@@ -38,7 +38,6 @@ export const login = async (input: LoginInput): Promise<LoginResult> => {
     .catch((error) => {
       throw toLoginError(error);
     });
-  // tRPC skips the axios response interceptor that does this.
   applyInteractionIsHumanFromResponse(session);
   return { ...session, results: user as unknown as User };
 };
@@ -81,7 +80,6 @@ export const signup = async (input: SignupInput): Promise<SignupResult> => {
   const { user, ...session } = await trpc.auth.signup
     .mutate(input)
     .catch(throwApiError);
-  // tRPC skips the axios response interceptor that does this.
   applyInteractionIsHumanFromResponse(session);
   return { ...session, results: user as unknown as User };
 };

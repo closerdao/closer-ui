@@ -25,10 +25,6 @@ export const closerAppEnvShape = {
   NEXT_PUBLIC_PLATFORM_URL: optionalUrl.describe(
     'Canonical public URL for the deployed app. Used for sitemap and OG tags.',
   ),
-  // NOTE: unlike apps/village-app, where NEXT_PUBLIC_PLATFORM is a legacy
-  // canonical-URL fallback, in apps/closer it carries the platform slug
-  // (e.g. "closer"). It is deliberately NOT validated as a URL here.
-  NEXT_PUBLIC_PLATFORM: optionalString,
   NEXT_PUBLIC_APP_NAME: appSlug,
   NEXT_PUBLIC_PLATFORM_NAME: optionalString.default('Closer'),
   NEXT_PUBLIC_DEFAULT_TIMEZONE: optionalString.default('Europe/Lisbon'),
@@ -93,6 +89,3 @@ export const appConfigFromEnv = {
 };
 
 export const platformUrl = env.NEXT_PUBLIC_PLATFORM_URL || '';
-
-/** Platform slug (e.g. "closer"), not a URL. See the note on the shape above. */
-export const platformSlug = env.NEXT_PUBLIC_PLATFORM || '';

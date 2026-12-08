@@ -102,7 +102,7 @@ describe('village procedures', () => {
     });
   });
 
-  it('rethrows a refusal as the axios-shaped error', async () => {
+  it('rethrows a refusal as the API error', async () => {
     const { TRPCClientError } = jest.requireActual('@trpc/client');
     const err = new TRPCClientError('Nope', {
       result: {

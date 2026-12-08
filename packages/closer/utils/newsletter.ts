@@ -10,7 +10,6 @@ export const subscribe = async (
   const result = await trpc.newsletter.subscribe
     .mutate(input)
     .catch(throwApiError);
-  // tRPC responses bypass the axios interceptor that applies `isHuman`.
   applyInteractionIsHumanFromResponse(result);
   return result;
 };

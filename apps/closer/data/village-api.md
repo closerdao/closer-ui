@@ -1,32 +1,30 @@
 # Village API (Ambassador program)
 
-Villages use the standard Closer base CRUD model route **`/village`** (same pattern as `/project`, `/event`, `/listing`).
+Villages are served by the tRPC `village` router. The client wrappers live in
+`packages/closer/utils/village.utils.ts`.
 
-Backend: [closer-api#493](https://github.com/closerdao/closer-api/pull/493) (merged), extended by
-[closer-api#544](https://github.com/closerdao/closer-api/pull/544) (deploy state on the model) and
-[closer-api#556](https://github.com/closerdao/closer-api/pull/556) (the deploy route).
+## Procedures
 
-## Base CRUD
+| Procedure             | Purpose                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| `village.create`      | Create village                                             |
+| `village.list`        | List, filtered                                             |
+| `village.get`         | Read one by `idOrSlug`                                     |
+| `village.update`      | Update (managers in `managedBy` + creator)                 |
+| `village.approve`     | Publish a draft onto the map                               |
+| `village.deploy`      | Ask procurement to build the village                       |
+| `village.resetDeploy` | Admin: drop a stuck, unmanaged deploy back to `subscribed` |
+| `village.inviteOwner` | Send the founder their first-login invite                  |
+| `village.suspend`     | Take a managed live village offline (admin/team)           |
+| `village.reactivate`  | Bring a managed suspended village back (admin/team)        |
+| `village.retire`      | Soft-delete a managed village for good (admin/team)        |
 
-| Method   | Path                         | Purpose                                                    |
-| -------- | ---------------------------- | ---------------------------------------------------------- |
-| `POST`   | `/village`                   | Create village                                             |
-| `GET`    | `/village`                   | List (`?where=…` via `formatSearch`)                       |
-| `GET`    | `/village/:idOrSlug`         | Read one                                                   |
-| `PATCH`  | `/village/:id`               | Update (managers in `managedBy` + creator)                 |
-| `DELETE` | `/village/:id`               | Soft-delete when permitted                                 |
-| `POST`   | `/village/:id/deploy`        | Ask procurement to build the village                       |
-| `POST`   | `/village/:id/reset-deploy`  | Admin: drop a stuck, unmanaged deploy back to `subscribed` |
-| `POST`   | `/villages/:id/invite-owner` | Send the founder their first-login invite                  |
-| `POST`   | `/village/:id/suspend`       | Take a managed live village offline (admin/team)           |
-| `POST`   | `/village/:id/reactivate`    | Bring a managed suspended village back (admin/team)        |
-| `POST`   | `/village/:id/retire`        | Soft-delete a managed village for good (admin/team)        |
-
-Note the two prefixes: the model routes are singular `/village`, `invite-owner` is plural `/villages`.
+For what each wrapper returns or throws, read `village.utils.ts`; the status tables below are the
+refusals the UI handles.
 
 ## Deploy
 
-`POST /village/:id/deploy`, body `{ notes? }`. Allowed for `admin`, the `team` role, or a member of
+`village.deploy`, input `{ id, notes? }`. Allowed for `admin`, the `team` role, or a member of
 the village's `managedBy`. Founders (`createdBy`) are **not** authorized yet — there is a TODO on the
 API for when the subscription gate lands, so the UI shows them the deploy card read-only.
 
@@ -34,20 +32,20 @@ The route writes `deployRequest` + `onboardingStatus: deploy_requested`, freezes
 procurement. Every later state is written onto the Village by procurement itself; nothing is marked
 by hand.
 
-| Status            | Meaning                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| `202` + Village   | Recorded and handed to procurement                                                 |
-| `202` + `warning` | Recorded, but procurement did not answer (5xx / timeout). Still `deploy_requested` |
-| `403`             | Caller may not deploy this village                                                 |
-| `409`             | A deploy is already requested or running                                           |
-| `422`             | No founder email, or an invalid slug                                               |
-| `503`             | Procurement is not configured                                                      |
+| Status              | Meaning                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| success             | Recorded and handed to procurement                                                 |
+| success + `warning` | Recorded, but procurement did not answer (5xx / timeout). Still `deploy_requested` |
+| `403`               | Caller may not deploy this village                                                 |
+| `409`               | A deploy is already requested or running                                           |
+| `422`               | No founder email, or an invalid slug                                               |
+| `503`               | Procurement is not configured                                                      |
 
 A 4xx from procurement is passed through verbatim as `{ error, code }` — surface that text.
 
 ## Reset deploy
 
-`POST /village/:id/reset-deploy`, no body. Admin only — 403 otherwise. Escape hatch for a village
+`village.resetDeploy`, input `{ id }`. Admin only — 403 otherwise. Escape hatch for a village
 stuck in the pipeline that procurement never actually picked up: a client-side `deployVillage`
 call that raced, or a deploy request that died before reaching procurement.
 
@@ -56,9 +54,8 @@ otherwise `409` with `{ error, code: 'reset_deploy_not_allowed' }`. The guard is
 atomically in the update filter (not a separate read-then-write) to avoid a race against a
 concurrent procurement write-back flipping `managed`. `404` for an unknown village.
 
-On success (`200`), writes `onboardingStatus: 'subscribed'`, `deployRequest.status: 'none'`,
-`deployError: null`, and returns the updated village as `{ results }` — the same envelope as every
-other village route. This is what unfreezes the slug again (`isVillageSlugFrozen` follows
+On success, writes `onboardingStatus: 'subscribed'`, `deployRequest.status: 'none'`,
+`deployError: null`, and returns the updated village. This is what unfreezes the slug again (`isVillageSlugFrozen` follows
 `onboardingStatus` + `managed`, with no special-casing needed for reset).
 
 ## Attribution
@@ -93,7 +90,7 @@ not on the model, so nothing returns it today.
   default `map_only`. Closer moves a village up to `deploy_requested`; procurement writes
   `deploying`, `failed`, `live` and `suspended`. `suspended` sits after `live` so a suspended
   village keeps its (frozen) subdomain for reactivation.
-- `deploy_requested` and `deploying` cannot be set by hand — the API rejects the PATCH.
+- `deploy_requested` and `deploying` cannot be set by hand — `village.update` rejects them.
 
 ## Criteria & project manager
 
@@ -103,7 +100,7 @@ not on the model, so nothing returns it today.
 
 ## Deploy state
 
-All of these are pipeline-owned: written by the deploy route or by procurement, never via PATCH.
+All of these are pipeline-owned: written by `village.deploy` or by procurement, never via `village.update`.
 
 - `deployRequest`: `{ status, requestedAt, requestedBy, notes, processedAt }`, where `status` is
   `none | requested | completed | failed`. There is no approve/reject step — pressing the CTA is the
@@ -115,16 +112,16 @@ All of these are pipeline-owned: written by the deploy route or by procurement, 
 - `appUrl` / `apiUrl`: procurement-authoritative once `managed`
 
 `platformSubscription`: `{ status, planPriceEur, trialStartedAt, subscribedAt, stripeSubscriptionId }`.
-Not on the model yet — the deploy route carries a `TODO(platformSubscription)` for the founder
+Not on the model yet — `village.deploy` carries a `TODO(platformSubscription)` for the founder
 gate. The client type is in place ahead of it; nothing returns it today.
 
 ## Lifecycle actions (suspend / reactivate / retire)
 
-ADR 0023 §3 (closer-procurement). `POST /village/:id/{suspend,reactivate,retire}`, admin or the
+ADR 0023 §3 (closer-procurement). `village.suspend`, `village.reactivate`, `village.retire`, input `{ id }`, admin or the
 `team` role only — 403 otherwise, narrower than Deploy's ACL (a village's own `managedBy`
 ambassador or its founder may deploy but not these).
 
-| Action       | Precondition                          | Body                                                 |
+| Action       | Precondition                          | Extra input                                          |
 | ------------ | ------------------------------------- | ---------------------------------------------------- |
 | `suspend`    | `onboardingStatus: live`              | —                                                    |
 | `reactivate` | `onboardingStatus: suspended`         | —                                                    |
@@ -136,8 +133,8 @@ refetch rather than assume the request already landed.
 
 | Status                               | Meaning                                                    |
 | ------------------------------------ | ---------------------------------------------------------- |
-| `202` + Village                      | Recorded and handed to procurement (`deployError` cleared) |
-| `202` + `warning`                    | Recorded, but procurement did not answer (5xx / timeout)   |
+| success                              | Recorded and handed to procurement (`deployError` cleared) |
+| success + `warning`                  | Recorded, but procurement did not answer (5xx / timeout)   |
 | `400` `confirm_slug_mismatch`        | `confirmSlug` did not equal the slug (retire only)         |
 | `400` `{action}_precondition_failed` | Village is not in the required status                      |
 | `403`                                | Caller is not admin/team                                   |
@@ -146,11 +143,11 @@ refetch rather than assume the request already landed.
 
 A 4xx from procurement is passed through verbatim as `{ error, code }`, same as Deploy.
 
-`retired` is a new terminal `onboardingStatus` (closer-api#578), ranked after `suspended` — it
+`retired` is a terminal `onboardingStatus`, ranked after `suspended` — it
 freezes the slug the same way `suspended` does (`isVillageSlugFrozen`) and is never hand-settable
-via PATCH, managed or not. Procurement retains a retired village's data for 90 days; Redeploy
-(the same `POST /village/:id/deploy` as any other redeploy) revives it within that window.
+via `village.update`, managed or not. Procurement retains a retired village's data for 90 days; Redeploy
+(the same `village.deploy` as any other redeploy) revives it within that window.
 
 ## ACL
 
-`managedBy` (baseFields) must include Ambassador and village owner. Base PATCH routes must authorize managers, not only `createdBy`.
+`managedBy` (baseFields) must include Ambassador and village owner. `village.update` authorizes managers, not only `createdBy`.

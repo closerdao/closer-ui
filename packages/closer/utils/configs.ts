@@ -5,7 +5,7 @@ type CreateInput = Parameters<typeof trpc.config.create.mutate>[0];
 type UpdateData = Parameters<typeof trpc.config.update.mutate>[0]['data'];
 type ReplaceData = Parameters<typeof trpc.config.replace.mutate>[0]['data'];
 
-// What the platform store reads off an axios response.
+// The `{ data: { results } }` shape the platform store reads.
 type Body = { data: { results: any } };
 const body = (results: unknown): Body => ({ data: { results } });
 

@@ -5701,6 +5701,8 @@
   "host_actions_set_status_label": "New status",
   "host_actions_set_status_none": "A {status} stay cannot be moved to another status by hand.",
   "host_actions_set_status_paid_note": "Paid and pending payment are not on this list: they follow from the payments recorded on the stay.",
+  "host_actions_cancel_confirm": "Cancel this stay. The guest is refunded by the cancellation policy, their tickets are released and they get the cancellation email. This cannot be undone.",
+  "host_actions_cancel_refund_failed": "The stay is cancelled, but the refund failed: {error}. Refund the guest in Stripe.",
   "host_actions_sync_stripe": "Sync with Stripe",
   "host_actions_sync_stripe_loading": "Asking Stripe for this stay's payments…",
   "host_actions_sync_stripe_none": "Stripe has no payments for this stay.",

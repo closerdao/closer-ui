@@ -119,7 +119,7 @@ describe('fetchUsers', () => {
     expect(user.list.query).toHaveBeenCalledWith({ ids: ['u1'] });
   });
 
-  it('reshapes a tRPC failure into the axios error', async () => {
+  it('reshapes a tRPC failure into the API error', async () => {
     user.list.query.mockRejectedValue(
       trpcError('BAD_REQUEST', 400, 'Invalid input'),
     );
@@ -461,7 +461,7 @@ describe('loadUsers', () => {
     ).toEqual([500, 1]);
   });
 
-  it('reshapes a failed load into the axios error the store keeps', async () => {
+  it('reshapes a failed load into the API error the store keeps', async () => {
     const platform = makePlatform();
     user.adminList.query.mockRejectedValue(
       trpcError(
