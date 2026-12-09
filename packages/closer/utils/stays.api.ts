@@ -1344,6 +1344,32 @@ export const reverseStayPayment = async (
   return stay as Stay;
 };
 
+export const submitStayCryptoClaim = async (
+  id: string,
+  txHash: string,
+): Promise<Stay> => {
+  const stay = await trpc.stay.submitCryptoClaim
+    .mutate({ id, txHash })
+    .catch(throwApiError);
+  return stay as Stay;
+};
+
+export const decideStayCryptoClaim = async (
+  id: string,
+  decision: 'approve' | 'reject',
+  txHash: string,
+  reason?: string,
+): Promise<Stay> => {
+  const procedure =
+    decision === 'approve'
+      ? trpc.stay.approveCryptoClaim
+      : trpc.stay.rejectCryptoClaim;
+  const stay = await procedure
+    .mutate({ id, txHash, ...(reason && { reason }) })
+    .catch(throwApiError);
+  return stay as Stay;
+};
+
 export const getStayChanges = async (
   id: string,
   page = 1,

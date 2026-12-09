@@ -20,6 +20,8 @@ import VolunteerApplicationDetail from '../../../components/VolunteerApplication
 import BookingSurface, {
   BookingSectionEyebrow,
 } from '../../../components/booking/bookingSurface';
+import CryptoPaymentClaimForm from '../../../components/booking/cryptoPaymentClaimForm';
+import CryptoPaymentClaimsPanel from '../../../components/booking/hostActions/cryptoPaymentClaimsPanel';
 import HostChangeHint from '../../../components/booking/hostActions/hostChangeHint';
 import HostReasonModal from '../../../components/booking/hostActions/hostReasonModal';
 import StayHostActions, {
@@ -58,7 +60,7 @@ import {
   VolunteerOpportunity,
 } from '../../../types';
 import { FoodOption } from '../../../types/food';
-import type { Stay } from '../../../types/stay';
+import type { CryptoPaymentClaim, Stay } from '../../../types/stay';
 import { formatAssignedUnits } from '../../../utils/assignedUnits.helpers';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import {
@@ -87,6 +89,7 @@ import {
   resolveLegacyListingStaySlugRedirect,
 } from '../../../utils/stayRouting.helpers';
 import {
+  FIAT_EPSILON,
   accommodationTokenTotalFromPriceLock,
   approveStayModification,
   approveStayRequest,
@@ -101,6 +104,7 @@ import {
   formatStakeNights,
   formatStayMoney,
   getStay,
+  isStayCollectingRemainingFiat,
   rejectStayRequest,
   splitStayAdjustment,
   updateStayOptions,
@@ -414,6 +418,15 @@ const StayBookingSummaryContent = ({
     return null;
   }, [status, bookingView]);
 
+  const fiatOwed = computeFiatOwedMoney(bookingView as unknown as Stay);
+  const cryptoClaims = (bookingView?.cryptoPaymentClaims ?? []).filter(
+    (claim): claim is CryptoPaymentClaim => Boolean(claim),
+  );
+  // Status only: the API takes claims in checkout statuses, never on a paid stay's held change.
+  const canClaimCryptoPayment =
+    isStayCollectingRemainingFiat({ status } as Pick<Stay, 'status'>) &&
+    fiatOwed.val > FIAT_EPSILON;
+
   const syncBookingFromServer = async () => {
     refetchHostNotes();
     try {
@@ -678,6 +691,24 @@ const StayBookingSummaryContent = ({
                 </Button>
               )}
             </BookingSurface>
+          )}
+
+          {isStayOwner && (
+            <CryptoPaymentClaimForm
+              stayId={_id}
+              claims={cryptoClaims}
+              canSubmit={canClaimCryptoPayment}
+              onSubmitted={syncBookingFromServer}
+            />
+          )}
+
+          {canManageBooking && (
+            <CryptoPaymentClaimsPanel
+              stayId={_id}
+              claims={cryptoClaims}
+              owed={fiatOwed}
+              onDone={syncBookingFromServer}
+            />
           )}
 
           {bookingView?.adminBookingReason && (

@@ -1,9 +1,14 @@
-import { TRPCClientError, createTRPCClient, httpLink } from '@trpc/client';
+import {
+  type TRPCClient,
+  TRPCClientError,
+  createTRPCClient,
+  httpLink,
+} from '@trpc/client';
 
 import type { AppRouter, FlattenedZodError } from '../api/router';
 
 // No headers, no refresh link and no interaction-session wait: for the session calls those depend on.
-export const plainTrpc = () =>
+export const plainTrpc = (): TRPCClient<AppRouter> =>
   createTRPCClient<AppRouter>({
     links: [httpLink({ url: process.env.NEXT_PUBLIC_TRPC_URL ?? '' })],
   });

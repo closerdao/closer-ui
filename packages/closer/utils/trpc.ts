@@ -1,4 +1,5 @@
 import {
+  type TRPCClient,
   type TRPCClientError,
   type TRPCLink,
   createTRPCClient,
@@ -153,7 +154,8 @@ const createClient = (readToken: () => string | undefined) =>
     ],
   });
 
-export const trpc = createClient(getAccessToken);
+export const trpc: TRPCClient<AppRouter> = createClient(getAccessToken);
 
 // A server render's own client, so a batch never carries another request's token.
-export const trpcFor = (token?: string) => createClient(() => token);
+export const trpcFor = (token?: string): TRPCClient<AppRouter> =>
+  createClient(() => token);
