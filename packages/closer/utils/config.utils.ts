@@ -325,3 +325,8 @@ export const saveConfigSection = async (
 
   await platform.config.getOne(slug, { force: true });
 };
+
+// The API takes config writes from admins only, whatever page access the RBAC config grants.
+export const canEditPlatformConfig = (
+  user?: { roles?: string[] } | null,
+): boolean => Boolean(user?.roles?.includes('admin'));

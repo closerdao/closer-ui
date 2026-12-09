@@ -5213,6 +5213,7 @@
   "first_steps_status_done": "Concluído",
   "first_steps_save": "Guardar",
   "first_steps_saved": "Guardado",
+  "platform_config_admin_only_notice": "Only admins can change these settings.",
   "first_steps_saving": "A guardar…",
   "first_steps_back": "Voltar",
   "first_steps_next": "Seguinte",

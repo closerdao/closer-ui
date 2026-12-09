@@ -2768,6 +2768,7 @@
   "first_steps_status_done": "Done",
   "first_steps_save": "Save",
   "first_steps_saved": "Saved",
+  "platform_config_admin_only_notice": "Only admins can change these settings.",
   "first_steps_saving": "Saving…",
   "first_steps_back": "Back",
   "first_steps_next": "Next",
