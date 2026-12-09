@@ -23,10 +23,13 @@ describe('useHostBookingList', () => {
     expect(hostList(result).page).toBe(3);
 
     act(() =>
-      result.current.setFilters({ ...DEFAULT_HOST_LIST_FILTERS, type: 'stay' }),
+      result.current.setFilters({
+        ...DEFAULT_HOST_LIST_FILTERS,
+        types: ['stay'],
+      }),
     );
 
-    expect(hostList(result)).toMatchObject({ page: 1, type: 'stay' });
+    expect(hostList(result)).toMatchObject({ page: 1, types: ['stay'] });
   });
 
   it('goes back to page 1 for a new search, never asking the old page of it', async () => {

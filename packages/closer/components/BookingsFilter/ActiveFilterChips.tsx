@@ -1,10 +1,7 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import {
-  BOOKING_TYPE_OPTIONS,
-  HOST_LIST_STATUS_OPTIONS,
-} from '../../constants';
+import { HOST_LIST_STATUS_OPTIONS } from '../../constants';
 import {
   HostListFilters,
   clearedFilters,
@@ -37,14 +34,19 @@ const ActiveFilterChips = ({ filters, onChange }: Props) => {
       )}`,
       clear: () => onChange({ ...filters, dateRange: null }),
     },
-    filters.type && {
+    filters.types.length > 0 && {
       key: 'type',
       label: t('bookings_chip_type', {
-        type:
-          BOOKING_TYPE_OPTIONS.find((option) => option.value === filters.type)
-            ?.label ?? filters.type,
+        type: filters.types
+          .map((type) => t(`bookings_filter_type_${type}`))
+          .join(', '),
       }),
-      clear: () => onChange({ ...filters, type: null, event: null }),
+      clear: () => onChange({ ...filters, types: [], event: null }),
+    },
+    filters.presence && {
+      key: 'presence',
+      label: t(`bookings_filter_presence_${filters.presence}`),
+      clear: () => onChange({ ...filters, presence: null }),
     },
     filters.event && {
       key: 'event',

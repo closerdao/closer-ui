@@ -11,7 +11,6 @@ import {
 import { useTranslations } from 'next-intl';
 
 import {
-  BOOKING_TYPE_OPTIONS,
   HOST_LIST_DEFAULT_STATUSES,
   HOST_LIST_STATUS_OPTIONS,
 } from '../../constants';
@@ -19,8 +18,11 @@ import { useEvents } from '../../utils/events';
 import {
   DateMode,
   DayRange,
+  HOST_BOOKING_TYPES,
   HostBookingType,
   HostListFilters,
+  PRESENCE_OPTIONS,
+  Presence,
   SortKey,
   formatDayRange,
   isEveryStatus,
@@ -112,11 +114,15 @@ const BookingsFilter = ({
         : [...filters.statuses, status],
     });
 
-  const setType = (value: string) =>
+  const toggleType = (type: HostBookingType) =>
     onChange({
       ...filters,
-      type: value === 'any' ? null : (value as HostBookingType),
-      event: null,
+      ...(filters.types.includes(type)
+        ? {
+            types: filters.types.filter((picked) => picked !== type),
+            ...(type === 'event' && { event: null }),
+          }
+        : { types: [...filters.types, type] }),
     });
 
   const setSortKey = (key: SortKey) =>
@@ -144,7 +150,8 @@ const BookingsFilter = ({
 
   const filterCount = [
     !isEveryStatus(filters.statuses),
-    filters.type !== null,
+    filters.types.length > 0,
+    filters.presence !== null,
     filters.event !== null,
   ].filter(Boolean).length;
 
@@ -280,28 +287,60 @@ const BookingsFilter = ({
                   </div>
                 </fieldset>
 
+                <fieldset aria-label={t('booking_requests_type')}>
+                  <span className="mb-1 block text-sm font-medium text-gray-700">
+                    {t('booking_requests_type')}
+                  </span>
+                  <div className="grid grid-cols-2 gap-x-3">
+                    {HOST_BOOKING_TYPES.map((type) => (
+                      <Checkbox
+                        key={type}
+                        id={`bookings-type-${type}`}
+                        className="mb-0"
+                        isChecked={filters.types.includes(type)}
+                        onChange={() => toggleType(type)}
+                      >
+                        <span className="text-sm">
+                          {t(`bookings_filter_type_${type}`)}
+                        </span>
+                      </Checkbox>
+                    ))}
+                  </div>
+                </fieldset>
+
                 <div>
                   <label
-                    htmlFor="bookings-type"
+                    htmlFor="bookings-presence"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    {t('booking_requests_type')}
+                    {t('bookings_filter_presence')}
                   </label>
                   <select
-                    id="bookings-type"
-                    value={filters.type ?? 'any'}
-                    onChange={(e) => setType(e.target.value)}
+                    id="bookings-presence"
+                    value={filters.presence ?? 'any'}
+                    onChange={(e) =>
+                      onChange({
+                        ...filters,
+                        presence:
+                          e.target.value === 'any'
+                            ? null
+                            : (e.target.value as Presence),
+                      })
+                    }
                     className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
                   >
-                    {BOOKING_TYPE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                    <option value="any">
+                      {t('bookings_filter_presence_any')}
+                    </option>
+                    {PRESENCE_OPTIONS.map((presence) => (
+                      <option key={presence} value={presence}>
+                        {t(`bookings_filter_presence_${presence}`)}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                {events && filters.type === 'event' && (
+                {events && filters.types.includes('event') && (
                   <div>
                     <label
                       htmlFor="bookings-event"
