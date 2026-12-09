@@ -2,9 +2,15 @@ import React from 'react';
 
 import { cdn } from '../utils/cdn';
 
-const ProfilePhoto = ({ user, size = '12', stack }) => {
+interface Props {
+  user?: { photo?: string | null; screenname?: string | null } | null;
+  size?: string;
+  stack?: boolean;
+}
+
+const ProfilePhoto = ({ user, size = '12', stack }: Props) => {
   const hasPhoto = Boolean(user?.photo);
-  const url = hasPhoto ? `${cdn}${user.photo}-profile-sm.jpg` : null;
+  const url = hasPhoto ? `${cdn}${user!.photo}-profile-sm.jpg` : null;
   const initials =
     user?.screenname &&
     user.screenname
@@ -20,14 +26,14 @@ const ProfilePhoto = ({ user, size = '12', stack }) => {
       } w-${size} h-${size} inline-flex justify-center items-center text-center rounded-full overflow-hidden bg-neutral${
         hasPhoto ? '' : ' text-muted-foreground'
       }`}
-      title={user?.screenname}
+      title={user?.screenname ?? undefined}
     >
       {hasPhoto ? (
         <img
           className="relative  object-cover w-full h-full"
-          src={url}
-          alt={user?.screenname}
-          title={user?.screenname}
+          src={url!}
+          alt={user?.screenname ?? undefined}
+          title={user?.screenname ?? undefined}
         />
       ) : (
         <span className="text-lg font-medium leading-none tracking-tight">

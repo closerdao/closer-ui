@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import { CURRENCIES_WITH_LABELS } from '../constants';
 
 const DEFAULT_CURRENCY = CURRENCIES_WITH_LABELS[0].value;
 
-const getCurrencyDisplay = (cur) => {
+const getCurrencyDisplay = (cur: string) => {
   const found = CURRENCIES_WITH_LABELS.find((opt) => opt.value === cur);
   return found ? `${found.symbol} - ${found.label}` : cur;
 };
 
 const DECIMAL_INPUT_PATTERN = /^\d*\.?\d*$/;
 
-const formatValForDisplay = (val) => {
+const formatValForDisplay = (val: unknown) => {
   if (val === undefined || val === null || Number.isNaN(Number(val))) {
     return '';
   }
@@ -20,28 +20,41 @@ const formatValForDisplay = (val) => {
   return String(n);
 };
 
-const parseDecimalInput = (raw) => {
+const parseDecimalInput = (raw: string) => {
   const s = String(raw).trim().replace(',', '.');
   if (s === '' || s === '.' || /\.$/.test(s)) return null;
   const n = parseFloat(s);
   return Number.isFinite(n) ? n : null;
 };
 
-const toNumber = (val) =>
+const toNumber = (val: unknown) =>
   val === undefined || val === null || Number.isNaN(Number(val))
     ? 0
     : Number(val);
+
+interface PriceValue {
+  val?: number | string | null;
+  cur?: string | null;
+}
+
+interface Props {
+  value?: PriceValue | null;
+  onChange?: (price: PriceValue & { val: number; cur: string }) => void;
+  placeholder?: string;
+  required?: boolean;
+  fixedCurrency?: string | false | null;
+}
 
 // The price itself lives in the parent — mirroring it into local state and
 // syncing that mirror back from `value` loops forever, because callers pass a
 // fresh object literal on every render. Only the in-progress text is local.
 const PriceEditor = ({
-  value = /** @type {any} */ (undefined),
-  onChange = /** @type {any} */ (undefined),
-  placeholder = /** @type {any} */ (undefined),
-  required = /** @type {any} */ (undefined),
-  fixedCurrency = /** @type {any} */ (null),
-}) => {
+  value,
+  onChange,
+  placeholder,
+  required,
+  fixedCurrency = null,
+}: Props) => {
   const cur = fixedCurrency || value?.cur || DEFAULT_CURRENCY;
   const val = value?.val;
 
@@ -53,7 +66,7 @@ const PriceEditor = ({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
-  const emitChange = (next) => {
+  const emitChange = (next: PriceValue & { val: number; cur: string }) => {
     if (onChange) onChange(next);
   };
 
@@ -82,7 +95,7 @@ const PriceEditor = ({
     setValDraft(formatValForDisplay(num));
   };
 
-  const handleValChange = (e) => {
+  const handleValChange = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(',', '.');
     if (raw !== '' && !DECIMAL_INPUT_PATTERN.test(raw)) return;
     setValDraft(raw);

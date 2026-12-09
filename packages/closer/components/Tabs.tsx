@@ -1,8 +1,21 @@
 import Link from 'next/link';
 
-import { useState } from 'react';
+import { type MouseEvent, type ReactNode, useState } from 'react';
 
-import PropTypes from 'prop-types';
+interface Tab {
+  title: string;
+  value?: string;
+  href?: string;
+  disabled?: boolean;
+  content?: ReactNode;
+  datePicker?: ReactNode;
+}
+
+interface Props {
+  tabs: Tab[];
+  onChange?: (tab: Tab) => void;
+  initialCurrentTab?: number;
+}
 
 const styleMap = {
   base: 'inline-block py-4 px-4 text-sm font-medium text-center rounded-t-lg',
@@ -12,11 +25,7 @@ const styleMap = {
   disabled: 'text-gray-400 cursor-not-allowed dark:text-gray-500',
 };
 
-const Tabs = ({
-  tabs,
-  onChange = /** @type {any} */ (undefined),
-  initialCurrentTab = 0,
-}) => {
+const Tabs = ({ tabs, onChange, initialCurrentTab = 0 }: Props) => {
   const [currentTab, setCurrentTab] = useState(initialCurrentTab);
 
   return (
@@ -28,7 +37,7 @@ const Tabs = ({
               <li className="mr-2" key={`${tab.value || index}`}>
                 <Link
                   href={tab.href || '#'}
-                  onClick={(e) => {
+                  onClick={(e: MouseEvent<HTMLAnchorElement>) => {
                     if (!tab.href) {
                       e.preventDefault();
                     }
@@ -59,10 +68,6 @@ const Tabs = ({
       </div>
     </>
   );
-};
-Tabs.propTypes = {
-  tabs: PropTypes.array,
-  onChange: PropTypes.func,
 };
 
 export default Tabs;

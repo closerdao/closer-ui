@@ -1,5 +1,15 @@
 import Link from 'next/link';
 
+interface Props {
+  loadPage: (page: number) => void;
+  queryParam?: string;
+  total?: number;
+  page?: number;
+  limit?: number;
+  maxPages?: number;
+  isInverted?: boolean;
+}
+
 const Pagination = ({
   loadPage,
   queryParam = 'page',
@@ -8,8 +18,8 @@ const Pagination = ({
   limit = 50,
   maxPages = 5,
   isInverted = false,
-}) => {
-  const totalPages = Math.ceil(total / limit);
+}: Props) => {
+  const totalPages = Math.ceil(Number(total) / limit);
   const pageOffset =
     totalPages > maxPages ? Math.max(Math.floor(page - maxPages / 2), 0) : 0;
 
@@ -50,7 +60,7 @@ const Pagination = ({
           )}
         </div>
         <div className="flex flex-row items-center gap-1">
-          {total > 0 &&
+          {Number(total) > 0 &&
             limit &&
             Array.from(
               '.'.repeat(Math.min(totalPages, maxPages)).split(''),

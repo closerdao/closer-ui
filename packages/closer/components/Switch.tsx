@@ -1,13 +1,31 @@
+import type { Dispatch, SetStateAction } from 'react';
+
+type StateSetter = Dispatch<SetStateAction<boolean>>;
+
+interface Props {
+  checked?: boolean;
+  disabled?: boolean;
+  name: string;
+  label?: string;
+  labelledBy?: string;
+  // Accepted from FormField but never applied.
+  className?: string;
+  onChange: (checked: boolean) => void;
+}
+
+const isStateSetter = (onChange: Props['onChange']): onChange is StateSetter =>
+  onChange.name.includes('dispatchSetState');
+
 const Switch = ({
   checked,
   disabled,
   name,
   label,
-  labelledBy = undefined,
+  labelledBy,
   onChange,
-}) => {
+}: Props) => {
   const handleChange = () => {
-    if (onChange.name.includes('dispatchSetState')) {
+    if (isStateSetter(onChange)) {
       onChange((prevChecked) => !prevChecked);
     } else {
       onChange(!checked);

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import type { List } from 'immutable';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
@@ -8,7 +9,27 @@ import { priceFormat } from '../utils/helpers';
 import { buildStayCreateListingHref } from '../utils/stayRouting.helpers';
 import Slider from './Slider';
 
-const ListingListPreview = ({ listing, isAdminPage, discounts }) => {
+// The fields this card reads from an Immutable listing record (`fromJS(Listing)`).
+interface ListingRecord {
+  get(
+    key: '_id' | 'slug' | 'name' | 'priceDuration' | 'description',
+  ): string | undefined;
+  get(key: 'photos'): List<string> | undefined;
+  get(key: 'fiatPrice'): unknown;
+  // Bug: an array is never a key here, so the `get([..., 'cur'])` calls below read undefined.
+  get(key: readonly string[]): undefined;
+  getIn(
+    path: readonly ['fiatPrice' | 'fiatHourlyPrice', 'val'],
+  ): number | undefined;
+}
+
+interface Props {
+  listing: ListingRecord;
+  isAdminPage?: boolean;
+  discounts?: { weekly?: number };
+}
+
+const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
   const t = useTranslations();
   const { user } = useAuth();
   const isHourlyBooking = listing.get('priceDuration') === 'hour';
@@ -22,23 +43,23 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }) => {
     }
     const dailyPrice = listing.getIn(['fiatPrice', 'val']);
     const weeklyDiscount = discounts?.weekly || 0;
-    return dailyPrice * (1 - weeklyDiscount) * 7;
+    return dailyPrice! * (1 - weeklyDiscount) * 7;
   };
 
   const weeklyPrice = getWeeklyPrice();
   const listingBookHref = buildStayCreateListingHref({
-    listingId: listing.get('_id'),
+    listingId: listing.get('_id')!,
   });
 
   return (
     <div className="flex flex-col bg-white rounded-lg border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
       <div className="aspect-[4/3] overflow-hidden bg-gray-100">
-        {listing.get('photos') && listing.get('photos').count() > 0 ? (
+        {listing.get('photos') && listing.get('photos')!.count() > 0 ? (
           <Slider
             link={listingBookHref}
             isListingPreview={true}
             slides={listing
-              .get('photos')
+              .get('photos')!
               .toJS()
               .map((id) => ({
                 image: `${cdn}${id}-post-md.jpg`,
@@ -78,7 +99,7 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }) => {
           <p
             className="text-xs text-gray-500 line-clamp-2"
             dangerouslySetInnerHTML={{
-              __html: listing.get('description').slice(0, 80),
+              __html: listing.get('description')!.slice(0, 80),
             }}
           />
         )}
