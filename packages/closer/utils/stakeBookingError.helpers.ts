@@ -136,3 +136,21 @@ export function formatStakeBookingErrorForUi(
 
   return '';
 }
+
+// The status check's own wording: both answers point at "Check again", which only its screen has.
+export function formatStakeCheckErrorForUi(
+  err: unknown,
+  t: StakeBookingErrorTranslator,
+): string {
+  const raw = parseMessageFromError(
+    err as Parameters<typeof parseMessageFromError>[0],
+  ).trim();
+  const missingNights = /^Missing payments for (.+)$/.exec(raw);
+  if (missingNights) {
+    return t('stay_stake_missing_nights', {
+      nights: sanitizeIntlPlaceholder(missingNights[1], 200),
+    });
+  }
+  if (raw === 'Network Error') return t('stay_stake_no_response');
+  return formatStakeBookingErrorForUi(err, t);
+}

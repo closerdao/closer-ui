@@ -1,5 +1,6 @@
 import {
   clearPendingStayTokenStake,
+  hasPendingStayTokenStake,
   readPendingStayTokenStake,
   writePendingStayTokenStake,
 } from '../stayTokenStakePendingStorage';
@@ -36,6 +37,14 @@ describe('stay token stake pending storage', () => {
   it('ignores progress for a different night selection', () => {
     writePendingStayTokenStake(stayId, '0xabc', nightsKey, 1);
     expect(readPendingStayTokenStake(stayId, 'different')).toBeNull();
+  });
+
+  it('reports a pending stake for any night selection until cleared', () => {
+    expect(hasPendingStayTokenStake(stayId)).toBe(false);
+    writePendingStayTokenStake(stayId, '0xabc', nightsKey, 1);
+    expect(hasPendingStayTokenStake(stayId)).toBe(true);
+    clearPendingStayTokenStake(stayId);
+    expect(hasPendingStayTokenStake(stayId)).toBe(false);
   });
 
   it('clears saved progress', () => {
