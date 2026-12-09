@@ -277,6 +277,7 @@
   "listing_no_listings_found": "No listings found",
   "listing_edit_prices_hourly_heading": "Hourly rental rates",
   "listing_edit_prices_hourly_disclaimer": "Only fill in hourly prices if this space is rented by the hour—for example, an office or meeting room. Overnight stays use the per-night rates above.",
+  "listing_edit_token_price_stored_currency": "Saved in {stored}. Changing the amount moves it to {token}, the community token.",
   "member_home_add_channel": "+add-channel",
   "member_list_see_profile": "See profile",
   "member_list_error_message": "No members.",

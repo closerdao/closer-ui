@@ -277,6 +277,7 @@
   "listing_no_listings_found": "Nenhum alojamento encontrado",
   "listing_edit_prices_hourly_heading": "Preços por hora",
   "listing_edit_prices_hourly_disclaimer": "Só precisa de preencher os preços por hora se este espaço for alugado à hora—por exemplo, um escritório ou sala de reuniões. Estadias com pernoita usam as tarifas por noite acima.",
+  "listing_edit_token_price_stored_currency": "Saved in {stored}. Changing the amount moves it to {token}, the community token.",
   "home_meta_description": "Uma comunidade de aldeia regenerativa — alojamentos, reservas, eventos e governança comunitária.",
   "member_home_add_channel": "+adicionar-canal",
   "member_list_see_profile": "Ver perfil",

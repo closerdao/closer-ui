@@ -103,6 +103,15 @@ const FormField = ({
         ? currencyConfig.fiatCur
         : null);
   const t = useTranslations();
+  const isTokenPrice = type === 'currency' && TOKEN_PRICE_FIELDS.includes(name);
+  const storedTokenCur = isTokenPrice && objectPath.get(data, name)?.cur;
+  const priceHint =
+    fixedCurrency && storedTokenCur && storedTokenCur !== fixedCurrency
+      ? t('listing_edit_token_price_stored_currency', {
+          stored: storedTokenCur,
+          token: fixedCurrency,
+        })
+      : hint;
 
   const [addTag, setAddTag] = useState('');
 
@@ -205,6 +214,7 @@ const FormField = ({
               placeholder={placeholder}
               required={required}
               fixedCurrency={fixedCurrency}
+              keepStoredCurrency={isTokenPrice}
             />
           )}
           {type === 'photos' && (
@@ -413,8 +423,8 @@ const FormField = ({
               onChange={(value) => update(name, value)}
             />
           )}
-          {hint && !error && (
-            <p className="text-xs text-gray-400 mt-1">{hint}</p>
+          {priceHint && !error && (
+            <p className="text-xs text-gray-400 mt-1">{priceHint}</p>
           )}
           {error && <p className="text-error text-sm mt-1">{error}</p>}
         </>
