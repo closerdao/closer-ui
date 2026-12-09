@@ -1,6 +1,7 @@
 import { blockchainConfig } from '../config_blockchain';
 import { CloserCurrencies } from '../types/currency';
 import { StayStatus } from '../types/stay';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 
 export const taxExemptionReasons = [
   {
@@ -254,7 +255,7 @@ export const CURRENCIES_WITH_LABELS = [
     label: 'Euros',
     symbol: '€',
   },
-  process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true'
+  isFeatureEnvEnabled('tokenSale')
     ? {
         value: blockchainConfig.BLOCKCHAIN_DAO_TOKEN.symbol,
         label: `${blockchainConfig.BLOCKCHAIN_DAO_TOKEN.symbol}`,

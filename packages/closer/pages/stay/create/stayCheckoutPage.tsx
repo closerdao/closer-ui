@@ -101,6 +101,7 @@ import { parseMessageFromError } from '../../../utils/common';
 import { getDietOptions, toSingleDiet } from '../../../utils/dietOptions';
 import { normalizeDiscountCode } from '../../../utils/discountCode';
 import { fetchEvent } from '../../../utils/events';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
 import { priceFormat } from '../../../utils/helpers';
 import { fetchListing } from '../../../utils/listings';
@@ -257,8 +258,7 @@ const StayCheckoutPage = ({
   // Invite emails link here as /stay/create/<stayId>?isFriend=true.
   const isFriend = normalizeIsFriendsBooking(router.query.isFriend);
 
-  const isBookingEnabled =
-    !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
@@ -1024,7 +1024,7 @@ const StayCheckoutContent = ({
     !!bookingSettings?.foodOptionEnabled &&
     !shouldSkipFood;
 
-  const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3Enabled = isFeatureEnvEnabled('web3Booking');
   const showPaymentTabs = showStripeCardInput && isWeb3Enabled;
   const showCryptoPayCta =
     (showPaymentTabs && paymentTab === 'crypto') ||

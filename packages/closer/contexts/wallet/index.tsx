@@ -5,6 +5,7 @@ import {
   useState,
 } from 'react';
 
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { WalletDispatchContext, WalletStateContext } from './hooks';
 
 export const WalletState = WalletStateContext;
@@ -50,6 +51,7 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   useEffect(() => {
+    // Literal read on purpose: the bundler only skips this chunk when it sees the env value inline.
     if (isMounted && process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true') {
       import('./WalletProviderWithReown').then((mod) => {
         setReownProvider(() => mod.WalletProviderWithReown);
@@ -67,7 +69,7 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
     );
   }
 
-  if (process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET !== 'true') {
+  if (!isFeatureEnvEnabled('web3Wallet')) {
     return <DefaultProvider>{children}</DefaultProvider>;
   }
 

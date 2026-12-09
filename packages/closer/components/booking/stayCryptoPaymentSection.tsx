@@ -13,6 +13,7 @@ import {
   resolveDonationStablecoinAddress,
   transferDonationStablecoin,
 } from '../../utils/donationStablecoinTransfer';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   clearPendingStayCryptoPayment,
   readPendingStayCryptoPayment,
@@ -91,8 +92,7 @@ export function StayCryptoPaymentSection({
   const [pendingTxHash, setPendingTxHash] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  const isWeb3BookingEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3BookingEnabled = isFeatureEnvEnabled('web3Booking');
   if (!isWeb3BookingEnabled) return null;
 
   const tokenAddress =

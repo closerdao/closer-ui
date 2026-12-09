@@ -14,6 +14,7 @@ import { useStayCreditsEligibility } from '../../hooks/useStayCreditsEligibility
 import { useTokenAmountFormatter } from '../../hooks/useTokenAmountFormatter';
 import type { Stay, StayTokenStakePlan } from '../../types/stay';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   formatStakeBookingErrorForUi,
   isExistingStakeConflictError,
@@ -119,7 +120,7 @@ export function StayPaymentTokenCreditControls({
   );
   const stayUsesTokens = stayUsesTokenAccommodation(stay);
   const canChangePaymentMethod = canChangeStayPaymentMethod(stay);
-  const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3Enabled = isFeatureEnvEnabled('web3Booking');
   const needsTokenStakeCompletion =
     showTokenCreditPaymentOptions &&
     isWeb3Enabled &&

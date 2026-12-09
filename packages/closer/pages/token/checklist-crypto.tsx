@@ -17,6 +17,7 @@ import { useSalePaidRedirect } from '../../hooks/useSalePaidRedirect';
 import { GeneralConfig } from '../../types';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { fetchTokenSaleQuantityForMetric } from '../../utils/tokenSale.helpers';
@@ -34,8 +35,7 @@ const ChecklistCryptoPage = () => {
 
   const { saleId } = router.query;
 
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const { isLoading, user } = useAuth();
   const { isWalletReady, balanceCeloAvailable, balanceCeurAvailable } =
@@ -91,7 +91,7 @@ const ChecklistCryptoPage = () => {
     router.push('/token');
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 

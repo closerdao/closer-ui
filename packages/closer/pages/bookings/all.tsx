@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/auth';
 import { useHostBookingList } from '../../hooks/useHostBookingList';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   clearedFilters,
   hasNarrowingFilters,
@@ -27,8 +28,7 @@ interface Props {
 const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const { user } = useAuth();
 
