@@ -25,142 +25,16 @@ import type {
   StayDateEditPlanParams,
   StayEditDateBounds,
 } from '../types/stay';
-import { parseMessageFromError } from './common';
 import { priceFormat } from './helpers';
 import {
   accommodationTokenTotalFromPriceLock,
   claimStayAsFriend,
   inferPaymentChoiceFromStay,
-  stakeStayTokens,
 } from './stays.api';
 
 const DEFAULT_TIMEZONE = 'Europe/Berlin';
 
-const STAKING_VERIFICATION_FAILED_MESSAGE =
-  'Token staking could not be verified. Please try again or contact support if the issue persists.';
-
-export const ON_CHAIN_SYNC_TRANSACTION_ID = 'existing';
-
-export const UNSYNCED_ON_CHAIN_TOKEN_STAKE_MESSAGE =
-  'Your tokens are staked on the blockchain but this booking is not updated yet. Please refresh the page and try again.';
-
 const ACCOMMODATION_EPSILON = 0.005;
-
-type TokenPaymentSyncResult =
-  | {
-      success: true;
-      error: null;
-      booking?: { status?: string };
-    }
-  | {
-      success: null;
-      error: string;
-      booking?: undefined;
-    };
-
-async function confirmTokenPaymentWithServer(
-  bookingId: string,
-  transactionId: string,
-): Promise<TokenPaymentSyncResult> {
-  try {
-    const { booking, verified } = await stakeStayTokens(
-      bookingId,
-      transactionId,
-    );
-    if (!verified) {
-      return {
-        success: null,
-        error: STAKING_VERIFICATION_FAILED_MESSAGE,
-      };
-    }
-    return {
-      success: true,
-      error: null,
-      booking,
-    };
-  } catch (err) {
-    const message = parseMessageFromError(err);
-    return {
-      success: null,
-      error: message || 'Failed to confirm token payment with server',
-    };
-  }
-}
-
-export async function syncTokenPaymentFromChain(
-  bookingId: string,
-): Promise<TokenPaymentSyncResult> {
-  return confirmTokenPaymentWithServer(bookingId, ON_CHAIN_SYNC_TRANSACTION_ID);
-}
-
-type OnChainContractCheck = () => Promise<{ success?: boolean } | undefined>;
-
-export async function hasOnChainAccommodationStake(
-  checkContract?: OnChainContractCheck,
-): Promise<boolean> {
-  if (!checkContract) {
-    return false;
-  }
-  const onChain = await checkContract();
-  return Boolean(onChain?.success);
-}
-
-export type OnChainTokenStakeSyncOutcome = 'synced' | 'blocked' | 'unchanged';
-
-export async function reconcileOnChainTokenStakeSync({
-  bookingId,
-  checkContract,
-  refetchBooking,
-}: {
-  bookingId: string;
-  checkContract?: OnChainContractCheck;
-  refetchBooking?: () => Promise<{ status?: string } | undefined>;
-}): Promise<OnChainTokenStakeSyncOutcome> {
-  const syncResult = await syncTokenPaymentFromChain(bookingId);
-  if (syncResult.success) {
-    if (refetchBooking) {
-      await refetchBooking();
-    }
-    return 'synced';
-  }
-
-  if (isUnsyncedOnChainTokenStakeError(syncResult.error || '')) {
-    return 'blocked';
-  }
-
-  let statusAfterSync: string | undefined;
-  if (refetchBooking) {
-    const updatedBooking = await refetchBooking();
-    statusAfterSync = updatedBooking?.status;
-  }
-
-  if (statusAfterSync === 'tokens-staked') {
-    return 'synced';
-  }
-
-  if (statusAfterSync && statusAfterSync !== 'confirmed') {
-    return 'unchanged';
-  }
-
-  if (!checkContract) {
-    return 'unchanged';
-  }
-
-  const onChain = await checkContract();
-  if (onChain?.success) {
-    return 'blocked';
-  }
-
-  return 'unchanged';
-}
-
-export function isUnsyncedOnChainTokenStakeError(message: string): boolean {
-  return (
-    message === UNSYNCED_ON_CHAIN_TOKEN_STAKE_MESSAGE ||
-    message.includes('staked on the blockchain but this booking') ||
-    message.includes('charge record could not be created')
-  );
-}
 
 export const resolveCheckoutFiatTotal = ({
   residualFiatAfterTokenStake,
