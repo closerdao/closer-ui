@@ -2,7 +2,7 @@ import {
   DEFAULT_HOST_LIST_FILTERS,
   HostListFilters,
   clearedFilters,
-  dateRangeBounds,
+  dateRangeInput,
   exactBookingId,
   formatDayRange,
   hasNarrowingFilters,
@@ -42,14 +42,31 @@ describe('hostListInput', () => {
         'paid',
         'tokens-staked',
         'credits-paid',
+        'pending-refund',
         'checked-in',
         'checked-out',
-        'pending-refund',
       ],
       limit: 36,
       sortBy: '-created',
       page: 2,
     });
+  });
+
+  it('keeps legacy checked-in and checked-out bookings with paid', () => {
+    expect(
+      hostListInput(withFilters({ statuses: ['pending'] }), options).statuses,
+    ).toEqual(['pending']);
+    expect(
+      hostListInput(withFilters({ statuses: ['paid'] }), options).statuses,
+    ).toEqual(['paid', 'checked-in', 'checked-out']);
+    expect(
+      hostListInput(withFilters({ statuses: ['tokens-staked'] }), options)
+        .statuses,
+    ).toEqual(['tokens-staked', 'checked-in', 'checked-out']);
+    expect(
+      hostListInput(withFilters({ statuses: ['credits-paid'] }), options)
+        .statuses,
+    ).toEqual(['credits-paid', 'checked-in', 'checked-out']);
   });
 
   it('sends no status clause once every status is picked', () => {
@@ -64,7 +81,8 @@ describe('hostListInput', () => {
   it('looks up an exact booking id with every filter dropped', () => {
     const narrowed = withFilters({
       statuses: ['pending'],
-      type: 'volunteer',
+      types: ['volunteer', 'event'],
+      presence: 'checked-in',
       event: { id: 'e1', name: 'Gathering' },
       dateRange: { from: '2026-09-22', to: '2026-09-24' },
       sort: { key: 'upcoming', direction: 'asc' },
@@ -77,19 +95,71 @@ describe('hostListInput', () => {
   });
 
   it('passes a text search through beside the filters', () => {
-    const input = hostListInput(withFilters({ type: 'stay' }), {
+    const input = hostListInput(withFilters({ types: ['stay'] }), {
       ...options,
       search: 'eric',
     });
-    expect(input).toMatchObject({ search: 'eric', type: 'stay' });
+    expect(input).toMatchObject({ search: 'eric', types: ['stay'] });
   });
 
-  it('sends the type and the chosen event', () => {
+  it('sends several types and the chosen event, never the single type', () => {
     const input = hostListInput(
-      withFilters({ type: 'event', event: { id: 'e1', name: 'Gathering' } }),
+      withFilters({
+        types: ['event', 'stay'],
+        event: { id: 'e1', name: 'Gathering' },
+      }),
       options,
     );
-    expect(input).toMatchObject({ type: 'event', eventId: 'e1' });
+    expect(input).toMatchObject({ types: ['event', 'stay'], eventId: 'e1' });
+    expect(input).not.toHaveProperty('type');
+  });
+
+  it('sends no type clause when no type is picked', () => {
+    expect(
+      hostListInput(DEFAULT_HOST_LIST_FILTERS, options),
+    ).not.toHaveProperty('types');
+  });
+
+  it.each(['not-checked-in', 'checked-in', 'checked-out'] as const)(
+    'sends the %s presence',
+    (presence) => {
+      expect(hostListInput(withFilters({ presence }), options).presence).toBe(
+        presence,
+      );
+    },
+  );
+
+  it('sends no presence by default', () => {
+    expect(
+      hostListInput(DEFAULT_HOST_LIST_FILTERS, options),
+    ).not.toHaveProperty('presence');
+  });
+
+  it('sends staying days as calendar days, without start or end bounds', () => {
+    const input = hostListInput(
+      withFilters({
+        dateMode: 'staying',
+        dateRange: { from: '2026-09-22', to: '2026-09-22' },
+      }),
+      options,
+    );
+    expect(input.staying).toEqual({ from: '2026-09-22', to: '2026-09-22' });
+    expect(input).not.toHaveProperty('startBefore');
+    expect(input).not.toHaveProperty('endAfter');
+  });
+
+  it('sends no date clause once the filters are cleared', () => {
+    const input = hostListInput(
+      clearedFilters(
+        withFilters({
+          types: ['stay'],
+          presence: 'checked-out',
+          dateRange: { from: '2026-09-22', to: '2026-09-24' },
+        }),
+      ),
+      options,
+    );
+    expect(input).toEqual({ limit: 36, sortBy: '-created', page: 2 });
   });
 
   describe('sort', () => {
@@ -116,6 +186,18 @@ describe('hostListInput', () => {
       expect(input.endAfter).toBe('2026-09-21T23:00:00.000Z');
     });
 
+    it('lists upcoming stays inside the staying days', () => {
+      const input = hostListInput(
+        withFilters({
+          sort: { key: 'upcoming', direction: 'asc' },
+          dateRange: { from: '2026-10-01', to: '2026-10-05' },
+        }),
+        options,
+      );
+      expect(input.staying).toEqual({ from: '2026-10-01', to: '2026-10-05' });
+      expect(input.endAfter).toBe('2026-09-21T23:00:00.000Z');
+    });
+
     it('keeps the later of the upcoming and date range lower bounds', () => {
       const input = hostListInput(
         withFilters({
@@ -139,69 +221,47 @@ describe('hostListInput', () => {
   });
 });
 
-describe('dateRangeBounds', () => {
+describe('dateRangeInput', () => {
   const range = { from: '2026-09-22', to: '2026-09-24' };
 
-  it('staying: arrived by the end of the last day, leaving after the first', () => {
-    expect(dateRangeBounds('staying', range, TZ)).toEqual({
-      startBefore: '2026-09-24T22:59:59.999Z',
-      endAfter: '2026-09-22T23:00:00.000Z',
-    });
+  it('staying: the calendar days, left to the API', () => {
+    expect(dateRangeInput('staying', range, TZ)).toEqual({ staying: range });
+  });
+
+  it('staying on a single day sends that day as both ends', () => {
+    const day = { from: '2026-09-22', to: '2026-09-22' };
+    expect(dateRangeInput('staying', day, TZ)).toEqual({ staying: day });
   });
 
   it('keeps day boundaries at local midnight when the clocks change', () => {
     const spring = { from: '2026-03-29', to: '2026-03-29' };
-    expect(dateRangeBounds('staying', spring, TZ)).toEqual({
-      startBefore: '2026-03-29T22:59:59.999Z',
-      endAfter: '2026-03-29T23:00:00.000Z',
+    expect(dateRangeInput('departing', spring, TZ)).toEqual({
+      endAfter: '2026-03-29T00:00:00.000Z',
+      endBefore: '2026-03-29T22:59:59.999Z',
     });
     const autumn = { from: '2026-10-25', to: '2026-10-25' };
-    expect(dateRangeBounds('arriving', autumn, TZ)).toEqual({
+    expect(dateRangeInput('arriving', autumn, TZ)).toEqual({
       startAfter: '2026-10-24T23:00:00.000Z',
       startBefore: '2026-10-25T23:59:59.999Z',
     });
   });
 
-  it('staying on a single day leaves out who checks out that day', () => {
-    const bounds = dateRangeBounds(
-      'staying',
-      { from: '2026-09-22', to: '2026-09-22' },
-      TZ,
-    );
-    const isStaying = (start: string, end: string) =>
-      new Date(start) <= new Date(bounds.startBefore!) &&
-      new Date(end) >= new Date(bounds.endAfter!);
-
-    expect(isStaying('2026-09-20T15:00:00Z', '2026-09-22T10:00:00Z')).toBe(
-      false,
-    );
-    expect(isStaying('2026-09-20T15:00:00Z', '2026-09-23T10:00:00Z')).toBe(
-      true,
-    );
-    expect(isStaying('2026-09-22T15:00:00Z', '2026-09-23T10:00:00Z')).toBe(
-      true,
-    );
-    expect(isStaying('2026-09-23T15:00:00Z', '2026-09-25T10:00:00Z')).toBe(
-      false,
-    );
-  });
-
   it('arriving: start anywhere from the first day to the end of the last', () => {
-    expect(dateRangeBounds('arriving', range, TZ)).toEqual({
+    expect(dateRangeInput('arriving', range, TZ)).toEqual({
       startAfter: '2026-09-21T23:00:00.000Z',
       startBefore: '2026-09-24T22:59:59.999Z',
     });
   });
 
   it('departing: end anywhere from the first day to the end of the last', () => {
-    expect(dateRangeBounds('departing', range, TZ)).toEqual({
+    expect(dateRangeInput('departing', range, TZ)).toEqual({
       endAfter: '2026-09-21T23:00:00.000Z',
       endBefore: '2026-09-24T22:59:59.999Z',
     });
   });
 
   it('includes an arrival late on the last day', () => {
-    const { startBefore } = dateRangeBounds('arriving', range, TZ);
+    const { startBefore } = dateRangeInput('arriving', range, TZ);
     expect(new Date('2026-09-24T20:00:00Z') <= new Date(startBefore!)).toBe(
       true,
     );
@@ -255,10 +315,21 @@ describe('hasNarrowingFilters', () => {
     expect(hasNarrowingFilters(DEFAULT_HOST_LIST_FILTERS)).toBe(true);
   });
 
+  it('counts a picked type or presence as narrowing', () => {
+    const cleared = clearedFilters(DEFAULT_HOST_LIST_FILTERS);
+    expect(hasNarrowingFilters({ ...cleared, types: ['residency'] })).toBe(
+      true,
+    );
+    expect(
+      hasNarrowingFilters({ ...cleared, presence: 'not-checked-in' }),
+    ).toBe(true);
+  });
+
   it('is false once cleared, whatever the sort', () => {
     const cleared = clearedFilters(
       withFilters({
-        type: 'stay',
+        types: ['stay'],
+        presence: 'checked-in',
         dateRange: { from: '2026-09-22', to: '2026-09-22' },
         sort: { key: 'start', direction: 'desc' },
       }),

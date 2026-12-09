@@ -12,7 +12,11 @@ import type { User } from '../contexts/auth/types';
 import { usePlatform } from '../contexts/platform';
 import { useDebounce } from '../hooks/useDebounce';
 import { useHostNotes } from '../hooks/useHostNotes';
-import { isStayCheckedIn, isStayCheckedOut } from '../utils/booking.helpers';
+import {
+  canSeeAllBookings,
+  isStayCheckedIn,
+  isStayCheckedOut,
+} from '../utils/booking.helpers';
 import { matchesBookingSearchTerm } from '../utils/bookingSearch.helpers';
 import { loadBookingsInRange } from '../utils/bookings';
 import { cdn } from '../utils/cdn';
@@ -352,7 +356,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                   b.volunteerId,
                 );
 
-                const isSpaceHost = user?.roles.includes('space-host');
+                const isHost = canSeeAllBookings(user);
                 const isOwnBooking = b.userId === user?._id;
                 const isPaidBooking =
                   b.status === 'paid' ||
@@ -562,7 +566,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                         {/* Check-in button for "being here" section */}
                         {title === t('current_bookings_people_here') &&
                           isPaidBooking &&
-                          isSpaceHost &&
+                          isHost &&
                           dayjs(b.end).isAfter(dayjs()) &&
                           dayjs(b.start).isSameOrBefore(dayjs(), 'day') &&
                           !isCheckedIn && (
@@ -582,7 +586,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                         {title === t('current_bookings_people_here') &&
                           isCheckedIn &&
                           !isCheckedOut &&
-                          (isSpaceHost || isOwnBooking) && (
+                          (isHost || isOwnBooking) && (
                             <Button
                               className="text-xs py-1 px-1 w-fit border-none enabled:bg-transparent bg-transparent"
                               variant="secondary"
@@ -598,7 +602,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                         {/* Check-in button for "will arrive" section */}
                         {title === t('current_bookings_will_arrive') &&
                           isPaidBooking &&
-                          isSpaceHost &&
+                          isHost &&
                           dayjs(b.end).isAfter(dayjs()) &&
                           dayjs(b.start).isSameOrBefore(dayjs(), 'day') &&
                           !isCheckedIn && (
@@ -618,7 +622,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                         {title === t('current_bookings_just_left') &&
                           isCheckedIn &&
                           !isCheckedOut &&
-                          (isSpaceHost || isOwnBooking) && (
+                          (isHost || isOwnBooking) && (
                             <Button
                               className="text-xs py-1 px-1 w-fit border-none enabled:bg-transparent bg-transparent"
                               variant="secondary"

@@ -14,12 +14,8 @@ import type {
 } from '../types/quest';
 import { getBearerToken } from './authHeaders.helpers';
 import { normalizeQuestCurrency } from './quests.helpers';
-import {
-  throwApiError,
-  throwApiErrorWithLegacy404,
-  trpc,
-  trpcFor,
-} from './trpc';
+import { clientFor } from './requestClient';
+import { throwApiError, throwApiErrorWithLegacy404, trpc } from './trpc';
 import { fetchUsers } from './users';
 
 type ListInput = Exclude<
@@ -34,10 +30,6 @@ type RequestOptions = {
   /** Pass the incoming request when calling from getInitialProps / SSR. */
   req?: NextApiRequest;
 };
-
-// A server render gets its own client with the cookie token; the browser's shared one cannot see it.
-const clientFor = ({ req }: RequestOptions = {}) =>
-  req ? trpcFor(getBearerToken(req)) : trpc;
 
 /**
  * Quests created before the credits rename still store prize currency as
@@ -92,7 +84,7 @@ export const getQuests = async ({
   sortBy = '-start',
   req,
 }: GetQuestsParams = {}): Promise<Quest[]> => {
-  const results = await clientFor({ req })
+  const results = await clientFor(req)
     .quest.list.query({
       status: status as ListInput['status'],
       category,
@@ -109,7 +101,7 @@ export const getQuest = async (
   slug: string,
   options: RequestOptions = {},
 ): Promise<Quest | null> => {
-  const quest = await clientFor(options)
+  const quest = await clientFor(options.req)
     .quest.get.query({ idOrSlug: slug })
     .catch(throwApiErrorWithLegacy404);
   return normalizeQuest(quest as unknown as Quest);
@@ -120,7 +112,7 @@ export const getQuestMe = async (
   slug: string,
   options: RequestOptions = {},
 ): Promise<QuestMe | null> => {
-  const me = await clientFor(options)
+  const me = await clientFor(options.req)
     .quest.mine.query({ idOrSlug: slug })
     .catch(throwApiError);
   return me as unknown as QuestMe;
@@ -134,7 +126,7 @@ export const getQuestLeaderboard = async (
     ...options
   }: RequestOptions & { limit?: number; includeMe?: boolean } = {},
 ): Promise<QuestLeaderboard | null> => {
-  const board = await clientFor(options)
+  const board = await clientFor(options.req)
     .quest.leaderboard.query({ idOrSlug: slug, limit, includeMe })
     .catch(throwApiError);
   return board as unknown as QuestLeaderboard;
@@ -162,7 +154,7 @@ export const getMyQuestActions = async (
   questId: string,
   options: RequestOptions = {},
 ): Promise<QuestAction[]> => {
-  const actions = await clientFor(options)
+  const actions = await clientFor(options.req)
     .quest.actions.query({ questId, limit: 100, sortBy: '-created' })
     .catch(throwApiError);
   return actions as unknown as QuestAction[];
@@ -190,7 +182,7 @@ export const getQuestAudit = async (
   slug: string,
   options: RequestOptions = {},
 ): Promise<QuestAudit | null> => {
-  const audit = await clientFor(options)
+  const audit = await clientFor(options.req)
     .quest.audit.query({ idOrSlug: slug })
     .catch(throwApiError);
   return audit as unknown as QuestAudit;
@@ -242,7 +234,7 @@ export const getQuestActions = async (
     ...options
   }: RequestOptions & { status?: QuestActionStatus; limit?: number } = {},
 ): Promise<QuestAction[]> => {
-  const actions = await clientFor(options)
+  const actions = await clientFor(options.req)
     .quest.actions.query({
       questId,
       status: status as ActionStatus,
@@ -257,7 +249,7 @@ export const getQuestEntries = async (
   questId: string,
   { limit = 200, ...options }: RequestOptions & { limit?: number } = {},
 ): Promise<QuestEntry[]> => {
-  const entries = await clientFor(options)
+  const entries = await clientFor(options.req)
     .quest.entries.query({ questId, limit, sortBy: '-ticketCount' })
     .catch(throwApiError);
   return entries as unknown as QuestEntry[];

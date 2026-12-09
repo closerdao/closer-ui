@@ -48,7 +48,8 @@ const renderSummary = (value: Stay) =>
 
 const amountOf = (label: string | RegExp) =>
   screen.getByText(label).nextElementSibling?.textContent;
-const amountDue = () => amountOf('Amount due');
+const amountDue = () =>
+  screen.getByTestId('stay-payment-amount-due').textContent;
 
 describe('StayPaymentSummary', () => {
   it('shows a fiat-only stay with its VAT and the whole total due', () => {

@@ -145,7 +145,10 @@ export function StayPaymentSummary({
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground shrink min-w-0">
           {t('stay_payment_page_amount_title')}
         </p>
-        <p className="text-xl sm:text-2xl font-semibold text-gray-900 tabular-nums text-right shrink-0">
+        <p
+          data-testid="stay-payment-amount-due"
+          className="text-xl sm:text-2xl font-semibold text-gray-900 tabular-nums text-right shrink-0"
+        >
           {formatStayMoney({ val: fiatOwed, cur: fiatCur })}
         </p>
       </div>
