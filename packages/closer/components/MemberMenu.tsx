@@ -555,7 +555,7 @@ const MemberMenu = ({
               ]
             : []),
           {
-            label: 'Learn about the $TDF token',
+            label: t('navigation_learn_about_token'),
             url: '/token',
             enabled: process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true',
           },

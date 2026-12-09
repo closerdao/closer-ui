@@ -2343,6 +2343,7 @@
   "token_sale_referral_code_title": "O seu código de referência",
   "token_sale_invite_buttons_copy_code": "Copiar código",
   "token_sale_token_symbol": "Token",
+  "home_token_name": "Community token",
   "token_sale_source_token": "{reserveToken}",
   "token_sale_public_sale_announcement": "Venda de Tokens",
   "token_sale_public_sale_heading": "Venda Pública de Tokens",
@@ -2672,6 +2673,7 @@
   "navigation_token_sales": "Vendas de tokens",
   "navigation_sales": "Vendas",
   "navigation_financed_tokens": "Meus tokens financiados",
+  "navigation_learn_about_token": "Learn about the token",
   "member_menu_financed_widget_title": "Tokens financiados",
   "member_menu_financed_status_deposit": "Depósito pendente",
   "member_menu_financed_status_overdue": "Pagamento em atraso (vencimento em {date})",
@@ -5457,5 +5459,6 @@
   "host_actions_unstaked_nights_decision": "Decisão",
   "host_actions_unstaked_nights_waive": "Dispensar",
   "host_actions_unstaked_nights_owe": "Manter em dívida em fiat",
-  "host_actions_unstaked_nights_note": "Aplica-se a todas as noites desta estadia que percam o prazo de stake, incluindo as seguintes. O hóspede vê o valor em fiat, nunca o seu motivo."
+  "host_actions_unstaked_nights_note": "Aplica-se a todas as noites desta estadia que percam o prazo de stake, incluindo as seguintes. O hóspede vê o valor em fiat, nunca o seu motivo.",
+  "quests_editor_source_label_placeholder": "{token} bought during the quest"
 }

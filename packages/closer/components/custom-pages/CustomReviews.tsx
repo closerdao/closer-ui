@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { Review } from '../../types/review';
 import { resolveBlockText } from '../../utils/blockI18n';
-import Reviews, { DEFAULT_REVIEWS_LIST } from '../Reviews';
+import Reviews from '../Reviews';
 
 const toReview = (item: Record<string, unknown>): Review | null => {
   const name = String(item.name ?? item.screenname ?? '').trim();
@@ -44,7 +44,7 @@ const CustomReviews: React.FC<{
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <Reviews
           title={title}
-          reviews={reviews.length > 0 ? reviews : DEFAULT_REVIEWS_LIST}
+          reviews={reviews}
           shuffle={shuffle}
           limit={limit}
         />

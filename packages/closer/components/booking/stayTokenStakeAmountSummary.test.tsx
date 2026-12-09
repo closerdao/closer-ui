@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
+import { ConfigProvider } from '../../contexts/config';
 import { tokenAmountNumberFromWei } from '../../hooks/useTokenAmountFormatter';
 import messagesEn from '../../locales/base-en.json';
 import messagesPt from '../../locales/base-pt.json';
@@ -49,25 +50,27 @@ const renderSummary = ({
   tokensOwed?: number;
 } = {}) =>
   render(
-    <NextIntlClientProvider
-      locale={locale}
-      messages={locale === 'pt' ? messagesPt : messagesEn}
-      timeZone="Europe/Lisbon"
-    >
-      <StayTokenStakeAmountSummary
-        priceLock={priceLock}
-        stakePlan={stakePlan}
-        tokensOwed={tokensOwed}
-      />
-    </NextIntlClientProvider>,
+    <ConfigProvider config={{ token: { bookingToken: 'SUN' } }}>
+      <NextIntlClientProvider
+        locale={locale}
+        messages={locale === 'pt' ? messagesPt : messagesEn}
+        timeZone="Europe/Lisbon"
+      >
+        <StayTokenStakeAmountSummary
+          priceLock={priceLock}
+          stakePlan={stakePlan}
+          tokensOwed={tokensOwed}
+        />
+      </NextIntlClientProvider>
+    </ConfigProvider>,
   );
 
 describe('StayTokenStakeAmountSummary', () => {
   it('shows exact small token values and the applied weekly discount', () => {
     renderSummary();
 
-    expect(screen.getByText('0.07 $TDF')).toHaveClass('line-through');
-    expect(screen.getByText('0.049 $TDF')).toBeVisible();
+    expect(screen.getByText('0.07 $SUN')).toHaveClass('line-through');
+    expect(screen.getByText('0.049 $SUN')).toBeVisible();
     expect(screen.getByText('for 7 nights')).toBeVisible();
     expect(screen.getByText('Weekly stay −30%')).toBeVisible();
   });
@@ -83,7 +86,7 @@ describe('StayTokenStakeAmountSummary', () => {
       },
     });
 
-    expect(screen.getByText('4 $TDF')).toBeVisible();
+    expect(screen.getByText('4 $SUN')).toBeVisible();
     expect(screen.getByText('for 1 night')).toBeVisible();
     expect(screen.queryByText(/4\.00/)).not.toBeInTheDocument();
   });
@@ -99,7 +102,7 @@ describe('StayTokenStakeAmountSummary', () => {
       },
     });
 
-    expect(screen.getByText('4.5 $TDF')).toBeVisible();
+    expect(screen.getByText('4.5 $SUN')).toBeVisible();
     expect(screen.getByText('for 1 night')).toBeVisible();
     expect(screen.queryByText(/4\.50/)).not.toBeInTheDocument();
   });
@@ -114,16 +117,16 @@ describe('StayTokenStakeAmountSummary', () => {
       },
     });
 
-    expect(screen.getByText('25.97 $TDF')).toBeVisible();
+    expect(screen.getByText('25.97 $SUN')).toBeVisible();
     expect(screen.getByText('for 7 nights')).toBeVisible();
-    expect(screen.queryByText('49 $TDF')).not.toBeInTheDocument();
+    expect(screen.queryByText('49 $SUN')).not.toBeInTheDocument();
   });
 
   it('uses locale-aware decimal formatting in Portuguese', () => {
     renderSummary({ locale: 'pt' });
 
-    expect(screen.getByText('0,07 $TDF')).toHaveClass('line-through');
-    expect(screen.getByText('0,049 $TDF')).toBeVisible();
+    expect(screen.getByText('0,07 $SUN')).toHaveClass('line-through');
+    expect(screen.getByText('0,049 $SUN')).toBeVisible();
     expect(screen.getByText('por 7 noites')).toBeVisible();
     expect(screen.getByText('Estadia semanal −30%')).toBeVisible();
   });

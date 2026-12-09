@@ -26,7 +26,7 @@ export interface SmartContractError {
  * @returns A clean, user-friendly error message or null if not a smart contract error
  */
 const SOLIDITY_PANIC_OVERFLOW =
-  'The contract reverted with a math overflow or underflow (Solidity panic 0x11). For token bookings this usually means you already have more $TDF locked on-chain for a later year than the per-night price of these nights — the staking library subtracts that whole later-year balance from a single night’s price. Cancel the later bookings first, or contact support.';
+  'The contract reverted with a math overflow or underflow (Solidity panic 0x11). For token bookings this usually means you already have more tokens locked on-chain for a later year than the per-night price of these nights — the staking library subtracts that whole later-year balance from a single night’s price. Cancel the later bookings first, or contact support.';
 
 const SOLIDITY_PANIC_DIV_ZERO =
   'The contract reverted with division by zero (Solidity panic 0x12). Try again or contact support.';
