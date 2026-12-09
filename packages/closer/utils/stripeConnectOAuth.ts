@@ -51,6 +51,8 @@ export function readStripeConnectOAuthStateFromCookieHeader(
   return readNamedCookie(cookieHeader, STRIPE_CONNECT_OAUTH_STATE_COOKIE);
 }
 
+export const CLEAR_STRIPE_CONNECT_OAUTH_STATE_COOKIE = `${STRIPE_CONNECT_OAUTH_STATE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure`;
+
 export function readStripeConnectReturnToFromCookieHeader(
   cookieHeader: string | undefined,
 ): string | null {

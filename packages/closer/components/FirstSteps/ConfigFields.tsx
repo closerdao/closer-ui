@@ -6,6 +6,7 @@ import { configDescription } from '../../config';
 import { makeConfigLabel } from '../../utils/config.utils';
 import ConfigImageUpload from '../ConfigImageUpload';
 import FaviconUpload from '../FaviconUpload';
+import { useFirstStepsReadOnly } from './ReadOnlyContext';
 
 /**
  * Renders a hand-picked subset of one config group.
@@ -51,10 +52,12 @@ const ConfigFields: FC<ConfigFieldsProps> = ({
   keys,
   value,
   onChange,
-  disabled = false,
+  disabled: disabledProp = false,
   platformName,
 }) => {
   const t = useTranslations();
+  const isReadOnly = useFirstStepsReadOnly();
+  const disabled = disabledProp || isReadOnly;
   const configLabel = makeConfigLabel(t as any);
 
   return (

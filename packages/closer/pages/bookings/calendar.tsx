@@ -22,8 +22,10 @@ import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { BookingConfig, Listing } from '../../types';
 import { formatAssignedUnits } from '../../utils/assignedUnits.helpers';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { loadBookingsInRange } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { ListingFilter, useListings } from '../../utils/listings';
 import { loadUsers } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -44,8 +46,7 @@ const BookingsCalendarPage = ({
   const { platform }: any = usePlatform();
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -226,12 +227,12 @@ const BookingsCalendarPage = ({
     window.open(`/stay/${cleanId}`, '_blank');
   }, []);
 
-  if (!user || !user.roles.includes('space-host')) {
+  if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
   }
 
   if (
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING !== 'true' ||
+    !isFeatureEnvEnabled('booking') ||
     (enabledConfigs && !enabledConfigs.includes('booking'))
   ) {
     return <PageNotFound />;

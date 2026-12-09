@@ -26,9 +26,14 @@ import {
   SubscriptionPlan,
 } from '../../../types/subscriptions';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { financeApplicationIdFromCreateResponse } from '../../../utils/financeApplicationIdFromResponse';
 import { loadFinanceApplications } from '../../../utils/financeApplications';
 import { financeApplicationListFromGetAction } from '../../../utils/platformFinanceApplication';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { applyForFinance } from '../../../utils/token.api';
 import {
   buildFinanceQuote,
@@ -72,8 +77,7 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
   const minMonthlyPayment = getMinMonthlyPayment(tokenConfig);
 
   const areSubscriptionsEnabled =
-    subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true';
+    subscriptionsConfig?.enabled && isFeatureEnvEnabled('subscriptions');
 
   const { isLoading, user } = useAuth();
   const { platform } = usePlatform();
@@ -109,8 +113,7 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
   const [isTokensQueryResolved, setIsTokensQueryResolved] = useState(false);
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   useEffect(() => {
     if (!router.isReady) {
@@ -296,7 +299,7 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
     }
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 
@@ -321,9 +324,13 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_citizen_apply_title')} - ${t(
-          'subscriptions_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_citizen_apply_title'),
+            t('subscriptions_title'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

@@ -1,3 +1,5 @@
+import { useRouter } from 'next/router';
+
 import React from 'react';
 
 import SignupForm from '../components/SignupForm';
@@ -129,5 +131,16 @@ describe('SignupForm', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Name')).toBeInTheDocument();
     });
+  });
+
+  it('keeps the whole booking URL in the sign-in link', async () => {
+    const back = '/stay/create?start=2026-10-21&end=2026-10-23&adults=1';
+    const router = useRouter();
+    (useRouter as jest.Mock).mockReturnValue({ ...router, query: { back } });
+    await renderSignupForm();
+    (useRouter as jest.Mock).mockReturnValue(router);
+
+    const href = screen.getByTestId('login-link').getAttribute('href') ?? '';
+    expect(new URL(href, 'http://x').searchParams.get('back')).toBe(back);
   });
 });

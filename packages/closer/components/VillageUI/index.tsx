@@ -5,10 +5,14 @@ import { FC, ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
+  VillageDeployPhase,
   VillageOnboardingStatus,
   VillageVerificationBadge,
 } from '../../types/village';
-import { VillageAccessReason } from '../../utils/village.utils';
+import {
+  VillageAccessReason,
+  getVillageDeployPhase,
+} from '../../utils/village.utils';
 
 /**
  * Shared presentation layer for the Ambassador / Village surfaces.
@@ -217,26 +221,27 @@ export const VerificationPill: FC<{
   );
 };
 
+const deployPhaseTones: Record<VillageDeployPhase, PillTone> = {
+  listed: 'neutral',
+  onboarding: 'mint',
+  in_progress: 'amber',
+  failed: 'rose',
+  live: 'forest',
+  suspended: 'amber',
+  retired: 'neutral',
+};
+
 export const VillageStatusPill: FC<{
   status?: VillageOnboardingStatus;
   className?: string;
 }> = ({ status, className = '' }) => {
   const t = useTranslations();
   const value = status || 'map_only';
-  const tone: PillTone =
-    value === 'live'
-      ? 'forest'
-      : value === 'failed'
-        ? 'rose'
-        : value === 'deploy_requested' ||
-            value === 'deploying' ||
-            value === 'suspended'
-          ? 'amber'
-          : value === 'map_only' || value === 'retired'
-            ? 'neutral'
-            : 'mint';
   return (
-    <Pill tone={tone} className={className}>
+    <Pill
+      tone={deployPhaseTones[getVillageDeployPhase(value)]}
+      className={className}
+    >
       {t(`village_status_${value}`)}
     </Pill>
   );

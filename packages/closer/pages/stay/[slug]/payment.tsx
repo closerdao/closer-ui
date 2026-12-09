@@ -48,9 +48,17 @@ import {
   getBlockchainNetworkName,
   getStablecoinSymbol,
 } from '../../../utils/blockchainNetwork';
+import {
+  getPropertyLocalDateTime,
+  isHourlyListing,
+} from '../../../utils/booking.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchListing } from '../../../utils/listings';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { checkoutStayWithStripe } from '../../../utils/stayStripeCheckout';
 import {
   FIAT_EPSILON,
@@ -77,7 +85,6 @@ interface Props {
   bookingSettings: BookingSettings | null;
   generalConfig: GeneralConfig | null;
   error?: string;
-  messages?: any;
 }
 
 function StayPaymentInner({
@@ -99,6 +106,12 @@ function StayPaymentInner({
   const t = useTranslations();
   const { user } = useAuth();
   const isMember = Boolean(user?.roles?.includes('member'));
+  const { TIME_ZONE } = useConfig() || {};
+  const isHourly = Boolean(listing && isHourlyListing(listing));
+  const formatDay = (date: string) =>
+    isHourly
+      ? String(getPropertyLocalDateTime(TIME_ZONE, date))
+      : dayjs(date).format('ddd, MMM D, YYYY');
   const stripe = useStripe();
   const elements = useElements();
 
@@ -111,6 +124,7 @@ function StayPaymentInner({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalising, setIsFinalising] = useState(false);
+  const [isCardComplete, setIsCardComplete] = useState(false);
   const [paymentTab, setPaymentTab] = useState<PaymentMethodTab>(
     cardPaymentReady ? 'card' : 'crypto',
   );
@@ -348,9 +362,7 @@ function StayPaymentInner({
                       {t('stay_create_arrival')}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      <time dateTime={stay.start}>
-                        {dayjs(stay.start).format('ddd, MMM D, YYYY')}
-                      </time>
+                      <time dateTime={stay.start}>{formatDay(stay.start)}</time>
                     </dd>
                   </div>
                   <div>
@@ -358,9 +370,7 @@ function StayPaymentInner({
                       {t('stay_create_departure')}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      <time dateTime={stay.end}>
-                        {dayjs(stay.end).format('ddd, MMM D, YYYY')}
-                      </time>
+                      <time dateTime={stay.end}>{formatDay(stay.end)}</time>
                     </dd>
                   </div>
                   <div className="sm:col-span-2">
@@ -376,12 +386,19 @@ function StayPaymentInner({
                   </div>
                   <div className="sm:col-span-2">
                     <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t('stay_create_nights_label')}
+                      {t(
+                        isHourly
+                          ? 'stay_create_hours_label'
+                          : 'stay_create_nights_label',
+                      )}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      {t('bookings_dates_nights_selected', {
-                        count: stay.duration || 0,
-                      })}
+                      {t(
+                        isHourly
+                          ? 'stay_create_hours_summary'
+                          : 'bookings_dates_nights_selected',
+                        { count: stay.duration || 0 },
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -405,7 +422,7 @@ function StayPaymentInner({
           </div>
         </BookingSurface>
 
-        {canShowStayTokenCreditPaymentOptions(stay, isMember) && (
+        {!isHourly && canShowStayTokenCreditPaymentOptions(stay, isMember) && (
           <BookingSurface tone="elevated" padding="lg" as="section">
             <Heading level={2} className="text-lg mb-2">
               {t('stay_payment_page_tokens_credits_title')}
@@ -462,6 +479,7 @@ function StayPaymentInner({
               />
               <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
                 <CardElement
+                  onChange={(event) => setIsCardComplete(event.complete)}
                   options={{
                     hidePostalCode: true,
                     style: {
@@ -503,7 +521,7 @@ function StayPaymentInner({
             </Information>
           )}
 
-          <div role="alert" aria-live="assertive" className="empty:hidden">
+          <div className="empty:hidden">
             {actionError ? (
               <div className="mt-3">
                 <ErrorMessage error={actionError} />
@@ -527,7 +545,9 @@ function StayPaymentInner({
                 />
               ) : cardPaymentReady ? (
                 <Button
-                  isEnabled={!isProcessing && !isCardWaitingOnStake}
+                  isEnabled={
+                    !isProcessing && !isCardWaitingOnStake && isCardComplete
+                  }
                   isLoading={isProcessing}
                   onClick={() => void handlePay()}
                   className="min-h-[48px]"
@@ -548,8 +568,7 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   const t = useTranslations();
   const { user, isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
@@ -615,7 +634,10 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
   if (isNotFound) return <PageNotFound />;
 
-  const pageTitle = `${t('stay_payment_page_meta_title')} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_payment_page_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>

@@ -13,6 +13,7 @@ import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
 import { priceFormat } from '../../../utils/helpers';
+import { resolvePlatformName } from '../../../utils/platformName';
 import { fetchInvoiceTicket } from '../../../utils/tickets';
 import PageNotFound from '../../not-found';
 
@@ -28,8 +29,7 @@ const Ticket = ({ ticket, event, error }: Props) => {
   const { PLATFORM_LEGAL_ADDRESS } = useConfig();
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   if (!ticket) {
     return <PageNotFound error={error} />;

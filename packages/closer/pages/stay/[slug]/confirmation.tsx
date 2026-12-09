@@ -33,6 +33,10 @@ import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
 import { fetchListing } from '../../../utils/listings';
 import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
+import {
   formatStayMoney,
   getStay,
   isStayPaid,
@@ -44,7 +48,6 @@ interface Props {
   bookingSettings: BookingSettings | null;
   generalConfig: GeneralConfig | null;
   error?: string;
-  messages?: any;
 }
 
 const StayConfirmationPage = ({
@@ -56,8 +59,7 @@ const StayConfirmationPage = ({
   const t = useTranslations();
   const { user, isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
   const isBookingEnabled =
@@ -129,9 +131,10 @@ const StayConfirmationPage = ({
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
   if (isNotFound) return <PageNotFound />;
 
-  const pageTitle = `${t(
-    'stay_create_confirmation_meta_title',
-  )} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_create_confirmation_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>
@@ -181,9 +184,7 @@ const StayConfirmationPage = ({
       <>
         {SeoHead}
         <main id="main-content" className="max-w-3xl mx-auto p-4 md:p-6">
-          <div role="alert" aria-live="assertive">
-            <ErrorMessage error={pageError || t('stay_create_not_found')} />
-          </div>
+          <ErrorMessage error={pageError || t('stay_create_not_found')} />
         </main>
       </>
     );

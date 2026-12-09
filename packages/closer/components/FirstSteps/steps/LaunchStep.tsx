@@ -22,6 +22,7 @@ import { Button } from '../../ui';
 export interface LaunchStepProps {
   outstandingStepIds: FirstStepId[];
   onGoToStep: (id: FirstStepId) => void;
+  canDeploy: boolean;
   onDeploy: () => void;
   isDeploying: boolean;
   hasDeployed: boolean;
@@ -30,6 +31,7 @@ export interface LaunchStepProps {
 const LaunchStep: FC<LaunchStepProps> = ({
   outstandingStepIds,
   onGoToStep,
+  canDeploy,
   onDeploy,
   isDeploying,
   hasDeployed,
@@ -73,18 +75,27 @@ const LaunchStep: FC<LaunchStepProps> = ({
       )}
 
       <section className="flex flex-col gap-3">
-        <Button
-          size="medium"
-          isFullWidth={false}
-          isEnabled={!isDeploying}
-          isLoading={isDeploying}
-          dataTestid="first-steps-deploy"
-          onClick={onDeploy}
-        >
-          <span className="flex items-center gap-2">
-            <Rocket size={18} /> {t('first_steps_launch_deploy')}
-          </span>
-        </Button>
+        {canDeploy ? (
+          <Button
+            size="medium"
+            isFullWidth={false}
+            isEnabled={!isDeploying}
+            isLoading={isDeploying}
+            dataTestid="first-steps-deploy"
+            onClick={onDeploy}
+          >
+            <span className="flex items-center gap-2">
+              <Rocket size={18} /> {t('first_steps_launch_deploy')}
+            </span>
+          </Button>
+        ) : (
+          <p
+            className="rounded-md bg-neutral p-4 text-sm"
+            data-testid="first-steps-deploy-team-only"
+          >
+            {t('first_steps_launch_deploy_team_only')}
+          </p>
+        )}
 
         {hasDeployed && (
           <p className="text-sm" data-testid="first-steps-deploy-started">

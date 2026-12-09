@@ -1,20 +1,4 @@
-import ReactGA from 'react-ga';
-
 import { event } from 'nextjs-google-analytics';
-
-import { closerConfig } from '../config';
-
-const { GA_ANALYTICS } = closerConfig;
-
-export const initAnalytics = () => {
-  console.log(`Start Analytics ${GA_ANALYTICS}`);
-  ReactGA.initialize(GA_ANALYTICS);
-};
-
-export const trackPageView = () => {
-  ReactGA.set({ page: window.location.pathname });
-  ReactGA.pageview(window.location.pathname);
-};
 
 /**
  * arg category String [Page] I.e. Homepage, MemberProfile, Footer

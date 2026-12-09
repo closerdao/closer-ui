@@ -51,7 +51,8 @@ interface Props {
   booking: any;
   listing: UnitListing;
   userInfo: any;
-  guestInfo?: { name: string; photo: string; id: string }[];
+  guestInfo?: { name?: string; photo?: string; id: string }[];
+  isLoadingUsers?: boolean;
   isCoGuestView?: boolean;
   eventName: string;
   volunteerName: string;
@@ -69,6 +70,7 @@ const BookingListPreview = ({
   listing,
   userInfo,
   guestInfo,
+  isLoadingUsers = false,
   isCoGuestView = false,
   eventName,
   volunteerName,
@@ -106,6 +108,8 @@ const BookingListPreview = ({
     pendingModification,
     fields,
     message,
+    checkedIn,
+    checkedOut,
   } = raw;
 
   const router = useRouter();
@@ -144,6 +148,8 @@ const BookingListPreview = ({
   // "Read this one carefully" signal for hosts, not an automatic rejection.
   const flagHealthDisclosure = hasFlaggedHealthAnswers(raw?.volunteerInfo);
   const startFormatted = dayjs(start).format('DD/MM/YYYY');
+  const presenceTime = (date: string) =>
+    (TIME_ZONE ? dayjs(date).tz(TIME_ZONE) : dayjs(date)).format('HH:mm');
 
   const endFormatted = dayjs(end).format('DD/MM/YYYY');
   const createdFormatted = dayjs(created).format('DD/MM/YYYY - HH:mm:A');
@@ -213,6 +219,17 @@ const BookingListPreview = ({
             </span>
           )}
           <BookingStatusTag status={status} />
+          {(checkedOut || checkedIn) && (
+            <span className="inline-flex items-center rounded-full bg-neutral px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground">
+              {checkedOut
+                ? t('booking_card_checked_out_at', {
+                    time: presenceTime(checkedOut),
+                  })
+                : t('booking_card_checked_in_at', {
+                    time: presenceTime(checkedIn),
+                  })}
+            </span>
+          )}
           {canManageBooking && flagHealthDisclosure && (
             <span
               className="inline-flex items-center gap-1 rounded-full bg-accent-light px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-accent"
@@ -294,6 +311,8 @@ const BookingListPreview = ({
         variant="preview"
         userInfo={userInfo}
         createdBy={paidBy || createdBy}
+        isLoading={isLoadingUsers}
+        fallbackName={t('booking_unknown_guest')}
       />
 
       {guestInfo &&
@@ -303,6 +322,8 @@ const BookingListPreview = ({
             variant="preview"
             userInfo={{ name: guest.name, photo: guest.photo }}
             createdBy={guest.id}
+            isLoading={isLoadingUsers}
+            fallbackName={t('booking_unknown_guest')}
           />
         ))}
 

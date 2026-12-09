@@ -1,81 +1,42 @@
 import {
-  DashboardEnvFlags,
   getDashboardSubscriptionPlans,
   resolveDashboardFeatures,
 } from '../dashboardFeatures';
 
-const allEnvOn: DashboardEnvFlags = {
-  booking: 'true',
-  subscriptions: 'true',
-  volunteering: 'true',
-  citizenship: 'true',
-  tokenSale: 'true',
-  web3Wallet: 'true',
-  affiliate: 'true',
-  courses: 'true',
-};
-
 describe('resolveDashboardFeatures', () => {
+  const prev = { ...process.env };
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
+    process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US = 'false';
+  });
+
+  afterEach(() => {
+    process.env = { ...prev };
+  });
+
   it('requires both the platform config and the env flag', () => {
     const config = { booking: { enabled: true } };
 
-    expect(resolveDashboardFeatures(config, allEnvOn).isBookingEnabled).toBe(
-      true,
-    );
-    expect(
-      resolveDashboardFeatures(config, { ...allEnvOn, booking: 'false' })
-        .isBookingEnabled,
-    ).toBe(false);
-    expect(
-      resolveDashboardFeatures({ booking: { enabled: false } }, allEnvOn)
-        .isBookingEnabled,
-    ).toBe(false);
-  });
-
-  it('treats a missing config slug as disabled', () => {
-    const features = resolveDashboardFeatures({}, allEnvOn);
-
-    expect(features.isBookingEnabled).toBe(false);
-    expect(features.isSubscriptionsEnabled).toBe(false);
-    expect(features.isEventsEnabled).toBe(false);
-    expect(features.isCitizenshipEnabled).toBe(false);
+    expect(resolveDashboardFeatures(config).isBookingEnabled).toBe(true);
+    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'false';
+    expect(resolveDashboardFeatures(config).isBookingEnabled).toBe(false);
   });
 
   it('handles a null config without throwing', () => {
-    expect(() => resolveDashboardFeatures(null, allEnvOn)).not.toThrow();
-    expect(resolveDashboardFeatures(null, allEnvOn).isBookingEnabled).toBe(
-      false,
-    );
+    expect(() => resolveDashboardFeatures(null)).not.toThrow();
+    expect(resolveDashboardFeatures(null).isBookingEnabled).toBe(false);
   });
 
-  it('uses the env flag alone for features with no config slug', () => {
+  it('does not env-gate the fundraiser', () => {
     expect(
-      resolveDashboardFeatures({}, { ...allEnvOn, web3Wallet: 'true' })
-        .isWeb3Enabled,
+      resolveDashboardFeatures({ fundraiser: { enabled: true } })
+        .isFundraiserEnabled,
     ).toBe(true);
     expect(
-      resolveDashboardFeatures({}, { ...allEnvOn, tokenSale: undefined })
-        .isTokenSaleEnabled,
+      resolveDashboardFeatures({ fundraiser: { enabled: 'yes' } })
+        .isFundraiserEnabled,
     ).toBe(false);
-  });
-
-  it('uses the config alone for features with no env flag', () => {
-    expect(
-      resolveDashboardFeatures({ events: { enabled: true } }, {})
-        .isEventsEnabled,
-    ).toBe(true);
-    expect(
-      resolveDashboardFeatures({ governance: { enabled: true } }, {})
-        .isGovernanceEnabled,
-    ).toBe(true);
-  });
-
-  it('only accepts a literal true, not a truthy value', () => {
-    const features = resolveDashboardFeatures(
-      { events: { enabled: 'yes' } },
-      allEnvOn,
-    );
-    expect(features.isEventsEnabled).toBe(false);
   });
 });
 

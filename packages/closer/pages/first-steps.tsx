@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { FirstStepsReadOnlyContext } from '../components/FirstSteps/ReadOnlyContext';
 import StepNavBar from '../components/FirstSteps/StepNavBar';
 import StepShell from '../components/FirstSteps/StepShell';
 import FeaturesStep from '../components/FirstSteps/steps/FeaturesStep';
@@ -42,6 +43,8 @@ import { AccountingEntitiesConfig } from '../types/api';
 import { getCachedConfig } from '../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../utils/common';
 import {
+  canEditPlatformConfig,
+  canTriggerDeploy,
   getDefaultConfigValue,
   saveConfigSection,
 } from '../utils/config.utils';
@@ -85,6 +88,14 @@ const CONNECT_OWNED_PAYMENT_KEYS = [
   'webhookId',
   'webhookPathSecret',
   'webhookSigningSecret',
+];
+
+const CONFIG_WRITING_STEPS: FirstStepId[] = [
+  'identity',
+  'theme',
+  'features',
+  'money',
+  'stays',
 ];
 
 /** Config groups a step reads or writes, for seeding schema defaults. */
@@ -338,6 +349,10 @@ const FirstStepsPage = () => {
     return <PageNotFound error="User may not access" />;
   }
 
+  const isReadOnly =
+    !canEditPlatformConfig(user) &&
+    Boolean(step && CONFIG_WRITING_STEPS.includes(step.id));
+
   const renderStep = () => {
     if (!step) return null;
 
@@ -452,6 +467,7 @@ const FirstStepsPage = () => {
               )
               .map((entry) => entry.id)}
             onGoToStep={goToStep}
+            canDeploy={canTriggerDeploy(user)}
             onDeploy={deploy}
             isDeploying={isDeploying}
             hasDeployed={facts.hasDeployed}
@@ -537,14 +553,31 @@ const FirstStepsPage = () => {
           ) : (
             step &&
             current && (
-              <StepShell
-                step={step}
-                isDone={current.isDone}
-                isSkipped={current.isSkipped}
-                error={error}
-              >
-                {renderStep()}
-              </StepShell>
+              <>
+                {isReadOnly && (
+                  <p
+                    role="status"
+                    className="mb-6 rounded-md bg-neutral p-4 text-sm"
+                  >
+                    {t('platform_config_admin_only_notice')}
+                  </p>
+                )}
+                <StepShell
+                  step={step}
+                  isDone={current.isDone}
+                  isSkipped={current.isSkipped}
+                  error={error}
+                >
+                  <FirstStepsReadOnlyContext.Provider value={isReadOnly}>
+                    <fieldset
+                      disabled={isReadOnly}
+                      className="flex min-w-0 flex-col gap-8"
+                    >
+                      {renderStep()}
+                    </fieldset>
+                  </FirstStepsReadOnlyContext.Provider>
+                </StepShell>
+              </>
             )
           )}
         </main>

@@ -107,3 +107,18 @@ export const appendBookingCoGuest = (
   }
   return [...current, userId];
 };
+
+// Everyone a page of cards names, once each.
+export const bookingUserIds = (
+  bookings: BookingCoGuestAccessFields[],
+): string[] => [
+  ...new Set(
+    bookings
+      .flatMap((booking) => [
+        booking.createdBy,
+        booking.paidBy,
+        ...getBookingCoGuestIds(booking),
+      ])
+      .filter((id): id is string => Boolean(id)),
+  ),
+];

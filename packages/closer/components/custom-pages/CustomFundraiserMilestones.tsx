@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useConfig } from '../../hooks/useConfig';
 import { FundraisingConfig } from '../../types';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   computeMilestoneStates,
   fetchFundraisingBreakdown,
@@ -29,8 +30,7 @@ const CustomFundraiserMilestones: React.FC<Props> = () => {
   } as FundraisingConfig;
 
   const isFundraiserEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US === 'true' &&
-    Boolean(fundraisingConfig?.enabled);
+    isFeatureEnvEnabled('fundraiser') && Boolean(fundraisingConfig?.enabled);
 
   const [fundraisingTotal, setFundraisingTotal] = useState<number>(0);
   const [isLoadingFunds, setIsLoadingFunds] = useState(true);

@@ -17,7 +17,7 @@ export function StakeErrorDetails({
 }) {
   const t = useTranslations();
   return (
-    <div role="alert" className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <ErrorMessage
         error={
           formatStakeCheckErrorForUi(error, t) || t('stay_stake_check_failed')

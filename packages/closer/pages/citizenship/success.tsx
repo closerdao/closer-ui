@@ -17,7 +17,9 @@ import { GeneralConfig } from '../../types';
 import { AccountingEntitiesConfig, CitizenshipConfig } from '../../types/api';
 import { resolveAccountingEntityForProduct } from '../../utils/accountingEntityResolve';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import PageNotFound from '../not-found';
 
 const SuccessCitizenPage: NextPage = () => {
@@ -37,8 +39,7 @@ const SuccessCitizenPage: NextPage = () => {
   const router = useRouter();
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const accountingEntitiesConfig = getCachedConfig(
     'accounting-entities',
@@ -92,16 +93,20 @@ const SuccessCitizenPage: NextPage = () => {
     return <PageNotFound error="" />;
   }
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_citizen_apply_title')} - ${t(
-          'subscriptions_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_citizen_apply_title'),
+            t('subscriptions_title'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

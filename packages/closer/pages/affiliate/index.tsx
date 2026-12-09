@@ -8,6 +8,7 @@ import { Button, Heading, Input } from '../../components/ui';
 import ErrorMessage from '../../components/ui/ErrorMessage';
 import { Textarea } from '../../components/ui/textarea';
 
+import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
@@ -17,7 +18,9 @@ import { submitAffiliateApplication } from '../../utils/affiliates';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { reportIssue } from '../../utils/reporting.utils';
 import PageNotFound from '../not-found';
 
@@ -40,8 +43,7 @@ const AffiliateLandingPage = () => {
     'affiliate',
   ) as AffiliateConfig | null;
 
-  const platform =
-    generalConfig?.platformName || defaultConfig?.PLATFORM_NAME || 'Closer';
+  const platform = resolvePlatformName(generalConfig, defaultConfig);
   const contactEmail =
     generalConfig?.teamEmail || defaultConfig?.TEAM_EMAIL || '';
   const payoutThreshold = formatIsoFiatAmount(PAYOUT_THRESHOLD_EUR, 'EUR');
@@ -244,12 +246,14 @@ const AffiliateLandingPage = () => {
     }
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_AFFILIATE !== 'true') {
+  if (!isFeatureEnvEnabled('affiliate')) {
     return <PageNotFound />;
   }
 
   const hasApplied = success || isPendingReview;
-  const pageTitle = t('affiliate_landing_page_title', { platform });
+  const pageTitle = formatPageTitle(
+    t('affiliate_landing_page_title', { platform }),
+  );
 
   return (
     <>
@@ -571,6 +575,13 @@ const AffiliateLandingPage = () => {
       </div>
     </>
   );
+};
+
+AffiliateLandingPage.getInitialProps = async ({ res }: NextPageContext) => {
+  if (res && !isFeatureEnvEnabled('affiliate')) {
+    res.statusCode = 404;
+  }
+  return {};
 };
 
 export default AffiliateLandingPage;

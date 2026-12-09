@@ -59,6 +59,7 @@ import {
   makeConfigLabel,
   prepareConfigs,
 } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { triggerDeploy } from '../../utils/hubEndpoints';
 import { capitalizeFirstLetter } from '../../utils/learn.helpers';
 import { listConnectedAccounts } from '../../utils/stripeAccounts';
@@ -119,12 +120,11 @@ const ConfigPage = () => {
     null,
   );
 
-  const isBookingAllowedByEnv =
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingAllowedByEnv = isFeatureEnvEnabled('booking');
   const isBookingEnabled =
     Boolean(bookingConfig?.enabled) && isBookingAllowedByEnv;
 
-  const isCoursesEnabled = process.env.NEXT_PUBLIC_FEATURE_COURSES === 'true';
+  const isCoursesEnabled = isFeatureEnvEnabled('learningHub');
 
   const effectiveAllowedConfigs = getEffectiveAllowedConfigs();
 
@@ -413,7 +413,9 @@ const ConfigPage = () => {
         });
       }
 
-      await platform.config.getOne(configCategoryToSave, { force: true });
+      const saved = await platform.config.getOne(configCategoryToSave, {
+        force: true,
+      });
 
       // platform.config.find() is not refreshed by patch/getOne (the store
       // syncs byFilter by _id, but configs are addressed by slug), so mark
@@ -428,8 +430,8 @@ const ConfigPage = () => {
       );
 
       if (configCategoryToSave === 'booking') {
-        const bookingDocAfter = platform.config.findOne('booking');
-        setBookingConfig(bookingDocAfter?.get?.('value')?.toJS?.() ?? null);
+        // The store has not re-rendered yet, so findOne would return the pre-save doc.
+        setBookingConfig(saved?.results?.get?.('value')?.toJS?.() ?? null);
       }
 
       setHasConfigUpdated(false);
@@ -1297,6 +1299,12 @@ const ConfigPage = () => {
                                       )}
                                     </p>
                                   )}
+                                {configSlug === 'booking' &&
+                                  key === 'offSeasonStart' && (
+                                    <p className="text-xs text-gray-500">
+                                      {t('config_booking_off_season_help')}
+                                    </p>
+                                  )}
                                 {isImage ? (
                                   (() => {
                                     const handleImageChange = (url: string) => {
@@ -1389,7 +1397,7 @@ const ConfigPage = () => {
                                     {configSlug === 'photo-gallery' &&
                                     key === 'photoIds' ? (
                                       <PhotosEditor
-                                        value={currentValue || []}
+                                        value={(currentValue || []) as string[]}
                                         onChange={(value: string[]) => {
                                           const newConfigs = updatedConfigs.map(
                                             (config) => {

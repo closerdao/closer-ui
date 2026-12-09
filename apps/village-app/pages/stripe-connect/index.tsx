@@ -5,6 +5,4 @@ const VillageStripeConnectPage = () => (
   <StripeConnectPage redirectUri={STRIPE_CONNECT_REDIRECT_URI} />
 );
 
-VillageStripeConnectPage.getInitialProps = StripeConnectPage.getInitialProps;
-
 export default VillageStripeConnectPage;

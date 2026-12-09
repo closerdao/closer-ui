@@ -259,7 +259,7 @@ export function StayCryptoPaymentSection({
         {t('stay_crypto_pay_button')}
       </Button>
       {sectionError && (
-        <div role="alert" aria-live="assertive" className="mt-3">
+        <div className="mt-3">
           <ErrorMessage error={sectionError} />
         </div>
       )}
@@ -311,11 +311,7 @@ export function StayCryptoPaymentSection({
               </Information>
             )}
 
-            {modalError && (
-              <div role="alert" aria-live="assertive">
-                <ErrorMessage error={modalError} />
-              </div>
-            )}
+            {modalError && <ErrorMessage error={modalError} />}
 
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button

@@ -8,6 +8,7 @@ import { AMBASSADOR_ROLE } from '../../constants/village.constants';
 import { usePlatform } from '../../contexts/platform';
 import { approveAffiliate, removeAffiliate } from '../../utils/affiliates';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { POSTHOG_NO_CAPTURE_CLASS } from '../../utils/posthog';
 import { loadUser, loadUsers, patchUser } from '../../utils/users';
 import EmailDisplay from '../display/emailDisplay';
@@ -117,10 +118,7 @@ const AffiliateApplications = ({ onReviewed }: Props) => {
       await (endpoint === 'approve' ? approveAffiliate : removeAffiliate)(
         userId,
       );
-      if (
-        endpoint === 'approve' &&
-        process.env.NEXT_PUBLIC_FEATURE_FEDERATION === 'true'
-      ) {
+      if (endpoint === 'approve' && isFeatureEnvEnabled('federation')) {
         const listedRoles = applicants.find(
           (applicant) => applicant._id === userId,
         )?.roles;

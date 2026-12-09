@@ -30,7 +30,7 @@ jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { roles: ['admin'] }, isLoading: false }),
 }));
 jest.mock('next/router', () => ({
-  useRouter: () => ({ query: {}, replace: jest.fn() }),
+  useRouter: () => ({ query: {}, isReady: true, replace: jest.fn() }),
 }));
 jest.mock('../components/StripeConnectPrompt', () => ({
   __esModule: true,
@@ -137,7 +137,7 @@ describe('other apps (tdf) keep per-origin Stripe Connect', () => {
       req: {
         headers: {
           host: 'tdf.example',
-          cookie: 'stripe_connect_oauth_state=abc',
+          cookie: '__Host-stripe_connect_oauth_state=abc',
         },
       },
     } as unknown as NextPageContext);
@@ -163,22 +163,25 @@ describe('village-app callback checks state against the nonce cookie', () => {
     return { state, cookie: cookies[0].split(';')[0] };
   };
 
+  let lastSetCookie: unknown[][] = [];
   const renderCallback = async (
     query: Record<string, string>,
     cookie?: string,
   ) => {
-    const { messages: _messages, ...props } =
-      await VillageCallbackPage.getInitialProps!({
-        query,
-        req: {
-          headers: {
-            host: 'my.village.org',
-            'x-forwarded-proto': 'https',
-            ...(cookie ? { cookie } : {}),
-          },
+    const res = { setHeader: jest.fn() };
+    const props = await VillageCallbackPage.getInitialProps!({
+      query,
+      req: {
+        headers: {
+          host: 'my.village.org',
+          'x-forwarded-proto': 'https',
+          ...(cookie ? { cookie } : {}),
         },
-      } as unknown as NextPageContext);
+      },
+      res,
+    } as unknown as NextPageContext);
     renderWithNextIntl(<VillageCallbackPage {...props} />);
+    lastSetCookie = res.setHeader.mock.calls;
     return props;
   };
 
@@ -258,5 +261,29 @@ describe('village-app callback checks state against the nonce cookie', () => {
     expect(props).toMatchObject({ code: null, errorMessage: 'Bad scope' });
     expect(await screen.findByText('Bad scope')).toBeInTheDocument();
     expect(completeStripeConnect).not.toHaveBeenCalled();
+  });
+
+  it('mints a host-only Secure state cookie', () => {
+    const { cookies } = callOAuthState(VillageOAuthStateHandler);
+    expect(cookies[0]).toMatch(/^__Host-stripe_connect_oauth_state=/);
+    expect(cookies[0]).toContain('; Secure');
+    expect(cookies[0]).toContain('; Path=/');
+    expect(cookies[0]).not.toContain('Domain=');
+  });
+
+  it.each([
+    ['success', {}],
+    ['denial', { error: 'access_denied' }],
+    ['error', { error: 'invalid_scope' }],
+    ['bad state', { state: 'wrong' }],
+  ])('clears the state cookie on %s', async (_outcome, extra) => {
+    const { state, cookie } = mintState();
+    await renderCallback({ code: 'ac_clear', state, ...extra }, cookie);
+    expect(lastSetCookie).toContainEqual([
+      'Set-Cookie',
+      expect.stringMatching(
+        /^__Host-stripe_connect_oauth_state=; Path=\/; Max-Age=0;.*Secure/,
+      ),
+    ]);
   });
 });

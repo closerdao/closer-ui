@@ -4,16 +4,21 @@ import { FC, useEffect, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { Village, VillageOnboardingStatus } from '../../types/village';
+import {
+  DeployCTAState,
+  DeployVillageResult,
+  Village,
+  VillageOnboardingStatus,
+} from '../../types/village';
 import {
   CLOSER_DEPLOY_DOMAIN,
   DeployVillageError,
-  DeployVillageResult,
   UpdateVillageInput,
   VillageAccessReason,
   VillageLifecycleAction,
   deployVillage,
   getDeployReadiness,
+  getVillageDeployPhase,
   isValidVillageSubdomain,
   isVillageSlugFrozen,
   isVillageSubdomainTaken,
@@ -40,44 +45,16 @@ import {
   labelClass,
 } from './index';
 
-/**
- * The one deploy control on a village page. Pressing it calls
- * `POST /village/:id/deploy`; every later state (deploying, failed, live,
- * suspended) is whatever procurement wrote back onto the Village.
- *
- * The route reads the slug and founder email off the village itself, so the
- * pressable states carry a small review form for both — the address until the
- * slug freezes, the email always — and anything changed there is PATCHed onto
- * the village before the deploy is asked for.
- *
- * Whether the viewer may press it is the caller's call (`canDeployVillage`) and
- * arrives as `canDeploy`. Everyone who can see the manager panel sees the card
- * — founders included — because "where is my village?" is the question it
- * answers, not just "shall I deploy it?".
- */
-export type DeployCTAState =
-  | 'not_ready'
-  | 'ready'
-  | 'in_progress'
-  | 'live'
-  | 'unmanaged_live'
-  | 'suspended'
-  | 'retired'
-  | 'failed';
-
 export const getDeployCTAState = (village: Village): DeployCTAState => {
-  const status = village.onboardingStatus;
-  if (status === 'deploy_requested' || status === 'deploying') {
-    return 'in_progress';
-  }
-  if (status === 'failed') return 'failed';
-  if (status === 'suspended') return 'suspended';
-  if (status === 'retired') return 'retired';
-  if (status === 'live') {
+  const phase = getVillageDeployPhase(village.onboardingStatus);
+  if (phase === 'live') {
     // Live but not procurement's = an admin typed the URLs by hand (TDF-style).
     return village.managed ? 'live' : 'unmanaged_live';
   }
-  return getDeployReadiness(village).ready ? 'ready' : 'not_ready';
+  if (phase === 'listed' || phase === 'onboarding') {
+    return getDeployReadiness(village).ready ? 'ready' : 'not_ready';
+  }
+  return phase;
 };
 
 export const formatDeployDate = (value?: string | null) => {
@@ -92,7 +69,6 @@ export const formatDeployDate = (value?: string | null) => {
   });
 };
 
-/** Deliberately loose — the API stays the authority; this only catches typos. */
 const EMAIL_SHAPE = /^\S+@\S+\.\S+$/;
 
 export const requestedByName = (village: Village) => {
@@ -119,38 +95,16 @@ const ExternalLink: FC<{ href: string; label: string; primary?: boolean }> = ({
 
 export const DeployCTA: FC<{
   village: Village;
-  /** False renders every state read-only — no button, no retry. */
   canDeploy?: boolean;
-  /** Admins keep a pressable deploy button in every state — live and
-      suspended included — so they can always re-run procurement. */
+  /** Keeps a pressable deploy button in every state so procurement can always be re-run. */
   isAdmin?: boolean;
-  /** Admin | team (ADR 0023 §3) — gates Suspend/Reactivate/Retire, which are
-      narrower than `canDeploy`: a village's own ambassador or founder never
-      sees these. */
+  /** Admin | team only: narrower than `canDeploy`. */
   canManageLifecycle?: boolean;
-  /** Why the viewer sees this card at all — named on the card. */
   accessReason?: VillageAccessReason | null;
-  /** The pill's status when the page resolved it against the owner's
-      membership (`resolveVillageStatus`); the stored one otherwise. */
+  /** The status resolved against the owner's membership, when the page has it. */
   displayStatus?: VillageOnboardingStatus;
-  /** Called with the village the route returned (202) so the page can adopt it. */
-  /** Village is omitted when the response carried none — refetch instead. */
+  /** `village` is absent when the response carried none; refetch instead. */
   onDeployed?: (village?: Village) => void;
-  /** Injectable so tests can drive the route without a backend. */
-  deploy?: (id: string) => Promise<DeployVillageResult>;
-  /** Injectable: the pre-deploy PATCH that records reviewed slug/email edits. */
-  save?: (id: string, payload: UpdateVillageInput) => Promise<Village>;
-  /** Injectable: the directory lookup guarding against a duplicate address. */
-  isSubdomainTaken?: (
-    subdomain: string,
-    excludeId?: string,
-  ) => Promise<boolean>;
-  /** Injectable so tests can drive the lifecycle routes without a backend. */
-  suspend?: (id: string) => Promise<DeployVillageResult>;
-  reactivate?: (id: string) => Promise<DeployVillageResult>;
-  retire?: (id: string, confirmSlug: string) => Promise<DeployVillageResult>;
-  /** Injectable so tests can drive the reset route without a backend. */
-  resetDeploy?: (id: string) => Promise<Village>;
   className?: string;
 }> = ({
   village,
@@ -160,13 +114,6 @@ export const DeployCTA: FC<{
   accessReason = null,
   displayStatus,
   onDeployed,
-  deploy = deployVillage,
-  save = updateVillage,
-  isSubdomainTaken = isVillageSubdomainTaken,
-  suspend = suspendVillage,
-  reactivate = reactivateVillage,
-  retire = retireVillage,
-  resetDeploy = resetVillageDeploy,
   className = '',
 }) => {
   const t = useTranslations();
@@ -189,10 +136,7 @@ export const DeployCTA: FC<{
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState<DeployVillageError | null>(null);
 
-  // The "waiting for procurement" note lives until procurement's write-back
-  // flips the status and the parent's refetch hands us the new village. The
-  // page reuses this element (no key), so clear on status change here rather
-  // than relying on a remount.
+  // The page reuses this element (no key), so a status change must clear the pending note here.
   useEffect(() => {
     setLifecyclePending(null);
     setLifecycleWarning(null);
@@ -233,20 +177,17 @@ export const DeployCTA: FC<{
     try {
       setIsSubmitting(true);
 
-      // Record what the reviewer changed before asking for the deploy — the
-      // route reads the slug and founder email off the village, not off the
-      // request.
+      // The route reads slug and founder email off the village, so edits are saved first.
       const patch: UpdateVillageInput = {};
       if (!slugFrozen && slug !== village.slug) {
-        if (await isSubdomainTaken(slug, village._id)) {
+        if (await isVillageSubdomainTaken(slug, village._id)) {
           setFieldError(t('villages_deploy_modal_error_taken'));
           return;
         }
         patch.slug = slug;
       }
       if (email !== (resolveFounderEmail(village) || '')) {
-        // Written to the field the route resolves first for this village, so
-        // the reviewed address is the one that wins.
+        // Written where the route resolves first, so the reviewed address wins.
         if (village.projectManager?.email) {
           patch.projectManager = { ...village.projectManager, email };
         } else {
@@ -254,13 +195,10 @@ export const DeployCTA: FC<{
         }
       }
       if (Object.keys(patch).length > 0) {
-        await save(village._id, patch);
+        await updateVillage(village._id, patch);
       }
 
-      const result = await deploy(village._id);
-      // A 202 with a warning still recorded the request — procurement just did
-      // not answer. It may come back without a village, so pass through what
-      // there is and let the page refetch rather than adopting a non-village.
+      const result = await deployVillage(village._id);
       setWarning(result.warning || null);
       onDeployed?.(result.village);
     } catch (err) {
@@ -277,10 +215,6 @@ export const DeployCTA: FC<{
     }
   };
 
-  // Shared by suspend/reactivate/retire: none of the three change
-  // `onboardingStatus` themselves (procurement's write-back does), so a
-  // clean 202 only earns an amber "waiting for procurement" note, not a
-  // state flip — the caller's refetch is what eventually shows the real one.
   const runLifecycleAction = async (
     action: VillageLifecycleAction,
     call: () => Promise<DeployVillageResult>,
@@ -310,9 +244,9 @@ export const DeployCTA: FC<{
   };
 
   const handleSuspend = () =>
-    runLifecycleAction('suspend', () => suspend(village._id));
+    runLifecycleAction('suspend', () => suspendVillage(village._id));
   const handleReactivate = () =>
-    runLifecycleAction('reactivate', () => reactivate(village._id));
+    runLifecycleAction('reactivate', () => reactivateVillage(village._id));
   const handleRetireSubmit = () => {
     const slug = retireSlugInput.trim();
     if (slug !== village.slug) {
@@ -320,11 +254,9 @@ export const DeployCTA: FC<{
       return;
     }
     setRetireFieldError(null);
-    void runLifecycleAction('retire', () => retire(village._id, slug));
+    void runLifecycleAction('retire', () => retireVillage(village._id, slug));
   };
 
-  // Inline confirm for suspend/reactivate — a state's actions never carry
-  // both, so there is never a second inline confirm to collide with.
   const lifecycleActionBlock = (
     action: 'suspend' | 'reactivate',
     ctaKey: string,
@@ -390,12 +322,6 @@ export const DeployCTA: FC<{
     </button>
   );
 
-  /**
-   * `live` (managed only) offers Suspend + Retire; `suspended` offers
-   * Reactivate + Retire. An unmanaged live village never reaches this — its
-   * state is `unmanaged_live`, not `live` — so it gets none of the three
-   * without any extra check here.
-   */
   const lifecycleControls = (
     actions: Array<'suspend' | 'reactivate' | 'retire'>,
   ) => {
@@ -429,7 +355,7 @@ export const DeployCTA: FC<{
     setResetError(null);
     try {
       setIsResetting(true);
-      const updated = await resetDeploy(village._id);
+      const updated = await resetVillageDeploy(village._id);
       setIsResetConfirming(false);
       onDeployed?.(updated);
     } catch (err) {
@@ -446,9 +372,7 @@ export const DeployCTA: FC<{
     }
   };
 
-  // Only for a village procurement never actually took over — resetting a
-  // managed one would just be overwritten by the reconciler within a minute,
-  // and the route itself refuses it (409).
+  // A managed village would be re-written by the reconciler, and the route 409s it.
   const canResetDeploy =
     isAdmin &&
     village.managed !== true &&
@@ -506,8 +430,7 @@ export const DeployCTA: FC<{
     </div>
   ) : null;
 
-  // A bare 409 is the route's own double-press guard; procurement's own
-  // conflicts arrive as a 4xx carrying their message and code, which wins.
+  // A bare 409 is the route's double-press guard; procurement's conflicts carry their own code.
   const isBareConflict =
     error?.status === 409 && (!error.code || error.code === 'CONFLICT');
   const errorCopy = error
@@ -515,6 +438,29 @@ export const DeployCTA: FC<{
       ? t('villages_deploy_error_conflict')
       : error.message || t('villages_deploy_error_generic')
     : null;
+
+  const requestedNote = requestedAt ? (
+    <p className="text-[12.5px] text-foreground/50 mt-3">
+      {requestedBy
+        ? t('villages_deploy_requested_by_at', {
+            who: requestedBy,
+            when: requestedAt,
+          })
+        : t('villages_deploy_requested_at', { when: requestedAt })}
+    </p>
+  ) : null;
+
+  const missingEmailNote = (
+    <p className="text-[13px] text-[#8A6314]">
+      {t('villages_deploy_missing_email')}
+    </p>
+  );
+
+  // Read-only viewers get the same caveat the review form shows actors.
+  const readOnlyMissingEmailNote =
+    !canAct && readiness.missingEmail ? (
+      <div className="mt-3">{missingEmailNote}</div>
+    ) : null;
 
   const deployButton = (label: string) =>
     canAct ? (
@@ -529,8 +475,6 @@ export const DeployCTA: FC<{
       </button>
     ) : null;
 
-  // What gets reviewed before the button: the address (until the slug freezes,
-  // after which it is only stated) and the founder email the invite goes to.
   const reviewForm = (
     <div className="mt-5 flex flex-col gap-4 max-w-md">
       {!slugFrozen ? (
@@ -580,13 +524,7 @@ export const DeployCTA: FC<{
           }}
           placeholder={t('villages_deploy_review_email_placeholder')}
         />
-        {/* The route falls back to the creator's account email, which this
-            page cannot see — so an empty field is a caveat, not a block. */}
-        {!ownerEmail.trim() ? (
-          <p className="text-[13px] text-[#8A6314]">
-            {t('villages_deploy_missing_email')}
-          </p>
-        ) : null}
+        {!ownerEmail.trim() ? missingEmailNote : null}
       </div>
 
       {fieldError ? (
@@ -622,13 +560,12 @@ export const DeployCTA: FC<{
             <p className="text-[14.5px] text-foreground/70 mt-2 leading-relaxed">
               {t('villages_deploy_not_ready_body')}
             </p>
-            {/* Actors get the address field right here, so the bullet only
-              speaks to viewers who cannot set it on this card. */}
             {!canAct && readiness.missingSlug ? (
               <ul className="mt-4 flex flex-col gap-1.5 text-[13.5px] text-[#8A6314]">
                 <li>· {t('villages_deploy_missing_slug')}</li>
               </ul>
             ) : null}
+            {readOnlyMissingEmailNote}
             {canAct ? (
               <>
                 {reviewForm}
@@ -669,14 +606,7 @@ export const DeployCTA: FC<{
                     slug: village.slug || '',
                   })}
                 </p>
-                {/* The route falls back to the creator's account email, which
-                  this page cannot see — so a missing address is a caveat, not
-                  a block. */}
-                {readiness.missingEmail ? (
-                  <p className="text-[13px] text-[#8A6314] mt-3">
-                    {t('villages_deploy_missing_email')}
-                  </p>
-                ) : null}
+                {readOnlyMissingEmailNote}
               </>
             )}
           </>
@@ -693,16 +623,7 @@ export const DeployCTA: FC<{
             <p className="text-[14.5px] text-foreground/70 mt-2 leading-relaxed">
               {t('villages_deploy_in_progress_body')}
             </p>
-            {requestedAt ? (
-              <p className="text-[12.5px] text-foreground/50 mt-3">
-                {requestedBy
-                  ? t('villages_deploy_requested_by_at', {
-                      who: requestedBy,
-                      when: requestedAt,
-                    })
-                  : t('villages_deploy_requested_at', { when: requestedAt })}
-              </p>
-            ) : null}
+            {requestedNote}
             <div className="flex flex-wrap gap-3 mt-5">
               <button type="button" className={btnPrimary} disabled>
                 {t('villages_deploy_cta')}
@@ -761,9 +682,6 @@ export const DeployCTA: FC<{
                 ) : null}
               </dl>
             ) : null}
-            {/* Only true `live` (managed) gets lifecycle controls — an
-              unmanaged village is admin-typed, and procurement never owned
-              it to begin with, so there is nothing here to suspend/retire. */}
             {state === 'live' ? lifecycleControls(['suspend', 'retire']) : null}
           </>
         ) : null}
@@ -817,18 +735,8 @@ export const DeployCTA: FC<{
                 {village.deployError}
               </pre>
             ) : null}
-            {requestedAt ? (
-              <p className="text-[12.5px] text-foreground/50 mt-3">
-                {requestedBy
-                  ? t('villages_deploy_requested_by_at', {
-                      who: requestedBy,
-                      when: requestedAt,
-                    })
-                  : t('villages_deploy_requested_at', { when: requestedAt })}
-              </p>
-            ) : null}
-            {/* The slug is frozen by now, but a wrong or missing founder email
-              is a fixable cause — so the review fields return for the retry. */}
+            {requestedNote}
+            {readOnlyMissingEmailNote}
             {canAct ? (
               <>
                 {reviewForm}
@@ -880,9 +788,6 @@ export const DeployCTA: FC<{
           </div>
         ) : null}
 
-        {/* Suspend/reactivate/retire never write the status themselves — this
-          stays up until the page's refetch picks up procurement's write-back
-          (onDeployed above already triggers one). */}
         {lifecyclePending ? (
           <div
             role="status"

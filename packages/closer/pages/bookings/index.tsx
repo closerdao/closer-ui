@@ -10,6 +10,7 @@ import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { BookingConfig } from '../../types';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 interface Props {
@@ -19,8 +20,7 @@ interface Props {
 const BookingsDirectory = ({ bookingConfig }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
   const { user } = useAuth();
 
   if (!isBookingEnabled) {

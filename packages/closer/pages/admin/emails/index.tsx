@@ -4,7 +4,7 @@ import EmailTemplatesLayout from '../../../components/EmailTemplates/EmailTempla
 import { Heading } from '../../../components/ui';
 
 import { Mail } from 'lucide-react';
-import { NextPageContext } from 'next';
+import type { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
@@ -13,6 +13,7 @@ import useRBAC from '../../../hooks/useRBAC';
 import { BookingConfig } from '../../../types/api';
 import { EmailTemplate } from '../../../types/emailTemplate';
 import { fetchEmailTemplates } from '../../../utils/emailTemplates';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import PageNotFound from '../../not-found';
 
 interface Props {
@@ -26,8 +27,7 @@ const EmailsPage = ({ templates, bookingConfig }: Props) => {
   const { hasAccess } = useRBAC();
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasPlatformSettingsAccess = hasAccess('PlatformSettings');
 
@@ -64,7 +64,10 @@ const EmailsPage = ({ templates, bookingConfig }: Props) => {
 
 EmailsPage.getInitialProps = async (context: NextPageContext) => {
   try {
-    const templates = await fetchEmailTemplates(100);
+    const templates = await fetchEmailTemplates(
+      100,
+      context.req as NextApiRequest,
+    );
     const bookingConfig = config.booking;
 
     return {

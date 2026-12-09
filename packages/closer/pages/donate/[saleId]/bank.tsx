@@ -31,6 +31,10 @@ import {
   tokenSaleStatusBadgeVariant,
   tokenSaleStatusLabelKey,
 } from '../../../utils/orderStatusBadge';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { formatVatRatePercent, normalizeVatRate } from '../../../utils/stayVat';
 
 async function copyToClipboard(text: string) {
@@ -49,8 +53,7 @@ function DonateBankPage() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const defaultConfig = useConfig();
   const generalConfig = getCachedConfig('general');
-  const platformName =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
 
   const [session, setSession] = useState<
     StoredDonationBank | null | 'loading' | 'missing'
@@ -178,7 +181,7 @@ function DonateBankPage() {
     return (
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-4">
         <Head>
-          <title>{`${t('donate_page_title')} - ${platformName}`}</title>
+          <title>{formatPageTitle(t('donate_page_title'), platformName)}</title>
         </Head>
         <ErrorMessage error={t('donate_session_missing')} />
         <Button onClick={() => router.push('/donate')}>
@@ -196,7 +199,9 @@ function DonateBankPage() {
   return (
     <>
       <Head>
-        <title>{`${t('donate_bank_head_title')} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('donate_bank_head_title'), platformName)}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-6">

@@ -1,49 +1,34 @@
 import { useRouter } from 'next/router';
 
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useState } from 'react';
 
-import { AbstractIntlMessages, NextIntlClientProvider } from 'next-intl';
+import { NextIntlClientProvider } from 'next-intl';
 
-import { loadLocaleData } from '../utils/locale.helpers';
+import { CatalogLoader, catalogKey, useCatalog } from '../utils/localeCatalogs';
 
 type Props = {
-  initialMessages: AbstractIntlMessages;
   children: ReactNode;
   timeZone: string;
   onError?: (error: Error & { code?: string }) => void;
 };
 
 export default function LocaleMessagesNextIntlBridge({
-  initialMessages,
   children,
   timeZone,
   onError,
 }: Props) {
   const router = useRouter();
-  const [messages, setMessages] =
-    useState<AbstractIntlMessages>(initialMessages);
-  // The page HTML already carries this locale's catalog; fetching it again only downloads it twice.
-  const hydratedLocale = useRef<string | null>(
-    Object.keys(initialMessages).length ? router.locale || 'en' : null,
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    const locale = router.locale || 'en';
-    if (locale === hydratedLocale.current) return;
-    hydratedLocale.current = null;
-    loadLocaleData(locale, process.env.NEXT_PUBLIC_APP_NAME).then((m) => {
-      if (!cancelled) setMessages(m as AbstractIntlMessages);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [router.locale]);
+  const locale = router.locale || 'en';
+  const catalog = catalogKey(locale, process.env.NEXT_PUBLIC_APP_NAME);
+  const messages = useCatalog(catalog);
+  // A locale switch keeps the previous text on screen until the new catalog arrives.
+  const [shown, setShown] = useState(messages);
+  if (messages && messages !== shown) setShown(messages);
 
   return (
     <NextIntlClientProvider
-      locale={router.locale || 'en'}
-      messages={messages}
+      locale={locale}
+      messages={messages ?? shown ?? {}}
       timeZone={timeZone}
       onError={(error) => {
         // next-intl's default onError logs missing/invalid messages. Supplying
@@ -56,6 +41,7 @@ export default function LocaleMessagesNextIntlBridge({
         onError?.(error as Error & { code?: string });
       }}
     >
+      <CatalogLoader catalog={catalog} />
       {children}
     </NextIntlClientProvider>
   );

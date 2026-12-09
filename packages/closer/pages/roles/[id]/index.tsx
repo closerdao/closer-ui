@@ -49,6 +49,10 @@ import { fetchRole } from '../../../utils/community';
 import { formatIsoFiatAmount } from '../../../utils/currencyFormat';
 import { fetchFoodOptions } from '../../../utils/food';
 import { fetchListings } from '../../../utils/listings';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { applyForResidency } from '../../../utils/residencies';
 import {
   buildAgreementSubmission,
@@ -120,8 +124,7 @@ const RoleResidencyPage = ({ role, listings, foodOptions, error }: Props) => {
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
   const rolesConfig = getCachedConfig('roles');
   const paymentConfig = getCachedConfig('payment');
-  const platformName =
-    generalConfig?.platformName || defaultConfig?.platformName || '';
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   /** The village's own fiat, so a non-euro platform prices in its currency. */
   const currency = String(paymentConfig?.fiatCur || 'EUR');
 
@@ -370,7 +373,7 @@ const RoleResidencyPage = ({ role, listings, foodOptions, error }: Props) => {
   return (
     <div className="mx-auto max-w-screen-xl px-4 sm:px-6">
       <Head>
-        <title>{`${pageTitle} - ${platformName}`}</title>
+        <title>{formatPageTitle(pageTitle, platformName)}</title>
       </Head>
 
       <main className="pb-24 pt-6">

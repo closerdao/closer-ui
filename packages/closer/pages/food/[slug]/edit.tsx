@@ -11,8 +11,9 @@ import { useTranslations } from 'next-intl';
 import config from '../../../configCached';
 import models from '../../../models';
 import { parseMessageFromError } from '../../../utils/common';
-import { foodEditModelBackend } from '../../../utils/food';
+import { foodEditModelBackend, isFoodEnabled } from '../../../utils/food';
 import { trpc } from '../../../utils/trpc';
+import PageNotFound from '../../not-found';
 
 interface Props {
   food: any;
@@ -23,9 +24,9 @@ const EditFood = ({ food, bookingConfig }: Props) => {
   const t = useTranslations();
   const router = useRouter();
 
-  const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  if (!isFoodEnabled(bookingConfig)) {
+    return <PageNotFound />;
+  }
 
   if (!food) {
     return <Heading>{t('foods_slug_edit_error')}</Heading>;
@@ -59,8 +60,12 @@ const EditFood = ({ food, bookingConfig }: Props) => {
   );
 };
 
-EditFood.getInitialProps = async (context: NextPageContext) => {
-  const { query } = context;
+EditFood.getInitialProps = async ({ query, res }: NextPageContext) => {
+  const bookingConfig = config.booking;
+  if (!isFoodEnabled(bookingConfig)) {
+    if (res) res.statusCode = 404;
+    return { bookingConfig };
+  }
   try {
     if (!query.slug) {
       throw new Error('No food slug provided');
@@ -70,13 +75,12 @@ EditFood.getInitialProps = async (context: NextPageContext) => {
     const food = await trpc.food.get
       .query({ idOrSlug: slug })
       .catch(() => undefined);
-    const bookingConfig = config.booking;
 
     return { food, bookingConfig };
   } catch (err: unknown) {
     return {
       error: parseMessageFromError(err),
-      bookingConfig: config.booking,
+      bookingConfig,
     };
   }
 };

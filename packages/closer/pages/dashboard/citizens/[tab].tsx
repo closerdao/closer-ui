@@ -48,6 +48,11 @@ import {
   CitizenFunnelInput,
   fetchCitizenFunnel,
 } from '../../../utils/citizenship';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { fetchProposals } from '../../../utils/proposals';
 import PageNotFound from '../../not-found';
 
@@ -96,12 +101,11 @@ const CitizensFunnelPage = () => {
     [],
   );
 
-  const platformName =
-    generalConfig?.platformName || defaultConfig?.platformName || '';
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const isCitizenshipEnabled =
     (defaultConfig?.citizenship?.enabled === true ||
       citizenshipConfig?.enabled === true) &&
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true';
+    isFeatureEnvEnabled('citizenship');
 
   const tab = resolveCitizenFunnelTab(router.query.tab);
   const [stageFilter, setStageFilter] =
@@ -390,7 +394,9 @@ const CitizensFunnelPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('citizen_funnel_title')} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('citizen_funnel_title'), platformName)}
+        </title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <AdminLayout>

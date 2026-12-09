@@ -4,6 +4,7 @@ import Faqs from 'closer/components/Faqs';
 import { Heading } from 'closer/components/ui';
 
 import { GeneralConfig, getCachedConfig } from 'closer';
+import { formatPageTitle, resolvePlatformName } from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
 import { useFaqs } from 'closer/hooks/useFaqs';
 import { parseMessageFromError } from 'closer/utils/common';
@@ -18,15 +19,14 @@ const ResourcesPage = ({ generalConfig }: Props) => {
   const t = useTranslations();
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { FAQS_GOOGLE_SHEET_ID } = useConfig() || {};
   const { faqs, error } = useFaqs(FAQS_GOOGLE_SHEET_ID);
 
   return (
     <div>
       <Head>
-        <title>{`${t('resources_heading')} - ${PLATFORM_NAME}`}</title>
+        <title>{formatPageTitle(t('resources_heading'), PLATFORM_NAME)}</title>
         <meta
           name="description"
           content={`Resources and frequently asked questions about ${PLATFORM_NAME}. Find answers about our community, platform, and regenerative living.`}
@@ -37,7 +37,7 @@ const ResourcesPage = ({ generalConfig }: Props) => {
         />
         <meta
           property="og:title"
-          content={`${t('resources_heading')} - ${PLATFORM_NAME}`}
+          content={formatPageTitle(t('resources_heading'), PLATFORM_NAME)}
         />
         <meta
           property="og:description"
@@ -51,7 +51,7 @@ const ResourcesPage = ({ generalConfig }: Props) => {
         <meta name="twitter:card" content="summary" />
         <meta
           name="twitter:title"
-          content={`${t('resources_heading')} - ${PLATFORM_NAME}`}
+          content={formatPageTitle(t('resources_heading'), PLATFORM_NAME)}
         />
         <meta
           name="twitter:description"

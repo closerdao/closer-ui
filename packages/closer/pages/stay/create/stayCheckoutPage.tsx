@@ -91,6 +91,8 @@ import {
   getDefaultSelectedFoodOptionId,
   getFoodOption,
   getFoodOptionsForBookingContext,
+  getPropertyLocalDateTime,
+  isHourlyListing,
   userCanCreateTeamBooking,
 } from '../../../utils/booking.helpers';
 import { normalizeIsFriendsBooking } from '../../../utils/bookingUtils';
@@ -103,6 +105,10 @@ import { fetchFoodOptions } from '../../../utils/food';
 import { priceFormat } from '../../../utils/helpers';
 import { fetchListing } from '../../../utils/listings';
 import { linkedMetricFields, logMetric } from '../../../utils/metrics';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { patchUserAndSyncAuthStore } from '../../../utils/platformUserSync';
 import {
   formatStakeBookingErrorForUi,
@@ -244,8 +250,7 @@ const StayCheckoutPage = ({
   const t = useTranslations();
   const { user, isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const idParam = router.query.slug ?? router.query.id;
   const stayId = typeof idParam === 'string' ? idParam : idParam?.[0];
@@ -328,9 +333,10 @@ const StayCheckoutPage = ({
   if (error) return <PageError error={error} />;
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
 
-  const pageTitle = `${t(
-    'stay_create_checkout_meta_title',
-  )} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_create_checkout_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>
@@ -421,9 +427,7 @@ const StayCheckoutPage = ({
           id="main-content"
           className="w-full max-w-screen-sm mx-auto p-4 md:p-6"
         >
-          <div role="alert" aria-live="assertive">
-            <ErrorMessage error={pageError || t('stay_create_not_found')} />
-          </div>
+          <ErrorMessage error={pageError || t('stay_create_not_found')} />
           <Button
             onClick={() => router.push('/stay/create')}
             isFullWidth={false}
@@ -523,6 +527,7 @@ const StayCheckoutContent = ({
     BLOCKCHAIN_EXPLORER_URL,
     VISITORS_GUIDE,
     APP_NAME,
+    TIME_ZONE,
   } = useConfig() || {};
   // The crypto rail settles on whichever chain this build is pointed at, so the
   // copy names it rather than assuming mainnet.
@@ -540,6 +545,7 @@ const StayCheckoutContent = ({
   const [isSavingOptions, setIsSavingOptions] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalising, setIsFinalising] = useState(false);
+  const [isCardComplete, setIsCardComplete] = useState(false);
   const [isInvitingFriends, setIsInvitingFriends] = useState(false);
   const [friendsInvite, setFriendsInvite] =
     useState<SendStayToFriendsResult | null>(null);
@@ -738,9 +744,13 @@ const StayCheckoutContent = ({
    * as a discount on a room nobody is paying for, off a figure nobody staked.
    */
   const isResidencyStay = Boolean(currentStay.residencyAgreementId);
-  // Token staking and credits belong to the stay owner, not the paying friend.
+  const isHourly = Boolean(listing && isHourlyListing(listing));
+  // Token staking and credits belong to the stay owner, not the paying friend;
+  // an hourly stay is paid in money only.
   const showTokenCreditPaymentOptions =
-    !isFriend && canShowStayTokenCreditPaymentOptions(currentStay, isMember);
+    !isFriend &&
+    !isHourly &&
+    canShowStayTokenCreditPaymentOptions(currentStay, isMember);
   const isFree =
     !priceLock ||
     (priceLock.total.val === 0 &&
@@ -1009,7 +1019,10 @@ const StayCheckoutContent = ({
   const isFoodOptional = listing?.category === 'van';
 
   const showFoodSection =
-    !isFriend && !!bookingSettings?.foodOptionEnabled && !shouldSkipFood;
+    !isFriend &&
+    !isHourly &&
+    !!bookingSettings?.foodOptionEnabled &&
+    !shouldSkipFood;
 
   const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
   const showPaymentTabs = showStripeCardInput && isWeb3Enabled;
@@ -1675,6 +1688,8 @@ const StayCheckoutContent = ({
     if (!showFoodSection || shouldSkipFood) return;
     if (currentStay.status !== 'draft') return;
     if (!defaultFoodIdForDraftAutoSelect) return;
+    // Without the listing an hourly stay cannot be told apart, and gets no food.
+    if (currentStay.listing && !listing) return;
 
     const pool =
       selectableFoodOptions.length > 0 ? selectableFoodOptions : foodOptions;
@@ -1718,6 +1733,8 @@ const StayCheckoutContent = ({
     isFoodOptional,
     currentStay.status,
     currentStay._id,
+    currentStay.listing,
+    listing,
     currentStay.foodOption,
     currentStay.foodOptionId,
     defaultFoodIdForDraftAutoSelect,
@@ -2063,11 +2080,22 @@ const StayCheckoutContent = ({
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
                   <time dateTime={currentStay.start}>
-                    {dayjs(currentStay.start).format('MMM D, YYYY')}
+                    {isHourly
+                      ? String(
+                          getPropertyLocalDateTime(
+                            TIME_ZONE,
+                            currentStay.start,
+                          ),
+                        )
+                      : dayjs(currentStay.start).format('MMM D, YYYY')}
                   </time>{' '}
                   –{' '}
                   <time dateTime={currentStay.end}>
-                    {dayjs(currentStay.end).format('MMM D, YYYY')}
+                    {isHourly
+                      ? String(
+                          getPropertyLocalDateTime(TIME_ZONE, currentStay.end),
+                        )
+                      : dayjs(currentStay.end).format('MMM D, YYYY')}
                   </time>
                 </p>
                 <p className="text-sm text-gray-600">
@@ -2077,9 +2105,13 @@ const StayCheckoutContent = ({
                   })}
                 </p>
                 <p className="text-sm text-gray-600">
-                  {t('bookings_dates_nights_selected', {
-                    count: currentStay.duration,
-                  })}
+                  {isHourly
+                    ? t('stay_create_hours_summary', {
+                        count: currentStay.duration,
+                      })
+                    : t('bookings_dates_nights_selected', {
+                        count: currentStay.duration,
+                      })}
                 </p>
               </div>
             </div>
@@ -3028,6 +3060,7 @@ const StayCheckoutContent = ({
               >
                 <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
                   <CardElement
+                    onChange={(event) => setIsCardComplete(event.complete)}
                     options={{
                       hidePostalCode: true,
                       style: {
@@ -3064,7 +3097,7 @@ const StayCheckoutContent = ({
             setComply={setHasAcceptedTerms}
           />
 
-          <div role="alert" aria-live="assertive" className="empty:hidden">
+          <div className="empty:hidden">
             {actionError && (
               <div className="mt-3">
                 <ErrorMessage error={actionError} />
@@ -3136,7 +3169,10 @@ const StayCheckoutContent = ({
                 )}
                 <Button
                   isEnabled={
-                    hasAcceptedTerms && !isProcessing && hasValidEventTicket
+                    hasAcceptedTerms &&
+                    !isProcessing &&
+                    hasValidEventTicket &&
+                    (!showStripeCardInput || isCardComplete)
                   }
                   isLoading={isProcessing}
                   onClick={() => handleConfirmAndPay()}
@@ -3221,11 +3257,7 @@ const StayCheckoutContent = ({
               stay={currentStay}
               appliedCredits={creditsAmountToApply}
             />
-            {creditsModalError && (
-              <div role="alert" aria-live="assertive">
-                <ErrorMessage error={creditsModalError} />
-              </div>
-            )}
+            {creditsModalError && <ErrorMessage error={creditsModalError} />}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button
                 variant="secondary"
@@ -3326,11 +3358,7 @@ const StayCheckoutContent = ({
                 isSwitchingToFiat={isRevertingTokenPayment}
               />
             ) : (
-              stakeModalError && (
-                <div role="alert" aria-live="assertive">
-                  <ErrorMessage error={stakeModalError} />
-                </div>
-              )
+              stakeModalError && <ErrorMessage error={stakeModalError} />
             )}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button

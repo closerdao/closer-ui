@@ -771,11 +771,7 @@ export function StayPaymentTokenCreditControls({
               stay={stay}
               appliedCredits={creditsAmountToApply}
             />
-            {creditsModalError && (
-              <div role="alert" aria-live="assertive">
-                <ErrorMessage error={creditsModalError} />
-              </div>
-            )}
+            {creditsModalError && <ErrorMessage error={creditsModalError} />}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button
                 variant="secondary"
@@ -877,11 +873,7 @@ export function StayPaymentTokenCreditControls({
                 isSwitchingToFiat={isRevertingTokenPayment}
               />
             ) : (
-              stakeModalError && (
-                <div role="alert" aria-live="assertive">
-                  <ErrorMessage error={stakeModalError} />
-                </div>
-              )
+              stakeModalError && <ErrorMessage error={stakeModalError} />
             )}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button

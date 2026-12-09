@@ -31,8 +31,10 @@ import { resolveBlockText } from '../../utils/blockI18n';
 import { getCurrentUnitPrice } from '../../utils/bondingCurve';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchListings } from '../../utils/listings';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
 import {
   fetchPageMetaOverride,
@@ -61,11 +63,10 @@ const PublicTokenSalePage = ({ listings, pageMeta }: Props) => {
   const reserveToken = getReserveTokenDisplay(defaultConfig);
   const heroRef = useRef<HTMLElement | null>(null);
 
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const meta = resolvePageMeta(pageMeta, {
-    title: `${t('token_sale_hero_epic_heading')} - ${PLATFORM_NAME}`,
+    title: formatPageTitle(t('token_sale_hero_epic_heading'), PLATFORM_NAME),
     description: t('token_sale_hero_epic_subheading'),
     ogImage: 'https://cdn.oasa.co/tdf/tdf-invest-og.jpg',
   });
@@ -273,7 +274,7 @@ const PublicTokenSalePage = ({ listings, pageMeta }: Props) => {
     return () => window.clearTimeout(timeout);
   }, [selectedTokens]);
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return (
       <>
         <Head>

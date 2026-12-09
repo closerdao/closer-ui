@@ -22,6 +22,7 @@ import { CitizenshipConfig } from '../../types/api';
 import { fetchOnSiteUserIds } from '../../utils/bookings';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchUsers, loadUserCount, loadUsers } from '../../utils/users';
 
 const FRIENDS_PAGE_SIZE = 30;
@@ -52,8 +53,7 @@ const CommunityPage = ({ bookingConfig }: Props) => {
   ) as CitizenshipConfig | null;
   const isCitizenshipEnabled = Boolean(citizenshipConfig?.enabled);
   const isBookingEnabled =
-    bookingConfig?.enabled === true &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled === true && isFeatureEnvEnabled('booking');
 
   const [search, setSearch] = useState('');
   const [friendsLimit, setFriendsLimit] = useState(FRIENDS_PAGE_SIZE);

@@ -5,6 +5,7 @@ import {
   tokenAmountNumberFromWei,
   useTokenAmountFormatter,
 } from '../../hooks/useTokenAmountFormatter';
+import { useTokenSymbol } from '../../hooks/useTokenSymbol';
 import type { PriceLock, StayTokenStakePlan } from '../../types/stay';
 
 export type StayTokenStakeAmountSummaryProps = {
@@ -28,6 +29,7 @@ export function StayTokenStakeAmountSummary({
 }: StayTokenStakeAmountSummaryProps) {
   const t = useTranslations();
   const format = useFormatter();
+  const tokenSymbol = useTokenSymbol();
   const formatTokenAmount = useTokenAmountFormatter(stakePlan.displayDecimals);
   const total = tokenAmountNumberFromWei(
     stakePlan.totalWei,
@@ -61,11 +63,11 @@ export function StayTokenStakeAmountSummary({
       <p className="text-gray-900">
         {formattedGrossTotal && (
           <span className="text-gray-400 line-through font-normal mr-1.5 tabular-nums">
-            {formattedGrossTotal} $TDF
+            {formattedGrossTotal} {tokenSymbol}
           </span>
         )}
         <span className="font-semibold tabular-nums">
-          {formattedTotal} $TDF
+          {formattedTotal} {tokenSymbol}
         </span>
         <span className="text-gray-600 font-normal">
           {' '}

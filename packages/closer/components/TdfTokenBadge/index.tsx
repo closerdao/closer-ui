@@ -1,11 +1,14 @@
 import clsx from 'clsx';
 
+import { useTokenSymbol } from '../../hooks/useTokenSymbol';
+
 interface Props {
   className?: string;
   textClassName?: string;
 }
 
 const TdfTokenBadge = ({ className, textClassName }: Props) => {
+  const tokenSymbol = useTokenSymbol();
   return (
     <span
       className={clsx('tdf-token-scene inline-flex', className)}
@@ -19,7 +22,7 @@ const TdfTokenBadge = ({ className, textClassName }: Props) => {
               textClassName,
             )}
           >
-            $TDF
+            {tokenSymbol}
           </span>
         </span>
       </span>

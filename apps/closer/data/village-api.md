@@ -111,10 +111,6 @@ All of these are pipeline-owned: written by `village.deploy` or by procurement, 
   but predates procurement (e.g. TDF) — its status and URLs are admin-typed.
 - `appUrl` / `apiUrl`: procurement-authoritative once `managed`
 
-`platformSubscription`: `{ status, planPriceEur, trialStartedAt, subscribedAt, stripeSubscriptionId }`.
-Not on the model yet — `village.deploy` carries a `TODO(platformSubscription)` for the founder
-gate. The client type is in place ahead of it; nothing returns it today.
-
 ## Lifecycle actions (suspend / reactivate / retire)
 
 ADR 0023 §3 (closer-procurement). `village.suspend`, `village.reactivate`, `village.retire`, input `{ id }`, admin or the

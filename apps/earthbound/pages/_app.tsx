@@ -16,7 +16,6 @@ import {
   LocaleMessagesNextIntlBridge,
   PlatformProvider,
   ThemeStyles,
-  appGetInitialPropsWithMessages,
   useNavigationMetrics,
 } from 'closer';
 import configKeyed from 'closer/configCached';
@@ -32,17 +31,11 @@ import {
   prepareGeneralConfig,
 } from 'closer/utils/app.helpers';
 import { getAppConfigFromEnv } from 'closer/utils/appConfigFromEnv';
-import type { AbstractIntlMessages } from 'next-intl';
 import { GoogleAnalytics } from 'nextjs-google-analytics';
 
 import '../styles/index.css';
 
-interface AppOwnProps extends AppProps {
-  configGeneral: any;
-  messages?: AbstractIntlMessages;
-}
-
-const MyApp = ({ Component, pageProps, messages }: AppOwnProps) => {
+const MyApp = ({ Component, pageProps }: AppProps) => {
   const router = useRouter();
   const { query } = router;
   const referral = query.referral;
@@ -111,7 +104,6 @@ const MyApp = ({ Component, pageProps, messages }: AppOwnProps) => {
       >
         <ErrorBoundary>
           <LocaleMessagesNextIntlBridge
-            initialMessages={messages || {}}
             timeZone={
               config?.TIME_ZONE ||
               process.env.NEXT_PUBLIC_DEFAULT_TIMEZONE ||
@@ -141,7 +133,5 @@ const MyApp = ({ Component, pageProps, messages }: AppOwnProps) => {
     </>
   );
 };
-
-MyApp.getInitialProps = appGetInitialPropsWithMessages;
 
 export default MyApp;

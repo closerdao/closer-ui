@@ -513,7 +513,7 @@ const StaySearchBar = ({
       </div>
 
       {(validationError || externalError) && (
-        <div className="mt-2" role="alert" aria-live="polite">
+        <div className="mt-2">
           {validationError && <ErrorMessage error={validationError} />}
           {externalError && <ErrorMessage error={externalError} />}
         </div>

@@ -1,5 +1,9 @@
 import type { FoodOption } from '../types/food';
+import { isFeatureEnvEnabled } from './featureRegistry';
 import { throwApiError, trpc } from './trpc';
+
+export const isFoodEnabled = (bookingConfig?: { enabled?: unknown } | null) =>
+  Boolean(bookingConfig?.enabled) && isFeatureEnvEnabled('booking');
 
 export const fetchFoodOptions = async (params?: {
   limit?: number;

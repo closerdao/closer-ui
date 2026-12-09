@@ -8,6 +8,7 @@ import {
   PEOPLE_COUNT_MAX,
   PEOPLE_COUNT_MIN,
   ROOMS_COUNT_MIN,
+  VILLAGE_ADMIN_SETTABLE_STATUSES,
   VILLAGE_REVIEWER_ROLES,
 } from '../../constants/village.constants';
 import {
@@ -225,13 +226,13 @@ const VillageForm = ({
   const [slug, setSlug] = useState(initial?.slug || '');
   const [onboardingStatus, setOnboardingStatus] =
     useState<VillageOnboardingStatus>(initial?.onboardingStatus || 'map_only');
-  // Procurement owns the deploy pipeline, and on a managed village the deploy
-  // outcome too, so those stages are not on the menu. An unmanaged village
-  // keeps the full set — hand-setting one to `live` is how a village that
-  // already runs Closer gets recorded.
   const settableStatuses = villageAdminSettableStatuses(initial);
-  // Anything off that menu is procurement's to write, not ours to edit.
-  const isStatusLocked = !settableStatuses.includes(onboardingStatus);
+  const initialStatus = initial?.onboardingStatus || 'map_only';
+  // Kept as an option so the form round-trips a stage the menu withholds.
+  const isInitialStatusOffMenu = !settableStatuses.includes(initialStatus);
+  // Managed outcomes are only withheld; in-flight and retired stages lock the control.
+  const isStatusLocked =
+    !VILLAGE_ADMIN_SETTABLE_STATUSES.includes(initialStatus);
   // The slug is procurement's join key from `deploy_requested` onwards, so it
   // is read-only from then on rather than merely validated on submit. The
   // *pending* status counts: picking a frozen stage must freeze the slug in the
@@ -874,11 +875,9 @@ const VillageForm = ({
                       )
                     }
                   >
-                    {/* The in-flight value stays selectable so the form can round-trip
-                  a village mid-deploy; it just cannot be picked for any other. */}
-                    {isStatusLocked ? (
-                      <option value={onboardingStatus}>
-                        {t(`village_status_${onboardingStatus}`)}
+                    {isInitialStatusOffMenu ? (
+                      <option value={initialStatus}>
+                        {t(`village_status_${initialStatus}`)}
                       </option>
                     ) : null}
                     {settableStatuses.map((status) => (
@@ -888,7 +887,7 @@ const VillageForm = ({
                     ))}
                   </select>
                   <span className="text-[12px] text-foreground/50">
-                    {isStatusLocked
+                    {!settableStatuses.includes(onboardingStatus)
                       ? t('villages_form_onboarding_status_locked')
                       : t('villages_form_onboarding_status_hint')}
                   </span>

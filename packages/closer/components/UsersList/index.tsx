@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl';
 import { ACTIONS, USER_ROLE_OPTIONS } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
+import { useTokenSymbol } from '../../hooks/useTokenSymbol';
 import { cdn } from '../../utils/cdn';
 import { awardCreditsBatch } from '../../utils/credits';
 import { unlinkWallet } from '../../utils/user';
@@ -63,6 +64,7 @@ interface Props {
 
 const UsersList = ({ where, page, setPage, sortBy, setSortBy }: Props) => {
   const t = useTranslations();
+  const tokenSymbol = useTokenSymbol();
   const { platform }: any = usePlatform();
   const { user: currentUser } = useAuth();
 
@@ -834,7 +836,8 @@ const UsersList = ({ where, page, setPage, sortBy, setSortBy }: Props) => {
                         {tokenBalance > 0 && (
                           <div className="bg-purple-100 flex border px-1.5 py-0.5 gap-1 border-purple-400 rounded items-center">
                             <span className="text-xs text-purple-700 font-medium">
-                              {parseFloat(tokenBalance || 0).toFixed(0)} $TDF
+                              {parseFloat(tokenBalance || 0).toFixed(0)}{' '}
+                              {tokenSymbol}
                             </span>
                           </div>
                         )}
@@ -993,7 +996,8 @@ const UsersList = ({ where, page, setPage, sortBy, setSortBy }: Props) => {
                                 {t('manage_users_token_balance')}
                               </span>
                               <span className="font-medium">
-                                {parseFloat(tokenBalance || 0).toFixed(2)} $TDF
+                                {parseFloat(tokenBalance || 0).toFixed(2)}{' '}
+                                {tokenSymbol}
                               </span>
                             </div>
                           )}
@@ -1138,7 +1142,7 @@ const UsersList = ({ where, page, setPage, sortBy, setSortBy }: Props) => {
                                       'citizenship',
                                       'tokensToFinance',
                                     ])}{' '}
-                                    TDF
+                                    {tokenSymbol}
                                   </span>
                                 </div>
                               )}

@@ -1,36 +1,64 @@
-import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import DateTimePicker from '../../components/DateTimePicker';
-import { Button } from '../../components/ui';
-
-import dayjs from 'dayjs';
-import { Calendar, ChevronDown, Filter, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Calendar,
+  ChevronDown,
+  Filter,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
-  BOOKINGS_PER_PAGE,
-  BOOKING_STATUS_OPTIONS,
   BOOKING_TYPE_OPTIONS,
-  HOST_LIST_HIDDEN_STATUSES,
+  HOST_LIST_DEFAULT_STATUSES,
+  HOST_LIST_STATUS_OPTIONS,
 } from '../../constants';
-import {
-  BookingListQuery,
-  HostListInput,
-  iso,
-  useBookingSearch,
-} from '../../utils/bookings';
 import { useEvents } from '../../utils/events';
+import {
+  DateMode,
+  DayRange,
+  HostBookingType,
+  HostListFilters,
+  SortKey,
+  formatDayRange,
+  isEveryStatus,
+  sortForMode,
+} from '../../utils/hostBookingList';
 import BookingsSearchBar from '../BookingsSearchBar';
+import Checkbox from '../ui/Checkbox';
+import ActiveFilterChips from './ActiveFilterChips';
+import DateRangeFilter from './DateRangeFilter';
 
 const loadTime = new Date();
 
+const upcomingEventsFilter = { where: { end: { $gt: loadTime } } };
+
+const SORT_KEYS: { key: SortKey; label: string }[] = [
+  { key: 'created', label: 'booking_requests_sort_created' },
+  { key: 'upcoming', label: 'booking_requests_sort_upcoming' },
+  { key: 'start', label: 'booking_requests_arrival_date' },
+  { key: 'end', label: 'booking_requests_departure_date' },
+];
+
 interface Props {
-  setQuery: Dispatch<SetStateAction<BookingListQuery>>;
-  page: number;
-  setPage: Dispatch<SetStateAction<number>>;
+  filters: HostListFilters;
+  onChange: (filters: HostListFilters) => void;
+  searchTerm: string;
+  onSearchTermChange: (term: string) => void;
+  isSearching: boolean;
+  isIdSearch: boolean;
 }
 
-const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
+const BookingsFilter = ({
+  filters,
+  onChange,
+  searchTerm,
+  onSearchTermChange,
+  isSearching,
+  isIdSearch,
+}: Props) => {
   const t = useTranslations();
 
   const [showFilters, setShowFilters] = useState(false);
@@ -38,34 +66,7 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
   const datePickerRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
 
-  const [bookingType, setBookingType] = useState('any');
-  const [bookingStatus, setBookingStatus] = useState('any');
-  const [searchTerm, setSearchTerm] = useState('');
-  const { search, isSearching } = useBookingSearch(searchTerm);
-  const [selectedEvent, setSelectedEvent] = useState({
-    label: 'any',
-    value: 'any',
-  });
-
-  const [dateFrom, setDateFrom] = useState<string | undefined>('');
-  const [dateTo, setDateTo] = useState<string | undefined>('');
-
-  const [filterValues, setFilterValues] = useState({
-    type: 'any',
-    status: 'any',
-    selectedEvent: { label: 'any', value: '' },
-    dateFrom: '',
-    dateTo: '',
-    sortBy: '-created',
-  });
-
-  const eventsFilter = {
-    where: {
-      end: { $gt: loadTime },
-    },
-  };
-
-  const events = useEvents(eventsFilter);
+  const events = useEvents(upcomingEventsFilter);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -86,104 +87,92 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    setPage(1);
-  }, [filterValues, search]);
+  const setMode = (dateMode: DateMode) =>
+    onChange({
+      ...filters,
+      dateMode,
+      ...(filters.dateRange && { sort: sortForMode(dateMode) }),
+    });
 
-  useEffect(() => {
-    const dateFromObj = new Date(filterValues.dateFrom);
-    dateFromObj.setDate(dateFromObj.getDate() - 1);
+  const setRange = (dateRange: DayRange | null) =>
+    onChange({
+      ...filters,
+      dateRange,
+      ...(dateRange &&
+        !filters.dateRange && {
+          sort: sortForMode(filters.dateMode),
+        }),
+    });
 
-    setQuery({
-      hostList: {
-        ...(filterValues.type !== 'any' && {
-          type: filterValues.type as HostListInput['type'],
-        }),
-        ...(filterValues.status !== 'any'
-          ? { statuses: [bookingStatus] }
-          : { excludeStatuses: HOST_LIST_HIDDEN_STATUSES }),
-        ...(filterValues.selectedEvent.label !== 'any' && {
-          eventId: filterValues.selectedEvent.value,
-        }),
-        ...(filterValues.dateTo &&
-          filterValues.dateFrom && {
-            startAfter: iso(dateFromObj),
-            startBefore: iso(filterValues.dateTo),
-          }),
-        search,
-        limit: BOOKINGS_PER_PAGE,
-        sortBy: filterValues.sortBy,
-        page,
+  const toggleStatus = (status: string) =>
+    onChange({
+      ...filters,
+      statuses: filters.statuses.includes(status)
+        ? filters.statuses.filter((picked) => picked !== status)
+        : [...filters.statuses, status],
+    });
+
+  const setType = (value: string) =>
+    onChange({
+      ...filters,
+      type: value === 'any' ? null : (value as HostBookingType),
+      event: null,
+    });
+
+  const setSortKey = (key: SortKey) =>
+    onChange({
+      ...filters,
+      sort: {
+        key,
+        direction:
+          key === filters.sort.key
+            ? filters.sort.direction
+            : key === 'created'
+              ? 'desc'
+              : 'asc',
       },
     });
-  }, [filterValues, page, search]);
 
-  useEffect(() => {
-    if (dateFrom && dateTo) {
-      setFilterValues({
-        ...filterValues,
-        dateFrom: dateFrom as string,
-        dateTo: dateTo as string,
-      });
-    }
-    if (!dateFrom && !dateTo) {
-      setFilterValues({
-        ...filterValues,
-        dateFrom: '',
-        dateTo: '',
-      });
-    }
-  }, [dateFrom, dateTo]);
+  const toggleDirection = () =>
+    onChange({
+      ...filters,
+      sort: {
+        ...filters.sort,
+        direction: filters.sort.direction === 'asc' ? 'desc' : 'asc',
+      },
+    });
 
-  const handleClearDates = () => {
-    setDateFrom('');
-    setDateTo('');
-  };
-
-  const activeFiltersCount = [
-    filterValues.status !== 'any',
-    filterValues.type !== 'any',
-    filterValues.selectedEvent.label !== 'any',
+  const filterCount = [
+    !isEveryStatus(filters.statuses),
+    filters.type !== null,
+    filters.event !== null,
   ].filter(Boolean).length;
-
-  const sortOptions = [
-    { key: '-created', label: t('booking_requests_newest_first') },
-    { key: 'start', label: t('booking_requests_arrival_date') },
-    { key: 'end', label: t('booking_requests_departure_date') },
-  ];
 
   return (
     <section className="bg-white rounded-lg border border-gray-200 p-2">
       <div className="flex flex-wrap gap-1.5 items-center">
         <BookingsSearchBar
           value={searchTerm}
-          onChange={setSearchTerm}
+          onChange={onSearchTermChange}
           isSearching={isSearching}
+          placeholder={t('bookings_host_search_placeholder')}
           className="flex-1 min-w-[200px]"
         />
 
         <div ref={datePickerRef} className="relative">
           <button
+            type="button"
             onClick={() => setShowDatePicker(!showDatePicker)}
             className={`flex items-center gap-2 px-3 py-2 text-sm border rounded-lg transition-colors ${
-              dateFrom && dateTo
+              filters.dateRange
                 ? 'border-accent bg-accent/5 text-accent'
                 : 'border-gray-200 text-gray-600 hover:bg-gray-50'
             }`}
           >
             <Calendar className="w-4 h-4" />
-            {dateFrom && dateTo
-              ? `${dayjs(dateFrom).format('DD/MM')} - ${dayjs(dateTo).format('DD/MM')}`
+            {filters.dateRange
+              ? `${t(`bookings_date_mode_${filters.dateMode}`)} ${formatDayRange(filters.dateRange)}`
               : t('bookings_select_dates_button')}
-            {dateFrom && dateTo && (
-              <X
-                className="w-3 h-3 ml-1 hover:text-red-500"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleClearDates();
-                }}
-              />
-            )}
           </button>
           {showDatePicker && (
             <>
@@ -197,39 +186,21 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
                     {t('bookings_select_dates_button')}
                   </span>
                   <button
+                    type="button"
                     onClick={() => setShowDatePicker(false)}
+                    aria-label={t('generic_done')}
                     className="p-1 hover:bg-gray-100 rounded"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <div className="flex-1 overflow-auto p-4 flex flex-col items-center justify-center">
-                  <DateTimePicker
-                    setStartDate={setDateFrom as any}
-                    setEndDate={setDateTo as any}
-                    savedStartDate={dateFrom}
-                    savedEndDate={dateTo}
-                    defaultMonth={new Date()}
+                <div className="flex-1 overflow-auto p-4">
+                  <DateRangeFilter
+                    mode={filters.dateMode}
+                    range={filters.dateRange}
+                    onModeChange={setMode}
+                    onRangeChange={setRange}
                   />
-                </div>
-                <div className="p-4 border-t flex gap-2">
-                  <Button
-                    isEnabled={Boolean(dateTo && dateFrom)}
-                    variant="secondary"
-                    size="small"
-                    onClick={handleClearDates}
-                    className="flex-1"
-                  >
-                    {t('booking_requests_clear_dates_button')}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="small"
-                    onClick={() => setShowDatePicker(false)}
-                    className="flex-1 md:hidden"
-                  >
-                    {t('generic_done')}
-                  </Button>
                 </div>
               </div>
             </>
@@ -238,18 +209,19 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
 
         <div ref={filtersRef} className="relative">
           <button
+            type="button"
             onClick={() => setShowFilters(!showFilters)}
             className={`flex items-center gap-2 px-3 py-2 text-sm border rounded-lg transition-colors ${
-              activeFiltersCount > 0
+              filterCount > 0
                 ? 'border-accent bg-accent/5 text-accent'
                 : 'border-gray-200 text-gray-600 hover:bg-gray-50'
             }`}
           >
             <Filter className="w-4 h-4" />
             {t('booking_requests_filters')}
-            {activeFiltersCount > 0 && (
+            {filterCount > 0 && (
               <span className="bg-accent text-white text-xs px-1.5 py-0.5 rounded-full">
-                {activeFiltersCount}
+                {filterCount}
               </span>
             )}
             <ChevronDown
@@ -259,42 +231,66 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
           {showFilters && (
             <div className="absolute z-20 right-0 top-full mt-1 bg-white shadow-lg rounded-lg border border-gray-200 p-4 min-w-[280px]">
               <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {t('booking_card_status')}
-                  </label>
-                  <select
-                    value={bookingStatus}
-                    onChange={(e) => {
-                      setBookingStatus(e.target.value);
-                      setFilterValues({
-                        ...filterValues,
-                        status: e.target.value,
-                      });
-                    }}
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
-                  >
-                    {BOOKING_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
+                <fieldset aria-label={t('booking_card_status')}>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-gray-700">
+                      {t('booking_card_status')}
+                    </span>
+                    <div className="flex gap-2 text-xs">
+                      <button
+                        type="button"
+                        className="text-gray-500 underline hover:text-gray-700"
+                        onClick={() =>
+                          onChange({
+                            ...filters,
+                            statuses: [...HOST_LIST_STATUS_OPTIONS],
+                          })
+                        }
+                      >
+                        {t('bookings_filter_status_all')}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-gray-500 underline hover:text-gray-700"
+                        onClick={() =>
+                          onChange({
+                            ...filters,
+                            statuses: [...HOST_LIST_DEFAULT_STATUSES],
+                          })
+                        }
+                      >
+                        {t('bookings_filter_status_default')}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3">
+                    {HOST_LIST_STATUS_OPTIONS.map((status) => (
+                      <Checkbox
+                        key={status}
+                        id={`bookings-status-${status}`}
+                        className="mb-0"
+                        isChecked={filters.statuses.includes(status)}
+                        onChange={() => toggleStatus(status)}
+                      >
+                        <span className="text-sm">
+                          {t(`bookings_filter_status_${status}`)}
+                        </span>
+                      </Checkbox>
                     ))}
-                  </select>
-                </div>
+                  </div>
+                </fieldset>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label
+                    htmlFor="bookings-type"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
                     {t('booking_requests_type')}
                   </label>
                   <select
-                    value={bookingType}
-                    onChange={(e) => {
-                      setBookingType(e.target.value);
-                      setFilterValues({
-                        ...filterValues,
-                        type: e.target.value,
-                      });
-                    }}
+                    id="bookings-type"
+                    value={filters.type ?? 'any'}
+                    onChange={(e) => setType(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
                   >
                     {BOOKING_TYPE_OPTIONS.map((opt) => (
@@ -305,27 +301,29 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
                   </select>
                 </div>
 
-                {events && filterValues.type === 'event' && (
+                {events && filters.type === 'event' && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label
+                      htmlFor="bookings-event"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
                       {t('booking_requests_event_name')}
                     </label>
                     <select
-                      value={selectedEvent.value}
+                      id="bookings-event"
+                      value={filters.event?.id ?? 'any'}
                       onChange={(e) => {
                         const selected = events.find(
                           (ev: any) => ev.get('_id') === e.target.value,
                         );
-                        setSelectedEvent({
-                          label: selected?.get('name') || 'any',
-                          value: e.target.value,
-                        });
-                        setFilterValues({
-                          ...filterValues,
-                          selectedEvent: {
-                            label: selected?.get('name') || 'any',
-                            value: e.target.value,
-                          },
+                        onChange({
+                          ...filters,
+                          event: selected
+                            ? {
+                                id: selected.get('_id'),
+                                name: selected.get('name'),
+                              }
+                            : null,
                         });
                       }}
                       className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
@@ -339,25 +337,6 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
                     </select>
                   </div>
                 )}
-
-                {activeFiltersCount > 0 && (
-                  <button
-                    onClick={() => {
-                      setBookingStatus('any');
-                      setBookingType('any');
-                      setSelectedEvent({ label: 'any', value: 'any' });
-                      setFilterValues({
-                        ...filterValues,
-                        status: 'any',
-                        type: 'any',
-                        selectedEvent: { label: 'any', value: 'any' },
-                      });
-                    }}
-                    className="w-full text-sm text-gray-500 hover:text-gray-700 py-1"
-                  >
-                    {t('booking_requests_clear_filters')}
-                  </button>
-                )}
               </div>
             </div>
           )}
@@ -367,23 +346,53 @@ const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
           <span className="text-xs text-gray-500 mr-1">
             {t('booking_requests_sort_by')}:
           </span>
-          {sortOptions.map((opt) => (
+          {SORT_KEYS.map((option) => (
             <button
-              key={opt.key}
-              onClick={() =>
-                setFilterValues({ ...filterValues, sortBy: opt.key })
-              }
+              key={option.key}
+              type="button"
+              aria-pressed={filters.sort.key === option.key}
+              onClick={() => setSortKey(option.key)}
               className={`px-2 py-1 text-xs rounded transition-colors ${
-                filterValues.sortBy === opt.key
+                filters.sort.key === option.key
                   ? 'bg-accent text-white'
                   : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
-              {opt.label}
+              {t(option.label)}
             </button>
           ))}
+          {filters.sort.key !== 'upcoming' && (
+            <button
+              type="button"
+              onClick={toggleDirection}
+              aria-label={
+                filters.sort.direction === 'asc'
+                  ? t('booking_requests_sort_ascending')
+                  : t('booking_requests_sort_descending')
+              }
+              title={
+                filters.sort.direction === 'asc'
+                  ? t('booking_requests_sort_ascending')
+                  : t('booking_requests_sort_descending')
+              }
+              className="p-1 rounded text-gray-600 hover:bg-gray-100"
+            >
+              {filters.sort.direction === 'asc' ? (
+                <ArrowUp className="w-3.5 h-3.5" />
+              ) : (
+                <ArrowDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
         </div>
       </div>
+      {isIdSearch ? (
+        <p className="mt-2 text-xs text-gray-500">
+          {t('bookings_id_search_ignores_filters')}
+        </p>
+      ) : (
+        <ActiveFilterChips filters={filters} onChange={onChange} />
+      )}
     </section>
   );
 };

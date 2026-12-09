@@ -1,18 +1,30 @@
+import type { NextApiRequest } from 'next';
+
 import type { EmailTemplate } from '../types/emailTemplate';
-import { throwApiError, trpc } from './trpc';
+import { getBearerToken } from './authHeaders.helpers';
+import { throwApiError, trpc, trpcFor } from './trpc';
+
+// A server render gets its own client with the cookie token; the browser's shared one cannot see it.
+const clientFor = (req?: NextApiRequest) =>
+  req ? trpcFor(getBearerToken(req)) : trpc;
 
 export const fetchEmailTemplates = async (
   limit: number,
+  req?: NextApiRequest,
 ): Promise<EmailTemplate[]> => {
-  const results = await trpc.emailTemplate.list
-    .query({ limit })
+  const results = await clientFor(req)
+    .emailTemplate.list.query({ limit })
     .catch(throwApiError);
   return results as EmailTemplate[];
 };
 
 // The editor page treats a failed variables read as no variables.
-export const fetchEmailTemplateVariables = async (): Promise<string[]> => {
-  return trpc.emailTemplate.variables.query().catch(() => []);
+export const fetchEmailTemplateVariables = async (
+  req?: NextApiRequest,
+): Promise<string[]> => {
+  return clientFor(req)
+    .emailTemplate.variables.query()
+    .catch(() => []);
 };
 
 export const updateEmailTemplate = async (

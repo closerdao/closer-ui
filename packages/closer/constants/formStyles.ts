@@ -32,7 +32,7 @@ export const FIELD_CONTROL_CLASS =
  * fill the field.
  */
 export const FIELD_SELECT_CLASS =
-  'new-input w-full rounded-xl border border-gray-300 !bg-white px-3.5 py-2.5 text-[15px] leading-snug text-gray-900 outline-none transition-shadow focus:ring-[3px] focus:ring-accent/30 appearance-none bg-[length:16px_16px] bg-[right_14px_center] bg-no-repeat pr-10';
+  'new-input w-full rounded-xl border border-gray-300 !bg-white px-3.5 py-2.5 text-[15px] leading-snug text-gray-900 outline-none transition-shadow focus:ring-[3px] focus:ring-accent/30 appearance-none bg-[length:16px_16px] bg-[right_14px_center] bg-no-repeat pr-10 disabled:opacity-50 disabled:cursor-not-allowed';
 
 /** The caret drawn on `FIELD_SELECT_CLASS`, as an inline background image. */
 export const FIELD_SELECT_CARET_STYLE = {

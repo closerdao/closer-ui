@@ -6,8 +6,40 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Village } from '../types/village';
-import { DeployVillageError } from '../utils/village.utils';
+import {
+  DeployVillageError,
+  deployVillage,
+  isVillageSubdomainTaken,
+  reactivateVillage,
+  resetVillageDeploy,
+  retireVillage,
+  suspendVillage,
+  updateVillage,
+} from '../utils/village.utils';
 import { renderWithNextIntl } from './utils';
+
+jest.mock('../utils/village.utils', () => ({
+  ...jest.requireActual('../utils/village.utils'),
+  deployVillage: jest.fn(),
+  isVillageSubdomainTaken: jest.fn(),
+  reactivateVillage: jest.fn(),
+  resetVillageDeploy: jest.fn(),
+  retireVillage: jest.fn(),
+  suspendVillage: jest.fn(),
+  updateVillage: jest.fn(),
+}));
+
+beforeEach(() => {
+  [
+    deployVillage,
+    isVillageSubdomainTaken,
+    reactivateVillage,
+    resetVillageDeploy,
+    retireVillage,
+    suspendVillage,
+    updateVillage,
+  ].forEach((fn) => jest.mocked(fn).mockReset());
+});
 
 const village = (overrides: Partial<Village> = {}): Village =>
   ({
@@ -188,7 +220,7 @@ describe('DeployCTA states', () => {
   // included — so they can always re-run procurement.
   it('offers an admin a redeploy button on a live village', async () => {
     const deploy = jest
-      .fn()
+      .mocked(deployVillage)
       .mockResolvedValue({ village: village({ onboardingStatus: 'live' }) });
     renderWithNextIntl(
       <DeployCTA
@@ -199,7 +231,6 @@ describe('DeployCTA states', () => {
         })}
         canDeploy
         isAdmin
-        deploy={deploy}
       />,
     );
 
@@ -228,16 +259,38 @@ describe('DeployCTA states', () => {
   });
 });
 
+describe('DeployCTA missing founder email', () => {
+  it('warns a read-only viewer on a failed village', () => {
+    renderWithNextIntl(
+      <DeployCTA
+        village={village({ onboardingStatus: 'failed', contact: undefined })}
+      />,
+    );
+
+    expect(card()).toHaveAttribute('data-deploy-state', 'failed');
+    expect(card()).toHaveTextContent(/founder email/i);
+  });
+
+  it('warns a read-only viewer on a village that is not ready', () => {
+    renderWithNextIntl(
+      <DeployCTA village={village({ slug: '', contact: undefined })} />,
+    );
+
+    expect(card()).toHaveAttribute('data-deploy-state', 'not_ready');
+    expect(card()).toHaveTextContent(/founder email/i);
+  });
+});
+
 describe('DeployCTA review form', () => {
   const deployed = () => village({ onboardingStatus: 'deploy_requested' });
 
   it('deploys without a PATCH when nothing was edited', async () => {
-    const deploy = jest.fn().mockResolvedValue({ village: deployed() });
-    const save = jest.fn();
+    const deploy = jest
+      .mocked(deployVillage)
+      .mockResolvedValue({ village: deployed() });
+    const save = jest.mocked(updateVillage);
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} save={save} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     await userEvent.click(
       screen.getByRole('button', { name: /deploy village/i }),
     );
@@ -247,19 +300,17 @@ describe('DeployCTA review form', () => {
   });
 
   it('saves an edited address before deploying', async () => {
-    const deploy = jest.fn().mockResolvedValue({ village: deployed() });
-    const save = jest.fn().mockResolvedValue(village({ slug: 'river-bend' }));
-    const isSubdomainTaken = jest.fn().mockResolvedValue(false);
+    const deploy = jest
+      .mocked(deployVillage)
+      .mockResolvedValue({ village: deployed() });
+    const save = jest
+      .mocked(updateVillage)
+      .mockResolvedValue(village({ slug: 'river-bend' }));
+    const isSubdomainTaken = jest
+      .mocked(isVillageSubdomainTaken)
+      .mockResolvedValue(false);
 
-    renderWithNextIntl(
-      <DeployCTA
-        village={village()}
-        canDeploy
-        deploy={deploy}
-        save={save}
-        isSubdomainTaken={isSubdomainTaken}
-      />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     const address = screen.getByLabelText(/your address/i);
     await userEvent.clear(address);
     await userEvent.type(address, 'River Bend!');
@@ -275,18 +326,11 @@ describe('DeployCTA review form', () => {
   });
 
   it('refuses a taken address without deploying', async () => {
-    const deploy = jest.fn();
-    const save = jest.fn();
+    const deploy = jest.mocked(deployVillage);
+    const save = jest.mocked(updateVillage);
+    jest.mocked(isVillageSubdomainTaken).mockResolvedValue(true);
 
-    renderWithNextIntl(
-      <DeployCTA
-        village={village()}
-        canDeploy
-        deploy={deploy}
-        save={save}
-        isSubdomainTaken={jest.fn().mockResolvedValue(true)}
-      />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     const address = screen.getByLabelText(/your address/i);
     await userEvent.clear(address);
     await userEvent.type(address, 'taken-name');
@@ -304,12 +348,12 @@ describe('DeployCTA review form', () => {
   // No projectManager on the village, so the contact is the field the route
   // resolves — the edit lands there.
   it('saves an edited owner email to the contact before deploying', async () => {
-    const deploy = jest.fn().mockResolvedValue({ village: deployed() });
-    const save = jest.fn().mockResolvedValue(village());
+    const deploy = jest
+      .mocked(deployVillage)
+      .mockResolvedValue({ village: deployed() });
+    const save = jest.mocked(updateVillage).mockResolvedValue(village());
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} save={save} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     const email = screen.getByLabelText(/owner email/i);
     await userEvent.clear(email);
     await userEvent.type(email, 'founder@riverbank.pt');
@@ -328,8 +372,10 @@ describe('DeployCTA review form', () => {
   // The route reads projectManager.email before contact.email, so when the
   // village has one, the edit must land there for the review to win.
   it('writes the email to the project manager when that field is set', async () => {
-    const deploy = jest.fn().mockResolvedValue({ village: deployed() });
-    const save = jest.fn().mockResolvedValue(village());
+    const deploy = jest
+      .mocked(deployVillage)
+      .mockResolvedValue({ village: deployed() });
+    const save = jest.mocked(updateVillage).mockResolvedValue(village());
 
     renderWithNextIntl(
       <DeployCTA
@@ -337,8 +383,6 @@ describe('DeployCTA review form', () => {
           projectManager: { name: 'Ana', email: 'ana@riverbank.pt' },
         })}
         canDeploy
-        deploy={deploy}
-        save={save}
       />,
     );
     const email = screen.getByLabelText(/owner email/i);
@@ -357,12 +401,10 @@ describe('DeployCTA review form', () => {
   });
 
   it('rejects a malformed email without touching the API', async () => {
-    const deploy = jest.fn();
-    const save = jest.fn();
+    const deploy = jest.mocked(deployVillage);
+    const save = jest.mocked(updateVillage);
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} save={save} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     const email = screen.getByLabelText(/owner email/i);
     await userEvent.clear(email);
     await userEvent.type(email, 'not-an-email');
@@ -393,16 +435,13 @@ describe('DeployCTA review form', () => {
 describe('DeployCTA deploy call', () => {
   it('hands the returned village back on a clean 202', async () => {
     const deployed = village({ onboardingStatus: 'deploy_requested' });
-    const deploy = jest.fn().mockResolvedValue({ village: deployed });
+    const deploy = jest
+      .mocked(deployVillage)
+      .mockResolvedValue({ village: deployed });
     const onDeployed = jest.fn();
 
     renderWithNextIntl(
-      <DeployCTA
-        village={village()}
-        canDeploy
-        deploy={deploy}
-        onDeployed={onDeployed}
-      />,
+      <DeployCTA village={village()} canDeploy onDeployed={onDeployed} />,
     );
     await userEvent.click(
       screen.getByRole('button', { name: /deploy village/i }),
@@ -416,14 +455,12 @@ describe('DeployCTA deploy call', () => {
   // 202 + warning: recorded, but procurement never answered. Not a failure,
   // and not a clean hand-off either.
   it('says so when the request was recorded but procurement was unreachable', async () => {
-    const deploy = jest.fn().mockResolvedValue({
+    const deploy = jest.mocked(deployVillage).mockResolvedValue({
       village: village({ onboardingStatus: 'deploy_requested' }),
       warning: 'procurement_unreachable',
     });
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     await userEvent.click(
       screen.getByRole('button', { name: /deploy village/i }),
     );
@@ -436,7 +473,7 @@ describe('DeployCTA deploy call', () => {
 
   it('surfaces the error text procurement sent on a 4xx', async () => {
     const deploy = jest
-      .fn()
+      .mocked(deployVillage)
       .mockRejectedValue(
         new DeployVillageError(
           'Subdomain riverbank is taken',
@@ -445,9 +482,7 @@ describe('DeployCTA deploy call', () => {
         ),
       );
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     await userEvent.click(
       screen.getByRole('button', { name: /deploy village/i }),
     );
@@ -460,12 +495,10 @@ describe('DeployCTA deploy call', () => {
   // A bare 409 is the route's own double-press guard, not procurement's.
   it('explains a bare 409 in its own words', async () => {
     const deploy = jest
-      .fn()
+      .mocked(deployVillage)
       .mockRejectedValue(new DeployVillageError('Conflict', 409));
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     await userEvent.click(
       screen.getByRole('button', { name: /deploy village/i }),
     );
@@ -477,14 +510,12 @@ describe('DeployCTA deploy call', () => {
 
   it('surfaces a 403 for a viewer the API refuses', async () => {
     const deploy = jest
-      .fn()
+      .mocked(deployVillage)
       .mockRejectedValue(
         new DeployVillageError('You may not deploy this village', 403),
       );
 
-    renderWithNextIntl(
-      <DeployCTA village={village()} canDeploy deploy={deploy} />,
-    );
+    renderWithNextIntl(<DeployCTA village={village()} canDeploy />);
     await userEvent.click(
       screen.getByRole('button', { name: /deploy village/i }),
     );
@@ -596,13 +627,14 @@ describe('DeployCTA lifecycle controls — visibility', () => {
 
 describe('DeployCTA suspend / reactivate', () => {
   it('suspends after an inline confirm and shows the waiting note', async () => {
-    const suspend = jest.fn().mockResolvedValue({ village: undefined });
+    const suspend = jest
+      .mocked(suspendVillage)
+      .mockResolvedValue({ village: undefined });
     const onDeployed = jest.fn();
     renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        suspend={suspend}
         onDeployed={onDeployed}
       />,
     );
@@ -624,12 +656,11 @@ describe('DeployCTA suspend / reactivate', () => {
   });
 
   it('cancels the inline confirm without calling the route', async () => {
-    const suspend = jest.fn();
+    const suspend = jest.mocked(suspendVillage);
     renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        suspend={suspend}
       />,
     );
 
@@ -643,14 +674,13 @@ describe('DeployCTA suspend / reactivate', () => {
   });
 
   it('reactivates after an inline confirm', async () => {
-    const reactivate = jest.fn().mockResolvedValue({
+    const reactivate = jest.mocked(reactivateVillage).mockResolvedValue({
       village: village({ onboardingStatus: 'suspended' }),
     });
     renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'suspended' })}
         canManageLifecycle
-        reactivate={reactivate}
       />,
     );
 
@@ -670,7 +700,7 @@ describe('DeployCTA suspend / reactivate', () => {
   // A 202-with-warning is still a recorded request — handled like the deploy
   // path's own warning, not as an error.
   it('shows the network warning alongside the waiting note on a 202', async () => {
-    const suspend = jest.fn().mockResolvedValue({
+    const suspend = jest.mocked(suspendVillage).mockResolvedValue({
       village: undefined,
       warning:
         'Procurement could not be reached. It will need to be confirmed manually.',
@@ -679,7 +709,6 @@ describe('DeployCTA suspend / reactivate', () => {
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        suspend={suspend}
       />,
     );
 
@@ -694,12 +723,13 @@ describe('DeployCTA suspend / reactivate', () => {
   });
 
   it('clears the waiting note once the refetched village carries the new status', async () => {
-    const suspend = jest.fn().mockResolvedValue({ village: undefined });
+    const suspend = jest
+      .mocked(suspendVillage)
+      .mockResolvedValue({ village: undefined });
     const { rerender } = renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        suspend={suspend}
       />,
     );
 
@@ -713,7 +743,6 @@ describe('DeployCTA suspend / reactivate', () => {
       <DeployCTA
         village={village({ onboardingStatus: 'suspended', managed: true })}
         canManageLifecycle
-        suspend={suspend}
       />,
     );
 
@@ -722,7 +751,7 @@ describe('DeployCTA suspend / reactivate', () => {
 
   it('shows a 4xx error verbatim', async () => {
     const suspend = jest
-      .fn()
+      .mocked(suspendVillage)
       .mockRejectedValue(
         new DeployVillageError(
           'Village must be live to suspend (status: suspended).',
@@ -734,7 +763,6 @@ describe('DeployCTA suspend / reactivate', () => {
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        suspend={suspend}
       />,
     );
 
@@ -751,12 +779,11 @@ describe('DeployCTA suspend / reactivate', () => {
 
 describe('DeployCTA retire', () => {
   it('opens a modal requiring the slug and rejects a mismatch', async () => {
-    const retire = jest.fn();
+    const retire = jest.mocked(retireVillage);
     renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        retire={retire}
       />,
     );
 
@@ -779,13 +806,12 @@ describe('DeployCTA retire', () => {
 
   it('retires once the typed slug matches', async () => {
     const retire = jest
-      .fn()
+      .mocked(retireVillage)
       .mockResolvedValue({ village: village({ onboardingStatus: 'live' }) });
     renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'live', managed: true })}
         canManageLifecycle
-        retire={retire}
       />,
     );
 
@@ -882,7 +908,7 @@ describe('DeployCTA reset deploy', () => {
 
   it('confirms inline before calling the reset route, then reports the reset village', async () => {
     const resetDeploy = jest
-      .fn()
+      .mocked(resetVillageDeploy)
       .mockResolvedValue(village({ onboardingStatus: 'subscribed' }));
     const onDeployed = jest.fn();
 
@@ -890,7 +916,6 @@ describe('DeployCTA reset deploy', () => {
       <DeployCTA
         village={village({ onboardingStatus: 'failed' })}
         isAdmin
-        resetDeploy={resetDeploy}
         onDeployed={onDeployed}
       />,
     );
@@ -914,14 +939,10 @@ describe('DeployCTA reset deploy', () => {
   });
 
   it('lets the admin cancel out of the inline confirm without calling the route', async () => {
-    const resetDeploy = jest.fn();
+    const resetDeploy = jest.mocked(resetVillageDeploy);
 
     renderWithNextIntl(
-      <DeployCTA
-        village={village({ onboardingStatus: 'failed' })}
-        isAdmin
-        resetDeploy={resetDeploy}
-      />,
+      <DeployCTA village={village({ onboardingStatus: 'failed' })} isAdmin />,
     );
 
     await userEvent.click(resetButton());
@@ -933,7 +954,7 @@ describe('DeployCTA reset deploy', () => {
 
   it('shows a 409 reset_deploy_not_allowed message verbatim', async () => {
     const resetDeploy = jest
-      .fn()
+      .mocked(resetVillageDeploy)
       .mockRejectedValue(
         new DeployVillageError(
           'Village is managed by procurement.',
@@ -943,11 +964,7 @@ describe('DeployCTA reset deploy', () => {
       );
 
     renderWithNextIntl(
-      <DeployCTA
-        village={village({ onboardingStatus: 'failed' })}
-        isAdmin
-        resetDeploy={resetDeploy}
-      />,
+      <DeployCTA village={village({ onboardingStatus: 'failed' })} isAdmin />,
     );
 
     await userEvent.click(resetButton());
@@ -962,17 +979,13 @@ describe('DeployCTA reset deploy', () => {
 
   it('shows a 403 message verbatim', async () => {
     const resetDeploy = jest
-      .fn()
+      .mocked(resetVillageDeploy)
       .mockRejectedValue(
         new DeployVillageError('Must be admin to reset a village deploy.', 403),
       );
 
     renderWithNextIntl(
-      <DeployCTA
-        village={village({ onboardingStatus: 'failed' })}
-        isAdmin
-        resetDeploy={resetDeploy}
-      />,
+      <DeployCTA village={village({ onboardingStatus: 'failed' })} isAdmin />,
     );
 
     await userEvent.click(resetButton());

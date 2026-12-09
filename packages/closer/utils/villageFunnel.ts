@@ -1,4 +1,5 @@
 import { Village } from '../types/village';
+import { isFeatureEnvEnabled } from './featureRegistry';
 
 /**
  * The self-checkout funnel: the five steps that take somebody from "I typed my
@@ -126,8 +127,7 @@ export const getVillageFunnelPrompt = (
 };
 
 /** The funnel only exists where villages do. */
-export const isVillageFunnelEnabled = () =>
-  process.env.NEXT_PUBLIC_FEATURE_FEDERATION === 'true';
+export const isVillageFunnelEnabled = () => isFeatureEnvEnabled('federation');
 
 /** The `fields` key the guaranteed website question is stored under. */
 export const VILLAGE_WEBSITE_FIELD_NAME = 'website';

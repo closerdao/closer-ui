@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useConfig } from '../../hooks/useConfig';
 import { useTdfFallback } from '../../hooks/useTdfFallback';
 import { resolveBlockText } from '../../utils/blockI18n';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
 import FundraisingWidget from '../FundraisingWidget';
 import { Heading } from '../ui';
@@ -41,8 +42,7 @@ const CustomFundraiserPromo = ({ settings, content }: Props) => {
     | undefined;
 
   const fundraiserEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US === 'true' &&
-    Boolean(config?.fundraiser?.enabled);
+    isFeatureEnvEnabled('fundraiser') && Boolean(config?.fundraiser?.enabled);
 
   if (!fundraiserEnabled) return null;
 

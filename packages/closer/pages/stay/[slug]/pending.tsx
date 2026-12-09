@@ -21,6 +21,10 @@ import { BookingSettings, GeneralConfig } from '../../../types/api';
 import { Stay } from '../../../types/stay';
 import { parseMessageFromError } from '../../../utils/common';
 import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
+import {
   getStay,
   isStayAwaitingPayment,
   isStayPaid,
@@ -32,7 +36,6 @@ interface Props {
   bookingSettings: BookingSettings | null;
   generalConfig: GeneralConfig | null;
   error?: string;
-  messages?: any;
 }
 
 const StayPendingPage = ({ bookingSettings, generalConfig, error }: Props) => {
@@ -40,8 +43,7 @@ const StayPendingPage = ({ bookingSettings, generalConfig, error }: Props) => {
   const t = useTranslations();
   const { isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
   const isBookingEnabled =
@@ -81,7 +83,10 @@ const StayPendingPage = ({ bookingSettings, generalConfig, error }: Props) => {
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
   if (isNotFound) return <PageNotFound />;
 
-  const pageTitle = `${t('stay_pending_page_meta_title')} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_pending_page_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>
@@ -136,9 +141,7 @@ const StayPendingPage = ({ bookingSettings, generalConfig, error }: Props) => {
           id="main-content"
           className="w-full max-w-screen-sm mx-auto p-4 md:p-6"
         >
-          <div role="alert" aria-live="assertive">
-            <ErrorMessage error={pageError || t('stay_create_not_found')} />
-          </div>
+          <ErrorMessage error={pageError || t('stay_create_not_found')} />
         </main>
       </>
     );

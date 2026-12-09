@@ -11,6 +11,7 @@ import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { BookingConfig } from '../../../types';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import '../../../utils/helpers';
 
 interface Props {
@@ -19,8 +20,7 @@ interface Props {
 
 const NewBooking = ({ bookingConfig }: Props) => {
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const router = useRouter();
   const { isAuthenticated } = useAuth();
