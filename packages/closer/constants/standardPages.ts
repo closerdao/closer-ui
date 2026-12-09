@@ -1,5 +1,6 @@
 import type { PageSection, SectionType } from '../types/page';
 import { getBuildTimeConfigValue } from '../utils/buildTimeConfig.helpers';
+import { isFeatureEnabled } from '../utils/featureRegistry';
 import { buildHomePageDefaults } from './homePageDefaults';
 import standardPageDefaults from './standardPages.defaults.json';
 
@@ -140,36 +141,15 @@ export const isStandardPageFeatureEnabled = (
     case 'home':
       return true;
     case 'volunteering':
-      return (
-        process.env.NEXT_PUBLIC_FEATURE_VOLUNTEERING === 'true' &&
-        Boolean(config?.volunteering?.enabled)
-      );
     case 'cohousing':
-      return Boolean(config?.cohousing?.enabled);
     case 'events':
-      return config?.events?.enabled === true;
     case 'booking':
-      return (
-        process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true' &&
-        Boolean(config?.booking?.enabled)
-      );
-    case 'token':
-      return process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true';
     case 'subscriptions':
-      return (
-        process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true' &&
-        Boolean(config?.subscriptions?.enabled)
-      );
     case 'citizenship':
-      return (
-        process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true' &&
-        Boolean(config?.citizenship?.enabled)
-      );
     case 'fundraiser':
-      return (
-        process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US === 'true' &&
-        Boolean(config?.fundraiser?.enabled)
-      );
+      return isFeatureEnabled(feature, config);
+    case 'token':
+      return isFeatureEnabled('tokenSale', config);
     default:
       return false;
   }

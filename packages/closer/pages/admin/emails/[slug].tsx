@@ -22,6 +22,7 @@ import {
   renderEmailTemplate,
   updateEmailTemplate,
 } from '../../../utils/emailTemplates';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import PageNotFound from '../../not-found';
 
 interface Props {
@@ -71,8 +72,7 @@ const EmailEditorPage = ({
   const slug = router.query.slug as string;
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasPlatformSettingsAccess = hasAccess('PlatformSettings');
   const isAdminOrTeam =

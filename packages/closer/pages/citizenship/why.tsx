@@ -26,6 +26,7 @@ import { CitizenApplication } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { cdn } from '../../utils/cdn';
 import { saveCitizenWhy } from '../../utils/citizenship';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { fetchUser, patchMe } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -214,7 +215,7 @@ const CitizenWhyPage: NextPage = () => {
     return <PageNotFound error="" />;
   }
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 

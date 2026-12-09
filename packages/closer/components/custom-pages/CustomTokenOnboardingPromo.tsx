@@ -13,6 +13,7 @@ import type { GeneralConfig } from '../../types';
 import { userHasLinkedWallet } from '../../utils/auth.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getGasTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { resolvePlatformName } from '../../utils/platformName';
 import {
   carrotsEarned,
@@ -70,8 +71,7 @@ const CustomTokenOnboardingPromo = ({ content }: Props) => {
         networkName: humanNetworkName(blockchainConfig.BLOCKCHAIN_NAME),
         gasToken,
         semanticUrl,
-        canConnectWallet:
-          process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true',
+        canConnectWallet: isFeatureEnvEnabled('web3Wallet'),
       }),
     [platformName, gasToken, semanticUrl],
   );

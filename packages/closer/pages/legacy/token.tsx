@@ -31,6 +31,7 @@ import { resolveBlockText } from '../../utils/blockI18n';
 import { getCurrentUnitPrice } from '../../utils/bondingCurve';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchListings } from '../../utils/listings';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
@@ -273,7 +274,7 @@ const PublicTokenSalePage = ({ listings, pageMeta }: Props) => {
     return () => window.clearTimeout(timeout);
   }, [selectedTokens]);
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return (
       <>
         <Head>

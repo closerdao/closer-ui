@@ -256,6 +256,7 @@ const FormField = ({
                 value={objectPath.get(data, name) ?? ''}
                 onChange={(e) => update(name, e.target.value)}
                 className={`${selectClassName} ${className || ''}`}
+                disabled={isDisabled}
                 style={FIELD_SELECT_CARET_STYLE}
               >
                 {(dynamicField?.name === name

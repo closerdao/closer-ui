@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 
 import { useNewsletter } from '../contexts/newsletter';
 import { useConfig } from '../hooks/useConfig';
+import { isFeatureEnabled } from '../utils/featureRegistry';
 import Newsletter from './Newsletter';
 
 const Footer: FC = () => {
@@ -27,9 +28,7 @@ const Footer: FC = () => {
     TELEGRAM_URL,
     TWITTER_URL,
   } = config || {};
-  const isLearningHubEnabled =
-    config?.learningHub?.enabled === true &&
-    process.env.NEXT_PUBLIC_FEATURE_COURSES === 'true';
+  const isLearningHubEnabled = isFeatureEnabled('learningHub', config);
 
   return (
     <div>

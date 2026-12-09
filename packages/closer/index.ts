@@ -314,6 +314,7 @@ export { default as LocaleMessagesNextIntlBridge } from './components/LocaleMess
 export { default as configCached } from './configCached';
 export { cdn } from './utils/cdn';
 export { getCachedConfig } from './utils/cachedConfig.helpers';
+export { isFeatureEnabled, isFeatureEnvEnabled } from './utils/featureRegistry';
 export { formatPageTitle, resolvePlatformName } from './utils/platformName';
 export {
   buildMergedConfig,

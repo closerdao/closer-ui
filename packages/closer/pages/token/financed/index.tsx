@@ -15,6 +15,7 @@ import { GeneralConfig } from '../../../types';
 import { FinanceApplication } from '../../../types/subscriptions';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { loadFinanceApplications } from '../../../utils/financeApplications';
 import { financeApplicationListFromGetAction } from '../../../utils/platformFinanceApplication';
 import {
@@ -97,7 +98,7 @@ const FinancedTokenApplicationsPage = () => {
     void router.replace('/token/financed', undefined, { shallow: true });
   }, [applications.length, router, router.isReady, router.query.afterApply]);
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 

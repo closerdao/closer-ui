@@ -302,26 +302,34 @@ export const INTERACTION_IS_HUMAN_LOCAL_STORAGE_KEY =
   'closerInteractionIsHuman';
 export const INTERACTION_IS_HUMAN_EVENT = 'closer-interaction-is-human';
 
-export const BOOKING_STATUS_OPTIONS = [
-  'any',
-  'open',
-  'draft',
+// The admin list's status checkboxes, in display order.
+export const HOST_LIST_STATUS_OPTIONS = [
   'pending',
+  'pending-payment',
   'confirmed',
   'paid',
   'tokens-staked',
   'credits-paid',
   'checked-in',
   'checked-out',
+  'pending-refund',
   'cancelled',
-];
-
-// Hidden from the host bookings list until picked in the status filter.
-export const HOST_LIST_HIDDEN_STATUSES = [
-  'open',
+  'rejected',
   'draft',
-  'cancelled',
+  'open',
+] as const satisfies readonly StayStatus[];
+
+// Legacy checked-in/checked-out stay on until a presence filter can match them server-side.
+export const HOST_LIST_DEFAULT_STATUSES: readonly string[] = [
+  'pending',
+  'pending-payment',
+  'confirmed',
+  'paid',
+  'tokens-staked',
+  'credits-paid',
+  'checked-in',
   'checked-out',
+  'pending-refund',
 ];
 
 export const BOOKING_TYPE_OPTIONS = [

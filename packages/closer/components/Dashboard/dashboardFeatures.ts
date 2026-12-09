@@ -1,11 +1,4 @@
-/**
- * Resolves which platform features are live, so dashboard blocks and stat tiles
- * can be rendered from configuration instead of being hardcoded per app.
- *
- * A feature is on when its platform config says so AND, where one exists, its
- * build-time env flag agrees. This mirrors what `DashboardNav` already does for
- * navigation links.
- */
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { getPaidSubscriptionPlans } from '../../utils/subscriptions.helpers';
 
 export interface DashboardFeatures {
@@ -24,65 +17,21 @@ export interface DashboardFeatures {
   isPaymentEnabled: boolean;
 }
 
-/**
- * Env flags are inlined by Next at build time, so every `process.env.X` has to
- * be spelled out literally — a computed lookup resolves to undefined in the
- * browser bundle. Tests pass their own object instead.
- */
-export interface DashboardEnvFlags {
-  booking?: string;
-  subscriptions?: string;
-  volunteering?: string;
-  citizenship?: string;
-  tokenSale?: string;
-  web3Wallet?: string;
-  affiliate?: string;
-  courses?: string;
-}
-
-export const readDashboardEnvFlags = (): DashboardEnvFlags => ({
-  booking: process.env.NEXT_PUBLIC_FEATURE_BOOKING,
-  subscriptions: process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS,
-  volunteering: process.env.NEXT_PUBLIC_FEATURE_VOLUNTEERING,
-  citizenship: process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP,
-  tokenSale: process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE,
-  web3Wallet: process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET,
-  affiliate: process.env.NEXT_PUBLIC_FEATURE_AFFILIATE,
-  courses: process.env.NEXT_PUBLIC_FEATURE_COURSES,
-});
-
-const isConfigEnabled = (config: any, slug: string): boolean =>
-  config?.[slug]?.enabled === true;
-
-const isEnvEnabled = (flag: string | undefined): boolean => flag === 'true';
-
-export const resolveDashboardFeatures = (
-  config: any,
-  env: DashboardEnvFlags = readDashboardEnvFlags(),
-): DashboardFeatures => ({
-  isBookingEnabled:
-    isConfigEnabled(config, 'booking') && isEnvEnabled(env.booking),
-  isSubscriptionsEnabled:
-    isConfigEnabled(config, 'subscriptions') && isEnvEnabled(env.subscriptions),
-  isVolunteeringEnabled:
-    isConfigEnabled(config, 'volunteering') && isEnvEnabled(env.volunteering),
-  isCitizenshipEnabled:
-    isConfigEnabled(config, 'citizenship') && isEnvEnabled(env.citizenship),
-  isAffiliateEnabled:
-    isConfigEnabled(config, 'affiliate') && isEnvEnabled(env.affiliate),
-  isLearningHubEnabled:
-    isConfigEnabled(config, 'learningHub') && isEnvEnabled(env.courses),
-
-  // No config slug of their own — the env flag is the only switch.
-  isTokenSaleEnabled: isEnvEnabled(env.tokenSale),
-  isWeb3Enabled: isEnvEnabled(env.web3Wallet),
-
-  // Config-only features.
-  isEventsEnabled: isConfigEnabled(config, 'events'),
-  isGovernanceEnabled: isConfigEnabled(config, 'governance'),
-  isApplicationsEnabled: isConfigEnabled(config, 'applications'),
-  isFundraiserEnabled: isConfigEnabled(config, 'fundraiser'),
-  isPaymentEnabled: isConfigEnabled(config, 'payment'),
+export const resolveDashboardFeatures = (config: any): DashboardFeatures => ({
+  isBookingEnabled: isFeatureEnabled('booking', config),
+  isSubscriptionsEnabled: isFeatureEnabled('subscriptions', config),
+  isVolunteeringEnabled: isFeatureEnabled('volunteering', config),
+  isCitizenshipEnabled: isFeatureEnabled('citizenship', config),
+  isAffiliateEnabled: isFeatureEnabled('affiliate', config),
+  isLearningHubEnabled: isFeatureEnabled('learningHub', config),
+  isTokenSaleEnabled: isFeatureEnabled('tokenSale', config),
+  isWeb3Enabled: isFeatureEnabled('web3Wallet', config),
+  isEventsEnabled: isFeatureEnabled('events', config),
+  isGovernanceEnabled: isFeatureEnabled('governance', config),
+  isApplicationsEnabled: isFeatureEnabled('applications', config),
+  // Unlike the registry's fundraiser, the dashboard has never env-gated it.
+  isFundraiserEnabled: config?.fundraiser?.enabled === true,
+  isPaymentEnabled: isFeatureEnabled('payment', config),
 });
 
 /**

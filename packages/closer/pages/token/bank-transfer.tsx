@@ -29,6 +29,7 @@ import { TokenSale } from '../../types/api';
 import { listCharges, removeCharge } from '../../utils/charges';
 import { parseMessageFromError } from '../../utils/common';
 import { formatIntlNumberTwoDecimals } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { postBankTransferApplication } from '../../utils/token.api';
@@ -302,7 +303,7 @@ const BankTransferPage = ({ generalConfig }: Props) => {
     }
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 

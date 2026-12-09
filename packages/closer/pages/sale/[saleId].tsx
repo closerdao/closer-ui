@@ -35,6 +35,7 @@ import {
   formatIsoFiatAmount,
   isIso4217Currency,
 } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { linkedMetricFields, logMetric } from '../../utils/metrics';
 import {
   tokenSaleStatusBadgeVariant,
@@ -330,7 +331,7 @@ const SaleSummaryPage = () => {
   const bankAddressDisplay =
     issuerEntity?.address?.trim() || t('oasa_address_value');
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 

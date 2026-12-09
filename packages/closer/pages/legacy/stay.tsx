@@ -33,6 +33,7 @@ import { PageMetaOverride } from '../../types/page';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { parseMessageFromError } from '../../utils/common';
 import { fetchVolunteers } from '../../utils/community';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { ListingFilter, useListings } from '../../utils/listings';
 import { logMetric } from '../../utils/metrics';
 import { resolvePlatformName } from '../../utils/platformName';
@@ -102,8 +103,7 @@ const StayPage = ({
   const description = resolveBlockText(meta.description, t);
 
   const isBookingEnabled =
-    bookingSettings?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingSettings?.enabled && isFeatureEnvEnabled('booking');
 
   const isTeamMember = user?.roles.some((roles) =>
     ['space-host', 'steward', 'land-manager', 'team'].includes(roles),

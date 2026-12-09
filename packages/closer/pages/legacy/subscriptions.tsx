@@ -23,6 +23,7 @@ import {
 } from '../../types/subscriptions';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
@@ -65,8 +66,7 @@ const SubscriptionsPage: NextPage<Props> = ({ pageMeta }) => {
   const description = resolveBlockText(meta.description, t);
 
   const areSubscriptionsEnabled =
-    subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true';
+    subscriptionsConfig?.enabled && isFeatureEnvEnabled('subscriptions');
 
   const plans = useMemo(
     () => getPaidSubscriptionPlans(subscriptionsConfig),
@@ -214,7 +214,7 @@ const SubscriptionsPage: NextPage<Props> = ({ pageMeta }) => {
         </section>
 
         <div className="flex flex-wrap justify-center gap-3">
-          {process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true' && (
+          {isFeatureEnvEnabled('citizenship') && (
             <Link href="/citizenship" className="btn text-sm px-5 py-2">
               {t('subscriptions_become_citizen_button')}
             </Link>

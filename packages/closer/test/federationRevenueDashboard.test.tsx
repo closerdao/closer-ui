@@ -14,6 +14,11 @@ jest.mock('../components/Dashboard/AdminLayout', () => ({
   ),
 }));
 
+jest.mock('../components/Dashboard/ProfitAndLossChart', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
 jest.mock('../contexts/auth', () => ({
   useAuth: jest.fn(),
 }));

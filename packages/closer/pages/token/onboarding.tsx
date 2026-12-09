@@ -34,6 +34,7 @@ import { GeneralConfig } from '../../types';
 import { userHasLinkedWallet } from '../../utils/auth.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getGasTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import {
@@ -100,8 +101,7 @@ const OnboardingPage = () => {
   } = useWalletState();
 
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const gasToken = getGasTokenDisplay(defaultConfig);
   const semanticUrl =
@@ -469,7 +469,7 @@ const OnboardingPage = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 

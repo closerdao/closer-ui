@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/auth';
 import { useConfig } from '../../hooks/useConfig';
 import { Listing } from '../../types';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchListings } from '../../utils/listings';
 import PageNotFound from '../not-found';
 
@@ -47,7 +48,7 @@ const BookingsCalendarPage = () => {
   }
 
   if (
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING !== 'true' ||
+    !isFeatureEnvEnabled('booking') ||
     (enabledConfigs && !enabledConfigs.includes('booking'))
   ) {
     return <PageNotFound />;

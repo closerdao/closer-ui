@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import PropTypes from 'prop-types';
 
 import { WalletState } from '../contexts/wallet';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 
 const CurrencySwitch = ({ currencies, selectedCurrency, onSelect }) => {
   const t = useTranslations();
@@ -14,8 +15,7 @@ const CurrencySwitch = ({ currencies, selectedCurrency, onSelect }) => {
   const inactiveClass =
     'flex-1 bg-none text-black text-center uppercase text-xs disabled:text-gray-400 disabled:border-gray-400 disabled:cursor-not-allowed';
 
-  const isWeb3BookingDisabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING !== 'true';
+  const isWeb3BookingDisabled = !isFeatureEnvEnabled('web3Booking');
 
   return (
     <div className="h-9 border border-solid border-neutral-400 rounded-3xl p-1 font-normal flex justify-between items-center">

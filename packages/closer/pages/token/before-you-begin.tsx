@@ -22,6 +22,7 @@ import { useConfig } from '../../hooks/useConfig';
 import { useSalePaidRedirect } from '../../hooks/useSalePaidRedirect';
 import { GeneralConfig } from '../../types';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { initSale } from '../../utils/sales';
@@ -46,8 +47,7 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
 
   const { tokens } = router.query;
 
-  const isFinanceTokenEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true';
+  const isFinanceTokenEnabled = isFeatureEnvEnabled('citizenship');
 
   const [tokensToBuy, setTokensToBuy] = useState<number>(
     tokens !== undefined
@@ -177,7 +177,7 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
   const isFormReady =
     tokensToSpend > 0 && !isCalculationPending && !isCreateSaleLoading;
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
@@ -292,7 +292,7 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
 TokenSaleBeforeYouBeginPage.getInitialProps = async ({
   res,
 }: NextPageContext) => {
-  if (res && process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (res && !isFeatureEnvEnabled('tokenSale')) {
     res.statusCode = 404;
   }
   return {};
