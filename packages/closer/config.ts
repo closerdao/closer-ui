@@ -210,31 +210,6 @@ export const ISO_4217_CURRENCY_CODES = Object.keys(
   CURRENCY_ISO_SYMBOL,
 ).sort() as Iso4217CurrencyCode[];
 
-export const closerConfig = {
-  PLATFORM_NAME: 'Closer',
-  APP_NAME: 'closer',
-  GA_ANALYTICS: false,
-  FB_DOMAIN_VERIFICATION: false,
-  PLATFORM_LEGAL_ADDRESS:
-    'OASA Verein, Industriestrasse 47, c/o Juris Services AG, 6300 Zug, Switzerland',
-  DEFAULT_TITLE: 'The operating system for regenerative communities',
-  SEMANTIC_URL: 'https://dev.closer.earth',
-  TEAM_EMAIL: 'team@closer.earth',
-  START_TIME: '2021-04-30T15:00:00.000Z',
-  EXPOSE_STORE: true,
-  NEWSLETTER: false,
-  CACHE_DURATION: 6000000, // 1h
-  FACEBOOK_URL: 'https://instagram.com/closerearth',
-  INSTAGRAM_URL: 'https://instagram.com/closerearth',
-  DISCORD_URL: 'https://discord.gg/A5WFMwPRaK',
-  TWITTER_URL: 'https://twitter.com/closerearth',
-  TELEGRAM_URL: 'https://t.me/closerearth',
-  GOVERNANCE_URL: 'https://snapshot.org/#/traditionaldreamfactory.eth',
-
-  TOKEN_PRICE: 259.44,
-  SOURCE_TOKEN: 'EURm',
-};
-
 export const configDescription: ConfigType[] = [
   /* in closer repo
     These are all the configs that exist within the platform
