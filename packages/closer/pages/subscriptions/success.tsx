@@ -16,6 +16,7 @@ import { useVillageFunnel } from '../../hooks/useVillageFunnel';
 import { GeneralConfig } from '../../types';
 import { SelectedPlan, SubscriptionPlan } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getPaidSubscriptionPlans } from '../../utils/subscriptions.helpers';
 import PageNotFound from '../not-found';
@@ -31,8 +32,7 @@ const SubscriptionSuccessPage = () => {
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const areSubscriptionsEnabled =
-    subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true';
+    subscriptionsConfig?.enabled && isFeatureEnvEnabled('subscriptions');
 
   const subscriptionPlans = getPaidSubscriptionPlans(subscriptionsConfig, {
     availableOnly: false,

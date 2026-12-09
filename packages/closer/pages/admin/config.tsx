@@ -59,6 +59,7 @@ import {
   makeConfigLabel,
   prepareConfigs,
 } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { triggerDeploy } from '../../utils/hubEndpoints';
 import { capitalizeFirstLetter } from '../../utils/learn.helpers';
 import { listConnectedAccounts } from '../../utils/stripeAccounts';
@@ -119,12 +120,11 @@ const ConfigPage = () => {
     null,
   );
 
-  const isBookingAllowedByEnv =
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingAllowedByEnv = isFeatureEnvEnabled('booking');
   const isBookingEnabled =
     Boolean(bookingConfig?.enabled) && isBookingAllowedByEnv;
 
-  const isCoursesEnabled = process.env.NEXT_PUBLIC_FEATURE_COURSES === 'true';
+  const isCoursesEnabled = isFeatureEnvEnabled('learningHub');
 
   const effectiveAllowedConfigs = getEffectiveAllowedConfigs();
 

@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/auth';
 import { BookingConfig } from '../../types';
 import { upcomingBookingsList } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 interface Props {
@@ -28,8 +29,7 @@ const StayUpcomingBookingsPage = ({ bookingConfig }: Props) => {
   const [page, setPage] = useState(1);
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const list = user && upcomingBookingsList(user, bookingsToShowLimit);
 

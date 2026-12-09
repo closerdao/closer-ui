@@ -18,6 +18,7 @@ import { submitAffiliateApplication } from '../../utils/affiliates';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { reportIssue } from '../../utils/reporting.utils';
@@ -245,7 +246,7 @@ const AffiliateLandingPage = () => {
     }
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_AFFILIATE !== 'true') {
+  if (!isFeatureEnvEnabled('affiliate')) {
     return <PageNotFound />;
   }
 
@@ -577,7 +578,7 @@ const AffiliateLandingPage = () => {
 };
 
 AffiliateLandingPage.getInitialProps = async ({ res }: NextPageContext) => {
-  if (res && process.env.NEXT_PUBLIC_FEATURE_AFFILIATE !== 'true') {
+  if (res && !isFeatureEnvEnabled('affiliate')) {
     res.statusCode = 404;
   }
   return {};
