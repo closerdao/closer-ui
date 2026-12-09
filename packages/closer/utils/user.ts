@@ -35,6 +35,11 @@ export const updateEmail = async (email: string): Promise<void> => {
   await trpc.user.updateEmail.mutate({ email }).catch(throwApiError);
 };
 
+// Mails a new verify link that brings the person back to `back` once confirmed.
+export const resendEmailVerification = async (back: string): Promise<void> => {
+  await trpc.user.resendEmailVerification.mutate({ back }).catch(throwApiError);
+};
+
 // Texts a verify link to the new number.
 export const updatePhone = async (phone: string): Promise<void> => {
   await trpc.user.updatePhone.mutate({ phone }).catch(throwApiError);
