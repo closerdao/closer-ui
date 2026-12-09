@@ -1,4 +1,5 @@
 import {
+  financeChargeMethodLabelKey,
   isAllowedFinancePaymentProofFile,
   uploadFinancePaymentProof,
 } from '../financeApplyPayment';
@@ -9,6 +10,33 @@ jest.mock('../authRefresh', () => ({
   doRefresh: () => mockDoRefresh(),
   notifySessionInvalid: jest.fn(),
 }));
+
+describe('financeChargeMethodLabelKey', () => {
+  it('labels the method an admin picked for a recorded payment', () => {
+    expect(
+      financeChargeMethodLabelKey({
+        method: 'manual',
+        meta: { paymentMethod: 'bank-transfer' },
+      }),
+    ).toBe('token_sales_dashboard_financed_apply_payment_method_bank_transfer');
+  });
+
+  it('labels a recorded payment whose picked method is not sent', () => {
+    expect(financeChargeMethodLabelKey({ method: 'manual', meta: {} })).toBe(
+      'token_sales_dashboard_financed_charge_method_manual',
+    );
+    expect(
+      financeChargeMethodLabelKey({
+        method: 'manual',
+        meta: { paymentMethod: 'barter' },
+      }),
+    ).toBe('token_sales_dashboard_financed_charge_method_manual');
+  });
+
+  it('leaves other methods to show as sent', () => {
+    expect(financeChargeMethodLabelKey({ method: 'monerium' })).toBeNull();
+  });
+});
 
 describe('isAllowedFinancePaymentProofFile', () => {
   it('accepts images and PDFs', () => {
