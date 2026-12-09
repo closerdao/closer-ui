@@ -1,12 +1,20 @@
 import {
+  CalendarBar,
   CalendarMode,
-  PlacedBooking,
   bookingsInPeriodFilter,
+  buildCalendarMatrix,
+  clipToPeriod,
+  dailyOccupancy,
+  dayEntries,
   getPeriod,
   gridDays,
+  laneCells,
+  listingUnits,
+  occupancyLevel,
+  packLanes,
   periodDays,
-  placeBookings,
   shiftAnchor,
+  stayNights,
   toDayKey,
 } from '../bookingCalendar.helpers';
 
@@ -26,14 +34,14 @@ describe('getPeriod', () => {
     ['month', '2026-02-28', '2026-02-01', '2026-02-28'],
     ['month', '2028-02-10', '2028-02-01', '2028-02-29'],
     ['month', '2026-04-30', '2026-04-01', '2026-04-30'],
-    ['week', '2026-12-09', '2026-12-07', '2026-12-13'],
-    ['week', '2026-12-07', '2026-12-07', '2026-12-13'],
-    ['week', '2026-12-13', '2026-12-07', '2026-12-13'],
-    ['week', '2026-05-01', '2026-04-27', '2026-05-03'],
-    ['week', '2027-01-01', '2026-12-28', '2027-01-03'],
-    ['week', '2026-03-29', '2026-03-23', '2026-03-29'],
-    ['week', '2026-10-25', '2026-10-19', '2026-10-25'],
-    ['week', '2026-03-08', '2026-03-02', '2026-03-08'],
+    ['fortnight', '2026-12-09', '2026-12-07', '2026-12-20'],
+    ['fortnight', '2026-12-07', '2026-12-07', '2026-12-20'],
+    ['fortnight', '2026-12-13', '2026-12-07', '2026-12-20'],
+    ['fortnight', '2026-05-01', '2026-04-27', '2026-05-10'],
+    ['fortnight', '2027-01-01', '2026-12-28', '2027-01-10'],
+    ['fortnight', '2026-03-29', '2026-03-23', '2026-04-05'],
+    ['fortnight', '2026-10-25', '2026-10-19', '2026-11-01'],
+    ['fortnight', '2026-03-08', '2026-03-02', '2026-03-15'],
   ])('%s of %s runs %s to %s', (mode, anchor, start, end) => {
     expect(getPeriod(mode, anchor)).toEqual({ start, end });
   });
@@ -56,9 +64,9 @@ describe('shiftAnchor', () => {
     ['month', '2027-01-15', -1, '2026-12-01'],
     ['month', '2026-01-31', 1, '2026-02-01'],
     ['month', '2026-03-31', -1, '2026-02-01'],
-    ['week', '2026-12-30', 1, '2027-01-06'],
-    ['week', '2027-01-02', -1, '2026-12-26'],
-    ['week', '2026-03-25', 1, '2026-04-01'],
+    ['fortnight', '2026-12-30', 1, '2027-01-13'],
+    ['fortnight', '2027-01-02', -1, '2026-12-19'],
+    ['fortnight', '2026-03-25', 1, '2026-04-08'],
   ])('%s %s by %i is %s', (mode, anchor, step, expected) => {
     expect(shiftAnchor(mode, anchor, step)).toBe(expected);
   });
@@ -66,15 +74,15 @@ describe('shiftAnchor', () => {
 
 describe('periodDays', () => {
   it.each([
-    ['2026-03-29', '2026-03-23', '2026-03-29'],
-    ['2026-10-25', '2026-10-19', '2026-10-25'],
-    ['2026-12-31', '2026-12-28', '2027-01-03'],
-  ])('the week of %s has seven consecutive days', (anchor, first, last) => {
-    const days = periodDays(getPeriod('week', anchor));
-    expect(days).toHaveLength(7);
+    ['2026-03-29', '2026-03-23', '2026-04-05'],
+    ['2026-10-25', '2026-10-19', '2026-11-01'],
+    ['2026-12-31', '2026-12-28', '2027-01-10'],
+  ])('the fortnight of %s has 14 consecutive days', (anchor, first, last) => {
+    const days = periodDays(getPeriod('fortnight', anchor));
+    expect(days).toHaveLength(14);
     expect(days[0]).toBe(first);
-    expect(days[6]).toBe(last);
-    expect(new Set(days).size).toBe(7);
+    expect(days[13]).toBe(last);
+    expect(new Set(days).size).toBe(14);
   });
 
   it.each([
@@ -107,17 +115,17 @@ describe('gridDays', () => {
     },
   );
 
-  it('leaves a week unpadded', () => {
-    expect(gridDays(getPeriod('week', '2026-12-09'))).not.toContain(null);
+  it('leaves a fortnight unpadded', () => {
+    expect(gridDays(getPeriod('fortnight', '2026-12-09'))).not.toContain(null);
   });
 });
 
 describe('bookingsInPeriodFilter', () => {
   it.each<[CalendarMode, string, string, string]>([
     ['month', '2026-12-09', '2026-12-01', '2026-12-31'],
-    ['week', '2026-12-31', '2026-12-28', '2027-01-03'],
-    ['week', '2026-03-29', '2026-03-23', '2026-03-29'],
-    ['week', '2026-10-25', '2026-10-19', '2026-10-25'],
+    ['fortnight', '2026-12-31', '2026-12-28', '2027-01-10'],
+    ['fortnight', '2026-03-29', '2026-03-23', '2026-04-05'],
+    ['fortnight', '2026-10-25', '2026-10-19', '2026-11-01'],
   ])(
     'asks for %s of %s: bookings overlapping %s to %s in Lisbon',
     (mode, anchor, first, last) => {
@@ -174,174 +182,357 @@ describe('bookingsInPeriodFilter', () => {
   );
 });
 
-describe('placeBookings', () => {
-  const week = getPeriod('week', '2026-12-09');
-  const booking = (id: string, start: string, end: string) => ({
-    id,
+describe('listingUnits', () => {
+  it('numbers the rooms of a private listing', () => {
+    expect(listingUnits({ private: true, quantity: 3, beds: 2 })).toEqual([
+      { number: 1, room: 1 },
+      { number: 2, room: 2 },
+      { number: 3, room: 3 },
+    ]);
+  });
+
+  it('gives a private listing without a quantity one room', () => {
+    expect(
+      listingUnits({ private: true, quantity: undefined as never, beds: 1 }),
+    ).toEqual([{ number: 1, room: 1 }]);
+  });
+
+  it('numbers the beds of a shared listing room by room', () => {
+    expect(listingUnits({ private: false, quantity: 2, beds: 3 })).toEqual([
+      { number: 1, room: 1, bed: 1 },
+      { number: 2, room: 1, bed: 2 },
+      { number: 3, room: 1, bed: 3 },
+      { number: 4, room: 2, bed: 1 },
+      { number: 5, room: 2, bed: 2 },
+      { number: 6, room: 2, bed: 3 },
+    ]);
+  });
+
+  it('gives a shared listing without beds no rows', () => {
+    expect(
+      listingUnits({ private: false, quantity: 2, beds: undefined as never }),
+    ).toEqual([]);
+  });
+});
+
+describe('stayNights', () => {
+  it('runs from the check-in day to the day before check-out', () => {
+    expect(
+      stayNights(
+        { start: lisbon('2026-12-08'), end: lisbon('2026-12-10') },
+        LISBON,
+      ),
+    ).toEqual({ start: '2026-12-08', end: '2026-12-09' });
+  });
+
+  it('keeps the one day of a stay that ends the day it starts', () => {
+    expect(
+      stayNights(
+        {
+          start: lisbon('2026-12-08', '10:00'),
+          end: lisbon('2026-12-08', '14:00'),
+        },
+        LISBON,
+      ),
+    ).toEqual({ start: '2026-12-08', end: '2026-12-08' });
+  });
+
+  it('counts village days across the spring clock change', () => {
+    expect(
+      stayNights(
+        { start: '2026-03-28T23:30:00Z', end: '2026-03-29T23:30:00Z' },
+        LISBON,
+      ),
+    ).toEqual({ start: '2026-03-28', end: '2026-03-29' });
+  });
+});
+
+describe('clipToPeriod', () => {
+  const fortnight = getPeriod('fortnight', '2026-12-09');
+  const stay = (start: string, end: string) => ({
     start: lisbon(start),
     end: lisbon(end),
   });
-  const cells = (
-    placed: Record<string, PlacedBooking<{ id: string }>[]>,
-    id: string,
-  ) =>
-    Object.entries(placed)
-      .filter(([, list]) => list.some((p) => p.booking.id === id))
-      .map(([day, list]) => {
-        const p = list.find((x) => x.booking.id === id)!;
-        return `${day}${p.continuesFromPrevious ? '<' : ''}${p.continuesToNext ? '>' : ''}`;
-      })
-      .sort();
 
-  it.each([
-    [
-      'inside the week',
-      '2026-12-08',
-      '2026-12-10',
-      ['2026-12-08>', '2026-12-09<>', '2026-12-10<'],
-    ],
-    ['on one day', '2026-12-09', '2026-12-09', ['2026-12-09']],
-    [
-      'from before the week',
-      '2026-12-01',
-      '2026-12-08',
-      ['2026-12-07<>', '2026-12-08<'],
-    ],
-    [
-      'past the week',
-      '2026-12-12',
-      '2026-12-20',
-      ['2026-12-12>', '2026-12-13<>'],
-    ],
-    [
-      'across the whole week',
-      '2026-11-30',
-      '2026-12-31',
-      [
-        '2026-12-07<>',
-        '2026-12-08<>',
-        '2026-12-09<>',
-        '2026-12-10<>',
-        '2026-12-11<>',
-        '2026-12-12<>',
-        '2026-12-13<>',
-      ],
-    ],
-    ['outside the week', '2026-12-14', '2026-12-16', []],
-    ['ending before it starts', '2026-12-09', '2026-12-08', ['2026-12-09']],
-  ])('places a booking %s', (_, start, end, expected) => {
+  it('spans the nights of a stay inside the period', () => {
     expect(
-      cells(placeBookings([booking('b', start, end)], week, LISBON), 'b'),
-    ).toEqual(expected);
+      clipToPeriod(stay('2026-12-08', '2026-12-11'), fortnight, LISBON),
+    ).toMatchObject({
+      offset: 1,
+      span: 3,
+      continuesBefore: false,
+      continuesAfter: false,
+    });
   });
 
-  it('places a stay across a month and year boundary', () => {
-    const december = getPeriod('month', '2026-12-01');
-    const january = getPeriod('month', '2027-01-01');
-    const stay = booking('b', '2026-12-30', '2027-01-02');
-    expect(cells(placeBookings([stay], december, LISBON), 'b')).toEqual([
-      '2026-12-30>',
-      '2026-12-31<>',
+  it('clips a stay at both ends of the period', () => {
+    expect(
+      clipToPeriod(stay('2026-12-01', '2027-01-05'), fortnight, LISBON),
+    ).toMatchObject({
+      offset: 0,
+      span: 14,
+      continuesBefore: true,
+      continuesAfter: true,
+    });
+  });
+
+  it('clips across a year boundary', () => {
+    expect(
+      clipToPeriod(
+        stay('2026-12-30', '2027-01-03'),
+        getPeriod('month', '2026-12-01'),
+        LISBON,
+      ),
+    ).toMatchObject({
+      offset: 29,
+      span: 2,
+      continuesBefore: false,
+      continuesAfter: true,
+    });
+  });
+
+  it('leaves out a stay checking out on the first day', () => {
+    expect(
+      clipToPeriod(stay('2026-12-03', '2026-12-07'), fortnight, LISBON),
+    ).toBeNull();
+  });
+
+  it('leaves out a stay after the period', () => {
+    expect(
+      clipToPeriod(stay('2026-12-21', '2026-12-23'), fortnight, LISBON),
+    ).toBeNull();
+  });
+});
+
+const bar = (id: string, offset: number, span: number) =>
+  ({
+    booking: { id },
+    offset,
+    span,
+    continuesBefore: false,
+    continuesAfter: false,
+  }) as CalendarBar<{ id: string }>;
+
+describe('packLanes', () => {
+  it('stacks overlapping bars and reuses a lane once it frees up', () => {
+    const lanes = packLanes([
+      bar('c', 3, 2),
+      bar('a', 0, 3),
+      bar('b', 1, 2),
+      bar('d', 3, 1),
     ]);
-    expect(cells(placeBookings([stay], january, LISBON), 'b')).toEqual([
-      '2027-01-01<>',
-      '2027-01-02<',
+    expect(lanes.map((lane) => lane.map((b) => b.booking.id))).toEqual([
+      ['a', 'c'],
+      ['b', 'd'],
     ]);
+  });
+});
+
+describe('laneCells', () => {
+  it('fills the days around bars with free cells', () => {
+    const lane = [bar('a', 1, 2), bar('b', 5, 1)];
+    expect(laneCells(lane, 7)).toEqual([
+      { day: 0 },
+      { bar: lane[0] },
+      { day: 3 },
+      { day: 4 },
+      { bar: lane[1] },
+      { day: 6 },
+    ]);
+  });
+
+  it('gives an empty lane one free cell a day', () => {
+    expect(laneCells([], 3)).toEqual([{ day: 0 }, { day: 1 }, { day: 2 }]);
+  });
+});
+
+describe('buildCalendarMatrix', () => {
+  const fortnight = getPeriod('fortnight', '2026-12-09');
+  const rooms = {
+    _id: 'rooms',
+    name: 'Garden',
+    private: true,
+    quantity: 3,
+    beds: 2,
+  };
+  const dorm = {
+    _id: 'dorm',
+    name: 'Dorm',
+    private: false,
+    quantity: 2,
+    beds: 3,
+  };
+  const stay = (
+    id: string,
+    listing: string,
+    roomOrBedNumbers: (number | null)[] | null | undefined,
+    start = '2026-12-08',
+    end = '2026-12-10',
+  ) => ({
+    id,
+    listing,
+    roomOrBedNumbers,
+    start: lisbon(start),
+    end: lisbon(end),
+  });
+  const build = (bookings: ReturnType<typeof stay>[]) =>
+    buildCalendarMatrix([rooms, dorm], bookings, fortnight, LISBON);
+  const idsByRow = (matrix: ReturnType<typeof build>) =>
+    matrix.groups.map(({ rows }) =>
+      rows.map(({ lanes }) => lanes.map((l) => l.map((b) => b.booking.id))),
+    );
+
+  it('puts a stay in the row of each room or bed it holds', () => {
+    const matrix = build([
+      stay('one', 'rooms', [2]),
+      stay('two', 'rooms', [1, 3]),
+      stay('bed', 'dorm', [5]),
+    ]);
+    expect(idsByRow(matrix)).toEqual([
+      [[['two']], [['one']], [['two']]],
+      [[], [], [], [], [['bed']], []],
+    ]);
+    expect(matrix.unassigned).toEqual([]);
   });
 
   it.each([
-    [
-      'a Lisbon',
-      LISBON,
-      '2026-12-10T16:00:00Z',
-      '2026-12-12T11:00:00Z',
-      ['2026-12-10', '2026-12-11', '2026-12-12'],
-    ],
-    [
-      'a Los Angeles',
-      LOS_ANGELES,
-      '2026-12-11T00:00:00Z',
-      '2026-12-13T19:00:00Z',
-      ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'],
-    ],
-  ])(
-    'places a stay on %s village calendar',
-    (_, timeZone, start, end, days) => {
-      expect(
-        Object.keys(
-          placeBookings([{ id: 'b', start, end }], week, timeZone),
-        ).sort(),
-      ).toEqual(days);
-    },
-  );
+    ['no numbers', undefined],
+    ['null numbers', null],
+    ['an empty list', []],
+    ['a number past the last room', [4]],
+    ['zero', [0]],
+    ['a fraction', [1.5]],
+    ['a null entry', [null]],
+  ])('leaves a stay with %s unassigned, in no row', (_, numbers) => {
+    const matrix = build([stay('x', 'rooms', numbers)]);
+    expect(matrix.unassigned.map((b) => b.booking.id)).toEqual(['x']);
+    expect(idsByRow(matrix).flat(3)).toEqual([]);
+  });
 
-  it.each([
-    [
-      'European spring',
-      LISBON,
-      '2026-03-29',
-      '2026-03-23T00:00:00Z',
-      '2026-03-29T22:00:00Z',
-    ],
-    [
-      'European autumn',
-      LISBON,
-      '2026-10-25',
-      '2026-10-18T23:00:00Z',
-      '2026-10-25T23:00:00Z',
-    ],
-    [
-      'US spring',
-      LOS_ANGELES,
-      '2026-03-08',
-      '2026-03-02T08:00:00Z',
-      '2026-03-09T06:00:00Z',
-    ],
-    [
-      'US autumn',
-      LOS_ANGELES,
-      '2026-11-01',
-      '2026-10-26T07:00:00Z',
-      '2026-11-02T07:00:00Z',
-    ],
-  ])(
-    'covers every day of the %s clock-change week',
-    (_, timeZone, sunday, start, end) => {
-      const period = getPeriod('week', sunday);
-      const stay = {
-        id: 'b',
-        start,
-        end: new Date(new Date(end).getTime() - 3_600_000).toISOString(),
-      };
-      expect(
-        Object.keys(placeBookings([stay], period, timeZone)).sort(),
-      ).toEqual(periodDays(period));
-    },
-  );
+  it('places the numbers that match and ignores the rest', () => {
+    const matrix = build([stay('x', 'rooms', [2, 9])]);
+    expect(idsByRow(matrix)[0]).toEqual([[], [['x']], []]);
+    expect(matrix.unassigned).toEqual([]);
+  });
 
-  it('orders a day by start, then id, the same on every day of a stay', () => {
-    const placed = placeBookings(
+  it('leaves out stays of listings not shown', () => {
+    const matrix = build([stay('x', 'elsewhere', [1])]);
+    expect(idsByRow(matrix).flat(3)).toEqual([]);
+    expect(matrix.unassigned).toEqual([]);
+  });
+
+  it('keeps back-to-back stays in one lane and overlapping ones in two', () => {
+    const matrix = build([
+      stay('first', 'rooms', [1], '2026-12-08', '2026-12-10'),
+      stay('next', 'rooms', [1], '2026-12-10', '2026-12-12'),
+      stay('clash', 'rooms', [2], '2026-12-08', '2026-12-10'),
+      stay('double', 'rooms', [2], '2026-12-09', '2026-12-11'),
+    ]);
+    expect(idsByRow(matrix)[0]).toEqual([
+      [['first', 'next']],
+      [['clash'], ['double']],
+      [],
+    ]);
+  });
+
+  it('orders unassigned stays by first day, then id', () => {
+    const matrix = build([
+      stay('b', 'rooms', [], '2026-12-09', '2026-12-10'),
+      stay('c', 'dorm', [], '2026-12-08', '2026-12-09'),
+      stay('a', 'rooms', [], '2026-12-09', '2026-12-11'),
+    ]);
+    expect(matrix.unassigned.map((b) => b.booking.id)).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('dailyOccupancy', () => {
+  const fortnight = getPeriod('fortnight', '2026-12-09');
+  const rooms = {
+    _id: 'rooms',
+    name: 'Garden',
+    private: true,
+    quantity: 2,
+    beds: 1,
+  };
+  const stay = (id: string, numbers: number[], start: string, end: string) => ({
+    id,
+    listing: 'rooms',
+    roomOrBedNumbers: numbers,
+    start: lisbon(start),
+    end: lisbon(end),
+  });
+
+  it('counts rows with a stay each day, not the unassigned ones', () => {
+    const matrix = buildCalendarMatrix(
+      [rooms],
       [
-        booking('late', '2026-12-09', '2026-12-11'),
-        booking('b-early', '2026-12-01', '2026-12-11'),
-        booking('a-early', '2026-12-01', '2026-12-10'),
+        stay('a', [1], '2026-12-07', '2026-12-09'),
+        stay('b', [2], '2026-12-08', '2026-12-09'),
+        stay('c', [2], '2026-12-08', '2026-12-10'),
+        stay('u', [], '2026-12-07', '2026-12-12'),
       ],
-      week,
+      fortnight,
       LISBON,
     );
-    expect(placed['2026-12-09'].map((p) => p.booking.id)).toEqual([
-      'a-early',
-      'b-early',
-      'late',
+    expect(dailyOccupancy(matrix, 4)).toEqual([
+      { booked: 1, total: 2 },
+      { booked: 2, total: 2 },
+      { booked: 1, total: 2 },
+      { booked: 0, total: 2 },
     ]);
-    expect(placed['2026-12-10'].map((p) => p.booking.id)).toEqual([
-      'a-early',
-      'b-early',
-      'late',
+  });
+});
+
+describe('occupancyLevel', () => {
+  it.each([
+    [0, 0, 'low'],
+    [0, 4, 'low'],
+    [1, 4, 'low'],
+    [2, 4, 'high'],
+    [3, 4, 'high'],
+    [4, 4, 'full'],
+    [5, 4, 'full'],
+  ])('%i of %i booked is %s', (booked, total, level) => {
+    expect(occupancyLevel({ booked, total })).toBe(level);
+  });
+});
+
+describe('dayEntries', () => {
+  it('lists the stays of a day room by room', () => {
+    const listing = {
+      _id: 'rooms',
+      name: 'Garden',
+      private: true,
+      quantity: 2,
+      beds: 1,
+    };
+    const matrix = buildCalendarMatrix(
+      [listing],
+      [
+        {
+          id: 'late',
+          listing: 'rooms',
+          roomOrBedNumbers: [2],
+          start: lisbon('2026-12-08'),
+          end: lisbon('2026-12-10'),
+        },
+        {
+          id: 'early',
+          listing: 'rooms',
+          roomOrBedNumbers: [1],
+          start: lisbon('2026-12-09'),
+          end: lisbon('2026-12-10'),
+        },
+      ],
+      getPeriod('fortnight', '2026-12-09'),
+      LISBON,
+    );
+    expect(
+      dayEntries(matrix, 2).map((e) => [e.unit.number, e.booking.id]),
+    ).toEqual([
+      [1, 'early'],
+      [2, 'late'],
     ]);
-    expect(placed['2026-12-11'].map((p) => p.booking.id)).toEqual([
-      'b-early',
-      'late',
-    ]);
+    expect(dayEntries(matrix, 3)).toEqual([]);
   });
 });

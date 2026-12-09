@@ -1,0 +1,205 @@
+import dayjs from 'dayjs';
+import { useTranslations } from 'next-intl';
+
+import {
+  CalendarBar,
+  CalendarMatrix,
+  DayKey,
+  UnitListing,
+  isWeekend,
+  laneCells,
+  packLanes,
+} from '../../utils/bookingCalendar.helpers';
+import { cn } from '../../utils/cn';
+import {
+  CalendarBooking,
+  statusColor,
+  stayLabel,
+  unitLabel,
+  unitName,
+} from './shared';
+
+const STICKY = 'sticky left-0 z-10 bg-white';
+
+const dayTint = (day: DayKey, today: DayKey) =>
+  cn(day === today ? 'bg-blue-50' : isWeekend(day) && 'bg-gray-50');
+
+const Bar = ({
+  bar,
+  label,
+}: {
+  bar: CalendarBar<CalendarBooking>;
+  label: string;
+}) => (
+  <td colSpan={bar.span} className="p-0.5">
+    <a
+      href={`/stay/${bar.booking.id}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={label}
+      aria-label={label}
+      className={cn(
+        'block truncate rounded px-1.5 py-1 text-xs font-medium text-white hover:brightness-110',
+        statusColor(bar.booking.status),
+        bar.continuesBefore && 'rounded-l-none',
+        bar.continuesAfter && 'rounded-r-none',
+      )}
+    >
+      {bar.booking.guestName}
+    </a>
+  </td>
+);
+
+const Lanes = ({
+  header,
+  lanes,
+  days,
+  today,
+  labelOf,
+}: {
+  header: string;
+  lanes: CalendarBar<CalendarBooking>[][];
+  days: DayKey[];
+  today: DayKey;
+  labelOf: (booking: CalendarBooking) => string;
+}) => (
+  <>
+    {(lanes.length > 0 ? lanes : [[]]).map((lane, index, all) => (
+      <tr key={index} className="border-t border-gray-100">
+        {index === 0 && (
+          <th
+            scope="row"
+            rowSpan={all.length}
+            className={cn(STICKY, 'truncate px-3 py-1 text-left font-normal')}
+          >
+            {header}
+          </th>
+        )}
+        {laneCells(lane, days.length).map((cell) =>
+          'bar' in cell ? (
+            <Bar
+              key={cell.bar.booking.id}
+              bar={cell.bar}
+              label={labelOf(cell.bar.booking)}
+            />
+          ) : (
+            <td
+              key={days[cell.day]}
+              className={dayTint(days[cell.day], today)}
+            />
+          ),
+        )}
+      </tr>
+    ))}
+  </>
+);
+
+const RoomMatrix = ({
+  matrix,
+  days,
+  today,
+  caption,
+}: {
+  matrix: CalendarMatrix<CalendarBooking, UnitListing>;
+  days: DayKey[];
+  today: DayKey;
+  caption: string;
+}) => {
+  const t = useTranslations();
+  const listingsById = new Map(
+    matrix.groups.map((g) => [g.listing._id, g.listing]),
+  );
+
+  return (
+    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <table
+        className="w-full table-fixed border-collapse text-xs"
+        style={{ minWidth: `${10 + days.length * 2.5}rem` }}
+      >
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              className={cn(
+                STICKY,
+                'z-20 w-40 bg-gray-50 px-3 py-1 text-left font-medium',
+              )}
+            >
+              {t('booking_calendar_unit_column')}
+            </th>
+            {days.map((day) => (
+              <th
+                key={day}
+                scope="col"
+                aria-current={day === today ? 'date' : undefined}
+                className={cn(
+                  'px-1 py-1 text-center font-medium text-gray-600',
+                  day === today
+                    ? 'bg-blue-100'
+                    : isWeekend(day)
+                      ? 'bg-gray-100'
+                      : 'bg-gray-50',
+                )}
+              >
+                <abbr
+                  title={dayjs(day).format('dddd D MMMM YYYY')}
+                  className="no-underline"
+                >
+                  <span className="block">{dayjs(day).format('dd')}</span>
+                  <span className="block">{dayjs(day).format('D')}</span>
+                </abbr>
+              </th>
+            ))}
+          </tr>
+        </thead>
+
+        {matrix.unassigned.length > 0 && (
+          <tbody>
+            <Lanes
+              header={t('booking_calendar_unassigned')}
+              lanes={packLanes(matrix.unassigned)}
+              days={days}
+              today={today}
+              labelOf={(booking) =>
+                stayLabel(
+                  booking,
+                  `${listingsById.get(booking.listing)?.name ?? ''} · ${t('booking_calendar_unassigned')}`,
+                  t,
+                )
+              }
+            />
+          </tbody>
+        )}
+
+        {matrix.groups.map(({ listing, rows }) => (
+          <tbody key={listing._id}>
+            <tr className="border-t border-gray-200 bg-gray-50">
+              <th
+                scope="rowgroup"
+                colSpan={days.length + 1}
+                className="px-3 py-1 text-left text-sm font-semibold"
+              >
+                <span className="sticky left-3">{listing.name}</span>
+              </th>
+            </tr>
+            {rows.map(({ unit, lanes }) => (
+              <Lanes
+                key={unit.number}
+                header={unitName(listing, unit, t)}
+                lanes={lanes}
+                days={days}
+                today={today}
+                labelOf={(booking) =>
+                  stayLabel(booking, unitLabel(listing, unit, t), t)
+                }
+              />
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+};
+
+export default RoomMatrix;
