@@ -156,4 +156,24 @@ describe('EditModel with load, save and remove', () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalled());
     expect(remove).toHaveBeenCalledWith('f1');
   });
+
+  it('holds Delete until the record has loaded', async () => {
+    let resolveLoad: (value: typeof food) => void = () => undefined;
+    const load = jest.fn(
+      () => new Promise<typeof food>((resolve) => (resolveLoad = resolve)),
+    );
+
+    renderBackedModel({
+      id: 'f1',
+      load,
+      allowDelete: true,
+      deleteButton: 'Delete food',
+    });
+
+    expect(screen.getByRole('button', { name: 'Delete food' })).toBeDisabled();
+    resolveLoad(food);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Delete food' })).toBeEnabled(),
+    );
+  });
 });
