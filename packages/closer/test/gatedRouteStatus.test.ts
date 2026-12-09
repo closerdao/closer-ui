@@ -2,6 +2,8 @@ import type { NextPageContext } from 'next';
 
 import AffiliateLandingPage from '../pages/affiliate';
 import FoodPage from '../pages/food';
+import EditFoodPage from '../pages/food/[slug]/edit';
+import CreateFoodPage from '../pages/food/create';
 import TokenSaleBeforeYouBeginPage from '../pages/token/before-you-begin';
 import TokenSaleCheckoutPage from '../pages/token/checkout';
 import VolunteerApplicationPage from '../pages/volunteer/apply';
@@ -72,22 +74,26 @@ describe('/volunteer/apply', () => {
   });
 });
 
-describe('/food', () => {
+describe.each([
+  ['/food', FoodPage],
+  ['/food/create', CreateFoodPage],
+  ['/food/[slug]/edit', EditFoodPage],
+])('%s', (_route, page) => {
   it('is a 404 while booking is off', async () => {
     process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
     mockConfig.booking = { enabled: false };
-    expect(await statusOf(FoodPage as GatedPage)).toBe(404);
+    expect(await statusOf(page as GatedPage)).toBe(404);
   });
 
   it('is a 404 while the booking feature flag is off', async () => {
     delete process.env.NEXT_PUBLIC_FEATURE_BOOKING;
     mockConfig.booking = { enabled: true };
-    expect(await statusOf(FoodPage as GatedPage)).toBe(404);
+    expect(await statusOf(page as GatedPage)).toBe(404);
   });
 
   it('keeps 200 when booking is on', async () => {
     process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
     mockConfig.booking = { enabled: true };
-    expect(await statusOf(FoodPage as GatedPage)).toBe(200);
+    expect(await statusOf(page as GatedPage)).toBe(200);
   });
 });

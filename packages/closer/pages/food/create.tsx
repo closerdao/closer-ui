@@ -9,7 +9,8 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
 import models from '../../models';
-import { foodEditModelBackend } from '../../utils/food';
+import { foodEditModelBackend, isFoodEnabled } from '../../utils/food';
+import PageNotFound from '../not-found';
 
 interface Props {
   bookingConfig: any;
@@ -19,9 +20,9 @@ const CreateFood = ({ bookingConfig }: Props) => {
   const t = useTranslations();
   const router = useRouter();
 
-  const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  if (!isFoodEnabled(bookingConfig)) {
+    return <PageNotFound />;
+  }
 
   return (
     <>
@@ -45,17 +46,10 @@ const CreateFood = ({ bookingConfig }: Props) => {
   );
 };
 
-CreateFood.getInitialProps = async (context: NextPageContext) => {
-  try {
-    const bookingConfig = config.booking;
-    return {
-      bookingConfig,
-    };
-  } catch (err: unknown) {
-    return {
-      bookingConfig: config.booking,
-    };
-  }
+CreateFood.getInitialProps = async ({ res }: NextPageContext) => {
+  const bookingConfig = config.booking;
+  if (res && !isFoodEnabled(bookingConfig)) res.statusCode = 404;
+  return { bookingConfig };
 };
 
 export default CreateFood;

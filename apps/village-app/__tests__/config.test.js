@@ -30,4 +30,28 @@ describe('villageConfigDefaults', () => {
       primaryCtaVisitor: 'login',
     });
   });
+
+  it('names the village from the provisioning slug', () => {
+    const previous = process.env.NEXT_PUBLIC_APP_NAME;
+    process.env.NEXT_PUBLIC_APP_NAME = 'sunset-valley';
+    jest.isolateModules(() => {
+      expect(
+        require('../config').villageConfigDefaults.general.platformName,
+      ).toBe('Sunset Valley');
+    });
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_NAME;
+    else process.env.NEXT_PUBLIC_APP_NAME = previous;
+  });
+
+  it('leaves the name empty rather than inventing placeholder copy', () => {
+    const previous = process.env.NEXT_PUBLIC_APP_NAME;
+    delete process.env.NEXT_PUBLIC_APP_NAME;
+    jest.isolateModules(() => {
+      expect(
+        require('../config').villageConfigDefaults.general.platformName,
+      ).toBe('');
+    });
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_NAME;
+    else process.env.NEXT_PUBLIC_APP_NAME = previous;
+  });
 });

@@ -1,6 +1,10 @@
 import type { FoodOption } from '../types/food';
 import { throwApiError, trpc } from './trpc';
 
+export const isFoodEnabled = (bookingConfig?: { enabled?: unknown } | null) =>
+  Boolean(bookingConfig?.enabled) &&
+  process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+
 export const fetchFoodOptions = async (params?: {
   limit?: number;
 }): Promise<FoodOption[]> => {
