@@ -893,7 +893,8 @@ export const getDateStringWithoutTimezone = (
   time: string | null,
 ) => {
   if (!dateOnly || !time) return null;
-  return dayjs(`${dateOnly} ${time}`).format('YYYY-MM-DD HH:mm');
+  // UTC has no clock change, so the picked hour stays as typed; 24:00 rolls over.
+  return dayjs.utc(`${dateOnly}T${time}`).format('YYYY-MM-DD HH:mm');
 };
 
 export const getTimeOptions = (
