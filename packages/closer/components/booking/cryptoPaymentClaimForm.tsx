@@ -39,7 +39,11 @@ const CryptoPaymentClaimForm = ({
       setError(null);
       await submitStayCryptoClaim(stayId, trimmed);
       setTxHash('');
-      await onSubmitted();
+      try {
+        await onSubmitted();
+      } catch {
+        setError(t('crypto_claim_refresh_failed'));
+      }
     } catch (err) {
       setError(parseMessageFromError(err));
     } finally {
@@ -53,8 +57,8 @@ const CryptoPaymentClaimForm = ({
     <div className="flex flex-col gap-3 text-sm">
       {claims.length > 0 && (
         <ul className="flex flex-col gap-1">
-          {claims.map((claim) => (
-            <li key={claim.txHash} className="flex flex-col">
+          {claims.map((claim, i) => (
+            <li key={claim.txHash ?? i} className="flex flex-col">
               <span className="break-all font-mono text-xs">
                 {claim.txHash}
               </span>

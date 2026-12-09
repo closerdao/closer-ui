@@ -94,9 +94,7 @@ describe('stay detail crypto payment claims', () => {
 
   it('hides the form from the owner once nothing is owed, keeping the claims', async () => {
     mockUser = { _id: 'guest_1', roles: [] };
-    await renderPage(
-      stay({ status: 'paid', fiatPaid: { val: 100, cur: 'EUR' } }),
-    );
+    await renderPage(stay({ fiatPaid: { val: 100, cur: 'EUR' } }));
 
     expect(screen.queryByLabelText(formLabel)).not.toBeInTheDocument();
     expect(

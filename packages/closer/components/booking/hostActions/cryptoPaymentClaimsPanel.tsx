@@ -19,6 +19,7 @@ interface Props {
   stayId: string;
   claims: CryptoPaymentClaim[];
   currency: StayMoney['cur'];
+  isAdmin: boolean;
   onDone: () => void | Promise<void>;
 }
 
@@ -28,6 +29,7 @@ const CryptoPaymentClaimsPanel = ({
   stayId,
   claims,
   currency,
+  isAdmin,
   onDone,
 }: Props) => {
   const t = useTranslations();
@@ -110,10 +112,16 @@ const CryptoPaymentClaimsPanel = ({
           >
             {claim.txHash}
           </a>
+          {claim.claimedElsewhere && (
+            <p className="text-xs font-semibold text-error">
+              {t('crypto_claim_host_claimed_elsewhere')}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               size="small"
               isFullWidth={false}
+              isEnabled={isAdmin || !claim.claimedElsewhere}
               onClick={() => open('approve', claim.txHash)}
             >
               {t('crypto_claim_host_approve')}

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TRPCClientError } from '@trpc/client';
 
@@ -28,12 +28,17 @@ const claim = (over: Partial<CryptoPaymentClaim> = {}): CryptoPaymentClaim => ({
   ...over,
 });
 
-const renderPanel = (claims: CryptoPaymentClaim[], onDone = jest.fn()) =>
+const renderPanel = (
+  claims: CryptoPaymentClaim[],
+  onDone = jest.fn(),
+  isAdmin = false,
+) =>
   renderWithNextIntl(
     <CryptoPaymentClaimsPanel
       stayId="stay_1"
       claims={claims}
       currency="EUR"
+      isAdmin={isAdmin}
       onDone={onDone}
     />,
   );
@@ -91,7 +96,8 @@ describe('Crypto payment claims (host)', () => {
   });
 
   it("shows the server's message when approval is refused", async () => {
-    const message = 'This transaction has already been recorded.';
+    const message =
+      'This transaction is also claimed on another stay; an admin must decide.';
     approveMutate.mockRejectedValue(
       new TRPCClientError(message, {
         result: {
@@ -132,6 +138,22 @@ describe('Crypto payment claims (host)', () => {
       }),
     );
     expect(onDone).toHaveBeenCalled();
+  });
+
+  it('lets only an admin approve a claim another stay also reports; a host can still reject', () => {
+    const notice =
+      'This transaction is also reported on another stay. Only an admin can approve it.';
+    renderPanel([claim({ claimedElsewhere: true })]);
+
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
+    cleanup();
+
+    renderPanel([claim({ claimedElsewhere: true })], jest.fn(), true);
+
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
   });
 
   it('shows nothing when no claim is pending', () => {

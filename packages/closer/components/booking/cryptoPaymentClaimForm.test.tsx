@@ -38,7 +38,7 @@ const apiError = (message: string) =>
 const renderForm = (props: {
   claims?: CryptoPaymentClaim[];
   canSubmit?: boolean;
-  onSubmitted?: () => void;
+  onSubmitted?: () => void | Promise<void>;
 }) =>
   renderWithNextIntl(
     <CryptoPaymentClaimForm
@@ -76,7 +76,7 @@ describe('Crypto payment claim (guest)', () => {
 
   it("shows the server's message", async () => {
     submitMutate.mockRejectedValue(
-      apiError('This transaction was sent before the stay was booked.'),
+      apiError('Crypto payments in USDC are not set up for stays.'),
     );
     renderForm({});
 
@@ -85,8 +85,20 @@ describe('Crypto payment claim (guest)', () => {
 
     expect(
       await screen.findByText(
-        'This transaction was sent before the stay was booked.',
+        'Crypto payments in USDC are not set up for stays.',
       ),
+    ).toBeInTheDocument();
+  });
+
+  it('says the claim was submitted when only the stay refresh fails', async () => {
+    submitMutate.mockResolvedValue({ _id: 'stay_1' });
+    renderForm({ onSubmitted: () => Promise.reject(new Error('offline')) });
+
+    await userEvent.type(screen.getByLabelText(label), txHash);
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(
+      await screen.findByText(/Your transaction was submitted/),
     ).toBeInTheDocument();
   });
 

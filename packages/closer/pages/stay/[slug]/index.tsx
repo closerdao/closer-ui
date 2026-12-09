@@ -427,22 +427,20 @@ const StayBookingSummaryContent = ({
     isStayCollectingRemainingFiat({ status } as Pick<Stay, 'status'>) &&
     fiatOwed.val > FIAT_EPSILON;
 
-  const syncBookingFromServer = async () => {
+  const refreshStayFromServer = async () => {
     refetchHostNotes();
-    try {
-      const fresh = await getStay(_id);
-      const freshBooking = fresh as unknown as Booking;
-      setLiveBooking((prev) => ({
-        ...freshBooking,
-        guests: freshBooking.guests ?? prev?.guests ?? booking?.guests ?? [],
-      }));
-      setStatus(fresh.status);
-      refetchCharges();
-      refetchHostChanges();
-    } catch (error) {
-      console.error(error);
-    }
+    const fresh = await getStay(_id);
+    const freshBooking = fresh as unknown as Booking;
+    setLiveBooking((prev) => ({
+      ...freshBooking,
+      guests: freshBooking.guests ?? prev?.guests ?? booking?.guests ?? [],
+    }));
+    setStatus(fresh.status);
+    refetchCharges();
+    refetchHostChanges();
   };
+  const syncBookingFromServer = () =>
+    refreshStayFromServer().catch((error) => console.error(error));
 
   const createdFormatted = dayjs(created).format('DD/MM/YYYY HH:mm A');
 
@@ -698,7 +696,7 @@ const StayBookingSummaryContent = ({
               stayId={_id}
               claims={cryptoClaims}
               canSubmit={canClaimCryptoPayment}
-              onSubmitted={syncBookingFromServer}
+              onSubmitted={refreshStayFromServer}
             />
           )}
 
@@ -707,6 +705,7 @@ const StayBookingSummaryContent = ({
               stayId={_id}
               claims={cryptoClaims}
               currency={fiatOwed.cur}
+              isAdmin={isAdmin}
               onDone={syncBookingFromServer}
             />
           )}

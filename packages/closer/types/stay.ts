@@ -404,6 +404,7 @@ export type CryptoPaymentClaim = {
   blockTime?: string | null;
   decidedAt?: string | null;
   reason?: string | null;
+  claimedElsewhere?: boolean | null;
 };
 
 /** booking.hostNote: hosts' coordination line, never in a guest payload. Legacy notes carry no author or time. */
