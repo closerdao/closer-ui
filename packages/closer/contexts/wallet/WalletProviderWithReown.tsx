@@ -1,4 +1,5 @@
 import {
+  type PropsWithChildren,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -7,7 +8,7 @@ import {
   useState,
 } from 'react';
 
-import { Web3Provider } from '@ethersproject/providers';
+import { type ExternalProvider, Web3Provider } from '@ethersproject/providers';
 import {
   useAppKit,
   useAppKitAccount,
@@ -15,8 +16,8 @@ import {
   useAppKitProvider,
   useAppKitState,
 } from '@reown/appkit/react';
-import { BigNumber } from 'ethers';
-import useSWR from 'swr';
+import { BigNumber, type ContractInterface } from 'ethers';
+import useSWR, { type BareFetcher } from 'swr';
 
 import { celoMainnet, celoSepolia } from '../../appkit';
 import { blockchainConfig } from '../../config_blockchain';
@@ -29,7 +30,29 @@ import {
 import { logMetric } from '../../utils/metrics';
 import { linkWallet } from '../../utils/user';
 import { useAuth } from '../auth';
+import type { User } from '../auth/types';
 import { WalletDispatchContext, WalletStateContext } from './hooks';
+import type { WalletActionsValue, WalletStateValue } from './wallet.types';
+
+type Eip1193Provider = Required<Pick<ExternalProvider, 'request'>>;
+type ConnectResult = string | null;
+type FinalizeConnect = (result: ConnectResult) => void;
+type ProviderError = {
+  code?: unknown;
+  message?: string;
+  stack?: string;
+  cause?: ProviderError;
+  error?: ProviderError;
+  originalError?: ProviderError;
+  data?: { originalError?: ProviderError };
+};
+
+// The adapter's global typing claims window.ethereum always exists; without an injected wallet it does not.
+const getInjectedProvider = (): Eip1193Provider | null => {
+  if (typeof window === 'undefined') return null;
+  const { ethereum } = window as { ethereum?: Eip1193Provider };
+  return ethereum?.request ? ethereum : null;
+};
 
 const {
   BLOCKCHAIN_DAO_DIAMOND_ADDRESS,
@@ -44,7 +67,7 @@ const {
   BLOCKCHAIN_PRESENCE_TOKEN,
 } = blockchainConfig;
 
-const WalletProviderInner = ({ children }) => {
+const WalletProviderInner = ({ children }: PropsWithChildren) => {
   const getTargetNetwork = () => {
     if (BLOCKCHAIN_NETWORK_ID === 11142220) return celoSepolia;
     return celoMainnet;
@@ -53,18 +76,20 @@ const WalletProviderInner = ({ children }) => {
   const { open } = useAppKit();
   const { address, isConnected } = useAppKitAccount();
   const { chainId, switchNetwork: appKitSwitchNetwork } = useAppKitNetwork();
-  const { walletProvider } = useAppKitProvider('eip155');
+  const { walletProvider } = useAppKitProvider<Eip1193Provider | undefined>(
+    'eip155',
+  );
   const { open: isAppKitModalOpen } = useAppKitState();
   const { user, refetchUser } = useAuth();
 
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<unknown>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const connectCallRef = useRef(0);
 
-  const connectResolveRef = useRef(null);
-  const connectFinalizeRef = useRef(null);
-  const connectPromiseRef = useRef(null);
-  const connectTimeoutRef = useRef(null);
+  const connectResolveRef = useRef<FinalizeConnect | null>(null);
+  const connectFinalizeRef = useRef<FinalizeConnect | null>(null);
+  const connectPromiseRef = useRef<Promise<ConnectResult> | null>(null);
+  const connectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const account = address || null;
   const isWalletConnected = isConnected;
@@ -112,7 +137,7 @@ const WalletProviderInner = ({ children }) => {
     }
   }, [isConnected, address]);
 
-  const modalCloseTimerRef = useRef(null);
+  const modalCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!isAppKitModalOpen && !isConnected && connectResolveRef.current) {
       modalCloseTimerRef.current = setTimeout(() => {
@@ -132,22 +157,27 @@ const WalletProviderInner = ({ children }) => {
     };
   }, [isAppKitModalOpen, isConnected]);
 
-  const { data: balanceDAOToken, mutate: updateWalletBalance } = useSWR(
-    library && account
-      ? [BLOCKCHAIN_DAO_TOKEN.address, 'balanceOf', account]
-      : null,
-    {
-      fetcher: fetcher(library, BLOCKCHAIN_DAO_TOKEN_ABI),
-      fallbackData: null,
-    },
-  );
+  // Contract reads are untyped; these calls all return a BigNumber.
+  const bigNumberFetcher = (abi: ContractInterface) =>
+    fetcher(library, abi) as BareFetcher<BigNumber>;
+
+  const { data: balanceDAOToken, mutate: updateWalletBalance } =
+    useSWR<BigNumber | null>(
+      library && account
+        ? [BLOCKCHAIN_DAO_TOKEN.address, 'balanceOf', account]
+        : null,
+      {
+        fetcher: bigNumberFetcher(BLOCKCHAIN_DAO_TOKEN_ABI),
+        fallbackData: null,
+      },
+    );
 
   const { data: balanceCeurToken, mutate: updateCeurBalance } = useSWR(
     library && account
       ? [BLOCKCHAIN_CEUR_TOKEN.address, 'balanceOf', account]
       : null,
     {
-      fetcher: fetcher(library, BLOCKCHAIN_DAO_TOKEN_ABI),
+      fetcher: bigNumberFetcher(BLOCKCHAIN_DAO_TOKEN_ABI),
       fallbackData: BigNumber.from(0),
     },
   );
@@ -157,7 +187,7 @@ const WalletProviderInner = ({ children }) => {
       ? [BLOCKCHAIN_CELO_TOKEN.address, 'balanceOf', account]
       : null,
     {
-      fetcher: fetcher(library, BLOCKCHAIN_DAO_TOKEN_ABI),
+      fetcher: bigNumberFetcher(BLOCKCHAIN_DAO_TOKEN_ABI),
       fallbackData: BigNumber.from(0),
     },
   );
@@ -165,7 +195,7 @@ const WalletProviderInner = ({ children }) => {
   const { data: nativeBalance } = useSWR(
     library && account ? [library, account, 'nativeBalance'] : null,
     {
-      fetcher: ([lib, acc]) => lib.getBalance(acc),
+      fetcher: ([lib, acc]: [Web3Provider, string]) => lib.getBalance(acc),
       fallbackData: BigNumber.from(0),
     },
   );
@@ -175,7 +205,7 @@ const WalletProviderInner = ({ children }) => {
       ? [BLOCKCHAIN_DAO_DIAMOND_ADDRESS, 'stakedBalanceOf', account]
       : null,
     {
-      fetcher: fetcher(library, BLOCKCHAIN_DIAMOND_ABI),
+      fetcher: bigNumberFetcher(BLOCKCHAIN_DIAMOND_ABI),
       fallbackData: BigNumber.from(0),
     },
   );
@@ -185,7 +215,7 @@ const WalletProviderInner = ({ children }) => {
       ? [BLOCKCHAIN_DAO_DIAMOND_ADDRESS, 'unlockedStake', account]
       : null,
     {
-      fetcher: fetcher(library, BLOCKCHAIN_DIAMOND_ABI),
+      fetcher: bigNumberFetcher(BLOCKCHAIN_DIAMOND_ABI),
       fallbackData: BigNumber.from(0),
     },
   );
@@ -195,15 +225,17 @@ const WalletProviderInner = ({ children }) => {
       ? [BLOCKCHAIN_PRESENCE_TOKEN.address, 'balanceOf', account]
       : null,
     {
-      fetcher: fetcher(library, BLOCKCHAIN_PRESENCE_ABI),
+      fetcher: bigNumberFetcher(BLOCKCHAIN_PRESENCE_ABI),
       fallbackData: BigNumber.from(0),
     },
   );
 
-  const { data: activatedBookingYears } = useSWR(
+  const { data: activatedBookingYears } = useSWR<[number][]>(
     library ? [BLOCKCHAIN_DAO_DIAMOND_ADDRESS, 'getAccommodationYears'] : null,
     {
-      fetcher: fetcher(library, BLOCKCHAIN_DIAMOND_ABI),
+      fetcher: fetcher(library, BLOCKCHAIN_DIAMOND_ABI) as BareFetcher<
+        [number][]
+      >,
     },
   );
   const { data: bookedDates, mutate: refetchBookingDates } = useSWR(
@@ -224,12 +256,13 @@ const WalletProviderInner = ({ children }) => {
 
   const safeRefetchBookingDates = refetchBookingDates || (() => {});
 
+  // fallbackData keeps stakedBalanceOf and unlockedStake defined.
   const balanceTotal = formatBigNumberForDisplay(
-    (balanceDAOToken || BigNumber.from(0)).add(stakedBalanceOf),
+    (balanceDAOToken || BigNumber.from(0)).add(stakedBalanceOf!),
     BLOCKCHAIN_DAO_TOKEN.decimals,
   );
   const balanceAvailable = formatBigNumberForDisplay(
-    (balanceDAOToken || BigNumber.from(0)).add(unlockedStake),
+    (balanceDAOToken || BigNumber.from(0)).add(unlockedStake!),
     BLOCKCHAIN_DAO_TOKEN.decimals,
   );
   const balanceCeurAvailable = formatBigNumberForDisplay(
@@ -249,7 +282,9 @@ const WalletProviderInner = ({ children }) => {
     BLOCKCHAIN_PRESENCE_TOKEN.decimals,
   );
 
-  const getErrorCode = (err) => {
+  const getErrorCode = (
+    err: ProviderError | null | undefined,
+  ): number | null => {
     if (!err) return null;
 
     const code = Number(err?.code);
@@ -280,9 +315,7 @@ const WalletProviderInner = ({ children }) => {
 
     const provider = walletProvider?.request
       ? walletProvider
-      : typeof window !== 'undefined' && window.ethereum?.request
-        ? window.ethereum
-        : null;
+      : getInjectedProvider();
 
     if (!provider?.request) {
       throw new Error('No EIP-1193 provider available for network switch');
@@ -296,7 +329,7 @@ const WalletProviderInner = ({ children }) => {
         params: [{ chainId: chainIdHex }],
       });
     } catch (switchError) {
-      const errorCode = getErrorCode(switchError);
+      const errorCode = getErrorCode(switchError as ProviderError);
 
       if (errorCode === 4902) {
         await provider.request({
@@ -338,25 +371,31 @@ const WalletProviderInner = ({ children }) => {
     walletProviderRef.current = walletProvider;
   }, [walletProvider]);
 
-  const signMessage = useCallback(async (msg, accountId) => {
-    const provider = walletProviderRef.current;
-    if (!provider) {
-      console.error('[signMessage] No wallet provider available');
-      return null;
-    }
-    try {
-      const signedMessage = await provider.request({
-        method: 'personal_sign',
-        params: [msg, accountId],
-      });
-      return signedMessage;
-    } catch (e) {
-      console.error(e);
-      return null;
-    }
-  }, []);
+  const signMessage = useCallback(
+    async (msg: string, accountId: string): Promise<string | null> => {
+      const provider = walletProviderRef.current;
+      if (!provider) {
+        console.error('[signMessage] No wallet provider available');
+        return null;
+      }
+      try {
+        const signedMessage = await provider.request({
+          method: 'personal_sign',
+          params: [msg, accountId],
+        });
+        return signedMessage;
+      } catch (e) {
+        console.error(e);
+        return null;
+      }
+    },
+    [],
+  );
 
-  const linkWalletWithUser = async (accountId, currentUser) => {
+  const linkWalletWithUser = async (
+    accountId: string,
+    currentUser: User | null,
+  ) => {
     if (!currentUser || !currentUser._id) {
       console.error(
         '[linkWalletWithUser] User object or user._id is not available. Cannot link wallet.',
@@ -410,10 +449,7 @@ const WalletProviderInner = ({ children }) => {
       // the AppKit modal. wallet_addEthereumChain works without an active
       // connection and is a no-op if the chain already exists.
       const targetNetwork = getTargetNetwork();
-      const injectedProvider =
-        typeof window !== 'undefined' && window.ethereum?.request
-          ? window.ethereum
-          : null;
+      const injectedProvider = getInjectedProvider();
       if (injectedProvider) {
         try {
           const chainIdHex = `0x${Number(targetNetwork.id).toString(16)}`;
@@ -436,8 +472,8 @@ const WalletProviderInner = ({ children }) => {
         }
       }
 
-      connectPromiseRef.current = new Promise((resolve) => {
-        const finalizeConnect = (result) => {
+      connectPromiseRef.current = new Promise<ConnectResult>((resolve) => {
+        const finalizeConnect: FinalizeConnect = (result) => {
           if (connectTimeoutRef.current) {
             clearTimeout(connectTimeoutRef.current);
             connectTimeoutRef.current = null;
@@ -512,35 +548,39 @@ const WalletProviderInner = ({ children }) => {
 
   return (
     <WalletStateContext.Provider
-      value={{
-        isWalletConnected,
-        isConnecting,
-        isWalletReady,
-        isCorrectNetwork,
-        hasSameConnectedAccount,
-        account,
-        balanceTotal,
-        balanceAvailable,
-        balanceCeurAvailable,
-        balanceCeloAvailable,
-        balanceNativeAvailable,
-        proofOfPresence,
-        bookedDates,
-        error,
-        library,
-        chainId,
-      }}
+      value={
+        {
+          isWalletConnected,
+          isConnecting,
+          isWalletReady,
+          isCorrectNetwork,
+          hasSameConnectedAccount,
+          account,
+          balanceTotal,
+          balanceAvailable,
+          balanceCeurAvailable,
+          balanceCeloAvailable,
+          balanceNativeAvailable,
+          proofOfPresence,
+          bookedDates,
+          error,
+          library,
+          chainId,
+        } satisfies WalletStateValue
+      }
     >
       <WalletDispatchContext.Provider
-        value={{
-          connectWallet,
-          switchNetwork,
-          updateWalletBalance,
-          updateCeurBalance,
-          updateCeloBalance,
-          refetchBookingDates: safeRefetchBookingDates,
-          signMessage,
-        }}
+        value={
+          {
+            connectWallet,
+            switchNetwork,
+            updateWalletBalance,
+            updateCeurBalance,
+            updateCeloBalance,
+            refetchBookingDates: safeRefetchBookingDates,
+            signMessage,
+          } satisfies WalletActionsValue
+        }
       >
         {children}
       </WalletDispatchContext.Provider>
@@ -548,6 +588,6 @@ const WalletProviderInner = ({ children }) => {
   );
 };
 
-export const WalletProviderWithReown = ({ children }) => (
+export const WalletProviderWithReown = ({ children }: PropsWithChildren) => (
   <WalletProviderInner>{children}</WalletProviderInner>
 );
