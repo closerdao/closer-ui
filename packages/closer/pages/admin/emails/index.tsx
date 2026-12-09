@@ -4,7 +4,7 @@ import EmailTemplatesLayout from '../../../components/EmailTemplates/EmailTempla
 import { Heading } from '../../../components/ui';
 
 import { Mail } from 'lucide-react';
-import { NextPageContext } from 'next';
+import type { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
@@ -64,7 +64,10 @@ const EmailsPage = ({ templates, bookingConfig }: Props) => {
 
 EmailsPage.getInitialProps = async (context: NextPageContext) => {
   try {
-    const templates = await fetchEmailTemplates(100);
+    const templates = await fetchEmailTemplates(
+      100,
+      context.req as NextApiRequest,
+    );
     const bookingConfig = config.booking;
 
     return {

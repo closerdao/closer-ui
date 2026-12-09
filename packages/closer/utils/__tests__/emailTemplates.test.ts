@@ -1,6 +1,7 @@
 import { TRPCClientError } from '@trpc/client';
+import type { NextApiRequest } from 'next';
 
-import { trpcMock } from '../../test/trpcMock';
+import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
   fetchEmailTemplateVariables,
@@ -8,6 +9,7 @@ import {
   renderEmailTemplate,
   updateEmailTemplate,
 } from '../emailTemplates';
+import { trpcFor } from '../trpc';
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 
@@ -35,6 +37,26 @@ describe('fetchEmailTemplates', () => {
     et.list.query.mockRejectedValueOnce(trpcError());
     const err = await fetchEmailTemplates(100).catch((e) => e);
     expect(parseMessageFromError(err)).toBe('Email template not found: nope');
+  });
+});
+
+describe('on a server render', () => {
+  const req = {
+    cookies: { access_token: 'cookie-token' },
+  } as never as NextApiRequest;
+
+  it('lists templates with the cookie token', async () => {
+    trpcForMock.emailTemplate.list.query.mockResolvedValueOnce([welcome]);
+    expect(await fetchEmailTemplates(100, req)).toEqual([welcome]);
+    expect(trpcFor).toHaveBeenCalledWith('cookie-token');
+    expect(et.list.query).not.toHaveBeenCalled();
+  });
+
+  it('reads variables with the cookie token', async () => {
+    trpcForMock.emailTemplate.variables.query.mockResolvedValueOnce(['a']);
+    expect(await fetchEmailTemplateVariables(req)).toEqual(['a']);
+    expect(trpcFor).toHaveBeenCalledWith('cookie-token');
+    expect(et.variables.query).not.toHaveBeenCalled();
   });
 });
 
