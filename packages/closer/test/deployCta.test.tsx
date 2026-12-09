@@ -258,6 +258,7 @@ describe('DeployCTA states', () => {
       expect(
         screen.queryByRole('button', { name: /redeploy/i }),
       ).not.toBeInTheDocument();
+      expect(screen.queryByText(/will deploy as/i)).not.toBeInTheDocument();
     },
   );
 

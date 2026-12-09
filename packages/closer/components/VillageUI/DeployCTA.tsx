@@ -698,13 +698,17 @@ export const DeployCTA: FC<{
             <p className="text-[14.5px] text-foreground/70 mt-2 leading-relaxed">
               {t('villages_deploy_suspended_body')}
             </p>
-            <p className="text-[12.5px] text-foreground/50 mt-2 font-mono">
-              {t('villages_deploy_slug_will_be', { slug: village.slug || '' })}
-            </p>
             {canRedeploy ? (
-              <div className="flex flex-wrap gap-3 mt-5">
-                {deployButton(t('villages_deploy_redeploy_cta'))}
-              </div>
+              <>
+                <p className="text-[12.5px] text-foreground/50 mt-2 font-mono">
+                  {t('villages_deploy_slug_will_be', {
+                    slug: village.slug || '',
+                  })}
+                </p>
+                <div className="flex flex-wrap gap-3 mt-5">
+                  {deployButton(t('villages_deploy_redeploy_cta'))}
+                </div>
+              </>
             ) : null}
             {lifecycleControls(['reactivate', 'retire'])}
           </>
