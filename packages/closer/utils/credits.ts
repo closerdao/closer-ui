@@ -1,4 +1,4 @@
-import { throwApiError, throwApiErrorWithLegacy404, trpc } from './trpc';
+import { throwApiError, trpc } from './trpc';
 
 type AwardBatchInput = Parameters<typeof trpc.credit.awardBatch.mutate>[0];
 type ClaimInput = Parameters<typeof trpc.credit.claimOnboarding.mutate>[0];
@@ -68,8 +68,6 @@ export const postCreditsPayment = async (
 export const postCreditsPaymentConfirmation = async (
   input: ConfirmInput,
 ): Promise<boolean> => {
-  await trpc.credit.confirmPayment
-    .mutate(input)
-    .catch(throwApiErrorWithLegacy404);
+  await trpc.credit.confirmPayment.mutate(input).catch(throwApiError);
   return true;
 };
