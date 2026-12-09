@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import { useTokenSymbol } from '../../hooks/useTokenSymbol';
 import { DEFAULT_TOKEN_STATS, TokenStats } from '../../types';
 import { resolveBlockText } from '../../utils/blockI18n';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchTokenStats } from '../../utils/token.api';
 import { Heading, LinkButton } from '../ui';
 
@@ -22,11 +24,12 @@ interface Props {
 
 const CustomTokenStats = ({ settings, content }: Props) => {
   const t = useTranslations();
+  const tokenSymbol = useTokenSymbol();
   const [tokenStats, setTokenStats] = useState<TokenStats>(DEFAULT_TOKEN_STATS);
   const [isLoading, setIsLoading] = useState(true);
   const hasFetched = useRef(false);
 
-  const tokenEnabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const tokenEnabled = isFeatureEnvEnabled('web3Wallet');
 
   useEffect(() => {
     if (!tokenEnabled) return;
@@ -91,7 +94,7 @@ const CustomTokenStats = ({ settings, content }: Props) => {
         <div className="bg-white rounded-lg p-6 sm:p-8 shadow-sm border border-gray-300">
           <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-300">
             <div className="w-14 h-14 bg-gray-900 rounded-lg flex items-center justify-center text-white font-semibold text-base">
-              $TDF
+              {tokenSymbol}
             </div>
             <Heading level={3} className="text-xl font-normal text-gray-900">
               {t('home_token_name')}

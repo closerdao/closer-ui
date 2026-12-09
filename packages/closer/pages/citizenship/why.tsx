@@ -26,6 +26,7 @@ import { CitizenApplication } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { cdn } from '../../utils/cdn';
 import { saveCitizenWhy } from '../../utils/citizenship';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { fetchUser, patchMe } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -214,7 +215,7 @@ const CitizenWhyPage: NextPage = () => {
     return <PageNotFound error="" />;
   }
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 
@@ -288,21 +289,12 @@ const CitizenWhyPage: NextPage = () => {
                       placeholder={t(
                         'subscriptions_citizen_referred_by_placeholder',
                       )}
-                      value={(user ? [{ _id: user._id }] : []) as never[]}
-                      onChange={
-                        ((
-                          _list: unknown,
-                          option: {
-                            _id: string;
-                            screenname?: string;
-                            photo?: string;
-                          },
-                        ) => {
-                          if (option && option._id !== user?._id) {
-                            setReferredByUser(option);
-                          }
-                        }) as unknown as () => void
-                      }
+                      value={user ? [{ _id: user._id }] : []}
+                      onChange={(_list, option) => {
+                        if (option && option._id !== user?._id) {
+                          setReferredByUser(option);
+                        }
+                      }}
                     />
                   )}
                 </div>

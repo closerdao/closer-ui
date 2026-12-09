@@ -254,7 +254,6 @@ export const APP_ROUTES: Record<string, readonly string[]> = {
     'visit',
     'volunteer',
   ],
-  foz: ['dashboard', 'quests'],
 };
 
 /** Apps whose `pages/[slug].tsx` can render a custom page at the root. */
@@ -272,7 +271,6 @@ const APP_ALIASES: Record<string, string> = {
   lios: 'lios',
   'village-app': 'village-app',
   'my-village': 'village-app',
-  foz: 'foz',
 };
 
 const toSet = (segments: readonly string[]): Set<string> =>

@@ -81,7 +81,6 @@ const UpcomingEventsIntro = () => {
             <EventsList
               limit={2}
               cols={2}
-              showPagination={false}
               where={{
                 end: {
                   $gt: loadTime,

@@ -10,16 +10,35 @@ import {
   PageShell,
   btnPrimary,
   btnSecondary,
+  btnSmall,
   inputClass,
 } from '../../components/VillageUI';
 import { Spinner } from '../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
-import { AMBASSADOR_ROLE } from '../../constants/village.constants';
+import {
+  AMBASSADOR_ROLE,
+  VILLAGE_DEPLOY_FILTERS,
+  VILLAGE_DEPLOY_STATUS_VIEWER_ROLES,
+} from '../../constants/village.constants';
 import { useAuth } from '../../contexts/auth';
-import { Village } from '../../types/village';
-import { fetchVillages } from '../../utils/village.utils';
+import { Village, VillageDeployFilter } from '../../types/village';
+import {
+  countVillagesByDeployFilter,
+  fetchVillages,
+  filterVillagesByDeployStatus,
+  isVillageDeployed,
+} from '../../utils/village.utils';
+
+const DEPLOY_ERROR_PREVIEW_LENGTH = 140;
+
+const filterPillClass = (isActive: boolean) =>
+  `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+    isActive
+      ? 'bg-foreground text-accent border-foreground'
+      : 'bg-background text-foreground/70 border-accent-medium hover:border-accent'
+  }`;
 
 const VillagesPage = () => {
   const t = useTranslations();
@@ -27,12 +46,22 @@ const VillagesPage = () => {
   const [villages, setVillages] = useState<Village[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [deployFilter, setDeployFilter] = useState<VillageDeployFilter>('all');
 
   const canAddVillage =
     isAuthenticated &&
     (Boolean(user?.affiliate) ||
       user?.roles?.includes(AMBASSADOR_ROLE) ||
       user?.roles?.includes('admin'));
+  const canSeeDeployStatus =
+    isAuthenticated &&
+    Boolean(
+      user?.roles?.some((role) =>
+        (VILLAGE_DEPLOY_STATUS_VIEWER_ROLES as readonly string[]).includes(
+          role,
+        ),
+      ),
+    );
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +78,7 @@ const VillagesPage = () => {
     };
   }, []);
 
-  const filtered = useMemo(() => {
+  const searched = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return villages;
     return villages.filter((village) =>
@@ -58,6 +87,65 @@ const VillagesPage = () => {
         .some((value) => value.toLowerCase().includes(needle)),
     );
   }, [villages, query]);
+
+  const deployCounts = useMemo(
+    () => countVillagesByDeployFilter(searched),
+    [searched],
+  );
+
+  const filtered = useMemo(
+    () =>
+      canSeeDeployStatus
+        ? filterVillagesByDeployStatus(searched, deployFilter)
+        : searched,
+    [searched, deployFilter, canSeeDeployStatus],
+  );
+
+  const isNarrowed = Boolean(query) || deployFilter !== 'all';
+
+  const deployFooter = (village: Village) => {
+    if (!canSeeDeployStatus) return null;
+    const error = village.deployError?.trim();
+    const links = isVillageDeployed(village)
+      ? [
+          { href: village.appUrl, label: t('villages_deploy_open_app') },
+          { href: village.apiUrl, label: t('villages_deploy_open_api') },
+        ].filter((link): link is { href: string; label: string } =>
+          Boolean(link.href),
+        )
+      : [];
+    if (!error && links.length === 0) return null;
+    return (
+      <div className="flex flex-col gap-2 px-1">
+        {error ? (
+          <p
+            className="text-[12.5px] font-mono text-error break-words"
+            title={error}
+            data-testid="village-deploy-error"
+          >
+            {error.length > DEPLOY_ERROR_PREVIEW_LENGTH
+              ? `${error.slice(0, DEPLOY_ERROR_PREVIEW_LENGTH)}…`
+              : error}
+          </p>
+        ) : null}
+        {links.length ? (
+          <div className="flex flex-wrap gap-2">
+            {links.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className={btnSmall}
+              >
+                {link.label} ↗
+              </a>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -104,15 +192,40 @@ const VillagesPage = () => {
           </div>
         </div>
 
+        {canSeeDeployStatus && !isLoading ? (
+          <div
+            role="group"
+            aria-label={t('villages_status_filter_label')}
+            className="flex flex-wrap gap-2 -mt-4 mb-8"
+          >
+            {VILLAGE_DEPLOY_FILTERS.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={deployFilter === filter}
+                className={filterPillClass(deployFilter === filter)}
+                onClick={() => setDeployFilter(filter)}
+              >
+                {filter === 'all'
+                  ? t('villages_status_filter_all')
+                  : t(`village_status_${filter}`)}
+                <span className="opacity-70">{deployCounts[filter]}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         {isLoading ? (
           <div className="flex justify-center py-16">
             <Spinner />
           </div>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title={query ? t('villages_no_results') : t('villages_empty_title')}
+            title={
+              isNarrowed ? t('villages_no_results') : t('villages_empty_title')
+            }
             description={
-              query ? t('villages_no_results_body') : t('villages_empty')
+              isNarrowed ? t('villages_no_results_body') : t('villages_empty')
             }
             action={{ href: '/map', label: t('villages_view_map') }}
           />
@@ -120,7 +233,12 @@ const VillagesPage = () => {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {filtered.map((village) => (
-                <VillageCard key={village._id} village={village} />
+                <VillageCard
+                  key={village._id}
+                  village={village}
+                  showStatus={canSeeDeployStatus && !isVillageDeployed(village)}
+                  footer={deployFooter(village)}
+                />
               ))}
             </div>
             <p className="text-[13.5px] text-foreground/70 mt-8">

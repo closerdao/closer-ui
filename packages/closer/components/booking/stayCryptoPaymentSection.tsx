@@ -13,6 +13,7 @@ import {
   resolveDonationStablecoinAddress,
   transferDonationStablecoin,
 } from '../../utils/donationStablecoinTransfer';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   clearPendingStayCryptoPayment,
   readPendingStayCryptoPayment,
@@ -91,8 +92,7 @@ export function StayCryptoPaymentSection({
   const [pendingTxHash, setPendingTxHash] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  const isWeb3BookingEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3BookingEnabled = isFeatureEnvEnabled('web3Booking');
   if (!isWeb3BookingEnabled) return null;
 
   const tokenAddress =
@@ -259,7 +259,7 @@ export function StayCryptoPaymentSection({
         {t('stay_crypto_pay_button')}
       </Button>
       {sectionError && (
-        <div role="alert" aria-live="assertive" className="mt-3">
+        <div className="mt-3">
           <ErrorMessage error={sectionError} />
         </div>
       )}
@@ -311,11 +311,7 @@ export function StayCryptoPaymentSection({
               </Information>
             )}
 
-            {modalError && (
-              <div role="alert" aria-live="assertive">
-                <ErrorMessage error={modalError} />
-              </div>
-            )}
+            {modalError && <ErrorMessage error={modalError} />}
 
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button

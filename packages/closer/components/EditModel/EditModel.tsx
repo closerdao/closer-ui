@@ -440,7 +440,8 @@ const EditModel: FC<Props> = ({
           {allowDelete && (
             <button
               type="button"
-              className="text-sm text-red-600 hover:text-red-800 hover:underline"
+              disabled={!data._id}
+              className="text-sm text-red-600 hover:text-red-800 hover:underline disabled:opacity-50 disabled:no-underline"
               onClick={(e) => {
                 e.preventDefault();
                 setShowDeleteConfirm(true);

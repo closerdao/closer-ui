@@ -131,6 +131,7 @@ const getChargeRowEpochMs = (
     ? [
         linkedDocumentDate,
         charge.meta?.toconlineData?.document_date,
+        charge.documentDate,
         charge.date,
         charge.created,
       ]
@@ -154,12 +155,15 @@ export const getExpenseDocumentDate = (
   charge: ExpenseTrackingChargeRow,
   toconline: ExpenseTrackingToconlineLink,
 ): string | undefined => {
-  // charge.date is set by the backend when the expense is logged, so it
-  // matches charge.created. Prefer the actual date printed on the document.
+  // charge.date is the day the expense was logged; the receipt's date is documentDate.
   if (toconline.status === 'linked' && toconline.document.date) {
     return toconline.document.date;
   }
-  return charge.meta?.toconlineData?.document_date || charge.date;
+  return (
+    charge.meta?.toconlineData?.document_date ||
+    charge.documentDate ||
+    charge.date
+  );
 };
 
 export const getRevenueChargeDate = (

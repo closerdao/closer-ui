@@ -12,6 +12,7 @@ import {
   ProgressBar,
 } from '../../components/ui';
 
+import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { TOKEN_SALE_STEPS } from '../../constants';
@@ -21,7 +22,9 @@ import { useConfig } from '../../hooks/useConfig';
 import { useSalePaidRedirect } from '../../hooks/useSalePaidRedirect';
 import { GeneralConfig } from '../../types';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { initSale } from '../../utils/sales';
 import PageNotFound from '../not-found';
 
@@ -35,8 +38,7 @@ interface Props {
 const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const router = useRouter();
 
   useSalePaidRedirect();
@@ -45,8 +47,7 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
 
   const { tokens } = router.query;
 
-  const isFinanceTokenEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true';
+  const isFinanceTokenEnabled = isFeatureEnvEnabled('citizenship');
 
   const [tokensToBuy, setTokensToBuy] = useState<number>(
     tokens !== undefined
@@ -176,16 +177,20 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
   const isFormReady =
     tokensToSpend > 0 && !isCalculationPending && !isCreateSaleLoading;
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
   return (
     <>
       <Head>
-        <title>{`
-        ${t('token_sale_heading_before_you_begin')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('token_sale_heading_before_you_begin'),
+            t('token_sale_public_sale_announcement'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">
@@ -282,6 +287,15 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
       </div>
     </>
   );
+};
+
+TokenSaleBeforeYouBeginPage.getInitialProps = async ({
+  res,
+}: NextPageContext) => {
+  if (res && !isFeatureEnvEnabled('tokenSale')) {
+    res.statusCode = 404;
+  }
+  return {};
 };
 
 export default TokenSaleBeforeYouBeginPage;

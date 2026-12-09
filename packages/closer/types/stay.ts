@@ -28,6 +28,14 @@ export type StayMoney = {
   cur: string;
 };
 
+export type StayVatLine = {
+  line: 'accommodation' | 'utility' | 'food' | 'event' | 'adjustment';
+  /** VAT rate as a fraction (0.23 = 23%). */
+  rate: number;
+  /** VAT included in the line's gross amount. */
+  amount: StayMoney;
+};
+
 export type PriceLockLines = {
   accommodation: StayMoney;
   accommodationGross: StayMoney;
@@ -103,6 +111,8 @@ export type PriceLock = {
   lines: PriceLockLines;
   subtotal: StayMoney;
   vat: StayMoney;
+  /** Absent on price locks written before per-line VAT was stored. */
+  vatBreakdown?: StayVatLine[];
   platformFee: StayMoney;
   affiliateFee: StayMoney;
   total: StayMoney;
@@ -388,6 +398,23 @@ export type HostChangeEntry = {
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
   reason?: string;
+};
+
+/** One booking.cryptoPaymentClaims entry: a stablecoin transfer the guest reported; `reason` is the host's, shown to the guest. */
+export type CryptoPaymentClaim = {
+  txHash?: string | null;
+  status?: 'pending' | 'approved' | 'rejected' | null;
+  submittedBy?: string | null;
+  submittedAt?: string | null;
+  receivedAmount?: number | null;
+  owedAmount?: number | null;
+  exactMatch?: boolean | null;
+  sender?: string | null;
+  senderIsGuestWallet?: boolean | null;
+  blockTime?: string | null;
+  decidedAt?: string | null;
+  reason?: string | null;
+  claimedElsewhere?: boolean | null;
 };
 
 /** booking.hostNote: hosts' coordination line, never in a guest payload. Legacy notes carry no author or time. */

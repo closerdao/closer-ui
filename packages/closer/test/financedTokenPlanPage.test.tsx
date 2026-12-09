@@ -1,12 +1,13 @@
 import React from 'react';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 import { NextIntlClientProvider } from 'next-intl';
 
 import { PlatformProvider, usePlatform } from '../contexts/platform';
 import messagesBase from '../locales/base-en.json';
 import FinancedTokenApplicationPage from '../pages/token/financed/[applicationId]';
+import { listCharges } from '../utils/charges';
 import { loadFinanceApplications } from '../utils/financeApplications';
 import { calledProcedures, trpcMock } from './trpcMock';
 
@@ -105,7 +106,121 @@ afterAll(() => {
   process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = citizenship;
 });
 
+const nextDue = () =>
+  screen.getByText(/payment due$/, { selector: 'p.card-feature' })
+    .parentElement as HTMLElement;
+
+const scheduleRow = (month: string) =>
+  screen.getByText(month).parentElement?.parentElement as HTMLElement;
+
 describe('member financed plan page', () => {
+  beforeEach(() => {
+    // Only the clock is fixed; the page's requests settle on real timers.
+    jest.useFakeTimers({
+      now: new Date('2026-12-09T12:00:00Z'),
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'queueMicrotask',
+      ],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('labels a plan whose down payment is in as deposit paid', async () => {
+    getPlan.mockResolvedValue(plan);
+    renderPage();
+
+    await screen.findByText('€349.32');
+    expect(
+      (
+        screen.getByText('Status', { selector: 'p' })
+          .parentElement as HTMLElement
+      ).textContent,
+    ).toBe('StatusDeposit paid');
+  });
+
+  it('marks the first open month past its date as overdue', async () => {
+    getPlan.mockResolvedValue({
+      ...plan,
+      paymentsScheduled: {
+        ...plan.paymentsScheduled,
+        '2027-01': {
+          status: 'pending',
+          amountDue: 63.86,
+          amountPaid: 0,
+          paymentDate: '2027-01-01T12:00:00.000Z',
+        },
+      },
+      nextAmountDue: 63.86,
+    });
+    renderPage();
+
+    await screen.findByText('€349.32');
+    expect(nextDue()).toHaveTextContent('Dec 1, 2026Overdue');
+    expect(scheduleRow('2026-12')).toHaveTextContent('Overdue');
+    expect(scheduleRow('2027-01')).toHaveTextContent('Pending');
+    expect(screen.getByText('Pending')).not.toHaveClass(
+      'text-secondary-foreground',
+    );
+  });
+
+  it('shows the down payment due on a new plan without a month date', async () => {
+    getPlan.mockResolvedValue({
+      ...plan,
+      status: 'pending-payment',
+      charges: [],
+      totalPaid: 0,
+      outstandingDownPayment: 255.46,
+      nextAmountDue: 255.46,
+    });
+    renderPage();
+
+    await screen.findByText('Down payment due');
+    expect(nextDue().textContent).toBe('Down payment due€255.46');
+    expect(screen.queryByText('Next payment due')).not.toBeInTheDocument();
+  });
+
+  it('labels a payment an admin recorded instead of its raw method', async () => {
+    (listCharges as jest.Mock).mockResolvedValueOnce({
+      data: {
+        results: [
+          {
+            _id: 'c2',
+            method: 'manual',
+            status: 'paid',
+            amount: { total: { val: 63.86, cur: 'EUR' } },
+            date: '2026-12-02T12:00:00.000Z',
+          },
+        ],
+      },
+    });
+    getPlan.mockResolvedValue(plan);
+    renderPage();
+
+    expect(await screen.findByText('Recorded manually')).toBeInTheDocument();
+    expect(screen.queryByText('manual')).not.toBeInTheDocument();
+  });
+
+  it('explains why no tokens have accrued yet', async () => {
+    getPlan.mockResolvedValue(plan);
+    renderPage();
+
+    fireEvent.click(await screen.findByText('Contract details'));
+    expect(
+      screen.getByText(
+        'Tokens accrue as monthly payments come in; the down payment does not add to them.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('reads the plan through financeApplication.get and shows its paid total', async () => {
     getPlan.mockResolvedValue(plan);
     renderPage();

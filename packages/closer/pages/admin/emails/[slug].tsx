@@ -7,11 +7,12 @@ import EmailTemplateEditor from '../../../components/EmailTemplates/EmailTemplat
 import EmailTemplatesLayout from '../../../components/EmailTemplates/EmailTemplatesLayout';
 import { Button } from '../../../components/ui';
 
-import { NextPageContext } from 'next';
+import type { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
+import { useConfig } from '../../../hooks/useConfig';
 import useRBAC from '../../../hooks/useRBAC';
 import { BookingConfig } from '../../../types/api';
 import { EmailTemplate } from '../../../types/emailTemplate';
@@ -21,6 +22,7 @@ import {
   renderEmailTemplate,
   updateEmailTemplate,
 } from '../../../utils/emailTemplates';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import PageNotFound from '../../not-found';
 
 interface Props {
@@ -32,10 +34,9 @@ interface Props {
 
 const buildSampleTemplateData = (
   variables: string[],
+  platformName: string,
 ): Record<string, unknown> => {
-  const data: Record<string, unknown> = {
-    PLATFORM_NAME: 'Traditional Dream Factory',
-  };
+  const data: Record<string, unknown> = { PLATFORM_NAME: platformName };
   const parentsWithNested = new Set(
     variables.filter((v) => v.includes('.')).map((v) => v.split('.')[0]),
   );
@@ -67,11 +68,11 @@ const EmailEditorPage = ({
   const router = useRouter();
   const { user } = useAuth();
   const { hasAccess } = useRBAC();
+  const { PLATFORM_NAME } = useConfig();
   const slug = router.query.slug as string;
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasPlatformSettingsAccess = hasAccess('PlatformSettings');
   const isAdminOrTeam =
@@ -92,7 +93,10 @@ const EmailEditorPage = ({
     );
   }
 
-  const templateData = buildSampleTemplateData(templateVariables);
+  const templateData = buildSampleTemplateData(
+    templateVariables,
+    PLATFORM_NAME,
+  );
 
   const handleSave = async (data: Partial<EmailTemplate>) => {
     await updateEmailTemplate(slug, data);
@@ -143,6 +147,7 @@ const EmailEditorPage = ({
 
 EmailEditorPage.getInitialProps = async (context: NextPageContext) => {
   try {
+    const req = context.req as NextApiRequest;
     const slug = context.query.slug as string;
     if (!slug) {
       return {
@@ -154,8 +159,8 @@ EmailEditorPage.getInitialProps = async (context: NextPageContext) => {
     }
 
     const [templates, templateVariables] = await Promise.all([
-      fetchEmailTemplates(100),
-      fetchEmailTemplateVariables(),
+      fetchEmailTemplates(100, req),
+      fetchEmailTemplateVariables(req),
     ]);
     const template = templates.find((t) => t.slug === slug) ?? null;
     const bookingConfig = config.booking;

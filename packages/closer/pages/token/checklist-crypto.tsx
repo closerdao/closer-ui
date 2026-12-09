@@ -17,7 +17,9 @@ import { useSalePaidRedirect } from '../../hooks/useSalePaidRedirect';
 import { GeneralConfig } from '../../types';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { fetchTokenSaleQuantityForMetric } from '../../utils/tokenSale.helpers';
 import PageNotFound from '../not-found';
 
@@ -26,16 +28,14 @@ const ChecklistCryptoPage = () => {
   const t = useTranslations();
   const defaultConfig = useConfig();
   const reserveToken = getReserveTokenDisplay(defaultConfig);
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const router = useRouter();
 
   useSalePaidRedirect();
 
   const { saleId } = router.query;
 
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const { isLoading, user } = useAuth();
   const { isWalletReady, balanceCeloAvailable, balanceCeurAvailable } =
@@ -91,16 +91,20 @@ const ChecklistCryptoPage = () => {
     router.push('/token');
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
   return (
     <>
       <Head>
-        <title>{`
-        ${t('token_sale_bank_transfer_title')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('token_sale_bank_transfer_title'),
+            t('token_sale_public_sale_announcement'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">

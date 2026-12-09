@@ -1,22 +1,10 @@
 import { useTranslations } from 'next-intl';
 
-import type { AccountingEntitiesConfig } from '../types/api';
 import type { PriceLock } from '../types/stay';
-import { getCachedConfig } from '../utils/cachedConfig.helpers';
-import {
-  computeStayVatBreakdown,
-  formatVatRatePercent,
-  hasMultipleVatRates,
-} from '../utils/stayVat';
+import { formatVatRatePercent, hasMultipleVatRates } from '../utils/stayVat';
 import { formatStayMoney } from '../utils/stays.api';
 
-/**
- * "Including Tax (VAT)" summary rows. When the price-lock lines are taxed at
- * more than one rate (per-product VAT from the accounting-entities config),
- * the total is itemized per product line; with a single rate only the total
- * row renders, as before. The itemized total is the sum of the parts so the
- * rows always add up on screen.
- */
+/** "Including Tax (VAT)": the price lock's VAT, itemized per line when the lines carry different rates. */
 const StayVatSummary = ({
   priceLock,
   dense,
@@ -26,27 +14,9 @@ const StayVatSummary = ({
   dense?: boolean;
 }) => {
   const t = useTranslations();
-  const accountingConfig = getCachedConfig(
-    'accounting-entities',
-  ) as AccountingEntitiesConfig | null;
-  const paymentConfig = getCachedConfig('payment') as {
-    vatRate?: number;
-  } | null;
-
-  const rows = computeStayVatBreakdown(
-    priceLock,
-    accountingConfig?.enabled ? accountingConfig.vatByProductType : undefined,
-    paymentConfig?.vatRate,
-  );
+  const rows = priceLock.vatBreakdown ?? [];
   const showBreakdown = hasMultipleVatRates(rows);
-  const total = showBreakdown
-    ? {
-        val:
-          Math.round(rows.reduce((sum, r) => sum + r.amount.val, 0) * 100) /
-          100,
-        cur: rows[0].amount.cur,
-      }
-    : (priceLock.vat ?? { val: 0, cur: priceLock.total.cur });
+  const total = priceLock.vat ?? { val: 0, cur: priceLock.total.cur };
 
   return (
     <>
@@ -65,15 +35,15 @@ const StayVatSummary = ({
         </span>
       </div>
       {showBreakdown &&
-        rows.map((row) => (
+        rows.map((row, index) => (
           <div
-            key={`${row.key}-${row.rate}`}
+            key={`${row.line}-${row.rate}-${index}`}
             className={`flex justify-between items-baseline gap-2 pl-3 text-gray-500 ${
               dense ? 'text-[11px]' : 'text-xs'
             }`}
           >
             <span>
-              {t(`stay_create_line_${row.key}`)} (
+              {t(`stay_create_line_${row.line}`)} (
               {formatVatRatePercent(row.rate)}%)
             </span>
             <span className="tabular-nums shrink-0">

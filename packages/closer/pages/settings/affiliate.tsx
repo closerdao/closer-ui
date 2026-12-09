@@ -31,6 +31,7 @@ import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { fetchStoreCharges } from '../../utils/charges';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
 import { loadMetricCount } from '../../utils/dashboardMetrics';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { getStartAndEndDate } from '../../utils/performance.utils';
 import { loadUserCount, loadUsers } from '../../utils/users';
@@ -70,6 +71,10 @@ const AffiliatePage = () => {
   const [timeFrame, setTimeFrame] = useState<string>(
     time_frame?.toString() || 'allTime',
   );
+  // A static page mounts with an empty query; pick the time frame up once the router has it.
+  useEffect(() => {
+    if (time_frame) setTimeFrame(time_frame.toString());
+  }, [time_frame]);
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -317,7 +322,7 @@ const AffiliatePage = () => {
   };
 
   const loadData = async () => {
-    if (!platform || process.env.NEXT_PUBLIC_FEATURE_AFFILIATE !== 'true') {
+    if (!platform || !isFeatureEnvEnabled('affiliate')) {
       return;
     }
 
@@ -337,7 +342,7 @@ const AffiliatePage = () => {
     }
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_AFFILIATE !== 'true') {
+  if (!isFeatureEnvEnabled('affiliate')) {
     return <PageNotFound />;
   }
 

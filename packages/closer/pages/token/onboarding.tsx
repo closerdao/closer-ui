@@ -34,7 +34,9 @@ import { GeneralConfig } from '../../types';
 import { userHasLinkedWallet } from '../../utils/auth.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getGasTokenDisplay } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import {
   OnboardingStepResponse,
   submitOnboardingStep,
@@ -98,10 +100,8 @@ const OnboardingPage = () => {
     account,
   } = useWalletState();
 
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const gasToken = getGasTokenDisplay(defaultConfig);
   const semanticUrl =
@@ -469,7 +469,7 @@ const OnboardingPage = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
@@ -482,7 +482,9 @@ const OnboardingPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('token_onboarding_title')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(t('token_onboarding_title'), PLATFORM_NAME)}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">

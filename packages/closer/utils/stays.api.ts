@@ -1050,8 +1050,11 @@ export const stakeStayTokens = async (
 
 export const cancelStay = async (
   id: string,
+  reason?: string,
 ): Promise<{ booking: Stay; refund: any }> => {
-  const result = await trpc.stay.cancel.mutate({ id }).catch(throwApiError);
+  const result = await trpc.stay.cancel
+    .mutate({ id, reason })
+    .catch(throwApiError);
   return result as { booking: Stay; refund: any };
 };
 
@@ -1337,6 +1340,32 @@ export const reverseStayPayment = async (
 ): Promise<Stay> => {
   const stay = await trpc.stay.reversePayment
     .mutate({ id, chargeId, reason })
+    .catch(throwApiError);
+  return stay as Stay;
+};
+
+export const submitStayCryptoClaim = async (
+  id: string,
+  txHash: string,
+): Promise<Stay> => {
+  const stay = await trpc.stay.submitCryptoClaim
+    .mutate({ id, txHash })
+    .catch(throwApiError);
+  return stay as Stay;
+};
+
+export const decideStayCryptoClaim = async (
+  id: string,
+  decision: 'approve' | 'reject',
+  txHash: string,
+  reason?: string,
+): Promise<Stay> => {
+  const procedure =
+    decision === 'approve'
+      ? trpc.stay.approveCryptoClaim
+      : trpc.stay.rejectCryptoClaim;
+  const stay = await procedure
+    .mutate({ id, txHash, ...(reason && { reason }) })
     .catch(throwApiError);
   return stay as Stay;
 };

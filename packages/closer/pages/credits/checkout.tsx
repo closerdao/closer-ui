@@ -47,6 +47,7 @@ import {
   parseCreditAmountFromQuery,
 } from '../../utils/credits.helpers';
 import { getVatInfo, priceFormat } from '../../utils/helpers';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
 import {
   createStripePromise,
@@ -71,6 +72,8 @@ const CreditsCheckoutPage: NextPage = () => {
     bookingConfig,
   ) ?? snapshotPayment) as PaymentConfig | null;
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
+  const vatRate =
+    Number(paymentConfig?.vatRate) || Number(process.env.NEXT_PUBLIC_VAT_RATE);
 
   const t = useTranslations();
   const router = useRouter();
@@ -127,8 +130,7 @@ const CreditsCheckoutPage: NextPage = () => {
     }
   }, [isLoading, isAuthenticated]);
 
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const bonusCredits = getBonusCreditsForAmount(packages, credits);
   const price = getCreditPurchasePrice(credits, pricePerUnit, volumeDiscounts);
@@ -152,9 +154,13 @@ const CreditsCheckoutPage: NextPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_checkout_title')} - ${t(
-          'carrots_heading',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_checkout_title'),
+            t('carrots_heading'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">
@@ -344,10 +350,10 @@ const CreditsCheckoutPage: NextPage = () => {
                 value={priceFormat(price.total, DEFAULT_CURRENCY)}
                 additionalInfo={`${t(
                   'bookings_checkout_step_total_description',
-                )} ${getVatInfo({
-                  val: price.total,
-                  cur: DEFAULT_CURRENCY,
-                })}`}
+                )} ${getVatInfo(
+                  { val: price.total, cur: DEFAULT_CURRENCY },
+                  vatRate,
+                )}`}
               />
             </Card>
           </div>

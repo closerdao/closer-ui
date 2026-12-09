@@ -29,7 +29,9 @@ import { TokenSale } from '../../types/api';
 import { listCharges, removeCharge } from '../../utils/charges';
 import { parseMessageFromError } from '../../utils/common';
 import { formatIntlNumberTwoDecimals } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { postBankTransferApplication } from '../../utils/token.api';
 import { fetchTokenSaleById } from '../../utils/tokenSale.helpers';
 import PageNotFound from '../not-found';
@@ -64,8 +66,7 @@ const BankTransferPage = ({ generalConfig }: Props) => {
   useSalePaidRedirect();
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { isAuthenticated, isLoading, user } = useAuth();
 
   const [ibanNumber, setIbanNumber] = useState('');
@@ -302,7 +303,7 @@ const BankTransferPage = ({ generalConfig }: Props) => {
     }
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
@@ -310,9 +311,13 @@ const BankTransferPage = ({ generalConfig }: Props) => {
     return (
       <>
         <Head>
-          <title>{`
-        ${t('token_sale_bank_transfer_title')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+          <title>
+            {formatPageTitle(
+              t('token_sale_bank_transfer_title'),
+              t('token_sale_public_sale_announcement'),
+              PLATFORM_NAME,
+            )}
+          </title>
         </Head>
         <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex justify-center pt-24">
           <Spinner />
@@ -325,9 +330,13 @@ const BankTransferPage = ({ generalConfig }: Props) => {
     return (
       <>
         <Head>
-          <title>{`
-        ${t('token_sale_bank_transfer_title')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+          <title>
+            {formatPageTitle(
+              t('token_sale_bank_transfer_title'),
+              t('token_sale_public_sale_announcement'),
+              PLATFORM_NAME,
+            )}
+          </title>
         </Head>
         <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex justify-center pt-24">
           <Spinner />
@@ -339,9 +348,13 @@ const BankTransferPage = ({ generalConfig }: Props) => {
   return (
     <>
       <Head>
-        <title>{`
-        ${t('token_sale_bank_transfer_title')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('token_sale_bank_transfer_title'),
+            t('token_sale_public_sale_announcement'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">

@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from 'react';
+
 import { useTranslations } from 'next-intl';
 
 import { IconUsers } from './BookingIcons';
@@ -10,10 +12,10 @@ interface Props {
   kids: number;
   infants: number;
   pets: number;
-  setAdults: (value: number) => void;
-  setKids: (value: number) => void;
-  setInfants: (value: number) => void;
-  setPets: (value: number) => void;
+  setAdults: Dispatch<SetStateAction<number>>;
+  setKids: Dispatch<SetStateAction<number>>;
+  setInfants: Dispatch<SetStateAction<number>>;
+  setPets: Dispatch<SetStateAction<number>>;
   doesNeedSeparateBeds?: boolean;
   setDoesNeedSeparateBeds?: (value: boolean) => void;
   shouldHideTitle?: boolean;

@@ -2,6 +2,7 @@ export interface ExpenseTrackingChargeRow {
   _id: string;
   entity?: string;
   date?: string;
+  documentDate?: string;
   created?: string;
   description?: string;
   category?: string;

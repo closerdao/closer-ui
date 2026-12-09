@@ -2,6 +2,7 @@ import { AMBASSADOR_REVENUE_SHARE_PERCENT } from '../constants/village.constants
 import { DateRange } from '../types/affiliate';
 import { AffiliateConfig } from '../types/api';
 import { Charge } from '../types/booking';
+import { isFeatureEnvEnabled } from './featureRegistry';
 
 export type AffiliateRevenueType =
   | 'stays'
@@ -26,8 +27,7 @@ const CONFIG_KEY_BY_TYPE: Partial<
 };
 
 /** The closer.earth hub, where affiliates are Ambassadors maintaining villages. */
-export const isFederationHub = () =>
-  process.env.NEXT_PUBLIC_FEATURE_FEDERATION === 'true';
+export const isFederationHub = () => isFeatureEnvEnabled('federation');
 
 /**
  * Commission rate to show next to a revenue type. A federation hub pays its

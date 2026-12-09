@@ -30,12 +30,14 @@ import {
   // Tier,
   SubscriptionsConfig,
 } from '../../types/subscriptions';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   calculateSubscriptionPrice,
   getVatInfo,
   priceFormat,
 } from '../../utils/helpers';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import {
   getPaidSubscriptionPlans,
   getSubscriptionSuccessUrl,
@@ -68,11 +70,9 @@ const SubscriptionsSummaryPage: NextPage<Props> = ({
   const vatRate = vatRateFromConfig || defaultVatRate;
 
   const areSubscriptionsEnabled =
-    subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true';
+    subscriptionsConfig?.enabled && isFeatureEnvEnabled('subscriptions');
 
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const subscriptionPlans = getPaidSubscriptionPlans(subscriptionsConfig, {
     availableOnly: false,
@@ -179,9 +179,13 @@ const SubscriptionsSummaryPage: NextPage<Props> = ({
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_summary_title')} - ${t(
-          'subscriptions_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_summary_title'),
+            t('subscriptions_title'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

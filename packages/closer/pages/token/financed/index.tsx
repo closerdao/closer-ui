@@ -15,16 +15,20 @@ import { GeneralConfig } from '../../../types';
 import { FinanceApplication } from '../../../types/subscriptions';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { loadFinanceApplications } from '../../../utils/financeApplications';
 import { financeApplicationListFromGetAction } from '../../../utils/platformFinanceApplication';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import PageNotFound from '../../not-found';
 
 const FinancedTokenApplicationsPage = () => {
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const platformName =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const { user, isLoading: isAuthLoading } = useAuth();
   const { platform } = usePlatform();
   const router = useRouter();
@@ -94,7 +98,7 @@ const FinancedTokenApplicationsPage = () => {
     void router.replace('/token/financed', undefined, { shallow: true });
   }, [applications.length, router, router.isReady, router.query.afterApply]);
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 
@@ -113,7 +117,9 @@ const FinancedTokenApplicationsPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('token_financed_page_title')} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('token_financed_page_title'), platformName)}
+        </title>
       </Head>
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex flex-col gap-6">
         <Heading level={1}>{t('token_financed_page_title')}</Heading>

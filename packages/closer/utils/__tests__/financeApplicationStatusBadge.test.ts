@@ -1,6 +1,8 @@
 import {
   financeApplicationStatusBadgeVariant,
   financeApplicationStatusLabelKey,
+  paymentScheduleRowBadgeVariant,
+  paymentScheduleRowStatusLabelKey,
 } from '../orderStatusBadge';
 
 describe('financeApplicationStatusLabelKey', () => {
@@ -10,6 +12,12 @@ describe('financeApplicationStatusLabelKey', () => {
     );
     expect(financeApplicationStatusLabelKey('canceled')).toBe(
       'order_status_cancelled',
+    );
+  });
+
+  it('labels a plan whose down payment is in as deposit paid', () => {
+    expect(financeApplicationStatusLabelKey('paid')).toBe(
+      'order_status_deposit_paid',
     );
   });
 
@@ -37,5 +45,25 @@ describe('financeApplicationStatusBadgeVariant', () => {
     expect(financeApplicationStatusBadgeVariant('canceled')).toBe(
       'destructive',
     );
+  });
+});
+
+describe('payment schedule row badge', () => {
+  it('labels and colours each month status', () => {
+    expect(paymentScheduleRowStatusLabelKey('paid')).toBe(
+      'payment_schedule_row_paid',
+    );
+    expect(paymentScheduleRowStatusLabelKey('pending')).toBe(
+      'payment_schedule_row_pending',
+    );
+    expect(paymentScheduleRowStatusLabelKey('overdue')).toBe(
+      'payment_schedule_row_overdue',
+    );
+    expect(paymentScheduleRowBadgeVariant('paid')).toBe('default');
+    expect(paymentScheduleRowBadgeVariant('overdue')).toBe('destructive');
+  });
+
+  it('draws a pending month with readable text, not the tinted secondary badge', () => {
+    expect(paymentScheduleRowBadgeVariant('pending')).toBe('outline');
   });
 });

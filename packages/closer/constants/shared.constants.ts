@@ -1,6 +1,7 @@
 import { blockchainConfig } from '../config_blockchain';
 import { CloserCurrencies } from '../types/currency';
 import { StayStatus } from '../types/stay';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 
 export const taxExemptionReasons = [
   {
@@ -254,7 +255,7 @@ export const CURRENCIES_WITH_LABELS = [
     label: 'Euros',
     symbol: '€',
   },
-  process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true'
+  isFeatureEnvEnabled('tokenSale')
     ? {
         value: blockchainConfig.BLOCKCHAIN_DAO_TOKEN.symbol,
         label: `${blockchainConfig.BLOCKCHAIN_DAO_TOKEN.symbol}`,
@@ -302,34 +303,29 @@ export const INTERACTION_IS_HUMAN_LOCAL_STORAGE_KEY =
   'closerInteractionIsHuman';
 export const INTERACTION_IS_HUMAN_EVENT = 'closer-interaction-is-human';
 
-export const BOOKING_STATUS_OPTIONS = [
-  { label: 'Any', value: 'any' },
-  { label: 'Open', value: 'open' },
-  { label: 'Draft', value: 'draft' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Confirmed', value: 'confirmed' },
-  { label: 'Paid', value: 'paid' },
-  { label: 'Tokens-staked', value: 'tokens-staked' },
-  { label: 'Credits-paid', value: 'credits-paid' },
-  { label: 'Checked-in', value: 'checked-in' },
-  { label: 'Checked-out', value: 'checked-out' },
-  { label: 'Cancelled', value: 'cancelled' },
-];
-
-// Hidden from the host bookings list until picked in the status filter.
-export const HOST_LIST_HIDDEN_STATUSES = [
-  'open',
-  'draft',
+// The admin list's status checkboxes, in display order.
+export const HOST_LIST_STATUS_OPTIONS = [
+  'pending',
+  'pending-payment',
+  'confirmed',
+  'paid',
+  'tokens-staked',
+  'credits-paid',
+  'pending-refund',
   'cancelled',
-  'checked-out',
-];
+  'rejected',
+  'draft',
+  'open',
+] as const satisfies readonly StayStatus[];
 
-export const BOOKING_TYPE_OPTIONS = [
-  { label: 'Any', value: 'any' },
-  { label: 'Volunteering', value: 'volunteer' },
-  { label: 'Residency', value: 'residency' },
-  { label: 'Event', value: 'event' },
-  { label: 'Stay', value: 'stay' },
+export const HOST_LIST_DEFAULT_STATUSES: readonly string[] = [
+  'pending',
+  'pending-payment',
+  'confirmed',
+  'paid',
+  'tokens-staked',
+  'credits-paid',
+  'pending-refund',
 ];
 
 export const USER_ROLE_OPTIONS = [
@@ -380,115 +376,6 @@ export const USER_CREATED_OPTIONS = [
 
 export const USER_SORT_OPTIONS = ['-created', 'screenname'];
 export const USER_SORT_TITLE_OPTIONS = ['Newest first', 'Name'];
-
-export const INVESTMENT_COMPARISON = [
-  {
-    amount: '€1,100',
-    renting: {
-      term: ['1 Month'],
-      extraCosts: ['Food - €500', 'Utility - €200', 'Co-working - €400'],
-    },
-    tdf: {
-      term: ['~4 $TDF', '4 days per year'],
-      extraCosts: [
-        'Food: Included',
-        'Utility: €12 p/day',
-        'Co-working: Included',
-      ],
-    },
-  },
-  {
-    amount: '€3,300',
-    renting: {
-      term: ['3 Months'],
-      extraCosts: [
-        'Food - €500 x 3',
-        'Utility - €200 x 3',
-        'Co-working - €400 x 3',
-      ],
-    },
-    tdf: {
-      term: ['~14 $TDF', '2 weeks per year'],
-      extraCosts: [
-        'Food: Included',
-        'Utility: €12 p/day',
-        'Co-working: Included',
-      ],
-    },
-  },
-  {
-    amount: '€7,000',
-    renting: {
-      term: ['6 Months'],
-      extraCosts: [
-        'Food - €500 x 6',
-        'Utility - €200 x 6',
-        'Co-working - €400 x 6',
-      ],
-    },
-    tdf: {
-      term: ['~30 $TDF', '1 month per year'],
-      extraCosts: [
-        'Food: Included',
-        'Utility: €12 p/day',
-        'Co-working: Included',
-      ],
-    },
-  },
-  {
-    amount: '€21,000',
-    renting: {
-      term: ['19 Months'],
-      extraCosts: [
-        'Food - €500 x 19',
-        'Utility - €200 x 19',
-        'Co-working - €400 x 19',
-      ],
-    },
-    tdf: {
-      term: ['~90 $TDF', '3 months per year'],
-      extraCosts: [
-        'Food: Included',
-        'Utility: €12 p/day',
-        'Co-working: Included',
-      ],
-    },
-  },
-  {
-    amount: '€84,680',
-    renting: {
-      term: ['6 years'],
-      extraCosts: [
-        'Food - €500 x 72',
-        'Utility - €200 x 72',
-        'Co-working - €400 x 72',
-      ],
-    },
-    tdf: {
-      term: ['~365 $TDF', 'You just Got a full time home!'],
-      extraCosts: [
-        'Food: Included',
-        'Utility: €12 p/day',
-        'Co-working: Included',
-      ],
-    },
-  },
-  {
-    amount: '278,000',
-    renting: {
-      term: ['Finally Bought a home!'],
-      extraCosts: ['Food - €500', 'Utility - €200', 'Co-working - €400'],
-    },
-    tdf: {
-      term: ['You spend the rest on building regen startups'],
-      extraCosts: [
-        'Food: Included',
-        'Utility: €12 p/day',
-        'Co-working: Included',
-      ],
-    },
-  },
-];
 
 export const BONDING_CURVE = {
   COEFFICIENTS: {
@@ -575,7 +462,8 @@ export const STRIPE_CONNECT_CLIENT_ID =
 export const STRIPE_CONNECT_REDIRECT_URI =
   'https://procurement.closer.earth/stripe-connect/callback';
 
-export const STRIPE_CONNECT_OAUTH_STATE_COOKIE = 'stripe_connect_oauth_state';
+export const STRIPE_CONNECT_OAUTH_STATE_COOKIE =
+  '__Host-stripe_connect_oauth_state';
 export const STRIPE_CONNECT_OAUTH_RETURN_TO_COOKIE =
   'stripe_connect_oauth_return_to';
 

@@ -79,3 +79,95 @@ describe('FormField multi-select', () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 });
+
+describe('FormField select', () => {
+  const categoryField = {
+    name: 'category',
+    type: 'select',
+    label: 'Category',
+    options: [
+      { label: 'Connection', value: 'connection' },
+      { label: 'Knowledge', value: 'knowledge' },
+    ],
+  };
+
+  it('stays changeable unless isDisabled is set', () => {
+    renderWithNextIntl(
+      <FormField
+        {...categoryField}
+        data={{ category: 'connection' }}
+        update={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('combobox')).not.toBeDisabled();
+  });
+
+  it('honours isDisabled the same way text and switch fields do', () => {
+    renderWithNextIntl(
+      <FormField
+        {...categoryField}
+        data={{ category: 'connection' }}
+        update={jest.fn()}
+        isDisabled
+      />,
+    );
+
+    expect(screen.getByRole('combobox')).toBeDisabled();
+  });
+});
+
+describe('FormField price', () => {
+  const currencyConfig = { tokenCur: 'TDF', fiatCur: 'EUR' };
+
+  it('keeps a stored token price in another currency and says what editing does', () => {
+    const update = jest.fn();
+    renderWithNextIntl(
+      <FormField
+        name="tokenPrice"
+        type="currency"
+        data={{ tokenPrice: { val: 3, cur: 'ETH' } }}
+        update={update}
+        currencyConfig={currencyConfig}
+      />,
+    );
+
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByText('ETH')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Saved in ETH. Changing the amount moves it to TDF, the community token.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no hint when the token price is already in the community token', () => {
+    renderWithNextIntl(
+      <FormField
+        name="tokenPrice"
+        type="currency"
+        data={{ tokenPrice: { val: 3, cur: 'TDF' } }}
+        update={jest.fn()}
+        currencyConfig={currencyConfig}
+      />,
+    );
+
+    expect(screen.getByText('TDF')).toBeInTheDocument();
+    expect(screen.queryByText(/Saved in/)).not.toBeInTheDocument();
+  });
+
+  it('still moves a stored fiat price to the platform currency', () => {
+    const update = jest.fn();
+    renderWithNextIntl(
+      <FormField
+        name="fiatPrice"
+        type="currency"
+        data={{ fiatPrice: { val: 3, cur: 'USD' } }}
+        update={update}
+        currencyConfig={currencyConfig}
+      />,
+    );
+
+    expect(update).toHaveBeenCalledWith('fiatPrice', { val: 3, cur: 'EUR' });
+  });
+});

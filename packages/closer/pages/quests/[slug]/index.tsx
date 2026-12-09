@@ -31,11 +31,16 @@ import type { GeneralConfig } from '../../../types';
 import type { Quest } from '../../../types/quest';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { getQuest, getQuestUsers } from '../../../utils/quests.api';
 import {
   getLinkedEventIds,
   getQuestCountdownTarget,
   getQuestDateRange,
+  getQuestListSection,
   isQuestOpen,
 } from '../../../utils/quests.helpers';
 import PageNotFound from '../../not-found';
@@ -71,8 +76,7 @@ const QuestPage = ({
   const { isAuthenticated } = useAuth();
   const { hasAccess } = useRBAC();
   const isQuestAdmin = hasAccess('QuestCreation');
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig?.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const isQuestsEnabled = questsConfig?.enabled !== false;
 
@@ -161,15 +165,17 @@ const QuestPage = ({
 
   const countdownTarget = getQuestCountdownTarget(quest);
   const isOpen = isQuestOpen(quest);
+  const showEntryPanel =
+    isOpen || (isAuthenticated && getQuestListSection(quest) === 'past');
   const isClosed = quest.status === 'locked' || quest.status === 'settled';
   const description = quest.description || quest.shortDescription;
 
   return (
     <>
       <Head>
-        <title>{`${quest.title} - ${t(
-          'quests_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(quest.title, t('quests_title'), PLATFORM_NAME)}
+        </title>
         <meta
           name="description"
           content={quest.shortDescription || quest.description || quest.title}
@@ -299,7 +305,7 @@ const QuestPage = ({
           </div>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            {isOpen && (
+            {showEntryPanel && (
               <QuestEntryPanel
                 quest={quest}
                 me={me}

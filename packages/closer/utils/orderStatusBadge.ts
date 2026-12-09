@@ -1,3 +1,5 @@
+import type { FinanceScheduleRowStatus } from './financeApplicationScheduleHelpers';
+
 type BadgeVariantName =
   'default' | 'secondary' | 'destructive' | 'warning' | 'outline';
 
@@ -42,7 +44,8 @@ export function tokenSaleStatusBadgeVariant(status: string): BadgeVariantName {
 export function financeApplicationStatusLabelKey(status: string): string {
   const map: Record<string, string> = {
     'pending-payment': 'order_status_pending_payment',
-    paid: 'order_status_paid',
+    // A plan is `paid` once its down payment is in; the months may all be open.
+    paid: 'order_status_deposit_paid',
     cancelled: 'order_status_cancelled',
     // The API has answered with either spelling.
     canceled: 'order_status_cancelled',
@@ -89,9 +92,25 @@ export function chargeStatusLabelKey(status: string): string {
 }
 
 export function paymentScheduleRowStatusLabelKey(
-  status: 'pending' | 'paid',
+  status: FinanceScheduleRowStatus,
 ): string {
-  return status === 'paid'
-    ? 'payment_schedule_row_paid'
-    : 'payment_schedule_row_pending';
+  const map: Record<FinanceScheduleRowStatus, string> = {
+    paid: 'payment_schedule_row_paid',
+    pending: 'payment_schedule_row_pending',
+    overdue: 'payment_schedule_row_overdue',
+  };
+  return map[status];
+}
+
+export function paymentScheduleRowBadgeVariant(
+  status: FinanceScheduleRowStatus,
+): BadgeVariantName {
+  switch (status) {
+    case 'paid':
+      return 'default';
+    case 'overdue':
+      return 'destructive';
+    default:
+      return 'outline';
+  }
 }

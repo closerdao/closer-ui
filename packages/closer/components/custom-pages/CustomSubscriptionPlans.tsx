@@ -14,6 +14,7 @@ import {
   SubscriptionsConfig,
 } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
 import { areSubscriptionsConnectReady } from '../../utils/stripeConnect.helpers';
@@ -47,7 +48,7 @@ const CustomSubscriptionPlans = (_props: Props) => {
   const routed = chargeAccountFromCache(paymentConfig, 'subscriptions');
   const areSubscriptionsEnabled =
     subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true' &&
+    isFeatureEnvEnabled('subscriptions') &&
     areSubscriptionsConnectReady(paymentConfig, routed.accountId);
 
   const plans = useMemo(

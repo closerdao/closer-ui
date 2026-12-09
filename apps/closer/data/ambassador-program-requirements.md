@@ -45,7 +45,7 @@ flowchart LR
 - Project manager profile fields (`projectManager`)
 - Verification / resonance badge (`unverified` | `pending` | `verified` | `resonant`)
 - Soft-fit metadata (`criteria`) for Appendix A
-- `onboardingStatus`, `platformSubscription`, `deployRequest` for Tier 0→1
+- `onboardingStatus`, `deployRequest` for Tier 0→1
 
 ---
 
@@ -110,15 +110,15 @@ See [ambassador-phase3-network-epics.md](./ambassador-phase3-network-epics.md).
 
 ## UI surfaces (closer.earth)
 
-| Surface                   | Purpose                         |
-| ------------------------- | ------------------------------- |
-| `/ambassadors`            | Join program                    |
-| `/ambassadors/[slug]`     | Public Ambassador profile       |
-| `/map` + homepage map     | Discover Villages               |
-| `/map/embed`              | Curator embed shell             |
-| `/villages/[slug]`        | Public + edit (managers)        |
-| `/settings/affiliate`     | Earnings (existing)             |
-| `/dashboard/deploy-queue` | Human-gated Procurement handoff |
+| Surface               | Purpose                    |
+| --------------------- | -------------------------- |
+| `/ambassadors`        | Join program               |
+| `/ambassadors/[slug]` | Public Ambassador profile  |
+| `/map` + homepage map | Discover Villages          |
+| `/map/embed`          | Curator embed shell        |
+| `/villages`           | Directory + deploy filters |
+| `/villages/[slug]`    | Public + edit (managers)   |
+| `/settings/affiliate` | Earnings (existing)        |
 
 Types: `packages/closer/types/village.ts`. API: the tRPC `village` router.
 

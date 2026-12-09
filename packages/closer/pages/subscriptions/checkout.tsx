@@ -35,12 +35,14 @@ import {
 } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { mergePaymentValueWithBookingCurrencyFallback } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   calculateSubscriptionPrice,
   getVatInfo,
   priceFormat,
 } from '../../utils/helpers';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
 import {
   areSubscriptionsConnectReady,
@@ -73,7 +75,7 @@ const SubscriptionsCheckoutPage: NextPage = () => {
   const routed = chargeAccountFromCache(paymentConfig, 'subscriptions');
   const areSubscriptionsEnabled =
     subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true' &&
+    isFeatureEnvEnabled('subscriptions') &&
     areSubscriptionsConnectReady(paymentConfig, routed.accountId);
   const stripePromise = useMemo(
     () => createStripePromise(paymentConfig, routed.accountId),
@@ -100,8 +102,7 @@ const SubscriptionsCheckoutPage: NextPage = () => {
     MAX_CREDITS_PER_MONTH,
   );
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const hasComponentRendered = useRef(false);
 
@@ -169,9 +170,13 @@ const SubscriptionsCheckoutPage: NextPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_checkout_title')} - ${t(
-          'subscriptions_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_checkout_title'),
+            t('subscriptions_title'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

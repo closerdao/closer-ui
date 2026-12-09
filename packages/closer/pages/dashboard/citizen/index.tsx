@@ -7,14 +7,14 @@ const CitizenSingularRedirect = () => {
 
   const tab = router.query.tab;
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
+    if (!router.isReady) return;
     if (typeof tab === 'string' && tab) {
       router.replace(`/dashboard/citizens/${tab}`);
       return;
     }
     router.replace('/dashboard/citizens/applications');
-  }, [tab]);
+  }, [router.isReady, tab]);
 
   return null;
 };

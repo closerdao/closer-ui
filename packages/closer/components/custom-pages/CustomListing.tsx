@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 import { useTranslations } from 'next-intl';
 
@@ -42,20 +42,6 @@ const CustomListing: React.FC<{
   };
 }> = ({ content, settings }) => {
   const t = useTranslations();
-  const [isSmallScreen, setIsSmallScreen] = useState(false);
-
-  useEffect(() => {
-    const checkScreenSize = () => {
-      setIsSmallScreen(window.innerWidth < 640);
-    };
-
-    checkScreenSize();
-    window.addEventListener('resize', checkScreenSize);
-
-    return () => {
-      window.removeEventListener('resize', checkScreenSize);
-    };
-  }, []);
 
   const getFirstParagraph = (text: string) => {
     const match = text.match(/<p[^>]*>(.*?)<\/p>/i);
@@ -83,18 +69,19 @@ const CustomListing: React.FC<{
           {content?.items?.map((item, itemIndex) => (
             <div
               key={`${itemIndex}-${item.title}`}
-              className={`flex flex-col  gap-6 text-center ${
+              className={`flex flex-col  gap-6 text-center w-[calc(100%_-_30px)] sm:w-[var(--listing-item-width)] ${
                 settings?.hasBorder ? 'border shadow-sm rounded-md p-3' : ''
               }`}
-              style={{
-                width: isSmallScreen
-                  ? 'calc(100% - 30px)'
-                  : `calc(${100 / (settings?.numColumns || 3)}% - 30px)`,
-                flexGrow: 0,
-                flexShrink: 0,
-                display: 'flex',
-                flexDirection: 'column',
-              }}
+              // Width switches in CSS, not after hydration, so the first paint already has the final layout.
+              style={
+                {
+                  '--listing-item-width': `calc(${100 / (settings?.numColumns || 3)}% - 30px)`,
+                  flexGrow: 0,
+                  flexShrink: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                } as React.CSSProperties
+              }
             >
               <div className="flex-1 flex flex-col gap-6">
                 {(() => {

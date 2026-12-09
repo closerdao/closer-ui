@@ -54,6 +54,5 @@ export const useVotingWeight = () => {
   return {
     votingWeight,
     components,
-    formula: '$TDF + $Presence + ($Sweat * 5)',
   };
 };

@@ -18,13 +18,12 @@ import {
   type PaymentMethodTab,
   PaymentMethodTabs,
 } from '../../../components/PaymentMethodTabs';
-import StayVatSummary from '../../../components/StayVatSummary';
 import WalletPayButton, {
   WalletPayComplete,
 } from '../../../components/WalletPayButton';
+import { StayPaymentSummary } from '../../../components/booking/StayPaymentSummary';
 import BookingSurface from '../../../components/booking/bookingSurface';
 import BookingUnitsNote from '../../../components/booking/bookingUnitsNote';
-import { StayAccommodationDiscountSummary } from '../../../components/booking/stayAccommodationDiscountSummary';
 import { StayCryptoPaymentSection } from '../../../components/booking/stayCryptoPaymentSection';
 import StayPaymentFinalisingNotice from '../../../components/booking/stayPaymentFinalisingNotice';
 import { StayPaymentTokenCreditControls } from '../../../components/booking/stayPaymentTokenCreditControls';
@@ -49,9 +48,18 @@ import {
   getBlockchainNetworkName,
   getStablecoinSymbol,
 } from '../../../utils/blockchainNetwork';
+import {
+  getPropertyLocalDateTime,
+  isHourlyListing,
+} from '../../../utils/booking.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchListing } from '../../../utils/listings';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { checkoutStayWithStripe } from '../../../utils/stayStripeCheckout';
 import {
   FIAT_EPSILON,
@@ -60,15 +68,12 @@ import {
   computeCreditsOwed,
   computeFiatOwed,
   computeTokensOwed,
-  formatStakeNights,
-  formatStayMoney,
   getStay,
   hasLiveModificationPayment,
   isStayAwaitingHostApproval,
   isStayCollectingRemainingFiat,
   isStayPaid,
   isStayTerminal,
-  splitStayAdjustment,
 } from '../../../utils/stays.api';
 import { chargeAccountFromCache } from '../../../utils/stripeAccounts';
 import {
@@ -81,7 +86,6 @@ interface Props {
   bookingSettings: BookingSettings | null;
   generalConfig: GeneralConfig | null;
   error?: string;
-  messages?: any;
 }
 
 function StayPaymentInner({
@@ -103,11 +107,16 @@ function StayPaymentInner({
   const t = useTranslations();
   const { user } = useAuth();
   const isMember = Boolean(user?.roles?.includes('member'));
+  const { TIME_ZONE } = useConfig() || {};
+  const isHourly = Boolean(listing && isHourlyListing(listing));
+  const formatDay = (date: string) =>
+    isHourly
+      ? String(getPropertyLocalDateTime(TIME_ZONE, date))
+      : dayjs(date).format('ddd, MMM D, YYYY');
   const stripe = useStripe();
   const elements = useElements();
 
-  const isWeb3BookingEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3BookingEnabled = isFeatureEnvEnabled('web3Booking');
   const canPayWithCrypto = isWeb3BookingEnabled;
   const cryptoChain = getBlockchainNetworkName();
   const cryptoStablecoin = getStablecoinSymbol();
@@ -115,6 +124,7 @@ function StayPaymentInner({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalising, setIsFinalising] = useState(false);
+  const [isCardComplete, setIsCardComplete] = useState(false);
   const [paymentTab, setPaymentTab] = useState<PaymentMethodTab>(
     cardPaymentReady ? 'card' : 'crypto',
   );
@@ -160,28 +170,12 @@ function StayPaymentInner({
   const heldCreditsDue = hasLiveModificationPayment(stay)
     ? Math.max(0, Number(stay.pendingModification?.quote?.creditsDelta) || 0)
     : 0;
-  const adjustment = splitStayAdjustment(stay.priceLock?.lines.adjustment);
   const fiatCur =
     stay.pendingModification?.quote?.currency ||
     stay.priceLock?.total.cur ||
     stay.fiatTarget?.cur ||
     'EUR';
-  const amountLabel = formatStayMoney({
-    val: fiatOwed,
-    cur: fiatCur,
-  });
-
-  const tokensStakedVal = Number(stay.tokensStaked?.val ?? 0);
-  const showTokensStakedSummary =
-    stay.tokensStaked != null &&
-    Number.isFinite(tokensStakedVal) &&
-    tokensStakedVal > 0;
-
-  const fiatPaidVal = Number(stay.fiatPaid?.val ?? 0);
-  const showFiatPaidRow =
-    Number.isFinite(fiatPaidVal) &&
-    fiatPaidVal > FIAT_EPSILON &&
-    Boolean(stay.fiatPaid);
+  const showTokensStakedSummary = Number(stay.tokensStaked?.val) > 0;
 
   const cover =
     listing?.photos && listing.photos.length > 0
@@ -368,9 +362,7 @@ function StayPaymentInner({
                       {t('stay_create_arrival')}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      <time dateTime={stay.start}>
-                        {dayjs(stay.start).format('ddd, MMM D, YYYY')}
-                      </time>
+                      <time dateTime={stay.start}>{formatDay(stay.start)}</time>
                     </dd>
                   </div>
                   <div>
@@ -378,9 +370,7 @@ function StayPaymentInner({
                       {t('stay_create_departure')}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      <time dateTime={stay.end}>
-                        {dayjs(stay.end).format('ddd, MMM D, YYYY')}
-                      </time>
+                      <time dateTime={stay.end}>{formatDay(stay.end)}</time>
                     </dd>
                   </div>
                   <div className="sm:col-span-2">
@@ -396,12 +386,19 @@ function StayPaymentInner({
                   </div>
                   <div className="sm:col-span-2">
                     <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t('stay_create_nights_label')}
+                      {t(
+                        isHourly
+                          ? 'stay_create_hours_label'
+                          : 'stay_create_nights_label',
+                      )}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      {t('bookings_dates_nights_selected', {
-                        count: stay.duration || 0,
-                      })}
+                      {t(
+                        isHourly
+                          ? 'stay_create_hours_summary'
+                          : 'bookings_dates_nights_selected',
+                        { count: stay.duration || 0 },
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -410,141 +407,22 @@ function StayPaymentInner({
 
             <div className="h-px w-full bg-foreground/[0.08]" />
 
-            {stay.priceLock && (
-              <div className="flex flex-col gap-1.5 text-xs text-gray-700 mb-3">
-                <div className="flex justify-between gap-2">
-                  <span>{t('stay_create_line_accommodation')}</span>
-                  <span className="tabular-nums text-gray-900 shrink-0">
-                    {formatStayMoney(stay.priceLock.lines.accommodation)}
-                  </span>
-                </div>
-                <StayAccommodationDiscountSummary priceLock={stay.priceLock} />
-                {stay.priceLock.lines.utility.val > 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_utility')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(stay.priceLock.lines.utility)}
-                    </span>
-                  </div>
-                )}
-                {stay.priceLock.lines.food.val > 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_food')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(stay.priceLock.lines.food)}
-                    </span>
-                  </div>
-                )}
-                {stay.priceLock.lines.event.val > 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_event')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(stay.priceLock.lines.event)}
-                    </span>
-                  </div>
-                )}
-                {adjustment.unstakedNights ? (
-                  <div className="flex justify-between gap-2">
-                    <span>
-                      {t('stay_line_unstaked_nights', {
-                        nights: formatStakeNights(
-                          adjustment.unstakedNights.nights,
-                        ),
-                      })}
-                    </span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(adjustment.unstakedNights)}
-                    </span>
-                  </div>
-                ) : null}
-                {adjustment.host ? (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_adjustment')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(adjustment.host)}
-                    </span>
-                  </div>
-                ) : null}
-                {/* platformFee is carved out of the lines above, not added on
-                    top of them — showing it as its own row read as an extra charge. */}
-                {stay.priceLock.appliedCredits.val > 0 && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_create_line_credits_applied')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.priceLock.appliedCredits)}
-                    </span>
-                  </div>
-                )}
-                {stay.priceLock.appliedTokens.val > 0 && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_create_line_tokens_applied')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.priceLock.appliedTokens)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between gap-2 border-t border-foreground/10 pt-1.5 font-medium text-gray-900">
-                  <span>{t('stay_create_line_total')}</span>
-                  <span className="tabular-nums shrink-0">
-                    {formatStayMoney(stay.priceLock.total)}
-                  </span>
-                </div>
-                <StayVatSummary priceLock={stay.priceLock} dense />
-                {showFiatPaidRow && stay.fiatPaid && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_payment_page_breakdown_card_paid')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.fiatPaid)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
+            <StayPaymentSummary
+              stay={stay}
+              fiatOwed={fiatOwed}
+              fiatCur={fiatCur}
+            />
             <BookingUnitsNote
               numberOfUnits={stay.numberOfUnits}
               listingPrivate={listing?.private}
               adults={stay.adults}
               childCount={stay.children}
-              className="text-xs text-gray-600 mb-3"
+              className="text-xs text-gray-600"
             />
-            {!stay.priceLock && stay.fiatTarget && (
-              <div className="flex flex-col gap-1.5 text-xs text-gray-700 mb-3">
-                <div className="flex justify-between gap-2 font-medium text-gray-900">
-                  <span>{t('stay_create_line_total')}</span>
-                  <span className="tabular-nums shrink-0">
-                    {formatStayMoney(stay.fiatTarget)}
-                  </span>
-                </div>
-                {showFiatPaidRow && stay.fiatPaid && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_payment_page_breakdown_card_paid')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.fiatPaid)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div>
-              <div className="flex flex-row items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground shrink min-w-0">
-                  {t('stay_payment_page_amount_title')}
-                </p>
-                <p className="text-xl sm:text-2xl font-semibold text-gray-900 tabular-nums text-right shrink-0">
-                  {amountLabel}
-                </p>
-              </div>
-              {stay.paymentDelta?.fiat && stay.paymentDelta.fiat.val > 0 && (
-                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
-                  {t('stay_payment_page_delta_note')}
-                </p>
-              )}
-            </div>
           </div>
         </BookingSurface>
 
-        {canShowStayTokenCreditPaymentOptions(stay, isMember) && (
+        {!isHourly && canShowStayTokenCreditPaymentOptions(stay, isMember) && (
           <BookingSurface tone="elevated" padding="lg" as="section">
             <Heading level={2} className="text-lg mb-2">
               {t('stay_payment_page_tokens_credits_title')}
@@ -555,18 +433,9 @@ function StayPaymentInner({
               </p>
             )}
             {showTokensStakedSummary && (
-              <div className="mb-4 flex flex-col gap-2">
-                <p className="text-sm text-gray-900">
-                  <span className="font-medium text-gray-800">
-                    {t('stay_payment_page_tokens_staked_label')}
-                  </span>
-                  {': '}
-                  {formatStayMoney(stay.tokensStaked)}
-                </p>
-                <Information className="text-sm">
-                  {t('stay_payment_page_tokens_staked_success')}
-                </Information>
-              </div>
+              <Information className="mb-4 text-sm">
+                {t('stay_payment_page_tokens_staked_success')}
+              </Information>
             )}
             <StayPaymentTokenCreditControls
               stay={stay}
@@ -610,6 +479,7 @@ function StayPaymentInner({
               />
               <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
                 <CardElement
+                  onChange={(event) => setIsCardComplete(event.complete)}
                   options={{
                     hidePostalCode: true,
                     style: {
@@ -651,7 +521,7 @@ function StayPaymentInner({
             </Information>
           )}
 
-          <div role="alert" aria-live="assertive" className="empty:hidden">
+          <div className="empty:hidden">
             {actionError ? (
               <div className="mt-3">
                 <ErrorMessage error={actionError} />
@@ -675,7 +545,9 @@ function StayPaymentInner({
                 />
               ) : cardPaymentReady ? (
                 <Button
-                  isEnabled={!isProcessing && !isCardWaitingOnStake}
+                  isEnabled={
+                    !isProcessing && !isCardWaitingOnStake && isCardComplete
+                  }
                   isLoading={isProcessing}
                   onClick={() => void handlePay()}
                   className="min-h-[48px]"
@@ -696,13 +568,11 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   const t = useTranslations();
   const { user, isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
-  const isBookingEnabled =
-    !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
@@ -763,7 +633,10 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
   if (isNotFound) return <PageNotFound />;
 
-  const pageTitle = `${t('stay_payment_page_meta_title')} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_payment_page_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>

@@ -12,7 +12,7 @@ import { FIELD_LABEL_CLASS } from '../constants/formStyles';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import { userExists } from '../utils/auth';
-import { getRedirectUrl } from '../utils/auth.helpers';
+import { getRedirectUrl, getSignupRedirectUrl } from '../utils/auth.helpers';
 import { parseMessageFromError, slugify } from '../utils/common';
 import { isInputValid, validatePassword } from '../utils/helpers';
 import { clearInteractionSession } from '../utils/interactionSession';
@@ -98,8 +98,9 @@ const SignupForm = () => {
   const dateFormat = 'YYYY-MM-DD';
 
   const getSignupQuery = () => {
+    const encodedBack = encodeURIComponent(String(back ?? ''));
     if (back && start && end && adults) {
-      return `/?back=${back}&start=${dayjs(start as string).format(
+      return `/?back=${encodedBack}&start=${dayjs(start as string).format(
         dateFormat,
       )}&end=${dayjs(end as string).format(
         dateFormat,
@@ -107,9 +108,9 @@ const SignupForm = () => {
         volunteerId ? `&volunteerId=${volunteerId}` : ''
       }${eventId ? `&eventId=${eventId}` : ''}`;
     } else if (back && source) {
-      return `/?back=${back}&source=${source}`;
+      return `/?back=${encodedBack}&source=${source}`;
     } else if (back) {
-      return `/?back=${back}`;
+      return `/?back=${encodedBack}`;
     } else {
       return '/';
     }
@@ -131,13 +132,7 @@ const SignupForm = () => {
   };
 
   const redirectAfterSignup = () => {
-    if (source) {
-      router.push(
-        `${decodeURIComponent(back as string)}&source=${source}` || '/settings',
-      );
-      return;
-    }
-    router.push(back ? `${decodeURIComponent(back as string)}` : '/settings');
+    router.push(getSignupRedirectUrl(back, source));
   };
 
   useEffect(() => {

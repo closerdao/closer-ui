@@ -12,9 +12,13 @@ import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
+import { BOOKINGS_PER_PAGE } from '../../constants';
 import { useAuth } from '../../contexts/auth';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { BookingListQuery, useBookingSearch } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { exactBookingId } from '../../utils/hostBookingList';
 import PageNotFound from '../not-found';
 
 const loadTime = new Date();
@@ -26,27 +30,30 @@ interface Props {
 const BookingsRequests = ({ bookingConfig }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const { search, isSearching } = useBookingSearch(searchTerm);
 
-  const query = useMemo<BookingListQuery>(
-    () => ({
-      hostList: {
-        needsHostAction: true,
-        endAfter: loadTime.toISOString(),
-        search,
-        sortBy: '-created',
-      },
-    }),
-    [search],
-  );
+  const query = useMemo<BookingListQuery>(() => {
+    const id = exactBookingId(search);
+    const paging = { limit: BOOKINGS_PER_PAGE, page };
+    return {
+      hostList: id
+        ? { search: id, ...paging }
+        : {
+            needsHostAction: true,
+            endAfter: loadTime.toISOString(),
+            search,
+            sortBy: '-created',
+            ...paging,
+          },
+    };
+  }, [search, page]);
 
-  if (!user || !user.roles.includes('space-host')) {
+  if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
   }
 
@@ -66,8 +73,12 @@ const BookingsRequests = ({ bookingConfig }: Props) => {
 
           <BookingsSearchBar
             value={searchTerm}
-            onChange={setSearchTerm}
+            onChange={(term) => {
+              setSearchTerm(term);
+              setPage(1);
+            }}
             isSearching={isSearching}
+            placeholder={t('bookings_host_search_placeholder')}
             className="max-w-md"
           />
 

@@ -22,6 +22,10 @@ import { Lesson } from '../../../../types/lesson';
 import { parseMessageFromError } from '../../../../utils/common';
 import { capitalizeFirstLetter } from '../../../../utils/learn.helpers';
 import { LessonFilter, useLessons } from '../../../../utils/lessons';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../../utils/platformName';
 import PageNotFound from '../../../not-found';
 
 const LESSONS_PER_PAGE = 10;
@@ -39,8 +43,7 @@ const LearnCategoryPage = ({ generalConfig, learningHubConfig }: Props) => {
   const isLearningHubEnabled = learningHubConfig && learningHubConfig?.enabled;
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const [page, setPage] = useState(1);
 
@@ -95,7 +98,7 @@ const LearnCategoryPage = ({ generalConfig, learningHubConfig }: Props) => {
   return (
     <>
       <Head>
-        <title>{`${t('learn_heading')} - ${PLATFORM_NAME}`}</title>
+        <title>{formatPageTitle(t('learn_heading'), PLATFORM_NAME)}</title>
       </Head>
       <main className="main-content w-full max-w-6xl">
         <header className="lg:flex lg:justify-between mb-14">

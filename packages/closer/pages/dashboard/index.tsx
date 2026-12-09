@@ -24,6 +24,7 @@ import { useFirstStepsStatus } from '../../hooks/useFirstStepsStatus';
 import useRBAC from '../../hooks/useRBAC';
 import { GeneralConfig } from '../../types';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import PageNotFound from '../not-found';
 
 const DashboardBookings = dynamic(
@@ -121,7 +122,7 @@ const DashboardPage = () => {
   );
   const isVisible = (id: DashboardBlockId) => visibleBlocks.includes(id);
 
-  const PLATFORM_NAME = generalConfig?.platformName || config.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, config);
 
   if (!user || !hasAccessToDashboard) {
     return <PageNotFound error="User may not access" />;
@@ -132,7 +133,7 @@ const DashboardPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('dashboard_title')} - ${PLATFORM_NAME}`}</title>
+        <title>{formatPageTitle(t('dashboard_title'), PLATFORM_NAME)}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <AdminLayout>

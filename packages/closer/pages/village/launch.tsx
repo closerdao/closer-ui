@@ -27,6 +27,7 @@ import {
   readApplicationAnswers,
   storedApplicationToVillageInitial,
 } from '../../utils/applicationAnswersStorage';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchCountries } from '../../utils/meta';
 import { isSubscriptionActive } from '../../utils/subscriptions.helpers';
 import {
@@ -349,7 +350,7 @@ const LaunchVillagePage = () => {
   }, [user?._id, hasActiveSubscription]);
 
   // Read at render time so the flag can differ per environment (and per test).
-  if (process.env.NEXT_PUBLIC_FEATURE_FEDERATION !== 'true') {
+  if (!isFeatureEnvEnabled('federation')) {
     return <FeatureNotEnabled feature="federation" />;
   }
 

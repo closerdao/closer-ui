@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/auth';
 import { userExists } from '../utils/auth';
 import { parseMessageFromError, slugify } from '../utils/common';
 import { sendEventInvite, setEventAttendance } from '../utils/events';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { isInputValid, validatePassword } from '../utils/helpers';
 import { clearInteractionSession } from '../utils/interactionSession';
 import { linkedMetricFields, logMetric } from '../utils/metrics';
@@ -87,10 +88,7 @@ const SignupModal = ({ isOpen, onClose, onSuccess, eventId }: Props) => {
         return;
       }
 
-      if (
-        process.env.NEXT_PUBLIC_FEATURE_SIGNUP_SUBSCRIBE === 'true' &&
-        isEmailConsent
-      ) {
+      if (isFeatureEnvEnabled('signupSubscribe') && isEmailConsent) {
         const tags = [
           'signup-modal',
           eventId ? `event:${eventId}` : null,

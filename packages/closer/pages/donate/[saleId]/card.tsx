@@ -26,6 +26,10 @@ import {
   type StoredDonationCard,
   readDonationSession,
 } from '../../../utils/donationSessionStorage';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { chargeAccountFromCache } from '../../../utils/stripeAccounts';
 import {
   createStripePromise,
@@ -40,8 +44,7 @@ function DonateCardPage() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const defaultConfig = useConfig();
   const generalConfig = getCachedConfig('general');
-  const platformName =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'donations');
   const [session, setSession] = useState<
@@ -110,7 +113,7 @@ function DonateCardPage() {
     return (
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-4">
         <Head>
-          <title>{`${t('donate_page_title')} - ${platformName}`}</title>
+          <title>{formatPageTitle(t('donate_page_title'), platformName)}</title>
         </Head>
         <ErrorMessage error={t('donate_session_missing')} />
         <Button onClick={() => router.push('/donate')}>
@@ -124,7 +127,9 @@ function DonateCardPage() {
     return (
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-4">
         <Head>
-          <title>{`${t('donate_card_head_title')} - ${platformName}`}</title>
+          <title>
+            {formatPageTitle(t('donate_card_head_title'), platformName)}
+          </title>
         </Head>
         <Information>{t('stay_create_card_unavailable')}</Information>
         <Button onClick={() => router.push('/donate')}>
@@ -137,7 +142,9 @@ function DonateCardPage() {
   return (
     <>
       <Head>
-        <title>{`${t('donate_card_head_title')} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('donate_card_head_title'), platformName)}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-6">

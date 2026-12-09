@@ -239,6 +239,14 @@ describe('credit checkout', () => {
     expect(screen.queryByText('Buy more, save more:')).toBeNull();
   });
 
+  it('shows the VAT included in the total', () => {
+    cachedConfigs.payment = { ...cachedConfigs.payment, vatRate: 0.23 };
+    renderWithNextIntl(<CheckoutPage />);
+
+    // 90 including 23% VAT holds 90 x 0.23 / 1.23 = 16.83 of VAT.
+    expect(screen.getByText(/Inc\. VAT .*16\.83.*\(23%\)/)).toBeInTheDocument();
+  });
+
   it('is not found when the village does not sell credits', () => {
     cachedConfigs.credit = { enabled: false };
     cachedConfigs.fundraiser = { enabled: false };

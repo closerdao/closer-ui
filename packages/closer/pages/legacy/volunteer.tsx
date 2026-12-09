@@ -13,6 +13,7 @@ import { GeneralConfig, VolunteerConfig } from '../../types';
 import { PageMetaOverride } from '../../types/page';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import {
   fetchPageMetaOverride,
   resolvePageMeta,
@@ -34,14 +35,13 @@ const VolunteerOpportunitiesPage = ({ pageMeta }: Props) => {
     volunteerConfig && volunteerConfig?.enabled === true;
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const minStayWeeks = Math.round(
     (volunteerConfig?.volunteeringMinStay ?? 28) / 7,
   );
 
   const meta = resolvePageMeta(pageMeta, {
-    title: `${t('volunteers_page_title')} - ${PLATFORM_NAME}`,
+    title: formatPageTitle(t('volunteers_page_title'), PLATFORM_NAME),
     description: `Join ${PLATFORM_NAME} as a volunteer. Contribute to regenerative community building and gain hands-on experience.`,
   });
   const title = resolveBlockText(meta.title, t);

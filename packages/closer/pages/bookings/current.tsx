@@ -10,7 +10,9 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 interface Props {
@@ -20,8 +22,7 @@ interface Props {
 const CurrentBookings = ({ bookingConfig }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
   const { user } = useAuth();
 
   const loadTime = Date.now();
@@ -29,7 +30,7 @@ const CurrentBookings = ({ bookingConfig }: Props) => {
   const threeDaysAgo = new Date(loadTime - 3 * dayAsMs);
   const inSevenDays = new Date(loadTime + 7 * dayAsMs);
 
-  if (!user || !user.roles.includes('space-host')) {
+  if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
   }
 

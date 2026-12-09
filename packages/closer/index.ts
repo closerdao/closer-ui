@@ -139,7 +139,6 @@ export { default as VillagePage } from './pages/villages/[slug]/index';
 export { default as EditVillagePage } from './pages/villages/[slug]/edit';
 export { default as VillageQuestionsPage } from './pages/villages/[slug]/tell-us-more';
 export { default as LaunchVillagePage } from './pages/village/launch';
-export { default as DeployQueuePage } from './pages/dashboard/deploy-queue/index';
 export { default as AmbassadorBadge } from './components/AmbassadorBadge';
 export { default as RoleTag, getRoleTagKey } from './components/RoleTag';
 export { default as CommunityMap } from './components/CommunityMap';
@@ -314,8 +313,9 @@ export * from './types/';
 export { default as LocaleMessagesNextIntlBridge } from './components/LocaleMessagesNextIntlBridge';
 export { default as configCached } from './configCached';
 export { cdn } from './utils/cdn';
-export { appGetInitialPropsWithMessages } from './utils/appLocaleMessages.helpers';
 export { getCachedConfig } from './utils/cachedConfig.helpers';
+export { isFeatureEnabled, isFeatureEnvEnabled } from './utils/featureRegistry';
+export { formatPageTitle, resolvePlatformName } from './utils/platformName';
 export {
   buildMergedConfig,
   mergePaymentValueWithBookingCurrencyFallback,

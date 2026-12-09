@@ -25,8 +25,9 @@ import { useAuth } from '../../contexts/auth';
 import { useNewsletter } from '../../contexts/newsletter';
 import { WalletDispatch } from '../../contexts/wallet';
 import { walletLogin, walletNonce } from '../../utils/auth';
-import { getRedirectUrl } from '../../utils/auth.helpers';
+import { getRedirectUrl, getSignupRedirectUrl } from '../../utils/auth.helpers';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   createTurnstileHandlers,
   isTurnstileSubmitEnabled,
@@ -52,8 +53,7 @@ const SparkleTwinkle = ({
 
 const Login = () => {
   const t = useTranslations();
-  const isWeb3WalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWeb3WalletEnabled = isFeatureEnvEnabled('web3Wallet');
   const { signMessage, connectWallet } = useContext(WalletDispatch);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
@@ -127,13 +127,7 @@ const Login = () => {
   ]);
 
   const redirectToSettings = () => {
-    if (source) {
-      router.push(
-        `${decodeURIComponent(back as string)}&source=${source}` || '/settings',
-      );
-      return;
-    }
-    router.push(back ? `${decodeURIComponent(back as string)}` : '/settings');
+    router.push(getSignupRedirectUrl(back, source));
   };
 
   useEffect(() => {

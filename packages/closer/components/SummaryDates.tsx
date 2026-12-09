@@ -17,6 +17,7 @@ import { buildStayCreateListingHref } from '../utils/stayRouting.helpers';
 import { checkStayListingAvailability } from '../utils/stays.api';
 import { IconHome } from './BookingIcons';
 import Counter from './Counter';
+import { getDateInZone } from './DateTimePicker/dateTimePicker.utils';
 import ListingDateSelector from './ListingDateSelector';
 import { Button } from './ui';
 import HeadingRow from './ui/HeadingRow';
@@ -179,7 +180,11 @@ const SummaryDates = ({
       );
 
       setHourAvailability(
-        getLocalTimeAvailability(availability ?? [], TIME_ZONE),
+        getLocalTimeAvailability(
+          availability ?? [],
+          TIME_ZONE,
+          String(getDateInZone(startDate, TIME_ZONE)),
+        ),
       );
     })();
   }, [

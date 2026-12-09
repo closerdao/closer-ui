@@ -40,6 +40,7 @@ import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
 import { loadListings } from '../../utils/listings';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import {
   ResidencyListParams,
   approveResidency,
@@ -115,8 +116,7 @@ const ResidenciesPage = () => {
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
   const residencyConfig = getCachedConfig('residency');
   const paymentConfig = getCachedConfig('payment');
-  const platformName =
-    generalConfig?.platformName || defaultConfig?.platformName || '';
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const currency = String(paymentConfig?.fiatCur || 'EUR');
 
   /**
@@ -385,7 +385,7 @@ const ResidenciesPage = () => {
   return (
     <div className="mx-auto max-w-screen-lg px-4 sm:px-6">
       <Head>
-        <title>{`${pageTitle} - ${platformName}`}</title>
+        <title>{formatPageTitle(pageTitle, platformName)}</title>
       </Head>
 
       <main className="pb-24 pt-6">

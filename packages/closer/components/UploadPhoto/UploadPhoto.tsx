@@ -22,6 +22,7 @@ interface Props {
   className?: string;
   isPrompt?: boolean;
   allowDelete?: boolean;
+  multiple?: boolean;
 }
 
 const UploadPhoto: FC<Props> = ({
@@ -34,6 +35,7 @@ const UploadPhoto: FC<Props> = ({
   className,
   isPrompt = false,
   allowDelete = false,
+  multiple = true,
 }) => {
   const t = useTranslations();
   const { isAuthenticated, user, refetchUser } = useAuth();
@@ -70,6 +72,8 @@ const UploadPhoto: FC<Props> = ({
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
+      // A single-file dropzone rejects every file when several are dropped.
+      if (!acceptedFiles.length) return;
       setErrors(null);
       setLoading(true);
 
@@ -86,16 +90,12 @@ const UploadPhoto: FC<Props> = ({
         const photoIds = await Promise.all(uploadPromises);
 
         if (model && id) {
-          // Every `model` caller (user, project, volunteer) has a single
-          // ObjectId `photo` field. Non-admin writes are validated by the API's
-          // safeWrite, which rejects a one-element array for an id field.
-          const data = {
-            photo: photoIds.length === 1 ? photoIds[0] : photoIds,
-          };
+          // Every `model` caller (user, project, volunteer) is a single-file dropzone with one `photo` id.
+          const photo = photoIds[0];
           if (model === 'user') {
-            await updateMe(data as UserUpdate);
+            await updateMe({ photo } as UserUpdate);
           } else {
-            await updateModelPhoto(model, id, data.photo);
+            await updateModelPhoto(model, id, photo);
           }
         }
 
@@ -122,7 +122,7 @@ const UploadPhoto: FC<Props> = ({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    multiple: isUserPhoto ? false : true,
+    multiple: multiple && !isUserPhoto,
   });
 
   if (!isAuthenticated) {

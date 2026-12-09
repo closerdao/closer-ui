@@ -18,6 +18,7 @@ import {
   useConfig,
   usePlatform,
 } from 'closer';
+import { resolvePlatformName } from 'closer';
 import { useFaqs } from 'closer/hooks/useFaqs';
 import { parseMessageFromError } from 'closer/utils/common';
 import { loadListings } from 'closer/utils/listings';
@@ -112,13 +113,14 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
   );
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   return (
     <div>
       <Head>
-        <title>{`Welcome to ${PLATFORM_NAME}!`}</title>
+        <title>
+          {PLATFORM_NAME ? `Welcome to ${PLATFORM_NAME}!` : 'Welcome!'}
+        </title>
         <meta name="description" content="School of Ecological Imagination" />
       </Head>
       <section className="w-[100vw] md:w-[calc(100vw+16px)] -mx-4 absolute -top-2 overflow-hidden md:left-0 h-[400px] md:h-[calc(100vh-60px)] md:min-w-[100vw] md:min-h-[calc(100vh-60px)] bg-accent-alt mb-8 md:mb-[calc(100vh-60px)] 1-100">

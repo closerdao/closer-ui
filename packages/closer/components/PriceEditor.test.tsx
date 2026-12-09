@@ -14,10 +14,12 @@ const [FIRST_CURRENCY, SECOND_CURRENCY] = CURRENCIES_WITH_LABELS.map(
 const Host = ({
   initial = {},
   fixedCurrency = null,
+  keepStoredCurrency = false,
   onEmit,
 }: {
   initial?: { val?: number; cur?: string };
   fixedCurrency?: string | null;
+  keepStoredCurrency?: boolean;
   onEmit?: (next: any) => void;
 }) => {
   const [price, setPrice] = useState<any>(initial);
@@ -25,6 +27,7 @@ const Host = ({
     <PriceEditor
       value={{ val: price.val, cur: price.cur }}
       fixedCurrency={fixedCurrency}
+      keepStoredCurrency={keepStoredCurrency}
       onChange={(next: any) => {
         setPrice(next);
         onEmit?.(next);
@@ -70,6 +73,43 @@ describe('PriceEditor', () => {
     );
 
     expect(onEmit).toHaveBeenCalledTimes(1);
+    expect(onEmit).toHaveBeenCalledWith({ val: 5, cur: FIRST_CURRENCY });
+  });
+
+  it('shows a stored off-currency price until the amount is edited', () => {
+    const onEmit = jest.fn();
+    render(
+      <Host
+        initial={{ val: 5, cur: 'carrots' }}
+        fixedCurrency={FIRST_CURRENCY}
+        keepStoredCurrency
+        onEmit={onEmit}
+      />,
+    );
+
+    const input = screen.getByRole('textbox');
+    expect(screen.getByText('carrots')).toBeInTheDocument();
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onEmit).not.toHaveBeenCalled();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '6' } });
+    expect(onEmit).toHaveBeenLastCalledWith({ val: 6, cur: FIRST_CURRENCY });
+    expect(screen.queryByText('carrots')).not.toBeInTheDocument();
+  });
+
+  it('fills in the fixed currency when a kept price was stored without one', () => {
+    const onEmit = jest.fn();
+    render(
+      <Host
+        initial={{ val: 5 }}
+        fixedCurrency={FIRST_CURRENCY}
+        keepStoredCurrency
+        onEmit={onEmit}
+      />,
+    );
+
     expect(onEmit).toHaveBeenCalledWith({ val: 5, cur: FIRST_CURRENCY });
   });
 

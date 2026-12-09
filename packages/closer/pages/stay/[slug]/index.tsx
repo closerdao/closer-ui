@@ -20,6 +20,8 @@ import VolunteerApplicationDetail from '../../../components/VolunteerApplication
 import BookingSurface, {
   BookingSectionEyebrow,
 } from '../../../components/booking/bookingSurface';
+import CryptoPaymentClaimForm from '../../../components/booking/cryptoPaymentClaimForm';
+import CryptoPaymentClaimsPanel from '../../../components/booking/hostActions/cryptoPaymentClaimsPanel';
 import HostChangeHint from '../../../components/booking/hostActions/hostChangeHint';
 import HostReasonModal from '../../../components/booking/hostActions/hostReasonModal';
 import StayHostActions, {
@@ -58,7 +60,7 @@ import {
   VolunteerOpportunity,
 } from '../../../types';
 import { FoodOption } from '../../../types/food';
-import type { Stay } from '../../../types/stay';
+import type { CryptoPaymentClaim, Stay } from '../../../types/stay';
 import { formatAssignedUnits } from '../../../utils/assignedUnits.helpers';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import {
@@ -80,6 +82,7 @@ import { fetchBooking } from '../../../utils/bookings';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchProjects, fetchVolunteer } from '../../../utils/community';
 import { fetchEvent } from '../../../utils/events';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
 import { fetchListing } from '../../../utils/listings';
 import {
@@ -87,6 +90,7 @@ import {
   resolveLegacyListingStaySlugRedirect,
 } from '../../../utils/stayRouting.helpers';
 import {
+  FIAT_EPSILON,
   accommodationTokenTotalFromPriceLock,
   approveStayModification,
   approveStayRequest,
@@ -101,6 +105,7 @@ import {
   formatStakeNights,
   formatStayMoney,
   getStay,
+  isStayCollectingRemainingFiat,
   rejectStayRequest,
   splitStayAdjustment,
   updateStayOptions,
@@ -152,8 +157,7 @@ const StayBookingSummaryContent = ({
   const config = useConfig();
   const timeZone = generalConfig?.timeZone || config.DEFAULT_TIMEZONE;
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const { isAuthenticated, user } = useAuth();
   const isSpaceHost = user?.roles.includes('space-host');
@@ -414,22 +418,29 @@ const StayBookingSummaryContent = ({
     return null;
   }, [status, bookingView]);
 
-  const syncBookingFromServer = async () => {
+  const fiatOwed = computeFiatOwedMoney(bookingView as unknown as Stay);
+  const cryptoClaims = (bookingView?.cryptoPaymentClaims ?? []).filter(
+    (claim): claim is CryptoPaymentClaim => Boolean(claim),
+  );
+  // Status only: the API takes claims in checkout statuses, never on a paid stay's held change.
+  const canClaimCryptoPayment =
+    isStayCollectingRemainingFiat({ status } as Pick<Stay, 'status'>) &&
+    fiatOwed.val > FIAT_EPSILON;
+
+  const refreshStayFromServer = async () => {
     refetchHostNotes();
-    try {
-      const fresh = await getStay(_id);
-      const freshBooking = fresh as unknown as Booking;
-      setLiveBooking((prev) => ({
-        ...freshBooking,
-        guests: freshBooking.guests ?? prev?.guests ?? booking?.guests ?? [],
-      }));
-      setStatus(fresh.status);
-      refetchCharges();
-      refetchHostChanges();
-    } catch (error) {
-      console.error(error);
-    }
+    const fresh = await getStay(_id);
+    const freshBooking = fresh as unknown as Booking;
+    setLiveBooking((prev) => ({
+      ...freshBooking,
+      guests: freshBooking.guests ?? prev?.guests ?? booking?.guests ?? [],
+    }));
+    setStatus(fresh.status);
+    refetchCharges();
+    refetchHostChanges();
   };
+  const syncBookingFromServer = () =>
+    refreshStayFromServer().catch((error) => console.error(error));
 
   const createdFormatted = dayjs(created).format('DD/MM/YYYY HH:mm A');
 
@@ -678,6 +689,25 @@ const StayBookingSummaryContent = ({
                 </Button>
               )}
             </BookingSurface>
+          )}
+
+          {isStayOwner && (
+            <CryptoPaymentClaimForm
+              stayId={_id}
+              claims={cryptoClaims}
+              canSubmit={canClaimCryptoPayment}
+              onSubmitted={refreshStayFromServer}
+            />
+          )}
+
+          {canManageBooking && (
+            <CryptoPaymentClaimsPanel
+              stayId={_id}
+              claims={cryptoClaims}
+              currency={fiatOwed.cur}
+              isAdmin={isAdmin}
+              onDone={syncBookingFromServer}
+            />
           )}
 
           {bookingView?.adminBookingReason && (

@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import { useIsTdfApp } from '../hooks/useConfig';
 import { Review } from '../types/review';
 import { resolveBlockText } from '../utils/blockI18n';
 import { renderLinkedText } from '../utils/simpleFormattedText';
 import Heading from './ui/Heading';
 
-export const DEFAULT_REVIEWS_LIST: Review[] = [
+// TDF's own guest testimonials; other villages show none until they add their own.
+const TDF_REVIEWS: Review[] = [
   {
     screenname: 'Daria',
     copy: 'TDF feels like a healing sanctuary in connection with nature — a meeting point for deep thinkers, change-makers and rebels. Most of all, it feels like home.',
@@ -66,9 +68,10 @@ const Reviews = ({
   limit = 3,
 }: ReviewsProps) => {
   const t = useTranslations();
+  const isTdf = useIsTdfApp();
   const sourceReviews = useMemo(
-    () => (reviews && reviews.length > 0 ? reviews : DEFAULT_REVIEWS_LIST),
-    [reviews],
+    () => (reviews && reviews.length > 0 ? reviews : isTdf ? TDF_REVIEWS : []),
+    [reviews, isTdf],
   );
   const [activeReviews, setReviewsList] = useState<Review[]>(
     shuffle ? [] : sourceReviews,

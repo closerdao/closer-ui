@@ -27,14 +27,19 @@ import {
   getScheduleMonthAmountDue,
 } from '../../../../utils/financeApplicationMonthlyDue';
 import {
+  getFinanceOverdueSince,
+  getFinanceScheduleRowStatus,
+  getFinanceScheduleRows,
   getNextPaymentAmountForFinance,
   getNextPaymentDueDateForFinance,
+  isFinanceDepositDue,
 } from '../../../../utils/financeApplicationScheduleHelpers';
 import {
   getFinanceRepaymentProgress,
   getFinanceTotalRepayable,
 } from '../../../../utils/financeApplicationTotals';
 import { loadFinanceApplication } from '../../../../utils/financeApplications';
+import { financeChargeMethodLabelKey } from '../../../../utils/financeApplyPayment';
 import {
   getFinanceCancellationSummary,
   isFinanceApplicationCancelled,
@@ -42,6 +47,7 @@ import {
 import {
   financeApplicationStatusBadgeVariant,
   financeApplicationStatusLabelKey,
+  paymentScheduleRowBadgeVariant,
   paymentScheduleRowStatusLabelKey,
 } from '../../../../utils/orderStatusBadge';
 import { getPlatformDefaultCurrency } from '../../../../utils/saleCurrency';
@@ -49,20 +55,6 @@ import {
   FinanceDistributionRequest,
   distributeFinanced,
 } from '../../../../utils/token.api';
-
-const getScheduleRows = (
-  paymentsScheduled: FinanceApplication['paymentsScheduled'],
-) => {
-  return Object.entries(paymentsScheduled || {})
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, value]) => ({
-      month,
-      status: value.status,
-      amountDue: value.amountDue,
-      amountPaid: value.amountPaid,
-      paymentDate: value.paymentDate ? new Date(value.paymentDate) : null,
-    }));
-};
 
 // Old Monerium charges store the value as text; a bare charge id has none.
 const chargeAmount = (charge: any): number | null => {
@@ -123,7 +115,7 @@ const FinancedApplicationDetailPage = () => {
   }, [applicationId, user?._id]);
 
   const paymentScheduleRows = useMemo(
-    () => getScheduleRows(application?.paymentsScheduled || {}),
+    () => getFinanceScheduleRows(application?.paymentsScheduled),
     [application?.paymentsScheduled],
   );
   const monthlyInstallmentDue = useMemo(
@@ -140,6 +132,8 @@ const FinancedApplicationDetailPage = () => {
   const nextPaymentAmount = application
     ? getNextPaymentAmountForFinance(application)
     : 0;
+  const isDepositDue = application ? isFinanceDepositDue(application) : false;
+  const overdueSince = application ? getFinanceOverdueSince(application) : null;
   const totalRepayable = useMemo(
     () => getFinanceTotalRepayable(application),
     [application],
@@ -169,6 +163,12 @@ const FinancedApplicationDetailPage = () => {
       default:
         return status || '-';
     }
+  };
+  const chargeMethodLabel = (
+    charge: Parameters<typeof financeChargeMethodLabelKey>[0],
+  ) => {
+    const key = financeChargeMethodLabelKey(charge);
+    return key ? t(key) : charge.method || '-';
   };
   const tokensAccrued = application?.tokensAccrued || 0;
   const tokensDistributed = application?.tokensDistributed || 0;
@@ -270,10 +270,14 @@ const FinancedApplicationDetailPage = () => {
           ) : (
             <>
               <Card className="flex flex-col gap-4">
-                {nextPaymentDate ? (
+                {nextPaymentDate || isDepositDue ? (
                   <div className="flex flex-col gap-1 border-b pb-4">
                     <p className="card-feature">
-                      {t('token_financed_next_payment_due')}
+                      {t(
+                        isDepositDue
+                          ? 'token_financed_down_payment_due'
+                          : 'token_financed_next_payment_due',
+                      )}
                     </p>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                       <p className="text-2xl font-bold">
@@ -283,9 +287,18 @@ const FinancedApplicationDetailPage = () => {
                           intlLocale,
                         )}
                       </p>
-                      <p className="text-base">
-                        {formatDate(nextPaymentDate, intlLocale)}
-                      </p>
+                      {isDepositDue ? null : (
+                        <div className="flex items-center gap-2">
+                          <p className="text-base">
+                            {formatDate(nextPaymentDate, intlLocale)}
+                          </p>
+                          {overdueSince ? (
+                            <Badge variant="destructive">
+                              {t('payment_schedule_row_overdue')}
+                            </Badge>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : null}
@@ -412,6 +425,12 @@ const FinancedApplicationDetailPage = () => {
                     </p>
                     <p className="text-sm">{tokensAccrued}</p>
                   </div>
+                  {tokensAccrued === 0 &&
+                  !isFinanceApplicationCancelled(application) ? (
+                    <p className="text-xs text-gray-600">
+                      {t('token_sales_dashboard_financed_tokens_accrued_hint')}
+                    </p>
+                  ) : null}
                   <div className="flex items-center justify-between gap-3">
                     <p className="card-feature">
                       {t('token_sales_dashboard_financed_tokens_distributed')}
@@ -467,49 +486,51 @@ const FinancedApplicationDetailPage = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {paymentScheduleRows.map((row) => (
-                        <tr
-                          key={row.month}
-                          className="border-b border-gray-100"
-                        >
-                          <td className="p-3 text-sm font-medium">
-                            {row.month}
-                          </td>
-                          <td className="p-3">
-                            <Badge
-                              variant={
-                                row.status === 'paid' ? 'default' : 'secondary'
-                              }
-                            >
-                              {t(
-                                paymentScheduleRowStatusLabelKey(
-                                  row.status === 'paid' ? 'paid' : 'pending',
+                      {paymentScheduleRows.map((row) => {
+                        const rowStatus = getFinanceScheduleRowStatus(
+                          application,
+                          row,
+                        );
+                        return (
+                          <tr
+                            key={row.month}
+                            className="border-b border-gray-100"
+                          >
+                            <td className="p-3 text-sm font-medium">
+                              {row.month}
+                            </td>
+                            <td className="p-3">
+                              <Badge
+                                variant={paymentScheduleRowBadgeVariant(
+                                  rowStatus,
+                                )}
+                              >
+                                {t(paymentScheduleRowStatusLabelKey(rowStatus))}
+                              </Badge>
+                            </td>
+                            <td className="p-3 text-sm tabular-nums">
+                              {formatIsoFiatAmount(
+                                getScheduleMonthAmountDue(
+                                  row,
+                                  monthlyInstallmentDue,
                                 ),
+                                platformCurrency,
+                                intlLocale,
                               )}
-                            </Badge>
-                          </td>
-                          <td className="p-3 text-sm tabular-nums">
-                            {formatIsoFiatAmount(
-                              getScheduleMonthAmountDue(
-                                row,
-                                monthlyInstallmentDue,
-                              ),
-                              platformCurrency,
-                              intlLocale,
-                            )}
-                          </td>
-                          <td className="p-3 text-sm tabular-nums">
-                            {formatIsoFiatAmount(
-                              Number(row.amountPaid || 0),
-                              platformCurrency,
-                              intlLocale,
-                            )}
-                          </td>
-                          <td className="p-3 text-sm">
-                            {formatDate(row.paymentDate, intlLocale)}
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="p-3 text-sm tabular-nums">
+                              {formatIsoFiatAmount(
+                                Number(row.amountPaid || 0),
+                                platformCurrency,
+                                intlLocale,
+                              )}
+                            </td>
+                            <td className="p-3 text-sm">
+                              {formatDate(row.paymentDate, intlLocale)}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -556,7 +577,7 @@ const FinancedApplicationDetailPage = () => {
                               {formatDate(charge?.date, intlLocale)}
                             </td>
                             <td className="p-3 text-sm">
-                              {charge?.method || '-'}
+                              {chargeMethodLabel(charge)}
                             </td>
                             <td className="p-3">
                               <Badge

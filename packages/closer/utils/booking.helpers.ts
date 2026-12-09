@@ -25,142 +25,16 @@ import type {
   StayDateEditPlanParams,
   StayEditDateBounds,
 } from '../types/stay';
-import { parseMessageFromError } from './common';
 import { priceFormat } from './helpers';
 import {
   accommodationTokenTotalFromPriceLock,
   claimStayAsFriend,
   inferPaymentChoiceFromStay,
-  stakeStayTokens,
 } from './stays.api';
 
 const DEFAULT_TIMEZONE = 'Europe/Berlin';
 
-const STAKING_VERIFICATION_FAILED_MESSAGE =
-  'Token staking could not be verified. Please try again or contact support if the issue persists.';
-
-export const ON_CHAIN_SYNC_TRANSACTION_ID = 'existing';
-
-export const UNSYNCED_ON_CHAIN_TOKEN_STAKE_MESSAGE =
-  'Your tokens are staked on the blockchain but this booking is not updated yet. Please refresh the page and try again.';
-
 const ACCOMMODATION_EPSILON = 0.005;
-
-type TokenPaymentSyncResult =
-  | {
-      success: true;
-      error: null;
-      booking?: { status?: string };
-    }
-  | {
-      success: null;
-      error: string;
-      booking?: undefined;
-    };
-
-async function confirmTokenPaymentWithServer(
-  bookingId: string,
-  transactionId: string,
-): Promise<TokenPaymentSyncResult> {
-  try {
-    const { booking, verified } = await stakeStayTokens(
-      bookingId,
-      transactionId,
-    );
-    if (!verified) {
-      return {
-        success: null,
-        error: STAKING_VERIFICATION_FAILED_MESSAGE,
-      };
-    }
-    return {
-      success: true,
-      error: null,
-      booking,
-    };
-  } catch (err) {
-    const message = parseMessageFromError(err);
-    return {
-      success: null,
-      error: message || 'Failed to confirm token payment with server',
-    };
-  }
-}
-
-export async function syncTokenPaymentFromChain(
-  bookingId: string,
-): Promise<TokenPaymentSyncResult> {
-  return confirmTokenPaymentWithServer(bookingId, ON_CHAIN_SYNC_TRANSACTION_ID);
-}
-
-type OnChainContractCheck = () => Promise<{ success?: boolean } | undefined>;
-
-export async function hasOnChainAccommodationStake(
-  checkContract?: OnChainContractCheck,
-): Promise<boolean> {
-  if (!checkContract) {
-    return false;
-  }
-  const onChain = await checkContract();
-  return Boolean(onChain?.success);
-}
-
-export type OnChainTokenStakeSyncOutcome = 'synced' | 'blocked' | 'unchanged';
-
-export async function reconcileOnChainTokenStakeSync({
-  bookingId,
-  checkContract,
-  refetchBooking,
-}: {
-  bookingId: string;
-  checkContract?: OnChainContractCheck;
-  refetchBooking?: () => Promise<{ status?: string } | undefined>;
-}): Promise<OnChainTokenStakeSyncOutcome> {
-  const syncResult = await syncTokenPaymentFromChain(bookingId);
-  if (syncResult.success) {
-    if (refetchBooking) {
-      await refetchBooking();
-    }
-    return 'synced';
-  }
-
-  if (isUnsyncedOnChainTokenStakeError(syncResult.error || '')) {
-    return 'blocked';
-  }
-
-  let statusAfterSync: string | undefined;
-  if (refetchBooking) {
-    const updatedBooking = await refetchBooking();
-    statusAfterSync = updatedBooking?.status;
-  }
-
-  if (statusAfterSync === 'tokens-staked') {
-    return 'synced';
-  }
-
-  if (statusAfterSync && statusAfterSync !== 'confirmed') {
-    return 'unchanged';
-  }
-
-  if (!checkContract) {
-    return 'unchanged';
-  }
-
-  const onChain = await checkContract();
-  if (onChain?.success) {
-    return 'blocked';
-  }
-
-  return 'unchanged';
-}
-
-export function isUnsyncedOnChainTokenStakeError(message: string): boolean {
-  return (
-    message === UNSYNCED_ON_CHAIN_TOKEN_STAKE_MESSAGE ||
-    message.includes('staked on the blockchain but this booking') ||
-    message.includes('charge record could not be created')
-  );
-}
 
 export const resolveCheckoutFiatTotal = ({
   residualFiatAfterTokenStake,
@@ -893,7 +767,8 @@ export const getDateStringWithoutTimezone = (
   time: string | null,
 ) => {
   if (!dateOnly || !time) return null;
-  return dayjs(`${dateOnly} ${time}`).format('YYYY-MM-DD HH:mm');
+  // UTC has no clock change, so the picked hour stays as typed; 24:00 rolls over.
+  return dayjs.utc(`${dateOnly}T${time}`).format('YYYY-MM-DD HH:mm');
 };
 
 export const getTimeOptions = (
@@ -918,13 +793,23 @@ export const getTimeOptions = (
 export const getLocalTimeAvailability = (
   availability: { hour: string; isAvailable: boolean }[],
   timeZone: string | undefined,
+  day: string,
 ) => {
   return availability?.map((time) => {
-    const [hours, minutes] = time?.hour?.split(':').map(Number) || [0, 0];
-    const utcDate = dayjs.utc().hour(hours).minute(minutes).second(0);
-    const localTime = utcDate.tz(timeZone || 'UTC').format('HH:mm');
+    // The UTC label may fall on the day before or after the booked one.
+    const local = [-1, 0, 1]
+      .map((shift) =>
+        dayjs
+          .utc(`${day}T${time.hour}`)
+          .add(shift, 'day')
+          .tz(timeZone || 'UTC'),
+      )
+      .find((date) => date.format('YYYY-MM-DD') === day);
 
-    return { hour: localTime, isAvailable: time.isAvailable };
+    return {
+      hour: local?.format('HH:mm') ?? '',
+      isAvailable: time.isAvailable,
+    };
   });
 };
 
@@ -1482,3 +1367,11 @@ export const CANCELLED_BOOKING_VISIBLE_DAYS = 3;
 
 export const isHourlyListing = (listing: Pick<Listing, 'priceDuration'>) =>
   listing.priceDuration === 'hour';
+
+// Matches the API's booking hostList: space-hosts and admins see every booking.
+export const canSeeAllBookings = (
+  user: { roles?: string[] } | null | undefined,
+): boolean =>
+  Boolean(
+    user?.roles?.includes('space-host') || user?.roles?.includes('admin'),
+  );

@@ -15,6 +15,8 @@ import {
   Spinner,
 } from '../../components/ui';
 
+import { utils } from 'ethers';
+import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { MIN_CELO_FOR_GAS, TOKEN_SALE_STEPS } from '../../constants';
@@ -28,7 +30,9 @@ import { TokenSale } from '../../types/api';
 import { parseMessageFromError } from '../../utils/common';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
 import { formatIntlNumberTwoDecimals } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { confirmTokenSale } from '../../utils/sales';
 import { trackTokenPurchaseOnce } from '../../utils/tokenPurchaseAnalytics';
 import {
@@ -46,8 +50,7 @@ interface Props {
 const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const router = useRouter();
   const { tokens: tokensQuery, saleId: saleIdQuery } = router.query;
 
@@ -93,20 +96,23 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
 
   useSalePaidRedirect();
 
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const config = useConfig() || {};
   const reserveToken = getReserveTokenDisplay(config);
   const {
     buyTokens,
-    getTotalCost,
+    getTotalCostWei,
     isCeurApproved,
     approveCeur,
     isPending,
     isConfigReady,
   } = useBuyTokens();
-  const [total, setTotal] = useState<number>(0);
+  const [costWei, setCostWei] = useState<string | null>(null);
+  const total = useMemo(
+    () => (costWei ? Number(utils.formatEther(costWei)) : 0),
+    [costWei],
+  );
   const [isApproved, setIsApproved] = useState<boolean>(false);
 
   const { isAuthenticated, isLoading } = useAuth();
@@ -199,8 +205,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       return;
     }
     (async () => {
-      const totalCost = await getTotalCost(tokensForCheckout);
-      setTotal(totalCost);
+      setCostWei(await getTotalCostWei(tokensForCheckout));
       const isAllowanceSufficient = await isCeurApproved(tokensForCheckout);
       setIsApproved(isAllowanceSufficient);
     })();
@@ -208,7 +213,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
 
   useEffect(() => {
     if (tokensForCheckout) return;
-    setTotal(0);
+    setCostWei(null);
     setIsApproved(false);
   }, [tokensForCheckout]);
 
@@ -221,7 +226,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   };
 
   const handleApprovalTx = async () => {
-    if (!showCheckoutActions || !tokensForCheckout) return;
+    if (!showCheckoutActions || !tokensForCheckout || !costWei) return;
     setWeb3Error(null);
     setApiError(null);
     setIsMetamaskLoading(true);
@@ -236,7 +241,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       point: tokenPoint,
     });
 
-    const { success, errorCode, userMessage } = await approveCeur(total);
+    const { success, errorCode, userMessage } = await approveCeur(costWei);
     if (success) {
       setIsApproved(true);
       void logMetric({
@@ -410,7 +415,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     );
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
@@ -418,9 +423,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     return (
       <>
         <Head>
-          <title>{`
-        ${t('token_sale_heading_checkout')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+          <title>
+            {formatPageTitle(
+              t('token_sale_heading_checkout'),
+              t('token_sale_public_sale_announcement'),
+              PLATFORM_NAME,
+            )}
+          </title>
         </Head>
         <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex justify-center pt-24">
           <Spinner />
@@ -433,9 +442,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     return (
       <>
         <Head>
-          <title>{`
-        ${t('token_sale_heading_checkout')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+          <title>
+            {formatPageTitle(
+              t('token_sale_heading_checkout'),
+              t('token_sale_public_sale_announcement'),
+              PLATFORM_NAME,
+            )}
+          </title>
         </Head>
         <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex justify-center pt-24">
           <Spinner />
@@ -451,9 +464,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   return (
     <>
       <Head>
-        <title>{`
-        ${t('token_sale_heading_checkout')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('token_sale_heading_checkout'),
+            t('token_sale_public_sale_announcement'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">
@@ -615,6 +632,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       </div>
     </>
   );
+};
+
+TokenSaleCheckoutPage.getInitialProps = async ({ res }: NextPageContext) => {
+  if (res && !isFeatureEnvEnabled('tokenSale')) {
+    res.statusCode = 404;
+  }
+  return {};
 };
 
 export default TokenSaleCheckoutPage;

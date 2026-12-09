@@ -15,6 +15,7 @@ import rbacDefaultConfig, {
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { BookingConfig } from '../../types/api';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const RBACPage = () => {
@@ -34,23 +35,23 @@ const RBACPage = () => {
       } catch {
         return;
       }
-      await platform.config.getOne('booking', { force: true }).catch(() => {});
-      try {
-        await platform.config.getOne('rbac', { force: true });
-      } catch {
-        // no rbac doc yet — defaults only
-      }
+      // Read what getOne returns: findOne lags until the store re-renders.
+      const bookingDoc = await platform.config
+        .getOne('booking', { force: true })
+        .catch(() => null);
+      const rbacDoc = await platform.config
+        .getOne('rbac', { force: true })
+        .catch(() => null);
       if (cancelled) return;
-      const rbacDoc = platform.config.findOne('rbac');
-      const rbacValue = rbacDoc?.get?.('value')?.toJS?.() ?? null;
+      const rbacValue = rbacDoc?.results?.get?.('value')?.toJS?.() ?? null;
       setConfig(
         deepmerge.all([
           rbacDefaultConfig,
           ...(rbacValue ? [rbacValue] : []),
         ]) as RBACConfig,
       );
-      const bookingDoc = platform.config.findOne('booking');
-      const bookingValue = bookingDoc?.get?.('value')?.toJS?.() ?? null;
+      const bookingValue =
+        bookingDoc?.results?.get?.('value')?.toJS?.() ?? null;
       setBookingConfig(bookingValue);
     })();
     return () => {
@@ -109,8 +110,7 @@ const RBACPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [hasConfigUpdated, setHasConfigUpdated] = useState(false);
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   // Only admin can access this page
   if (!user || !user.roles.includes('admin')) {

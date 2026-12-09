@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { MIN_CELO_FOR_GAS } from '../../constants';
 import { useAuth } from '../../contexts/auth';
-import { WalletDispatch, WalletState } from '../../contexts/wallet';
+import { WalletState } from '../../contexts/wallet';
 import { useBookingSmartContract } from '../../hooks/useBookingSmartContract';
 import { useConfig } from '../../hooks/useConfig';
 import { useStakeConflict } from '../../hooks/useStakeConflict';
@@ -14,6 +14,7 @@ import { useStayCreditsEligibility } from '../../hooks/useStayCreditsEligibility
 import { useTokenAmountFormatter } from '../../hooks/useTokenAmountFormatter';
 import type { Stay, StayTokenStakePlan } from '../../types/stay';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   formatStakeBookingErrorForUi,
   isExistingStakeConflictError,
@@ -41,9 +42,11 @@ import {
   tokenBalanceToRequestedWei,
 } from '../../utils/stays.api';
 import Modal from '../Modal';
+import WalletConnectionStatus from '../WalletConnectionStatus';
 import { ErrorMessage, Information } from '../ui';
 import Button from '../ui/Button';
 import Heading from '../ui/Heading';
+import { StayStakeStatusCheck } from './StayStakeStatusCheck';
 import { StayQuoteFiatDiscountPreview } from './stayQuoteFiatDiscountPreview';
 import { StayTokenStakeAmountSummary } from './stayTokenStakeAmountSummary';
 import { StayTokenStakeBatchProgress } from './stayTokenStakeBatchProgress';
@@ -74,7 +77,6 @@ export function StayPaymentTokenCreditControls({
     useStayCreditsEligibility(stay);
   const { BLOCKCHAIN_DAO_TOKEN, BLOCKCHAIN_EXPLORER_URL } = useConfig() || {};
   const {
-    isWalletConnected,
     isWalletReady,
     account,
     library,
@@ -82,7 +84,6 @@ export function StayPaymentTokenCreditControls({
     balanceCeloAvailable,
     balanceNativeAvailable,
   } = useContext(WalletState);
-  const { connectWallet } = useContext(WalletDispatch);
 
   const [isStakeModalOpen, setIsStakeModalOpen] = useState(false);
   const [isVerifyingStake, setIsVerifyingStake] = useState(false);
@@ -119,7 +120,7 @@ export function StayPaymentTokenCreditControls({
   );
   const stayUsesTokens = stayUsesTokenAccommodation(stay);
   const canChangePaymentMethod = canChangeStayPaymentMethod(stay);
-  const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3Enabled = isFeatureEnvEnabled('web3Booking');
   const needsTokenStakeCompletion =
     showTokenCreditPaymentOptions &&
     isWeb3Enabled &&
@@ -246,7 +247,7 @@ export function StayPaymentTokenCreditControls({
     if (!showTokenCreditPaymentOptions) return;
     if (!canChangePaymentMethod) return;
     if (isSameDayTokenBooking) return;
-    if (!isWalletConnected || tokenAmountToApply <= 0) return;
+    if (!isWalletReady || tokenAmountToApply <= 0) return;
     if (isCreditsModalOpen) return;
     setBannerError(null);
 
@@ -282,7 +283,7 @@ export function StayPaymentTokenCreditControls({
   const handleResumeTokenStake = () => {
     if (!showTokenCreditPaymentOptions) return;
     if (isSameDayTokenBooking) return;
-    if (!isWalletConnected || tokensOwed <= 0) return;
+    if (!isWalletReady || tokensOwed <= 0) return;
     setBannerError(null);
     const nextStakePlan = buildStakePlan(stay);
     if (!nextStakePlan) {
@@ -306,10 +307,7 @@ export function StayPaymentTokenCreditControls({
 
   const handleStakeTokens = async () => {
     if (!stakePlan) return;
-    if (!isWalletConnected || !isWalletReady) {
-      setStakeModalError(t('bookings_using_crypto_connect_wallet'));
-      return;
-    }
+    if (!isWalletReady) return;
     if (isLowCeloForStake) {
       setStakeModalError(t('insufficient_celo_for_gas'));
       return;
@@ -625,75 +623,61 @@ export function StayPaymentTokenCreditControls({
       {!isStakeModalOpen && skippedStakeNightsNotice && (
         <Information className="mb-4">{skippedStakeNightsNotice}</Information>
       )}
+      <StayStakeStatusCheck
+        stay={stay}
+        disabled={isStakeModalOpen || isStaking || isVerifyingStake}
+        onChecked={onStaySynced}
+      />
       {showPaymentRow && (
         <div className="mt-5 flex flex-col gap-3">
           {!hasAlternativeAccommodationPayment ? (
             <>
               {isWeb3Enabled && tokenAccommodationVal > 0 && (
                 <>
-                  {isWalletConnected ? (
-                    <div
+                  {isWalletReady ? (
+                    <Button
                       title={
                         isSameDayTokenBooking
                           ? t('stay_create_same_day_tokens_not_supported')
                           : undefined
                       }
+                      onClick={() => void handleApplyTokens()}
+                      size="small"
+                      isFullWidth={false}
+                      isEnabled={
+                        canChangePaymentMethod &&
+                        tokenAmountToApply > 0 &&
+                        !isSameDayTokenBooking &&
+                        !isCreditsModalOpen &&
+                        !isPreparingTokenStake &&
+                        !isStaking &&
+                        !isVerifyingStake
+                      }
+                      isLoading={
+                        isPreparingTokenStake || isStaking || isVerifyingStake
+                      }
+                      className={`${compactPaymentButtonClass} self-start`}
                     >
-                      <Button
-                        onClick={() => void handleApplyTokens()}
-                        size="small"
-                        isFullWidth={false}
-                        isEnabled={
-                          canChangePaymentMethod &&
-                          tokenAmountToApply > 0 &&
-                          !isSameDayTokenBooking &&
-                          !isCreditsModalOpen &&
-                          !isPreparingTokenStake &&
-                          !isStaking &&
-                          !isVerifyingStake
-                        }
-                        isLoading={
-                          isPreparingTokenStake || isStaking || isVerifyingStake
-                        }
-                        className={compactPaymentButtonClass}
-                      >
-                        {t('stay_create_apply_tdf_button')}
-                      </Button>
-                    </div>
+                      {t('stay_create_apply_tdf_button')}
+                    </Button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => connectWallet?.()}
-                      className="text-sm text-accent underline text-left"
-                    >
-                      {t('stay_create_connect_wallet_link')}
-                    </button>
+                    <WalletConnectionStatus />
                   )}
                 </>
               )}
               {!stayUsesTokens ? (
-                <div
-                  className={
-                    applyCreditsDisabledExplanation
-                      ? 'w-full cursor-help'
-                      : 'w-full'
-                  }
-                  {...(applyCreditsDisabledExplanation
-                    ? { title: applyCreditsDisabledExplanation }
-                    : {})}
+                <Button
+                  onClick={openCreditsConfirmationModal}
+                  title={applyCreditsDisabledExplanation || undefined}
+                  variant="secondary"
+                  size="small"
+                  isFullWidth={false}
+                  isEnabled={isApplyCreditsEnabled}
+                  isLoading={isApplyingCredits}
+                  className={`${compactPaymentButtonClass} self-start ${applyCreditsDisabledExplanation ? 'cursor-help' : ''}`}
                 >
-                  <Button
-                    onClick={openCreditsConfirmationModal}
-                    variant="secondary"
-                    size="small"
-                    isFullWidth={false}
-                    isEnabled={isApplyCreditsEnabled}
-                    isLoading={isApplyingCredits}
-                    className={compactPaymentButtonClass}
-                  >
-                    {t('stay_create_apply_credits_button')}
-                  </Button>
-                </div>
+                  {t('stay_create_apply_credits_button')}
+                </Button>
               ) : (
                 canChangePaymentMethod && (
                   <button
@@ -718,37 +702,26 @@ export function StayPaymentTokenCreditControls({
           ) : (
             needsTokenStakeCompletion && (
               <>
-                {isWalletConnected ? (
-                  <div
+                {isWalletReady ? (
+                  <Button
                     title={
                       isSameDayTokenBooking
                         ? t('stay_create_same_day_tokens_not_supported')
                         : undefined
                     }
+                    onClick={handleResumeTokenStake}
+                    size="small"
+                    isFullWidth={false}
+                    isEnabled={
+                      !isSameDayTokenBooking && !isStaking && !isVerifyingStake
+                    }
+                    isLoading={isStaking || isVerifyingStake}
+                    className={`${compactPaymentButtonClass} self-start`}
                   >
-                    <Button
-                      onClick={handleResumeTokenStake}
-                      size="small"
-                      isFullWidth={false}
-                      isEnabled={
-                        !isSameDayTokenBooking &&
-                        !isStaking &&
-                        !isVerifyingStake
-                      }
-                      isLoading={isStaking || isVerifyingStake}
-                      className={compactPaymentButtonClass}
-                    >
-                      {t('stay_create_complete_token_stake_button')}
-                    </Button>
-                  </div>
+                    {t('stay_create_complete_token_stake_button')}
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => connectWallet?.()}
-                    className="text-sm text-accent underline text-left"
-                  >
-                    {t('stay_create_connect_wallet_link')}
-                  </button>
+                  <WalletConnectionStatus />
                 )}
               </>
             )
@@ -799,11 +772,7 @@ export function StayPaymentTokenCreditControls({
               stay={stay}
               appliedCredits={creditsAmountToApply}
             />
-            {creditsModalError && (
-              <div role="alert" aria-live="assertive">
-                <ErrorMessage error={creditsModalError} />
-              </div>
-            )}
+            {creditsModalError && <ErrorMessage error={creditsModalError} />}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button
                 variant="secondary"
@@ -859,6 +828,7 @@ export function StayPaymentTokenCreditControls({
               <p className="font-semibold text-gray-900 mb-2">
                 {t('wallet_connected_title')}
               </p>
+              <WalletConnectionStatus />
               <p className="text-gray-700">
                 {tokenExplorerUrl ? (
                   <a
@@ -904,11 +874,7 @@ export function StayPaymentTokenCreditControls({
                 isSwitchingToFiat={isRevertingTokenPayment}
               />
             ) : (
-              stakeModalError && (
-                <div role="alert" aria-live="assertive">
-                  <ErrorMessage error={stakeModalError} />
-                </div>
-              )
+              stakeModalError && <ErrorMessage error={stakeModalError} />
             )}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button
@@ -926,6 +892,7 @@ export function StayPaymentTokenCreditControls({
                 isFullWidth={false}
                 onClick={() => void handleStakeTokens()}
                 isEnabled={
+                  isWalletReady &&
                   !hasStakeConflict &&
                   !isLowCeloForStake &&
                   !isStaking &&

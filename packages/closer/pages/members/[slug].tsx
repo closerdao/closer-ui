@@ -44,12 +44,7 @@ import { useAuth } from '../../contexts/auth';
 import { User, UserLink } from '../../contexts/auth/types';
 import { usePlatform } from '../../contexts/platform';
 import { useAttendedEvents } from '../../hooks/useAttendedEvents';
-import {
-  BookingConfig,
-  CitizenshipConfig,
-  CohousingConfig,
-  GeneralConfig,
-} from '../../types/api';
+import { BookingConfig, GeneralConfig } from '../../types/api';
 import { UpcomingVisit, UserHome } from '../../types/userPlaces';
 import { getBearerToken } from '../../utils/authHeaders.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
@@ -57,6 +52,7 @@ import { cdn } from '../../utils/cdn';
 import { parseMessageFromError } from '../../utils/common';
 import { postMessage } from '../../utils/community';
 import { getUrlDisplayString } from '../../utils/display.helpers';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   createUserReport,
   fetchIsReported,
@@ -105,28 +101,19 @@ const MemberPage = ({
   bookingConfig,
 }: MemberPageProps) => {
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
-  const citizenshipConfig = getCachedConfig(
-    'citizenship',
-  ) as CitizenshipConfig | null;
-  const cohousingConfig = getCachedConfig(
-    'cohousing',
-  ) as CohousingConfig | null;
-  const eventsConfig = getCachedConfig('events') as {
-    enabled?: boolean;
-  } | null;
-
-  // Same config + env-flag pairs the menus gate on (memberMenuFeatureFlags).
-  const isBookingEnabled =
-    Boolean(bookingConfig?.enabled) &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
-  const isCitizenshipEnabled =
-    Boolean(citizenshipConfig?.enabled) &&
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true';
-  const isEventsEnabled = eventsConfig?.enabled === true;
+  const featureConfig = {
+    booking: bookingConfig,
+    citizenship: getCachedConfig('citizenship'),
+    events: getCachedConfig('events'),
+    cohousing: getCachedConfig('cohousing'),
+  };
+  const isBookingEnabled = isFeatureEnabled('booking', featureConfig);
+  const isCitizenshipEnabled = isFeatureEnabled('citizenship', featureConfig);
+  const isEventsEnabled = isFeatureEnabled('events', featureConfig);
   // Vouches feed citizen eligibility and cohousing applications; without
   // either feature the section has no purpose.
   const isVouchingEnabled =
-    isCitizenshipEnabled || cohousingConfig?.enabled === true;
+    isCitizenshipEnabled || isFeatureEnabled('cohousing', featureConfig);
 
   const t = useTranslations();
   const {
@@ -1098,7 +1085,6 @@ const MemberPage = ({
                     </h4>
                     <EventsList
                       limit={MAX_ATTENDED_EVENTS_TO_SHOW}
-                      showPagination={false}
                       isStampView={true}
                       sort_by="-start"
                       where={pastEventsWhere}
