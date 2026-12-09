@@ -1,55 +1,30 @@
-export interface Token {
-  address?: string;
-  name: string;
-  symbol: string;
-  decimals: number;
-}
+import type { Web3Provider } from '@ethersproject/providers';
 
-export interface WalletStateContext {
+export interface WalletStateValue {
   isWalletConnected: boolean;
   isConnecting: boolean;
   isWalletReady: boolean;
   isCorrectNetwork: boolean;
   hasSameConnectedAccount: boolean;
-  proofOfPresence: number;
-  balanceAvailable: string;
-  balanceTotal: string;
-  balanceCeurAvailable: string;
-  balanceCeloAvailable: string;
-  balanceNativeAvailable: string;
-  account?: string | null;
-  library: any;
-  chainId?: number;
-  error?: any;
-  bookedDates: any;
+  account: string | null;
+  balanceTotal: number | null;
+  balanceAvailable: number | null;
+  balanceCeurAvailable: number | null;
+  balanceCeloAvailable: number | null;
+  balanceNativeAvailable: number | null;
+  proofOfPresence: number | null;
+  bookedDates: unknown[] | undefined;
+  error: unknown;
+  library: Web3Provider | null;
+  chainId: number | string | undefined;
 }
 
-export interface WalletActionsContext {
-  connectWallet: () => void;
+export interface WalletActionsValue {
+  connectWallet: () => Promise<string | null>;
+  switchNetwork: () => Promise<void>;
   updateWalletBalance: () => void;
   updateCeurBalance: () => void;
   updateCeloBalance: () => void;
   refetchBookingDates: () => void;
-  signMessage: (msg: string, accountId: string) => Promise<string>;
-  switchNetwork: () => void;
-}
-
-interface ABIInputItem {
-  name: string;
-  type: string;
-  internalType?: string;
-  components: ABIInputItem[];
-}
-
-export interface ABI {
-  [key: string]: {
-    inputs: ABIInputItem[];
-    name: string;
-    outputs: {
-      name: string;
-      type: string;
-    }[];
-    stateMutability: string;
-    type: string;
-  };
+  signMessage: (msg: string, accountId: string) => Promise<string | null>;
 }
