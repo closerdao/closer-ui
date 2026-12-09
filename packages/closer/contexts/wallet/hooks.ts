@@ -5,6 +5,7 @@ export const WalletDispatchContext = createContext<any>(null);
 
 const defaultWalletState = {
   isWalletConnected: false,
+  isConnecting: false,
   isWalletReady: false,
   isCorrectNetwork: false,
   hasSameConnectedAccount: false,

@@ -5,8 +5,7 @@ import { useTranslations } from 'next-intl';
 import { blockchainConfig } from '../config_blockchain';
 import { useAuth } from '../contexts/auth';
 import { WalletState } from '../contexts/wallet';
-import { userNeedsWalletLinked } from '../utils/auth.helpers';
-import { truncateHexAddress } from '../utils/display.helpers';
+import { getWalletConnectionState } from '../contexts/wallet/connectionState';
 
 const CeloLogo = () => (
   <svg
@@ -27,40 +26,30 @@ const CeloLogo = () => (
   </svg>
 );
 
-const WalletHeader = ({ isInsufficientBalance }) => {
+const TITLES = {
+  not_connected: 'wallet_not_connected_title',
+  connecting: 'wallet_connecting_title',
+  wrong_network: 'wallet_incorrect_network',
+  wrong_account: 'wallet_different_saved_address_title',
+  ready: 'wallet_connected_title',
+};
+
+const WalletHeader = () => {
   const t = useTranslations();
   const { user } = useAuth();
 
-  const {
+  const { isConnecting, isWalletConnected, isCorrectNetwork, account } =
+    useContext(WalletState);
+  const state = getWalletConnectionState({
+    isConnecting,
     isWalletConnected,
     isCorrectNetwork,
-    isWalletReady,
-    hasSameConnectedAccount,
     account,
-  } = useContext(WalletState);
+    profileWallet: user?.walletAddress,
+  });
 
   const networkName = blockchainConfig.BLOCKCHAIN_NAME || 'CELO';
-
-  const getTitle = () => {
-    if (!isWalletConnected) {
-      return t('wallet_not_connected_title');
-    }
-    if (!isCorrectNetwork) {
-      return t('wallet_incorrect_network');
-    }
-    if (isInsufficientBalance) {
-      return t('wallet_booking_insufficient_balance');
-    }
-    if (userNeedsWalletLinked(user)) {
-      return t('wallet_not_connected_title');
-    }
-    if (!hasSameConnectedAccount) {
-      return t('wallet_different_saved_address_title');
-    }
-    return t('wallet_connected_title');
-  };
-
-  const isHealthy = !isInsufficientBalance && isWalletReady;
+  const isHealthy = state === 'ready';
 
   return (
     <div className="rounded-lg bg-[#1c1c1c] p-3 text-white">
@@ -74,16 +63,11 @@ const WalletHeader = ({ isInsufficientBalance }) => {
               {networkName}
             </span>
             <span className="text-sm font-semibold leading-tight">
-              {getTitle()}
+              {t(TITLES[state])}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {isWalletReady && account && (
-            <span className="text-[11px] font-mono text-gray-400">
-              {truncateHexAddress(account)}
-            </span>
-          )}
           <span
             className={`inline-block w-2.5 h-2.5 rounded-full ${
               isHealthy

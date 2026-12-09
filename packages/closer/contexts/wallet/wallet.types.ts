@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars */
-
 export interface Token {
   address?: string;
   name: string;
@@ -9,6 +7,7 @@ export interface Token {
 
 export interface WalletStateContext {
   isWalletConnected: boolean;
+  isConnecting: boolean;
   isWalletReady: boolean;
   isCorrectNetwork: boolean;
   hasSameConnectedAccount: boolean;

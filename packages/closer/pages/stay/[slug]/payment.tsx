@@ -18,13 +18,12 @@ import {
   type PaymentMethodTab,
   PaymentMethodTabs,
 } from '../../../components/PaymentMethodTabs';
-import StayVatSummary from '../../../components/StayVatSummary';
 import WalletPayButton, {
   WalletPayComplete,
 } from '../../../components/WalletPayButton';
+import { StayPaymentSummary } from '../../../components/booking/StayPaymentSummary';
 import BookingSurface from '../../../components/booking/bookingSurface';
 import BookingUnitsNote from '../../../components/booking/bookingUnitsNote';
-import { StayAccommodationDiscountSummary } from '../../../components/booking/stayAccommodationDiscountSummary';
 import { StayCryptoPaymentSection } from '../../../components/booking/stayCryptoPaymentSection';
 import StayPaymentFinalisingNotice from '../../../components/booking/stayPaymentFinalisingNotice';
 import { StayPaymentTokenCreditControls } from '../../../components/booking/stayPaymentTokenCreditControls';
@@ -68,15 +67,12 @@ import {
   computeCreditsOwed,
   computeFiatOwed,
   computeTokensOwed,
-  formatStakeNights,
-  formatStayMoney,
   getStay,
   hasLiveModificationPayment,
   isStayAwaitingHostApproval,
   isStayCollectingRemainingFiat,
   isStayPaid,
   isStayTerminal,
-  splitStayAdjustment,
 } from '../../../utils/stays.api';
 import { chargeAccountFromCache } from '../../../utils/stripeAccounts';
 import {
@@ -174,28 +170,12 @@ function StayPaymentInner({
   const heldCreditsDue = hasLiveModificationPayment(stay)
     ? Math.max(0, Number(stay.pendingModification?.quote?.creditsDelta) || 0)
     : 0;
-  const adjustment = splitStayAdjustment(stay.priceLock?.lines.adjustment);
   const fiatCur =
     stay.pendingModification?.quote?.currency ||
     stay.priceLock?.total.cur ||
     stay.fiatTarget?.cur ||
     'EUR';
-  const amountLabel = formatStayMoney({
-    val: fiatOwed,
-    cur: fiatCur,
-  });
-
-  const tokensStakedVal = Number(stay.tokensStaked?.val ?? 0);
-  const showTokensStakedSummary =
-    stay.tokensStaked != null &&
-    Number.isFinite(tokensStakedVal) &&
-    tokensStakedVal > 0;
-
-  const fiatPaidVal = Number(stay.fiatPaid?.val ?? 0);
-  const showFiatPaidRow =
-    Number.isFinite(fiatPaidVal) &&
-    fiatPaidVal > FIAT_EPSILON &&
-    Boolean(stay.fiatPaid);
+  const showTokensStakedSummary = Number(stay.tokensStaked?.val) > 0;
 
   const cover =
     listing?.photos && listing.photos.length > 0
@@ -427,137 +407,18 @@ function StayPaymentInner({
 
             <div className="h-px w-full bg-foreground/[0.08]" />
 
-            {stay.priceLock && (
-              <div className="flex flex-col gap-1.5 text-xs text-gray-700 mb-3">
-                <div className="flex justify-between gap-2">
-                  <span>{t('stay_create_line_accommodation')}</span>
-                  <span className="tabular-nums text-gray-900 shrink-0">
-                    {formatStayMoney(stay.priceLock.lines.accommodation)}
-                  </span>
-                </div>
-                <StayAccommodationDiscountSummary priceLock={stay.priceLock} />
-                {stay.priceLock.lines.utility.val > 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_utility')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(stay.priceLock.lines.utility)}
-                    </span>
-                  </div>
-                )}
-                {stay.priceLock.lines.food.val > 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_food')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(stay.priceLock.lines.food)}
-                    </span>
-                  </div>
-                )}
-                {stay.priceLock.lines.event.val > 0 && (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_event')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(stay.priceLock.lines.event)}
-                    </span>
-                  </div>
-                )}
-                {adjustment.unstakedNights ? (
-                  <div className="flex justify-between gap-2">
-                    <span>
-                      {t('stay_line_unstaked_nights', {
-                        nights: formatStakeNights(
-                          adjustment.unstakedNights.nights,
-                        ),
-                      })}
-                    </span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(adjustment.unstakedNights)}
-                    </span>
-                  </div>
-                ) : null}
-                {adjustment.host ? (
-                  <div className="flex justify-between gap-2">
-                    <span>{t('stay_create_line_adjustment')}</span>
-                    <span className="tabular-nums text-gray-900 shrink-0">
-                      {formatStayMoney(adjustment.host)}
-                    </span>
-                  </div>
-                ) : null}
-                {/* platformFee is carved out of the lines above, not added on
-                    top of them — showing it as its own row read as an extra charge. */}
-                {stay.priceLock.appliedCredits.val > 0 && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_create_line_credits_applied')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.priceLock.appliedCredits)}
-                    </span>
-                  </div>
-                )}
-                {stay.priceLock.appliedTokens.val > 0 && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_create_line_tokens_applied')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.priceLock.appliedTokens)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between gap-2 border-t border-foreground/10 pt-1.5 font-medium text-gray-900">
-                  <span>{t('stay_create_line_total')}</span>
-                  <span className="tabular-nums shrink-0">
-                    {formatStayMoney(stay.priceLock.total)}
-                  </span>
-                </div>
-                <StayVatSummary priceLock={stay.priceLock} dense />
-                {showFiatPaidRow && stay.fiatPaid && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_payment_page_breakdown_card_paid')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.fiatPaid)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
+            <StayPaymentSummary
+              stay={stay}
+              fiatOwed={fiatOwed}
+              fiatCur={fiatCur}
+            />
             <BookingUnitsNote
               numberOfUnits={stay.numberOfUnits}
               listingPrivate={listing?.private}
               adults={stay.adults}
               childCount={stay.children}
-              className="text-xs text-gray-600 mb-3"
+              className="text-xs text-gray-600"
             />
-            {!stay.priceLock && stay.fiatTarget && (
-              <div className="flex flex-col gap-1.5 text-xs text-gray-700 mb-3">
-                <div className="flex justify-between gap-2 font-medium text-gray-900">
-                  <span>{t('stay_create_line_total')}</span>
-                  <span className="tabular-nums shrink-0">
-                    {formatStayMoney(stay.fiatTarget)}
-                  </span>
-                </div>
-                {showFiatPaidRow && stay.fiatPaid && (
-                  <div className="flex justify-between gap-2 text-gray-600">
-                    <span>{t('stay_payment_page_breakdown_card_paid')}</span>
-                    <span className="tabular-nums shrink-0">
-                      −{formatStayMoney(stay.fiatPaid)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div>
-              <div className="flex flex-row items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground shrink min-w-0">
-                  {t('stay_payment_page_amount_title')}
-                </p>
-                <p className="text-xl sm:text-2xl font-semibold text-gray-900 tabular-nums text-right shrink-0">
-                  {amountLabel}
-                </p>
-              </div>
-              {stay.paymentDelta?.fiat && stay.paymentDelta.fiat.val > 0 && (
-                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
-                  {t('stay_payment_page_delta_note')}
-                </p>
-              )}
-            </div>
           </div>
         </BookingSurface>
 
@@ -572,18 +433,9 @@ function StayPaymentInner({
               </p>
             )}
             {showTokensStakedSummary && (
-              <div className="mb-4 flex flex-col gap-2">
-                <p className="text-sm text-gray-900">
-                  <span className="font-medium text-gray-800">
-                    {t('stay_payment_page_tokens_staked_label')}
-                  </span>
-                  {': '}
-                  {formatStayMoney(stay.tokensStaked)}
-                </p>
-                <Information className="text-sm">
-                  {t('stay_payment_page_tokens_staked_success')}
-                </Information>
-              </div>
+              <Information className="mb-4 text-sm">
+                {t('stay_payment_page_tokens_staked_success')}
+              </Information>
             )}
             <StayPaymentTokenCreditControls
               stay={stay}

@@ -26,6 +26,7 @@ import {
   formatBigNumberForDisplay,
   multiFetcher,
 } from '../../utils/blockchain';
+import { logMetric } from '../../utils/metrics';
 import { linkWallet } from '../../utils/user';
 import { useAuth } from '../auth';
 import { WalletDispatchContext, WalletStateContext } from './hooks';
@@ -57,6 +58,8 @@ const WalletProviderInner = ({ children }) => {
   const { user, refetchUser } = useAuth();
 
   const [error, setError] = useState(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const connectCallRef = useRef(0);
 
   const connectResolveRef = useRef(null);
   const connectFinalizeRef = useRef(null);
@@ -65,6 +68,18 @@ const WalletProviderInner = ({ children }) => {
 
   const account = address || null;
   const isWalletConnected = isConnected;
+
+  const wasWalletConnectedRef = useRef(false);
+  useEffect(() => {
+    if (isWalletConnected && !wasWalletConnectedRef.current) {
+      void logMetric({
+        event: 'wallet-connect-success',
+        category: 'wallet',
+        value: 'connect-success',
+      });
+    }
+    wasWalletConnectedRef.current = isWalletConnected;
+  }, [isWalletConnected]);
 
   const library = useMemo(() => {
     if (!walletProvider) return null;
@@ -378,7 +393,7 @@ const WalletProviderInner = ({ children }) => {
     }
   };
 
-  const connectWallet = useCallback(async () => {
+  const connectAndLink = useCallback(async () => {
     try {
       if (isConnected && address) {
         if (user && user._id && !user.walletAddress) {
@@ -475,6 +490,17 @@ const WalletProviderInner = ({ children }) => {
     }
   }, [isConnected, address, user, open, ensureTargetNetwork]);
 
+  const connectWallet = useCallback(async () => {
+    const call = ++connectCallRef.current;
+    setIsConnecting(true);
+    try {
+      return await connectAndLink();
+    } finally {
+      // An earlier call can hang on a signature the wallet never answers; the latest call decides.
+      if (call === connectCallRef.current) setIsConnecting(false);
+    }
+  }, [connectAndLink]);
+
   const switchNetwork = useCallback(async () => {
     try {
       await ensureTargetNetwork();
@@ -488,6 +514,7 @@ const WalletProviderInner = ({ children }) => {
     <WalletStateContext.Provider
       value={{
         isWalletConnected,
+        isConnecting,
         isWalletReady,
         isCorrectNetwork,
         hasSameConnectedAccount,

@@ -28,6 +28,14 @@ export type StayMoney = {
   cur: string;
 };
 
+export type StayVatLine = {
+  line: 'accommodation' | 'utility' | 'food' | 'event' | 'adjustment';
+  /** VAT rate as a fraction (0.23 = 23%). */
+  rate: number;
+  /** VAT included in the line's gross amount. */
+  amount: StayMoney;
+};
+
 export type PriceLockLines = {
   accommodation: StayMoney;
   accommodationGross: StayMoney;
@@ -103,6 +111,8 @@ export type PriceLock = {
   lines: PriceLockLines;
   subtotal: StayMoney;
   vat: StayMoney;
+  /** Absent on price locks written before per-line VAT was stored. */
+  vatBreakdown?: StayVatLine[];
   platformFee: StayMoney;
   affiliateFee: StayMoney;
   total: StayMoney;

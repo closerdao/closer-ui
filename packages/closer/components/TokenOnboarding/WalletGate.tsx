@@ -1,8 +1,6 @@
-import { useTranslations } from 'next-intl';
-
 import { OnboardingGate } from '../../constants/tokenOnboardingQuests';
 import { truncateHexAddress } from '../../utils/display.helpers';
-import WalletActions from '../WalletActions';
+import WalletConnectionStatus from '../WalletConnectionStatus';
 
 export interface WalletGateStatus {
   isWalletConnected: boolean;
@@ -49,14 +47,7 @@ interface WalletGateProps {
  * never ticks a box saying the wallet is connected, the wallet says so.
  */
 const WalletGate = ({ gate, status, isClaimed }: WalletGateProps) => {
-  const t = useTranslations();
   const isPassed = isWalletGatePassed(status);
-  // Connected to the right network but signed in as a different address —
-  // WalletActions has no button for this, so the member needs the hint.
-  const hasWrongAccount =
-    status.isWalletConnected &&
-    status.isCorrectNetwork &&
-    !status.isLinkedToProfile;
 
   return (
     <div>
@@ -86,12 +77,9 @@ const WalletGate = ({ gate, status, isClaimed }: WalletGateProps) => {
           <p className="mt-3 text-base text-complimentary-light">
             {gate.waiting}
           </p>
-          {hasWrongAccount && (
-            <p className="mt-2 text-base font-bold text-failure">
-              {t('wallet_different_saved_address')}
-            </p>
-          )}
-          <WalletActions />
+          <div className="mt-2">
+            <WalletConnectionStatus />
+          </div>
         </>
       )}
     </div>

@@ -2,9 +2,10 @@ import { useContext } from 'react';
 
 import { act, render, waitFor } from '@testing-library/react';
 
+import { logMetric } from '../../utils/metrics';
 import { linkWallet } from '../../utils/user';
 import { WalletProviderWithReown } from './WalletProviderWithReown';
-import { WalletDispatchContext } from './hooks';
+import { WalletDispatchContext, WalletStateContext } from './hooks';
 
 const ADDRESS = '0x1111111111111111111111111111111111111111';
 
@@ -39,6 +40,8 @@ jest.mock('../../utils/auth', () => ({
   walletNonce: jest.fn(async () => ({ nonce: 'n1' })),
 }));
 
+jest.mock('../../utils/metrics', () => ({ logMetric: jest.fn() }));
+
 jest.mock('../../utils/user', () => ({
   linkWallet: jest.fn(async () => ({})),
 }));
@@ -50,10 +53,18 @@ const connectedProvider = () => ({
 });
 
 let dispatch: any;
+let state: any;
 const Capture = () => {
   dispatch = useContext(WalletDispatchContext);
+  state = useContext(WalletStateContext);
   return null;
 };
+
+const tree = (
+  <WalletProviderWithReown>
+    <Capture />
+  </WalletProviderWithReown>
+);
 
 const renderProvider = () =>
   render(
@@ -114,5 +125,57 @@ describe('WalletProviderWithReown', () => {
       walletAddress: ADDRESS,
       message: 'Signing in with code n1',
     });
+  });
+
+  it('logs a connection once, when the wallet goes from disconnected to connected', () => {
+    const { rerender } = renderProvider();
+    expect(logMetric).not.toHaveBeenCalled();
+
+    appKit = {
+      walletProvider: connectedProvider(),
+      address: ADDRESS,
+      isConnected: true,
+    };
+    rerender(tree);
+    rerender(tree);
+
+    expect(logMetric).toHaveBeenCalledTimes(1);
+    expect(logMetric).toHaveBeenCalledWith({
+      event: 'wallet-connect-success',
+      category: 'wallet',
+      value: 'connect-success',
+    });
+  });
+
+  it('asks for the signature again when the first request was never answered', async () => {
+    const sign = jest
+      .fn()
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockResolvedValueOnce('0xsigned');
+    const provider = {
+      request: jest.fn(({ method }: { method: string }) =>
+        method === 'personal_sign' ? sign() : Promise.resolve(null),
+      ),
+    };
+    appKit = { walletProvider: provider, address: ADDRESS, isConnected: true };
+    renderProvider();
+
+    act(() => {
+      void dispatch.connectWallet();
+    });
+    await waitFor(() => expect(sign).toHaveBeenCalledTimes(1));
+    expect(state.isConnecting).toBe(true);
+
+    let second: Promise<string | null> = Promise.resolve(null);
+    act(() => {
+      second = dispatch.connectWallet();
+    });
+    await act(async () => {
+      await expect(second).resolves.toBe(ADDRESS);
+    });
+
+    expect(sign).toHaveBeenCalledTimes(2);
+    expect(linkWallet).toHaveBeenCalledTimes(1);
+    expect(state.isConnecting).toBe(false);
   });
 });

@@ -10,9 +10,9 @@ jest.mock('../../components/Wallet', () => ({
   default: () => <div data-testid="wallet" />,
 }));
 
-jest.mock('../../components/WalletActions', () => ({
+jest.mock('../../components/WalletConnectionStatus', () => ({
   __esModule: true,
-  default: () => <div data-testid="wallet-actions" />,
+  default: () => <div data-testid="wallet-status" />,
 }));
 
 const disconnectedWallet = {
@@ -416,7 +416,7 @@ describe('/token/onboarding', () => {
       expect(
         screen.getByText('Wallet connected to this browser'),
       ).toBeInTheDocument();
-      expect(screen.getByTestId('wallet-actions')).toBeInTheDocument();
+      expect(screen.getByTestId('wallet-status')).toBeInTheDocument();
       expect(claimButton()).toBeDisabled();
     });
 
@@ -450,9 +450,7 @@ describe('/token/onboarding', () => {
       renderWithNextIntl(<OnboardingPage />);
 
       expect(claimButton()).toBeDisabled();
-      expect(
-        screen.getByText(/different from the one saved in your profile/i),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('wallet-status')).toBeInTheDocument();
     });
 
     it('opens the claim by itself once the wallet checks out', async () => {
@@ -469,7 +467,7 @@ describe('/token/onboarding', () => {
       renderWithNextIntl(<OnboardingPage />);
 
       expect(claimButton()).toBeEnabled();
-      expect(screen.queryByTestId('wallet-actions')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('wallet-status')).not.toBeInTheDocument();
 
       await userEvent.click(claimButton());
 
@@ -485,7 +483,7 @@ describe('/token/onboarding', () => {
       renderWithNextIntl(<OnboardingPage />);
 
       expect(screen.getAllByRole('checkbox')).toHaveLength(3);
-      expect(screen.queryByTestId('wallet-actions')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('wallet-status')).not.toBeInTheDocument();
 
       process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET = 'true';
     });
