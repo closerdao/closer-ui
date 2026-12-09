@@ -44,6 +44,7 @@ import { getCachedConfig } from '../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../utils/common';
 import {
   canEditPlatformConfig,
+  canTriggerDeploy,
   getDefaultConfigValue,
   saveConfigSection,
 } from '../utils/config.utils';
@@ -466,6 +467,7 @@ const FirstStepsPage = () => {
               )
               .map((entry) => entry.id)}
             onGoToStep={goToStep}
+            canDeploy={canTriggerDeploy(user)}
             onDeploy={deploy}
             isDeploying={isDeploying}
             hasDeployed={facts.hasDeployed}
