@@ -1,5 +1,6 @@
 import {
   appendBookingCoGuest,
+  bookingUserIds,
   buildCreateStayGuestsPayload,
   canEditBookingCoGuests,
   canViewBookingAsGuest,
@@ -132,5 +133,17 @@ describe('appendBookingCoGuest', () => {
     expect(
       appendBookingCoGuest(['guest-1'], 'guest-2', 'owner-1', 2),
     ).toBeNull();
+  });
+});
+
+describe('bookingUserIds', () => {
+  it('collects creators, payers and co-guests once each', () => {
+    expect(
+      bookingUserIds([
+        { createdBy: 'u1', paidBy: 'u2', guests: ['u1', 'u3'] },
+        { createdBy: 'u2', paidBy: null, guests: null },
+        { createdBy: 'u4', guests: ['u3', 'u5'] },
+      ]),
+    ).toEqual(['u1', 'u2', 'u3', 'u4', 'u5']);
   });
 });

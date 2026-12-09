@@ -1,11 +1,4 @@
-import {
-  Dispatch,
-  SetStateAction,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
@@ -24,6 +17,7 @@ import {
   getBookingListingRefId,
 } from '../utils/booking.helpers';
 import {
+  bookingUserIds,
   getBookingCoGuestIds,
   isBookingCoGuest,
 } from '../utils/bookingCoGuests.helpers';
@@ -41,23 +35,31 @@ import {
   storeListingsByIds,
   useListings,
 } from '../utils/listings';
-import { loadUsers, usersByIdsFilter } from '../utils/users';
+import { loadUsersByIds, usersByIdsFilter } from '../utils/users';
 import BookingActionsDropdown from './BookingActionsDropdown';
 import BookingListPreview from './BookingListPreview/BookingListPreview';
 import Pagination from './Pagination';
-import { Heading, Spinner } from './ui';
+import { Button, Heading, Spinner } from './ui';
 
 interface Props {
   query: BookingListQuery;
   page: number;
-  setPage: Dispatch<SetStateAction<number>>;
+  setPage: (page: number) => void;
   bookingConfig?: BookingConfig;
   hideExportCsv?: boolean;
   previewAsAdmin?: boolean;
   bookingDetailHrefPrefix?: string;
+  // Offered in the empty state when filters may be hiding results.
+  onSearchAll?: () => void;
 }
 
-const MAX_USERS_TO_FETCH = 4000;
+type CardUser = {
+  _id: string;
+  screenname?: string;
+  photo?: string;
+  email?: string;
+  preferences?: { diet?: string };
+};
 
 const allListingsFilter: ListingFilter = {
   where: {},
@@ -72,6 +74,7 @@ const Bookings = ({
   hideExportCsv = false,
   previewAsAdmin = true,
   bookingDetailHrefPrefix,
+  onSearchAll,
 }: Props) => {
   const t = useTranslations();
   const { platform }: any = usePlatform();
@@ -83,11 +86,31 @@ const Bookings = ({
     isSpaceHost || user?.roles?.includes('admin'),
   );
 
-  const bookings = platform.booking.find(bookingListFilter(query));
+  const queryKey = JSON.stringify(query);
+  const loaded = platform.booking.find(bookingListFilter(query));
+  const loadFailed =
+    !loaded && platform.booking.areLoading(bookingListFilter(query)) === false;
+  const isLoadingBookings = !loaded && !loadFailed;
+  const loadedTotal = findBookingListTotal(platform, query);
+
+  // The last list shown stays up, dimmed, while the next query loads.
+  const shown = useRef<{ bookings: any; total?: number }>({
+    bookings: undefined,
+  });
+  if (loaded) shown.current = { bookings: loaded, total: loadedTotal };
+  const bookings = loaded ?? (loadFailed ? undefined : shown.current.bookings);
+  const total = loaded ? loadedTotal : shown.current.total;
+
+  useEffect(() => {
+    loadBookingList(platform, query);
+  }, [queryKey]);
+
+  const bookingIds: string[] = useMemo(
+    () => (bookings ? bookings.map((b: any) => b.get('_id')).toJS() : []),
+    [bookings],
+  );
   const { hostNotes } = useHostNotes(
-    canManageBookings && bookings
-      ? bookings.map((b: any) => b.get('_id')).toJS()
-      : undefined,
+    canManageBookings && bookingIds.length > 0 ? bookingIds : undefined,
   );
   const listingsData = useListings(platform, allListingsFilter);
 
@@ -99,80 +122,63 @@ const Bookings = ({
     }));
   }, [listingsData]);
 
-  const eventIds =
-    bookings &&
-    bookings
+  const userIds: string[] = useMemo(
+    () =>
+      bookings
+        ? bookingUserIds(
+            bookings
+              .map((b: any) => ({
+                createdBy: b.get('createdBy'),
+                paidBy: b.get('paidBy'),
+                guests: b.get('guests'),
+              }))
+              .toJS(),
+          )
+        : [],
+    [bookings],
+  );
+  const pageUsers = platform.user.find(usersByIdsFilter(userIds));
+  const isLoadingUsers =
+    userIds.length > 0 &&
+    !pageUsers &&
+    platform.user.areLoading(usersByIdsFilter(userIds)) !== false;
+  const usersById: Map<string, CardUser> = useMemo(
+    () =>
+      new Map(
+        (pageUsers?.toJS() ?? []).map((user: CardUser) => [user._id, user]),
+      ),
+    [pageUsers],
+  );
+
+  useEffect(() => {
+    if (!bookings) return;
+    const eventIds = bookings
       .map((b: any) => b.get('eventId'))
       .filter(Boolean)
       .toJS();
-  const volunteerIds =
-    bookings &&
-    bookings
+    const volunteerIds = bookings
       .map((b: any) => b.get('volunteerId'))
       .filter(Boolean)
       .toJS();
-  const listingIds =
-    bookings &&
-    bookings
+    const listingIds = bookings
       .map((b: any) => getBookingListingRefId(b.get('listing')))
       .filter((id: string | null) => id != null && id !== '')
       .toJS();
-  const userIds: string[] =
-    bookings &&
-    bookings
-      .flatMap((b: any) => [
-        b.get('createdBy'),
-        b.get('paidBy'),
-        ...getBookingCoGuestIds({
-          createdBy: b.get('createdBy'),
-          guests: b.get('guests'),
-        }),
-      ])
-      .filter(Boolean)
-      .toOrderedSet()
-      .toJS();
-  const usersFilter = usersByIdsFilter(
-    { limit: MAX_USERS_TO_FETCH },
-    userIds ?? [],
-  );
-  const allUsers = platform.user.find(usersFilter);
+    if (eventIds.length > 0) storeEventsByIds(platform, eventIds);
+    if (volunteerIds.length > 0) storeVolunteersByIds(platform, volunteerIds);
+    if (listingIds.length > 0) storeListingsByIds(platform, listingIds);
+    if (userIds.length > 0) loadUsersByIds(platform, userIds);
+  }, [bookings]);
 
-  const error = bookings && bookings.get('error');
-
-  const total = findBookingListTotal(platform, query);
-
-  const [loading, setLoading] = useState(false);
-
-  const loadData = async () => {
-    try {
-      loadBookingList(platform, query);
-      setLoading(true);
-      if (bookings) {
-        await Promise.all([
-          ...(eventIds?.length > 0
-            ? [storeEventsByIds(platform, eventIds)]
-            : []),
-          ...(volunteerIds?.length > 0
-            ? [storeVolunteersByIds(platform, volunteerIds)]
-            : []),
-          ...(listingIds?.length > 0
-            ? [storeListingsByIds(platform, listingIds)]
-            : []),
-          loadUsers(platform, usersFilter),
-        ]);
-      }
-    } catch (err) {
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, [query, page, bookings]);
-
-  const handleExportCsv = useCallback(() => {
-    if (!bookings) return;
+  const handleExportCsv = useCallback(async () => {
+    if (!loaded) return;
+    // The store's state only updates on the next render, so names come from the load's result.
+    const loadedUsers = userIds.length
+      ? (await loadUsersByIds(platform, userIds))?.results?.toJS?.()
+      : [];
+    const exportUsers = new Map<string, CardUser>(
+      (loadedUsers ?? []).map((user: CardUser) => [user._id, user]),
+    );
 
     const headers = [
       { label: 'ID', key: 'id' },
@@ -188,9 +194,11 @@ const Bookings = ({
       { label: 'Total', key: 'total' },
       { label: 'Questionnaire', key: 'questionnaire' },
     ];
-    const data = bookings
+    const data = loaded
       .map((booking: any) => {
-        const user = platform.user.findOne(booking.get('createdBy'));
+        const user =
+          exportUsers.get(booking.get('createdBy')) ??
+          usersById.get(booking.get('createdBy'));
         const listingRef = booking.get('listing');
         const listingId = getBookingListingRefId(listingRef);
         const listing = listingId ? platform.listing.findOne(listingId) : null;
@@ -198,7 +206,7 @@ const Bookings = ({
 
         return {
           id: booking.get('_id'),
-          name: user?.get('screenname'),
+          name: user?.screenname,
           listing:
             listing?.get('name') ??
             getBookingListingDisplayName(listingRef, listing, ''),
@@ -237,30 +245,33 @@ const Bookings = ({
     link.download = `bookings-${dayjs().format('YYYY-MM-DD.HH:mm')}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
-  }, [bookings, platform, bookingConfig]);
+  }, [loaded, userIds, usersById, platform, bookingConfig]);
 
-  if (error) {
-    return <div className="validation-error">{JSON.stringify(error)}</div>;
-  }
+  const isEmpty = !bookings || bookings.count() === 0;
 
   return (
     <div>
       <section>
-        {loading ? (
+        {loadFailed ? (
+          <p className="validation-error my-16">
+            {t('bookings_list_load_error')}
+          </p>
+        ) : !bookings ? (
           <div className="my-16 flex items-center gap-2">
             <Spinner /> {t('generic_loading')}
           </div>
         ) : (
           <div className="columns">
-            <div className="flex flex-start items-center border-b pb-4">
-              <Heading level={2} className="mr-4 whitespace-nowrap">
+            <div className="flex flex-start items-center gap-2 border-b pb-4">
+              <Heading level={2} className="mr-2 whitespace-nowrap">
                 {total ?? 0}{' '}
-                {bookings && bookings.count() === 1
+                {total === 1
                   ? t('booking_requests_result')
                   : t('booking_requests_results')}
               </Heading>
+              {isLoadingBookings && <Spinner />}
 
-              {bookings && (!hideExportCsv || isSpaceHost) && (
+              {(!hideExportCsv || isSpaceHost) && (
                 <div className="ml-auto">
                   <BookingActionsDropdown
                     listingOptions={listingOptions}
@@ -271,9 +282,27 @@ const Bookings = ({
                 </div>
               )}
             </div>
-            <div className="bookings-list mt-8 grid grid-cols-1 justify-items-start gap-4 md:grid-cols-2">
-              {!bookings || bookings.count() === 0 ? (
-                <p className="mt-4">{t('no_bookings')}</p>
+            <div
+              aria-busy={isLoadingBookings}
+              className={`bookings-list mt-8 grid grid-cols-1 justify-items-start gap-4 transition-opacity md:grid-cols-2 ${
+                isLoadingBookings ? 'opacity-50' : ''
+              }`}
+            >
+              {isEmpty ? (
+                onSearchAll && !isLoadingBookings ? (
+                  <div className="mt-4 flex flex-col items-start gap-2">
+                    <p>{t('bookings_no_results_with_filters')}</p>
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={onSearchAll}
+                    >
+                      {t('bookings_search_all')}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="mt-4">{t('no_bookings')}</p>
+                )
               ) : (
                 bookings.map((booking: any) => {
                   const listingRef = booking.get('listing');
@@ -288,19 +317,9 @@ const Bookings = ({
                     t('no_listing_type'),
                   );
 
-                  const user =
-                    allUsers &&
-                    allUsers
-                      .toJS()
-                      .find(
-                        (user: any) => user._id === booking.get('createdBy'),
-                      );
-
                   const paidBy = booking.get('paidBy');
-                  const payer =
-                    paidBy &&
-                    allUsers &&
-                    allUsers.toJS().find((user: any) => user._id === paidBy);
+                  const shownUserId = paidBy || booking.get('createdBy');
+                  const userToShow = usersById.get(shownUserId);
 
                   const currentEvent = platform.event.findOne(
                     booking.get('eventId'),
@@ -320,16 +339,13 @@ const Bookings = ({
                       `/volunteer/${currentVolunteer.get('slug')}`;
                   }
 
-                  const userToShow = payer || user;
-
-                  const guests =
-                    allUsers &&
-                    allUsers.toJS().filter((listedUser: any) =>
-                      getBookingCoGuestIds({
-                        createdBy: booking.get('createdBy'),
-                        guests: booking.get('guests'),
-                      }).includes(listedUser._id),
-                    );
+                  const guests = getBookingCoGuestIds({
+                    createdBy: booking.get('createdBy'),
+                    guests: booking.get('guests'),
+                  }).map((id) => {
+                    const guest = usersById.get(id);
+                    return { id, name: guest?.screenname, photo: guest?.photo };
+                  });
 
                   const isCoGuestView = isBookingCoGuest(
                     {
@@ -370,11 +386,8 @@ const Bookings = ({
                           email: userToShow.email,
                         }
                       }
-                      guestInfo={guests?.map((guest: any) => ({
-                        name: guest.screenname,
-                        photo: guest.photo,
-                        id: guest._id,
-                      }))}
+                      guestInfo={guests}
+                      isLoadingUsers={isLoadingUsers}
                       isCoGuestView={isCoGuestView}
                       eventName={currentEvent && currentEvent.get('name')}
                       eventChatLink={
