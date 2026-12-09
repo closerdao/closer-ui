@@ -1,6 +1,8 @@
-const ChannelPage = () => null;
+import type { NextPage, NextPageContext } from 'next';
 
-ChannelPage.getInitialProps = async (context) => {
+const ChannelPage: NextPage = () => null;
+
+ChannelPage.getInitialProps = async (context: NextPageContext) => {
   const { query, res } = context;
   const slug = query.channel;
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
@@ -7,24 +7,43 @@ import { ObjectId } from '../utils/bsonObjectId';
 import PriceEditor from './PriceEditor';
 import Switch from './Switch';
 
+interface EditableTicketOption {
+  _id?: string;
+  id?: string;
+  name: string;
+  icon?: unknown;
+  price: number;
+  currency: string;
+  disclaimer: string;
+  limit: number | string;
+  isDayTicket?: boolean;
+}
+
+interface Props {
+  value?: EditableTicketOption[];
+  onChange?: (value: EditableTicketOption[]) => void;
+  required?: boolean;
+  fixedCurrency?: string | null;
+}
+
 const TicketOptionsEditor = ({
   value = [],
   onChange,
-  required = /** @type {boolean | undefined} */ (undefined),
-  fixedCurrency = /** @type {string | null} */ (null),
-}) => {
+  required,
+  fixedCurrency = null,
+}: Props) => {
   const t = useTranslations();
   const [options, setOptions] = useState(value);
   const defaultCurrency = fixedCurrency || CURRENCIES_WITH_LABELS[0].value;
-  const updateOptions = (update) => {
+  const updateOptions = (update: EditableTicketOption[]) => {
     setOptions(update);
     if (onChange) onChange(update);
   };
-  const updateOption = (index, option) => {
+  const updateOption = (index: number, option: EditableTicketOption) => {
     const update = options.map((o, i) => (i === index ? option : o));
     updateOptions(update);
   };
-  const addOption = (e) => {
+  const addOption = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     updateOptions(
       options.concat({
@@ -38,7 +57,7 @@ const TicketOptionsEditor = ({
       }),
     );
   };
-  const removeOption = (e, index) => {
+  const removeOption = (e: MouseEvent<HTMLAnchorElement>, index: number) => {
     e.preventDefault();
     updateOptions(options.filter((o, i) => index !== i));
   };
