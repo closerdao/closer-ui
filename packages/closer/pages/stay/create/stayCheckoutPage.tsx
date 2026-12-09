@@ -2884,7 +2884,7 @@ const StayCheckoutContent = ({
                             isStaking ||
                             isVerifyingStake
                           }
-                          className={compactPaymentButtonClass}
+                          className={`${compactPaymentButtonClass} self-start`}
                         >
                           {t('stay_create_apply_tdf_button')}
                         </Button>
@@ -2900,26 +2900,18 @@ const StayCheckoutContent = ({
                     </>
                   )}
                   {!stayUsesTokens ? (
-                    <div
-                      className={
-                        applyCreditsDisabledExplanation
-                          ? 'w-full cursor-help'
-                          : 'w-full'
-                      }
+                    <Button
+                      onClick={openCreditsConfirmationModal}
+                      title={applyCreditsDisabledExplanation || undefined}
+                      variant="secondary"
+                      size="small"
+                      isFullWidth={false}
+                      isEnabled={isApplyCreditsEnabled}
+                      isLoading={isApplyingCredits}
+                      className={`${compactPaymentButtonClass} self-start ${applyCreditsDisabledExplanation ? 'cursor-help' : ''}`}
                     >
-                      <Button
-                        onClick={openCreditsConfirmationModal}
-                        title={applyCreditsDisabledExplanation || undefined}
-                        variant="secondary"
-                        size="small"
-                        isFullWidth={false}
-                        isEnabled={isApplyCreditsEnabled}
-                        isLoading={isApplyingCredits}
-                        className={compactPaymentButtonClass}
-                      >
-                        {t('stay_create_apply_credits_button')}
-                      </Button>
-                    </div>
+                      {t('stay_create_apply_credits_button')}
+                    </Button>
                   ) : (
                     canChangePaymentMethod && (
                       <button
@@ -2960,7 +2952,7 @@ const StayCheckoutContent = ({
                           !isVerifyingStake
                         }
                         isLoading={isStaking || isVerifyingStake}
-                        className={compactPaymentButtonClass}
+                        className={`${compactPaymentButtonClass} self-start`}
                       >
                         {t('stay_create_complete_token_stake_button')}
                       </Button>
