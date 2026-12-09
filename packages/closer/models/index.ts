@@ -1206,21 +1206,21 @@ const models = {
     },
     {
       name: 'offSeasonStart',
-      label: 'Off season first month',
+      label: 'Off season start',
       public: true,
       editable: true,
       type: 'text',
     },
     {
       name: 'offSeasonEnd',
-      label: 'Off season last month',
+      label: 'Off season end',
       public: true,
       editable: true,
       type: 'text',
     },
     {
       name: 'offSeasonRoles',
-      label: 'Roles that can book in the off season',
+      label: 'Roles that can book in the off season (comma separated)',
       public: true,
       editable: true,
       type: 'text',
@@ -1234,7 +1234,7 @@ const models = {
     },
     {
       name: 'offSeasonAllowVolunteers',
-      label: 'Allow volunteer bookings in the off season',
+      label: 'Allow volunteer stays in the off season',
       public: true,
       editable: true,
       type: 'switch',
