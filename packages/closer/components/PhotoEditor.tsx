@@ -7,11 +7,9 @@ import Photo from './Photo';
 import UploadPhoto from './UploadPhoto/UploadPhoto';
 import Heading from './ui/Heading';
 
-type PhotoValue = string | string[] | null;
-
 interface Props {
   value?: string | null;
-  onChange?: (photo: PhotoValue) => void;
+  onChange?: (photo: string | null) => void;
   label?: string;
   // Accepted from FormField but never applied.
   required?: boolean;
@@ -19,10 +17,9 @@ interface Props {
 
 const PhotoEditor = ({ value = null, onChange, label = 'Photo' }: Props) => {
   const t = useTranslations();
-  const [photo, setPhoto] = useState<PhotoValue>(value);
+  const [photo, setPhoto] = useState(value);
 
-  // A multi-file upload stores the id array, which Photo renders as one broken URL.
-  const addPhoto = (photoId: string | string[]) => {
+  const addPhoto = (photoId: string) => {
     setPhoto(photoId);
     if (onChange) onChange(photoId);
   };
@@ -65,7 +62,8 @@ const PhotoEditor = ({ value = null, onChange, label = 'Photo' }: Props) => {
       <div className="actions">
         <UploadPhoto
           isMinimal
-          onSave={(id) => addPhoto(id)}
+          multiple={false}
+          onSave={(id) => addPhoto(Array.isArray(id) ? id[0] : id)}
           label="Add photo"
         />
       </div>

@@ -22,6 +22,7 @@ interface Props {
   className?: string;
   isPrompt?: boolean;
   allowDelete?: boolean;
+  multiple?: boolean;
 }
 
 const UploadPhoto: FC<Props> = ({
@@ -34,6 +35,7 @@ const UploadPhoto: FC<Props> = ({
   className,
   isPrompt = false,
   allowDelete = false,
+  multiple = true,
 }) => {
   const t = useTranslations();
   const { isAuthenticated, user, refetchUser } = useAuth();
@@ -70,6 +72,8 @@ const UploadPhoto: FC<Props> = ({
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
+      // A single-file dropzone rejects every file when several are dropped.
+      if (!acceptedFiles.length) return;
       setErrors(null);
       setLoading(true);
 
@@ -122,7 +126,7 @@ const UploadPhoto: FC<Props> = ({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    multiple: isUserPhoto ? false : true,
+    multiple: multiple && !isUserPhoto,
   });
 
   if (!isAuthenticated) {
