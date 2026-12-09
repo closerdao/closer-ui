@@ -5689,7 +5689,7 @@
   "stay_modify_discard": "Discard change",
   "stay_modify_waiting_for_host": "Waiting for your host to approve this change.",
   "stay_modify_waiting_for_guest_payment": "Approved. The change applies once the guest pays the difference.",
-  "stay_modify_credits_after_approval": "Your host approved this change. It needs {credits} more credits. Confirm it by {deadline}.",
+  "stay_modify_credits_after_approval": "Your host approved this change. It costs {credits, plural, one {# credit} other {# credits}} and your balance does not cover it. Confirm it by {deadline}.",
   "stay_modify_get_credits": "Get credits",
   "stay_modify_host_approve": "Approve change",
   "stay_modify_host_reject": "Reject change",

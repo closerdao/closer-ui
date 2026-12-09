@@ -5331,7 +5331,7 @@
   "stay_modify_discard": "Descartar alteração",
   "stay_modify_waiting_for_host": "A aguardar que o anfitrião aprove esta alteração.",
   "stay_modify_waiting_for_guest_payment": "Aprovada. A alteração aplica-se quando o hóspede pagar a diferença.",
-  "stay_modify_credits_after_approval": "Your host approved this change. It needs {credits} more credits. Confirm it by {deadline}.",
+  "stay_modify_credits_after_approval": "Your host approved this change. It costs {credits, plural, one {# credit} other {# credits}} and your balance does not cover it. Confirm it by {deadline}.",
   "stay_modify_get_credits": "Get credits",
   "stay_modify_host_approve": "Aprovar alteração",
   "stay_modify_host_reject": "Recusar alteração",

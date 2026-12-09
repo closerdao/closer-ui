@@ -1,7 +1,7 @@
 import en from '../../../locales/base-en.json';
 import { hostChangeActionLabel } from './hostChangeLog.helpers';
 
-// Every action closer-api-trpc writes to a stay's hostChangeLog.
+// A copy of the actions the API wrote on 2026-12-09: a new one must be added here by hand.
 const API_ACTIONS = [
   'set-status',
   'cancel',

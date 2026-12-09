@@ -526,7 +526,7 @@ describe('a change the host approved that owes credits', () => {
     renderFlow({ ...baseStay, pendingModification: approvedCreditsHold });
 
     expect(await screen.findByText(notice)).toHaveTextContent(
-      `It needs 3 more credits. Confirm it by ${dayjs(deadline).format('LLL')}.`,
+      `It costs 3 credits and your balance does not cover it. Confirm it by ${dayjs(deadline).format('LLL')}.`,
     );
     expect(screen.getByRole('link', { name: 'Get credits' })).toHaveAttribute(
       'href',
