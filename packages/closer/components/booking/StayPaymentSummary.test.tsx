@@ -161,7 +161,11 @@ describe('StayPaymentSummary', () => {
           requestedAt: '2026-12-01T00:00:00.000Z',
           expiresAt: null,
           overrides: {},
-          quote: { fiatDelta: 80, currency: 'EUR' },
+          quote: {
+            fiatDelta: 80,
+            currency: 'EUR',
+            priceLockPreview: lock({ total: eur(410) }),
+          },
         },
       }),
     );
@@ -172,6 +176,31 @@ describe('StayPaymentSummary', () => {
     );
     expect(amountOf('Change to your stay')).toBe(formatStayMoney(eur(80)));
     expect(amountDue()).toBe(formatStayMoney(eur(80)));
+  });
+
+  it('shows the size of a held change on a partly paid stay, not what is owed', () => {
+    renderSummary(
+      stay({
+        fiatPaid: eur(100),
+        pendingModification: {
+          id: 'mod_1',
+          type: 'dates',
+          status: 'pending-payment',
+          requestedBy: 'guest_1',
+          requestedAt: '2026-12-01T00:00:00.000Z',
+          expiresAt: null,
+          overrides: {},
+          quote: {
+            fiatDelta: 310,
+            currency: 'EUR',
+            priceLockPreview: lock({ total: eur(410) }),
+          },
+        },
+      }),
+    );
+
+    expect(amountOf('Change to your stay')).toBe(formatStayMoney(eur(80)));
+    expect(amountDue()).toBe(formatStayMoney(eur(310)));
   });
 
   it('shows a host adjustment in the breakdown', () => {

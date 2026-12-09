@@ -48,12 +48,11 @@ export function StayPaymentSummary({
   const tokens = stay.tokensTarget ?? lock?.appliedTokens;
   const credits = stay.creditsTarget ?? lock?.appliedCredits;
   const totals = [fiat, tokens, credits].filter(hasValue);
-  const change: StayMoney | null = hasLiveModificationPayment(stay)
-    ? {
-        val: Number(stay.pendingModification?.quote?.fiatDelta) || 0,
-        cur: fiatCur,
-      }
-    : null;
+  const newTotal = stay.pendingModification?.quote?.priceLockPreview?.total;
+  const change: StayMoney | null =
+    hasLiveModificationPayment(stay) && newTotal && fiat
+      ? { val: newTotal.val - fiat.val, cur: fiatCur }
+      : null;
 
   return (
     <div className="flex flex-col gap-1.5 text-xs text-gray-700">
