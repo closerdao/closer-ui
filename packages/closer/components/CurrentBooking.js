@@ -108,7 +108,6 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
             );
             const isHourly = listing?.get('priceDuration') === 'hour' ?? false;
             const listingName = listing?.get('name') || t('no_listing_type');
-            const isListingPrivate = listing?.get('private') || true;
 
             const userId = b.get('createdBy');
             const guest = users?.find((u) => u._id?.toString() === userId);
@@ -171,7 +170,6 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
               checkedOut,
               eventId,
               volunteerId,
-              isListingPrivate,
               duration,
               isHourly,
               totalAmount,

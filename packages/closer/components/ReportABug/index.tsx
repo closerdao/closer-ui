@@ -9,7 +9,7 @@ const ReportABug = () => {
       🐛{' '}
       <Link
         className=""
-        href="https://forms.gle/uQQhTiFu5PRtu7Ei9"
+        href="https://docs.google.com/forms/d/e/1FAIpQLScUXFAVK1k3LCQuRQGRnuTHrs1TPDOAHTN7pFVm7kLuZbRnNQ/viewform?usp=dialog"
         target="_blank"
       >
         {t('report_a_bug')}

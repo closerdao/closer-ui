@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 import { WalletDispatch, WalletState } from '../contexts/wallet';
 import StayPaymentPage from '../pages/stay/[slug]/payment';
@@ -53,7 +53,15 @@ jest.mock('../utils/stays.api', () => ({
 
 jest.mock('@stripe/react-stripe-js', () => ({
   Elements: ({ children }: { children: ReactNode }) => <>{children}</>,
-  CardElement: () => <div data-testid="card" />,
+  CardElement: ({
+    onChange,
+  }: {
+    onChange?: (event: { complete: boolean }) => void;
+  }) => (
+    <button type="button" onClick={() => onChange?.({ complete: true })}>
+      Fill card
+    </button>
+  ),
   useStripe: () => null,
   useElements: () => null,
 }));
@@ -170,9 +178,8 @@ describe('/stay/[slug]/payment with a held change', () => {
     );
     renderPage();
 
-    expect(
-      await screen.findByRole('button', { name: 'Pay now' }),
-    ).toBeEnabled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill card' }));
+    expect(screen.getByRole('button', { name: 'Pay now' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Wallet pay' })).toBeEnabled();
     expect(
       screen.queryByText(/Stake the tokens for your new nights first/),
@@ -188,6 +195,18 @@ describe('/stay/[slug]/payment with a held change', () => {
         'Paying also spends 2 credits from your balance for this change.',
       ),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fill card' }));
+    expect(screen.getByRole('button', { name: 'Pay now' })).toBeEnabled();
+  });
+
+  it('keeps Pay disabled until the card details are complete', async () => {
+    mockedGetStay.mockResolvedValue(heldStay({}));
+    renderPage();
+
+    expect(
+      await screen.findByRole('button', { name: 'Pay now' }),
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fill card' }));
     expect(screen.getByRole('button', { name: 'Pay now' })).toBeEnabled();
   });
 });

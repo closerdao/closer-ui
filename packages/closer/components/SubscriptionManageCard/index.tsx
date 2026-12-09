@@ -163,11 +163,7 @@ const SubscriptionManageCard = ({
         </div>
       ) : null}
 
-      {error ? (
-        <div role="alert">
-          <ErrorMessage error={error} />
-        </div>
-      ) : null}
+      {error ? <ErrorMessage error={error} /> : null}
 
       {isBusy ? (
         <div className="flex items-center gap-3 text-sm text-foreground/75">

@@ -22,6 +22,7 @@ import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { BookingConfig, Listing } from '../../types';
 import { formatAssignedUnits } from '../../utils/assignedUnits.helpers';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { loadBookingsInRange } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
 import { ListingFilter, useListings } from '../../utils/listings';
@@ -226,7 +227,7 @@ const BookingsCalendarPage = ({
     window.open(`/stay/${cleanId}`, '_blank');
   }, []);
 
-  if (!user || !user.roles.includes('space-host')) {
+  if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
   }
 

@@ -413,7 +413,9 @@ const ConfigPage = () => {
         });
       }
 
-      await platform.config.getOne(configCategoryToSave, { force: true });
+      const saved = await platform.config.getOne(configCategoryToSave, {
+        force: true,
+      });
 
       // platform.config.find() is not refreshed by patch/getOne (the store
       // syncs byFilter by _id, but configs are addressed by slug), so mark
@@ -428,8 +430,8 @@ const ConfigPage = () => {
       );
 
       if (configCategoryToSave === 'booking') {
-        const bookingDocAfter = platform.config.findOne('booking');
-        setBookingConfig(bookingDocAfter?.get?.('value')?.toJS?.() ?? null);
+        // The store has not re-rendered yet, so findOne would return the pre-save doc.
+        setBookingConfig(saved?.results?.get?.('value')?.toJS?.() ?? null);
       }
 
       setHasConfigUpdated(false);

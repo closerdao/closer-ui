@@ -46,7 +46,7 @@ const StayTokenStakeConflictNotice = ({
   }, [stay._id, stay.start, stay.end, user?._id]);
 
   return (
-    <div role="alert" aria-live="assertive" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <ErrorMessage
         error={
           holdingStay
