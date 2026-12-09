@@ -7,7 +7,7 @@ import { refreshSession } from '../authSession';
  * call with an already-consumed token gets a 401. Two tabs racing to
  * refresh at the same time must not both hit the network -- one refreshes,
  * the rest wait for it and reuse the tokens it wrote to storage. See
- * authRefresh.js's REFRESH_LOCK_* helpers and coordinateCrossTabRefresh.
+ * authRefresh.ts's REFRESH_LOCK_* helpers and coordinateCrossTabRefresh.
  */
 let accessToken: string | undefined;
 let refreshToken: string | undefined;

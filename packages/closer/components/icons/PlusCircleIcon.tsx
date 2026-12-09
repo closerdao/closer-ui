@@ -1,4 +1,9 @@
-const PlusCircleIcon = ({ width, height }) => (
+interface Props {
+  width?: string | number;
+  height?: string | number;
+}
+
+const PlusCircleIcon = ({ width, height }: Props) => (
   <svg
     width={width || '32'}
     height={height || '32'}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import PropTypes from 'prop-types';
 
-import CloseIcon from './icons/CloseIcon.js';
+import CloseIcon from './icons/CloseIcon';
 
 const MenuContainer = ({ isOpen, toggleNav, children }) => {
   const menuRef = useRef(null);

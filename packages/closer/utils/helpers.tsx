@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import ReactGA from 'react-ga';
 
-import dayjs from 'dayjs';
+import dayjs, { type ConfigType, type Dayjs } from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat';
 import duration from 'dayjs/plugin/duration';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
@@ -9,6 +10,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { blockchainConfig } from '../config_blockchain';
 import { DEFAULT_CURRENCY, REFUND_PERIODS } from '../constants';
 import { PaymentType } from '../types';
+import type { CancellationPolicy } from '../types/event';
 import { ObjectId } from './bsonObjectId';
 import {
   formatIntlNumberTwoDecimals,
@@ -28,16 +30,43 @@ dayjs.extend(relativeTime);
 dayjs.extend(duration);
 dayjs.extend(advancedFormat);
 
-// TODO: convert to typescript
-
 const { BLOCKCHAIN_DAO_TOKEN } = blockchainConfig;
 
 const ONE_HOUR = 60 * 60 * 1000;
 
-export const getHashTags = (inputText) => {
-  var regex = /(?:^|\s)(?:#)([a-zA-Z\d]+)/gm;
-  var matches = [];
-  var match;
+type PriceObject = {
+  val?: number | string | null;
+  cur?: string | null;
+  // Passed by SummaryCosts but never read here.
+  app?: string;
+  get?: (key: string) => unknown;
+};
+type PriceInput = number | string | PriceObject | null | undefined;
+
+type SampleField = {
+  type: string;
+  options?: { value?: unknown }[];
+};
+
+type SettingsWithHorizon = {
+  maxBookingHorizon?: number;
+  maxDuration?: number;
+  memberMaxBookingHorizon?: number;
+  memberMaxDuration?: number;
+};
+
+type DiscountSettings = {
+  discountsDaily?: number;
+  discountsWeekly?: number;
+  discountsMonthly?: number;
+};
+
+type ValidationName = keyof typeof validationPatterns;
+
+export const getHashTags = (inputText: string) => {
+  const regex = /(?:^|\s)(?:#)([a-zA-Z\d]+)/gm;
+  const matches: string[] = [];
+  let match;
 
   while ((match = regex.exec(inputText))) {
     matches.push(match[1]);
@@ -48,7 +77,7 @@ export const getHashTags = (inputText) => {
 
 const urlsRegex =
   /[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{2,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)/gi;
-export const getUrls = (text) =>
+export const getUrls = (text: string | null | undefined) =>
   Array.from(new Set((text || '').match(urlsRegex))).map((url) => {
     if (!/^https?:\/\//i.test(url)) {
       return 'http://' + url;
@@ -56,13 +85,13 @@ export const getUrls = (text) =>
     return url;
   });
 
-export const getTimeDetails = (eventTime) => {
+export const getTimeDetails = (eventTime: Dayjs) => {
   // '2021-05-1 19:59:59' | '2021-05-1 18:59:59'
   if (!eventTime) {
     throw new Error('Missing eventTime');
   }
   const now = dayjs();
-  const oneHourAgo = dayjs(new Date() - ONE_HOUR);
+  const oneHourAgo = dayjs(new Date().getTime() - ONE_HOUR);
   if (eventTime.isBefore(now) && eventTime.isAfter(oneHourAgo)) {
     return {
       class: 'now',
@@ -92,19 +121,24 @@ export const getTimeDetails = (eventTime) => {
   };
 };
 
-export const priceFormat = (price, currency = DEFAULT_CURRENCY) => {
+export const priceFormat = (
+  price?: PriceInput,
+  currency: string | null | undefined = DEFAULT_CURRENCY,
+): string => {
   const loc = getDefaultCurrencyLocale();
+  const priceObj =
+    typeof price === 'object' && price !== null ? price : undefined;
   if (currency === 'credits') {
     const v = roundToTwoDecimals(
       typeof price === 'number' ? price : Number(price),
     );
     return `${formatIntlNumberTwoDecimals(v, loc)} credits`;
   }
-  if (price?.cur && price.cur === 'credits') {
-    const v = roundToTwoDecimals(Number(price.val));
-    return `${formatIntlNumberTwoDecimals(v, loc)} ${price.cur}`;
+  if (priceObj?.cur && priceObj.cur === 'credits') {
+    const v = roundToTwoDecimals(Number(priceObj.val));
+    return `${formatIntlNumberTwoDecimals(v, loc)} ${priceObj.cur}`;
   }
-  if (price?.val === null) {
+  if (priceObj?.val === null) {
     const cur = currency || DEFAULT_CURRENCY;
     if (isIso4217Currency(cur)) {
       return formatIsoFiatAmount(0, cur);
@@ -120,7 +154,7 @@ export const priceFormat = (price, currency = DEFAULT_CURRENCY) => {
     currency = DEFAULT_CURRENCY;
   }
   if (typeof price === 'number') {
-    const n = roundToTwoDecimals(parseFloat(price));
+    const n = roundToTwoDecimals(parseFloat(String(price)));
     if (isIso4217Currency(currency)) {
       return formatIsoFiatAmount(n, currency);
     }
@@ -130,9 +164,11 @@ export const priceFormat = (price, currency = DEFAULT_CURRENCY) => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(n);
-  } else if (price?.get && typeof price.get('val') !== 'undefined') {
-    const priceValue = roundToTwoDecimals(parseFloat(price.get('val')));
-    const curFromGet = price.get('cur');
+  } else if (priceObj?.get && typeof priceObj.get('val') !== 'undefined') {
+    const priceValue = roundToTwoDecimals(
+      parseFloat(String(priceObj.get('val'))),
+    );
+    const curFromGet = priceObj.get('cur') as string;
     if (isIso4217Currency(curFromGet)) {
       return formatIsoFiatAmount(priceValue, curFromGet);
     }
@@ -142,14 +178,14 @@ export const priceFormat = (price, currency = DEFAULT_CURRENCY) => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(priceValue);
-  } else if (typeof price?.val !== 'undefined') {
-    const priceValue = roundToTwoDecimals(parseFloat(price.val));
-    const effectiveCur = price.cur || currency;
+  } else if (priceObj && typeof priceObj.val !== 'undefined') {
+    const priceValue = roundToTwoDecimals(parseFloat(String(priceObj.val)));
+    const effectiveCur = priceObj.cur || currency;
     const tokenCurrencies = ['TDF', 'ETH'];
     if (tokenCurrencies.includes(effectiveCur)) {
       return `${formatIntlNumberTwoDecimals(priceValue, loc)} ${effectiveCur}`;
     }
-    if (price.cur === BLOCKCHAIN_DAO_TOKEN.symbol) {
+    if (priceObj.cur === BLOCKCHAIN_DAO_TOKEN.symbol) {
       return new Intl.NumberFormat(loc, {
         style: 'currency',
         currency: BLOCKCHAIN_DAO_TOKEN.symbol,
@@ -170,20 +206,20 @@ export const priceFormat = (price, currency = DEFAULT_CURRENCY) => {
       maximumFractionDigits: 2,
     }).format(priceValue);
   } else {
-    const effectiveCur = price?.cur || currency;
+    const effectiveCur = priceObj?.cur || currency;
     const tokenCurrencies = ['TDF', 'ETH'];
     if (effectiveCur && tokenCurrencies.includes(effectiveCur)) {
       return `${formatIntlNumberTwoDecimals(0, loc)} ${effectiveCur}`;
     }
-    if (price?.cur && isIso4217Currency(price.cur)) {
-      return formatIsoFiatAmount(0, price.cur);
+    if (priceObj?.cur && isIso4217Currency(priceObj.cur)) {
+      return formatIsoFiatAmount(0, priceObj.cur);
     }
     const fallbackCur = currency || 'EUR';
     if (isIso4217Currency(fallbackCur)) {
       return formatIsoFiatAmount(0, fallbackCur);
     }
-    return price?.cur
-      ? `${formatIntlNumberTwoDecimals(0, loc)} ${price.cur}`
+    return priceObj?.cur
+      ? `${formatIntlNumberTwoDecimals(0, loc)} ${priceObj.cur}`
       : new Intl.NumberFormat(loc, {
           style: 'currency',
           currency: fallbackCur,
@@ -193,7 +229,7 @@ export const priceFormat = (price, currency = DEFAULT_CURRENCY) => {
   }
 };
 
-export const prependHttp = (url, { https = true } = {}) => {
+export const prependHttp = (url: string, { https = true } = {}) => {
   if (typeof url !== 'string') {
     throw new TypeError(
       `Expected \`url\` to be of type \`string\`, got \`${typeof url}\``,
@@ -209,7 +245,7 @@ export const prependHttp = (url, { https = true } = {}) => {
   return url.replace(/^(?!(?:\w+?:)?\/\/)/, https ? 'https://' : 'http://');
 };
 
-export const getSample = (field) => {
+export const getSample = (field: SampleField) => {
   switch (field.type) {
     case 'text':
     case 'longtext':
@@ -290,8 +326,21 @@ export const calculateRefundTotal = ({
   policy,
   startDate,
   paymentType,
+}: {
+  bookingStatus?: string;
+  fiatPrice: { val: number; cur: string };
+  tokenOrCreditPrice: { val: number };
+  policy?: CancellationPolicy | null;
+  startDate?: ConfigType;
+  paymentType?: PaymentType;
 }) => {
-  const { default: defaultRefund, lastmonth, lastweek, lastday } = policy || {};
+  // A missing policy bucket multiplies by undefined, i.e. NaN.
+  const {
+    default: defaultRefund = NaN,
+    lastmonth = NaN,
+    lastweek = NaN,
+    lastday = NaN,
+  } = policy || {};
   const bookingStartDate = dayjs(startDate);
 
   const isTokenOrCreditPayment =
@@ -300,9 +349,10 @@ export const calculateRefundTotal = ({
     paymentType === PaymentType.PARTIAL_CREDITS ||
     paymentType === PaymentType.FULL_CREDITS;
 
-  const localTokenOrCreditPrice = isTokenOrCreditPayment
-    ? tokenOrCreditPrice
-    : 0;
+  // Non-token payments read `.val` of 0, i.e. NaN.
+  const localTokenOrCreditVal = isTokenOrCreditPayment
+    ? tokenOrCreditPrice.val
+    : NaN;
 
   const now = dayjs();
   const daysUntilBookingStart = bookingStartDate.diff(now, 'days');
@@ -324,7 +374,7 @@ export const calculateRefundTotal = ({
     return {
       fiat: { val: fiatPrice.val * defaultRefund, cur: fiatPrice.cur },
       tokensOrCredits: {
-        val: localTokenOrCreditPrice.val * defaultRefund,
+        val: localTokenOrCreditVal * defaultRefund,
         cur: 'credits',
       },
     };
@@ -333,7 +383,7 @@ export const calculateRefundTotal = ({
     return {
       fiat: { val: fiatPrice.val * lastmonth, cur: fiatPrice.cur },
       tokensOrCredits: {
-        val: localTokenOrCreditPrice.val * lastmonth,
+        val: localTokenOrCreditVal * lastmonth,
         cur: 'credits',
       },
     };
@@ -342,7 +392,7 @@ export const calculateRefundTotal = ({
     return {
       fiat: { val: fiatPrice.val * lastweek, cur: fiatPrice.cur },
       tokensOrCredits: {
-        val: localTokenOrCreditPrice.val * lastweek,
+        val: localTokenOrCreditVal * lastweek,
         cur: 'credits',
       },
     };
@@ -351,7 +401,7 @@ export const calculateRefundTotal = ({
     return {
       fiat: { val: fiatPrice.val * lastday, cur: fiatPrice.cur },
       tokensOrCredits: {
-        val: localTokenOrCreditPrice.val * lastday,
+        val: localTokenOrCreditVal * lastday,
         cur: 'credits',
       },
     };
@@ -360,13 +410,16 @@ export const calculateRefundTotal = ({
   return {
     fiat: { val: fiatPrice.val * defaultRefund, cur: fiatPrice.cur },
     tokensOrCredits: {
-      val: localTokenOrCreditPrice.val * defaultRefund,
+      val: localTokenOrCreditVal * defaultRefund,
       cur: 'credits',
     },
   };
 };
 
-export const checkIfBookingEqBlockchain = (booking, blockchain) => {
+export const checkIfBookingEqBlockchain = (
+  booking: unknown[][],
+  blockchain: unknown[][] | null | undefined,
+) => {
   if (!blockchain) {
     return false;
   }
@@ -378,8 +431,8 @@ export const checkIfBookingEqBlockchain = (booking, blockchain) => {
   return isBookingMatchBlockchain;
 };
 
-export const formatCurrency = (currency) => {
-  const symbol = {
+export const formatCurrency = (currency: string) => {
+  const symbol: Record<string, string> = {
     USD: '$',
     EUR: '€',
     TDF: '$',
@@ -387,17 +440,21 @@ export const formatCurrency = (currency) => {
   return `${symbol[currency]} ${currency}`;
 };
 
-export const getVatInfo = (total, vatRate) => {
+export const getVatInfo = (
+  total: { val: number; cur?: string } | null | undefined,
+  vatRate?: number | string | null,
+) => {
   if (vatRate) {
-    const vatAmount = (total?.val * Number(vatRate)) / (1 + Number(vatRate));
+    const vatAmount =
+      (Number(total?.val) * Number(vatRate)) / (1 + Number(vatRate));
     return `${priceFormat(vatAmount, total?.cur)}
     (${Number(vatRate) * 100}%)`;
   }
   return '';
 };
 
-export const getCurrencySymbol = (currency) => {
-  const symbol = {
+export const getCurrencySymbol = (currency: string) => {
+  const symbol: Record<string, string> = {
     USD: '$',
     EUR: '€',
     TDF: '$TDF',
@@ -418,19 +475,19 @@ const validationPatterns = {
   usAddress: /\s\b(us|usa|united\sstates)\b/,
 };
 
-const doesRegexMatch = (value, validation) => {
-  const pattern = validationPatterns[validation];
+const doesRegexMatch = (value: string, validation: string) => {
+  const pattern = validationPatterns[validation as ValidationName];
   if (pattern) {
     return pattern.test(value);
   }
   return true;
 };
 
-export const isInputValid = (value, validation) => {
+export const isInputValid = (value: string, validation: string) => {
   return doesRegexMatch(value, validation);
 };
 
-export const validatePassword = (password) => {
+export const validatePassword = (password: unknown) => {
   if (!password || typeof password !== 'string') {
     return { isValid: false, error: 'Password must be a string' };
   }
@@ -459,11 +516,11 @@ export const validatePassword = (password) => {
   return { isValid: true, error: null };
 };
 
-export const doesAddressMatchPattern = (value, validation) => {
+export const doesAddressMatchPattern = (value: string, validation: string) => {
   return doesRegexMatch(value, validation);
 };
 
-export const getCreatedPeriodFilter = (period) => {
+export const getCreatedPeriodFilter = (period: string) => {
   {
     const today = new Date();
     let startDate;
@@ -495,7 +552,17 @@ export const getCreatedPeriodFilter = (period) => {
   }
 };
 
-export const prepareUserDataForCsvExport = (usersData) => {
+export const prepareUserDataForCsvExport = (
+  usersData: {
+    toJS: () => {
+      screenname?: string;
+      email?: string;
+      walletAddress?: string;
+      created?: string;
+      roles?: string[];
+    };
+  }[],
+) => {
   const headers = [
     { label: 'Name', key: 'name' },
     { label: 'Email', key: 'email' },
@@ -518,7 +585,11 @@ export const prepareUserDataForCsvExport = (usersData) => {
   return { headers, data };
 };
 
-export const sendAnalyticsEvent = (action, category, label) => {
+export const sendAnalyticsEvent = (
+  action: string,
+  category: string,
+  label?: string,
+) => {
   ReactGA.event({
     action,
     category,
@@ -526,7 +597,10 @@ export const sendAnalyticsEvent = (action, category, label) => {
   });
 };
 
-export const getMaxBookingHorizon = (settings, isMember) => {
+export const getMaxBookingHorizon = (
+  settings: SettingsWithHorizon | null | undefined,
+  isMember?: boolean,
+) => {
   if (settings) {
     if (isMember) {
       return [settings.memberMaxBookingHorizon, settings.memberMaxDuration];
@@ -536,18 +610,23 @@ export const getMaxBookingHorizon = (settings, isMember) => {
   return [0, 0];
 };
 
-export const calculateFullDaysDifference = (targetDate) => {
+export const calculateFullDaysDifference = (
+  targetDate: string | number | Date,
+) => {
   const currentDate = new Date();
-  const timeDifference = currentDate - new Date(targetDate);
+  const timeDifference = currentDate.getTime() - new Date(targetDate).getTime();
   const millisecondsInADay = 24 * 60 * 60 * 1000;
   const fullDaysDifference = Math.floor(timeDifference / millisecondsInADay);
   return fullDaysDifference;
 };
 
-export const getBookingRate = (durationInDays) =>
+export const getBookingRate = (durationInDays: number) =>
   durationInDays >= 28 ? 'monthly' : durationInDays >= 7 ? 'weekly' : 'daily';
 
-export const getDiscountRate = (durationName, settings) => {
+export const getDiscountRate = (
+  durationName: string,
+  settings: DiscountSettings,
+) => {
   switch (durationName) {
     case 'monthly':
       return settings.discountsMonthly;
@@ -560,7 +639,10 @@ export const getDiscountRate = (durationName, settings) => {
   }
 };
 
-export const doAllKeysHaveValues = (obj, keys) => {
+export const doAllKeysHaveValues = (
+  obj: Record<string, unknown> | null | undefined,
+  keys: string[],
+) => {
   if (!obj) return false;
   for (const key of keys) {
     if (!(key in obj) || !obj[key]) {
@@ -570,7 +652,10 @@ export const doAllKeysHaveValues = (obj, keys) => {
   return true;
 };
 
-export const calculateSubscriptionPrice = (plan, monthlyCredits) => {
+export const calculateSubscriptionPrice = (
+  plan: { price: number | string; tiersAvailable?: boolean } | null | undefined,
+  monthlyCredits: number,
+) => {
   if (!plan) {
     return 0;
   }
@@ -588,7 +673,10 @@ export const calculateSubscriptionPrice = (plan, monthlyCredits) => {
   );
 };
 
-export function withBoldStyle(phrase, boldPart) {
+export function withBoldStyle(
+  phrase: string,
+  boldPart: string,
+): string | ReactNode[] {
   const startIndex = phrase.indexOf(boldPart);
   const endIndex = startIndex + boldPart.length;
   const preBold = phrase.slice(0, startIndex);
