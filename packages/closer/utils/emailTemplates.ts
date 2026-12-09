@@ -1,12 +1,8 @@
 import type { NextApiRequest } from 'next';
 
 import type { EmailTemplate } from '../types/emailTemplate';
-import { getBearerToken } from './authHeaders.helpers';
-import { throwApiError, trpc, trpcFor } from './trpc';
-
-// A server render gets its own client with the cookie token; the browser's shared one cannot see it.
-const clientFor = (req?: NextApiRequest) =>
-  req ? trpcFor(getBearerToken(req)) : trpc;
+import { clientFor } from './requestClient';
+import { throwApiError, trpc } from './trpc';
 
 export const fetchEmailTemplates = async (
   limit: number,
