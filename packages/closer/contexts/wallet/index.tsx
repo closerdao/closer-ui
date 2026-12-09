@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import {
+  type ComponentType,
+  type PropsWithChildren,
+  useEffect,
+  useState,
+} from 'react';
 
 import { WalletDispatchContext, WalletStateContext } from './hooks';
 
@@ -9,9 +14,6 @@ const defaultDispatch = {
   connectWallet: async () => null,
   switchNetwork: async () => {},
   updateWalletBalance: () => {},
-  updateCeurBalance: () => {},
-  updateCeloBalance: () => {},
-  refetchBookingDates: () => {},
   signMessage: async () => null,
 };
 
@@ -27,13 +29,10 @@ const defaultState = {
   balanceCeurAvailable: '0',
   balanceCeloAvailable: '0',
   proofOfPresence: '0',
-  bookedDates: null,
-  error: null,
   library: null,
-  chainId: null,
 };
 
-const DefaultProvider = ({ children }) => (
+const DefaultProvider = ({ children }: PropsWithChildren) => (
   <WalletStateContext.Provider value={defaultState}>
     <WalletDispatchContext.Provider value={defaultDispatch}>
       {children}
@@ -41,9 +40,10 @@ const DefaultProvider = ({ children }) => (
   </WalletStateContext.Provider>
 );
 
-export const WalletProvider = ({ children }) => {
+export const WalletProvider = ({ children }: PropsWithChildren) => {
   const [isMounted, setIsMounted] = useState(false);
-  const [ReownProvider, setReownProvider] = useState(null);
+  const [ReownProvider, setReownProvider] =
+    useState<ComponentType<PropsWithChildren> | null>(null);
 
   useEffect(() => {
     setIsMounted(true);

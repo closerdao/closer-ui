@@ -5,7 +5,11 @@ import { useTranslations } from 'next-intl';
 import { blockchainConfig } from '../config_blockchain';
 import { useAuth } from '../contexts/auth';
 import { WalletState } from '../contexts/wallet';
-import { getWalletConnectionState } from '../contexts/wallet/connectionState';
+import {
+  type WalletConnectionState,
+  getWalletConnectionState,
+} from '../contexts/wallet/connectionState';
+import type { WalletStateValue } from '../contexts/wallet/wallet.types';
 
 const CeloLogo = () => (
   <svg
@@ -26,7 +30,7 @@ const CeloLogo = () => (
   </svg>
 );
 
-const TITLES = {
+const TITLES: Record<WalletConnectionState, string> = {
   not_connected: 'wallet_not_connected_title',
   connecting: 'wallet_connecting_title',
   wrong_network: 'wallet_incorrect_network',
@@ -38,8 +42,12 @@ const WalletHeader = () => {
   const t = useTranslations();
   const { user } = useAuth();
 
-  const { isConnecting, isWalletConnected, isCorrectNetwork, account } =
-    useContext(WalletState);
+  const {
+    isConnecting,
+    isWalletConnected,
+    isCorrectNetwork,
+    account,
+  }: WalletStateValue = useContext(WalletState);
   const state = getWalletConnectionState({
     isConnecting,
     isWalletConnected,

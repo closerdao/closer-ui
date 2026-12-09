@@ -3,13 +3,20 @@ import { useContext } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { WalletState } from '../contexts/wallet';
+import type { WalletStateValue } from '../contexts/wallet/wallet.types';
 import { useConfig } from '../hooks/useConfig';
 import { useSweatToken } from '../hooks/useSweatToken';
 import { getReserveTokenDisplay } from '../utils/config.utils';
 import WalletConnectionStatus from './WalletConnectionStatus';
 import WalletHeader from './WalletHeader';
 
-const BalanceRow = ({ label, value }) => (
+const BalanceRow = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | undefined;
+}) => (
   <div className="flex justify-between items-center py-1.5 border-b border-dashed border-gray-100 last:border-0">
     <p className="text-sm text-gray-600">{label}</p>
     <p className="font-bold font-mono text-sm">{value}</p>
@@ -29,7 +36,7 @@ const Wallet = () => {
     isWalletReady,
     balanceCeurAvailable,
     balanceCeloAvailable,
-  } = useContext(WalletState);
+  }: WalletStateValue = useContext(WalletState);
 
   return (
     <div className="flex flex-col rounded-lg shadow-4xl overflow-hidden">
