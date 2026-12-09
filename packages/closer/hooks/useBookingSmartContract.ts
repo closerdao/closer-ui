@@ -1,18 +1,36 @@
 import { useContext, useState } from 'react';
 
+import type {
+  TransactionReceipt,
+  TransactionResponse,
+  Web3Provider,
+} from '@ethersproject/providers';
 import { BigNumber, Contract, utils } from 'ethers';
 
+import type { blockchainConfig } from '../config_blockchain';
 import { WalletDispatch, WalletState } from '../contexts/wallet';
+import type {
+  WalletActionsValue,
+  WalletStateValue,
+} from '../contexts/wallet/wallet.types';
+import type { OnChainAccommodationBooking } from '../types/accommodationBooking';
+import type { StayTokenStakeSegment } from '../types/stay';
+import type {
+  StayTokenStakeOptions,
+  StayTokenStakeProgress,
+} from '../types/stayTokenStake';
 import {
   classifyAccommodationBookingCoverage,
   countMatchingAccommodationBookingPrefix,
   countStakedAccommodationSegmentPrefix,
 } from '../utils/accommodationBookingCoverage.helpers';
 import {
+  type AccommodationBookingGasEstimate,
   findLargestAccommodationBookingBatch,
   getAccommodationBookingGasCeiling,
 } from '../utils/accommodationBookingGas';
 import {
+  type StakeDeposit,
   buildLaterYearStakeConflictError,
   detectLaterYearStakeConflict,
 } from '../utils/laterYearStakeConflict.helpers';
@@ -26,43 +44,68 @@ import {
 } from '../utils/stakeBookingError.helpers';
 import { useConfig } from './useConfig';
 
-/** @typedef {import('../types/stayTokenStake').StayTokenStakeOptions} StayTokenStakeOptions */
-/** @typedef {import('../types/stayTokenStake').StayTokenStakeProgress} StayTokenStakeProgress */
+type BookingNight = number[];
+
+type DiamondYear = { enabled?: boolean; end?: BigNumber };
+
+type StakeSuccess = {
+  transactionId: string | null;
+  tdfTransferLogCount?: number;
+  tdfSentFromWalletWei?: string;
+  expectedTotalStakeWei?: string;
+};
+
+type StakeResult = { error: unknown; success: StakeSuccess | null };
+
+type CoverageResult = StakeResult & { stakedPrefix?: number };
+
+type BookingError = {
+  reason?: unknown;
+  message?: unknown;
+  code?: unknown;
+  transaction?: unknown;
+  receipt?: unknown;
+  error?: { message?: unknown };
+  data?: { message?: unknown };
+};
+
+type BookingConfig = Pick<
+  typeof blockchainConfig,
+  | 'BLOCKCHAIN_DAO_DIAMOND_ADDRESS'
+  | 'BLOCKCHAIN_DAO_TOKEN'
+  | 'BLOCKCHAIN_DIAMOND_ABI'
+  | 'BLOCKCHAIN_EXPECTED_BLOCK_GAS_LIMIT'
+>;
 
 const ERC20_TRANSFER_IFACE = new utils.Interface([
   'event Transfer(address indexed from, address indexed to, uint256 value)',
 ]);
 
-/** @type {StayTokenStakeProgress} */
-const EMPTY_STAKING_PROGRESS = {
+const EMPTY_STAKING_PROGRESS: StayTokenStakeProgress = {
   completedNights: 0,
   totalNights: 0,
   requiresMultipleTransactions: false,
   phase: 'idle',
 };
 
-const toParseUnitsDecimalString = (dailyValue) => {
-  if (typeof dailyValue !== 'number' || !Number.isFinite(dailyValue)) {
-    return String(dailyValue);
-  }
-  const rounded = Math.round(dailyValue * 1e6) / 1e6;
-  const s = rounded.toFixed(6).replace(/\.?0+$/, '');
-  return s === '' ? '0' : s;
-};
-
-const uniqueYears = (nights) => [
+const uniqueYears = (nights: BookingNight[]) => [
   ...new Set(nights.map(([year]) => Number(year)).filter(Number.isFinite)),
 ];
 
-const loadBookingsByYear = async (Diamond, account, nights) => {
-  const out = new Map();
+const loadBookingsByYear = async (
+  Diamond: Contract,
+  account: string,
+  nights: BookingNight[],
+) => {
+  const out = new Map<number, OnChainAccommodationBooking[]>();
   for (const year of uniqueYears(nights)) {
     out.set(year, await Diamond.getAccommodationBookings(account, year));
   }
   return out;
 };
 
-const isBookingAlreadyExistsError = (err) => {
+const isBookingAlreadyExistsError = (error: unknown) => {
+  const err = error as BookingError | null | undefined;
   const parts = [
     err?.reason,
     err?.message,
@@ -76,10 +119,14 @@ const isBookingAlreadyExistsError = (err) => {
   );
 };
 
-const validateAccommodationYears = async (Diamond, nights) => {
-  const yearStructs = new Map();
+const validateAccommodationYears = async (
+  Diamond: Contract,
+  nights: BookingNight[],
+) => {
+  const yearStructs = new Map<number, DiamondYear>();
   for (const year of uniqueYears(nights)) {
-    const [exists, yearStruct] = await Diamond.getAccommodationYear(year);
+    const [exists, yearStruct]: [boolean, DiamondYear | undefined] =
+      await Diamond.getAccommodationYear(year);
     if (!exists || !yearStruct?.enabled) {
       throw new Error(`ACCOMMODATION_YEAR_NOT_ACTIVE:${year}`);
     }
@@ -89,10 +136,10 @@ const validateAccommodationYears = async (Diamond, nights) => {
 };
 
 const countMatchingPrefix = async (
-  Diamond,
-  account,
-  nights,
-  pricePerNightWei,
+  Diamond: Contract,
+  account: string,
+  nights: BookingNight[],
+  pricePerNightWei: BigNumber,
 ) => {
   if (!nights.length) return 0;
   const bookingsByYear = await loadBookingsByYear(Diamond, account, nights);
@@ -108,7 +155,12 @@ const resolveAccommodationBookingCoverage = async ({
   account,
   nights,
   pricePerNightWei,
-}) => {
+}: {
+  Diamond: Contract;
+  account: string;
+  nights: BookingNight[];
+  pricePerNightWei: BigNumber;
+}): Promise<CoverageResult | null> => {
   try {
     const bookingsByYear = await loadBookingsByYear(Diamond, account, nights);
     const coverage = classifyAccommodationBookingCoverage(
@@ -152,6 +204,13 @@ const diagnoseLaterYearStakeConflict = async ({
   nights,
   yearStructs,
   pricePerNightWei,
+}: {
+  error: unknown;
+  Diamond: Contract;
+  account: string;
+  nights: BookingNight[];
+  yearStructs: Map<number, DiamondYear>;
+  pricePerNightWei: BigNumber;
 }) => {
   if (
     getSolidityPanicCode(error) !== SOLIDITY_PANIC_UNDERFLOW ||
@@ -161,7 +220,7 @@ const diagnoseLaterYearStakeConflict = async ({
   }
 
   try {
-    const deposits = await Diamond.depositsStakedFor(account);
+    const deposits: StakeDeposit[] = await Diamond.depositsStakedFor(account);
     for (const year of uniqueYears(nights)) {
       const yearEndTm = yearStructs.get(year)?.end;
       if (!yearEndTm) continue;
@@ -200,6 +259,12 @@ const inspectBookingReceipt = async ({
   batch,
   pricePerNightWei,
   token,
+}: {
+  receipt: TransactionReceipt;
+  account: string;
+  batch: BookingNight[];
+  pricePerNightWei: BigNumber;
+  token: { address?: string; decimals?: number };
 }) => {
   const decimals = token?.decimals ?? 18;
   const tokenAddrLower = (token?.address || '').toLowerCase();
@@ -229,23 +294,32 @@ const inspectBookingReceipt = async ({
   };
 };
 
-export const useBookingSmartContract = ({ bookingNights }) => {
+export const useBookingSmartContract = ({
+  bookingNights,
+}: {
+  bookingNights: BookingNight[];
+}) => {
   const {
     BLOCKCHAIN_DAO_DIAMOND_ADDRESS,
     BLOCKCHAIN_DAO_TOKEN,
     BLOCKCHAIN_DIAMOND_ABI,
     BLOCKCHAIN_EXPECTED_BLOCK_GAS_LIMIT,
-  } = useConfig();
-  const walletState = useContext(WalletState);
-  const walletDispatch = useContext(WalletDispatch);
+  }: BookingConfig = useConfig();
+  const walletState: WalletStateValue | null = useContext(WalletState);
+  const walletDispatch: WalletActionsValue | null = useContext(WalletDispatch);
   const [isPending, setPending] = useState(false);
-  const [stakingProgress, setStakingProgress] = useState({
-    ...EMPTY_STAKING_PROGRESS,
-    totalNights: bookingNights?.length || 0,
-  });
+  const [stakingProgress, setStakingProgress] =
+    useState<StayTokenStakeProgress>({
+      ...EMPTY_STAKING_PROGRESS,
+      totalNights: bookingNights?.length || 0,
+    });
 
-  const { isWalletReady, account, library } = walletState || {};
-  const { updateWalletBalance, refetchBookingDates } = walletDispatch || {};
+  const { isWalletReady, account, library }: Partial<WalletStateValue> =
+    walletState || {};
+  const {
+    updateWalletBalance,
+    refetchBookingDates,
+  }: Partial<WalletActionsValue> = walletDispatch || {};
 
   const resetStakingProgress = () =>
     setStakingProgress({
@@ -253,8 +327,11 @@ export const useBookingSmartContract = ({ bookingNights }) => {
       totalNights: bookingNights?.length || 0,
     });
 
-  const unavailableResult = (message) => ({
-    stakeTokens: async () => ({ error: message, success: null }),
+  const unavailableResult = (message: string) => ({
+    stakeTokens: async (): Promise<StakeResult> => ({
+      error: message,
+      success: null,
+    }),
     isStaking: false,
     stakingProgress,
     resetStakingProgress,
@@ -272,14 +349,14 @@ export const useBookingSmartContract = ({ bookingNights }) => {
   const Diamond = new Contract(
     BLOCKCHAIN_DAO_DIAMOND_ADDRESS,
     BLOCKCHAIN_DIAMOND_ABI,
-    library && library.getUncheckedSigner(),
+    library?.getUncheckedSigner(),
   );
 
-  const loadEffectiveGasCeiling = async () => {
-    let blockGasLimit = null;
+  const loadEffectiveGasCeiling = async (provider: Web3Provider) => {
+    let blockGasLimit: BigNumber | null = null;
     let source = 'latest-block';
     try {
-      const latestBlock = await library.getBlock('latest');
+      const latestBlock = await provider.getBlock('latest');
       if (latestBlock?.gasLimit) blockGasLimit = latestBlock.gasLimit;
     } catch (error) {
       console.log('Could not load latest block gas limit', error);
@@ -306,16 +383,11 @@ export const useBookingSmartContract = ({ bookingNights }) => {
     return { blockGasLimit, gasCeiling, source };
   };
 
-  /**
-   * @param {*} dailyValueOrWei
-   * @param {*} bookingNightsOverride
-   * @param {StayTokenStakeOptions} [options]
-   */
   const stakeTokens = async (
-    dailyValueOrWei,
-    bookingNightsOverride,
-    options = {},
-  ) => {
+    pricePerNightWeiInput: string,
+    bookingNightsOverride?: BookingNight[],
+    options: StayTokenStakeOptions = {},
+  ): Promise<StakeResult | undefined> => {
     if (!library || !account || !isWalletReady) return;
 
     const nights =
@@ -330,34 +402,22 @@ export const useBookingSmartContract = ({ bookingNights }) => {
     const onProgress =
       typeof options.onProgress === 'function' ? options.onProgress : null;
 
-    const weiStr =
-      typeof dailyValueOrWei === 'string' ? dailyValueOrWei.trim() : '';
-    let targetPricePerNightWei;
-    if (weiStr && /^\d+$/.test(weiStr)) {
-      targetPricePerNightWei = BigNumber.from(weiStr);
-    } else if (
-      typeof dailyValueOrWei === 'number' &&
-      Number.isFinite(dailyValueOrWei) &&
-      dailyValueOrWei > 0
-    ) {
-      targetPricePerNightWei = utils.parseUnits(
-        toParseUnitsDecimalString(dailyValueOrWei),
-        BLOCKCHAIN_DAO_TOKEN.decimals,
-      );
-    } else {
-      return;
-    }
+    const weiStr = pricePerNightWeiInput.trim();
+    if (!/^\d+$/.test(weiStr)) return;
+    const targetPricePerNightWei = BigNumber.from(weiStr);
 
     if (targetPricePerNightWei.isZero()) return;
 
     let advancedByCoverage = false;
     let completedNights = requestedStartIndex;
     let requiresMultipleTransactions = requestedStartIndex > 0;
-    let latestTransactionId = null;
+    let latestTransactionId: string | null = null;
     let totalTransferLogCount = 0;
     let totalSentFromWalletWei = BigNumber.from(0);
 
-    const publishProgress = async ({ transactionId = null } = {}) => {
+    const publishProgress = async ({
+      transactionId = null,
+    }: { transactionId?: string | null } = {}) => {
       setStakingProgress((current) => ({
         ...current,
         completedNights,
@@ -375,16 +435,16 @@ export const useBookingSmartContract = ({ bookingNights }) => {
       }
     };
 
-    const completeExistingCoverage = async () => {
+    const completeExistingCoverage = async (): Promise<StakeResult> => {
       completedNights = totalNights;
       await publishProgress({ transactionId: null });
       return { error: null, success: { transactionId: 'existing' } };
     };
 
     const resolveStakeBookingCoverage = async (
-      coverageNights,
-      pricePerNightWei,
-    ) => {
+      coverageNights: BookingNight[],
+      pricePerNightWei: BigNumber,
+    ): Promise<CoverageResult | null> => {
       advancedByCoverage = false;
       const coverageResult = await resolveAccommodationBookingCoverage({
         Diamond,
@@ -397,8 +457,9 @@ export const useBookingSmartContract = ({ bookingNights }) => {
       }
       // Nights of this batch already on chain are progress, not a clash: record
       // them and let the loop retry from the first night still missing.
-      if (coverageResult?.stakedPrefix > 0) {
-        completedNights += coverageResult.stakedPrefix;
+      const stakedPrefix = coverageResult?.stakedPrefix ?? 0;
+      if (stakedPrefix > 0) {
+        completedNights += stakedPrefix;
         requiresMultipleTransactions = true;
         advancedByCoverage = true;
         await publishProgress();
@@ -444,9 +505,9 @@ export const useBookingSmartContract = ({ bookingNights }) => {
       while (completedNights < totalNights) {
         const remainingNights = nights.slice(completedNights);
         const { blockGasLimit, gasCeiling, source } =
-          await loadEffectiveGasCeiling();
+          await loadEffectiveGasCeiling(library);
 
-        let gasSelection;
+        let gasSelection: AccommodationBookingGasEstimate;
         try {
           gasSelection = await findLargestAccommodationBookingBatch({
             items: remainingNights,
@@ -539,8 +600,8 @@ export const useBookingSmartContract = ({ bookingNights }) => {
           requiresMultipleTransactions,
           phase: 'awaiting-wallet',
         });
-        let transaction;
-        let receipt;
+        let transaction: TransactionResponse;
+        let receipt: TransactionReceipt;
         try {
           transaction = await Diamond.signer.sendTransaction({
             to: Diamond.address,
@@ -645,13 +706,14 @@ export const useBookingSmartContract = ({ bookingNights }) => {
         },
       };
     } catch (error) {
+      const bookingError = error as BookingError | null | undefined;
       console.log('Token booking transaction error', {
-        reason: error?.reason,
-        message: error?.message,
-        code: error?.code,
-        transaction: error?.transaction,
-        receipt: error?.receipt,
-        error: error?.error,
+        reason: bookingError?.reason,
+        message: bookingError?.message,
+        code: bookingError?.code,
+        transaction: bookingError?.transaction,
+        receipt: bookingError?.receipt,
+        error: bookingError?.error,
         fullError: error,
       });
       if (isBookingAlreadyExistsError(error)) {
@@ -668,12 +730,9 @@ export const useBookingSmartContract = ({ bookingNights }) => {
     }
   };
 
-  /** @param {{bookingNights: number[][], pricePerNightWei: string}[]} segments */
-  const countStakedPlanNights = async (segments) => {
+  const countStakedPlanNights = async (segments: StayTokenStakeSegment[]) => {
     if (!library || !account || !isWalletReady) return 0;
-    const nights = (segments || []).flatMap(
-      (segment) => segment.bookingNights || [],
-    );
+    const nights = segments.flatMap((segment) => segment.bookingNights);
     if (!nights.length) return 0;
     try {
       const bookingsByYear = await loadBookingsByYear(Diamond, account, nights);
