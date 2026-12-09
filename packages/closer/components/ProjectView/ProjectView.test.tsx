@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import models from '../../models';
 import { renderWithNextIntl } from '../../test/utils';
@@ -109,5 +110,36 @@ describe('project model', () => {
     const names = models.project.map((field: any) => field.name);
     expect(names).not.toContain('start');
     expect(names).not.toContain('end');
+  });
+});
+
+jest.mock('../UploadPhoto', () => ({
+  __esModule: true,
+  default: ({ onSave }: { onSave: (id: string) => void }) => (
+    <button onClick={() => onSave('photo123')}>upload</button>
+  ),
+}));
+
+jest.mock('../EventPhoto', () => ({
+  __esModule: true,
+  default: ({ photo }: { photo: string | null }) => (
+    <span data-testid="photo">{photo}</span>
+  ),
+}));
+
+describe('ProjectView photo upload', () => {
+  afterEach(() => {
+    authState.user = null;
+    authState.isAuthenticated = false;
+  });
+
+  it('shows the uploaded photo by its whole id', async () => {
+    authState.user = { _id: 'u1', roles: ['admin'] };
+    authState.isAuthenticated = true;
+    renderWithNextIntl(<ProjectView project={baseProject} />);
+
+    await userEvent.click(screen.getByText('upload'));
+
+    expect(screen.getByTestId('photo')).toHaveTextContent('photo123');
   });
 });
