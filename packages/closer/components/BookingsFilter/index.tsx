@@ -11,6 +11,7 @@ import {
   BOOKINGS_PER_PAGE,
   BOOKING_STATUS_OPTIONS,
   BOOKING_TYPE_OPTIONS,
+  HOST_LIST_HIDDEN_STATUSES,
 } from '../../constants';
 import {
   BookingListQuery,
@@ -27,10 +28,9 @@ interface Props {
   setQuery: Dispatch<SetStateAction<BookingListQuery>>;
   page: number;
   setPage: Dispatch<SetStateAction<number>>;
-  defaultWhere: any;
 }
 
-const BookingsFilter = ({ setQuery, page, setPage, defaultWhere }: Props) => {
+const BookingsFilter = ({ setQuery, page, setPage }: Props) => {
   const t = useTranslations();
 
   const [showFilters, setShowFilters] = useState(false);
@@ -101,7 +101,7 @@ const BookingsFilter = ({ setQuery, page, setPage, defaultWhere }: Props) => {
         }),
         ...(filterValues.status !== 'any'
           ? { statuses: [bookingStatus] }
-          : { excludeStatuses: defaultWhere.status?.$nin }),
+          : { excludeStatuses: HOST_LIST_HIDDEN_STATUSES }),
         ...(filterValues.selectedEvent.label !== 'any' && {
           eventId: filterValues.selectedEvent.value,
         }),
