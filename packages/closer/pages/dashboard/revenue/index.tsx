@@ -7,6 +7,7 @@ import AdminLayout from '../../../components/Dashboard/AdminLayout';
 import ChargesTable from '../../../components/Dashboard/ChargesTable';
 import DashboardPageHeader from '../../../components/Dashboard/DashboardPageHeader';
 import FederationRevenue from '../../../components/Dashboard/FederationRevenue';
+import ProfitAndLossChart from '../../../components/Dashboard/ProfitAndLossChart';
 import RevenueTimeFrameSelector from '../../../components/Dashboard/RevenueTimeFrameSelector';
 import Pagination from '../../../components/Pagination';
 import { Heading } from '../../../components/ui';
@@ -1227,6 +1228,9 @@ const RevenuePage = () => {
                 </div>
               </div>
             </div>
+
+            {/* Revenue sums are complete for admins only; a partial figure would skew the result. */}
+            {user.roles.includes('admin') && <ProfitAndLossChart />}
 
             <ChargesTable
               entries={displayedEntries}
