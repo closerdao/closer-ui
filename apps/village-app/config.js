@@ -15,14 +15,8 @@ export const humanizeVillageSlug = (slug) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 
-/**
- * Day-one display name: the humanized provisioning slug (NEXT_PUBLIC_APP_NAME
- * is required at build time). The real name wins once general.platformName is
- * seeded. 'This village' survives only as a last-resort guard for builds that
- * somehow pass an empty slug.
- */
-const dayOneVillageName =
-  humanizeVillageSlug(process.env.NEXT_PUBLIC_APP_NAME) || 'This village';
+// env.js already fails the build when NEXT_PUBLIC_APP_NAME is unset; seeded general.platformName wins.
+const dayOneVillageName = humanizeVillageSlug(process.env.NEXT_PUBLIC_APP_NAME);
 
 export const villageGeneralConfigSchema = z.object({
   platformName: z.string().default(dayOneVillageName),
