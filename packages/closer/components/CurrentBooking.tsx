@@ -58,8 +58,6 @@ interface CurrentBookingRow {
   guestName?: string;
   guestEmail?: string;
   guests: string[];
-  // The row never copies paidBy, so this is always undefined.
-  paidBy?: undefined;
   doesNeedPickup: boolean;
   doesNeedSeparateBeds: boolean;
   status: string;
@@ -155,30 +153,6 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
               ? b.get('guests').toJS()
               : b.get('guests') || [];
 
-            // let user =
-            //   allUsers && allUsers.find((user) => user.get('_id') === userId);
-
-            // const paidBy = b.get('paidBy');
-
-            // let payer =
-            //   paidBy &&
-            //   allUsers &&
-            //   allUsers.find((user) => user.get('_id') === paidBy);
-
-            // const userToShow = payer || user;
-
-            // const userInfo = userToShow && {
-            //   name:
-            //     userToShow.get('screenname') ||
-            //     userToShow.get('name') ||
-            //     userToShow.get('email') ||
-            //     'User',
-            //   photo: userToShow.get('photo'),
-            //   preferences: userToShow.get('preferences'),
-            //   email: userToShow.get('email'),
-            //   _id: userToShow.get('_id'),
-            // };
-
             const rentalFiat = b.get('rentalFiat');
             // const utilityFiat = b.get('utilityFiat');
             // const foodFiat = b.get('foodFiat');
@@ -197,12 +171,10 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
               children,
               infants,
               listingName,
-              // userInfo,
               userId,
               guestName: guest?.screenname,
               guestEmail: guest?.email,
               guests,
-              // paidBy,
               doesNeedPickup,
               doesNeedSeparateBeds,
               status,
@@ -389,8 +361,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                 );
 
                 const isSpaceHost = user?.roles.includes('space-host');
-                const isOwnBooking =
-                  b.userId === user?._id || b.paidBy === user?._id;
+                const isOwnBooking = b.userId === user?._id;
                 const isPaidBooking =
                   b.status === 'paid' ||
                   b.status === 'credits-paid' ||
