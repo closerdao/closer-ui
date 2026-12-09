@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 
 import {
   Village,
@@ -22,6 +22,8 @@ type VillageCardProps = {
   showStatus?: boolean;
   /** The status resolved against the owner's membership, when the page has it. */
   status?: VillageOnboardingStatus;
+  /** Rendered under the card, outside its link, so it may hold links of its own. */
+  footer?: ReactNode;
 };
 
 const VillageCard: FC<VillageCardProps> = ({
@@ -29,6 +31,7 @@ const VillageCard: FC<VillageCardProps> = ({
   href,
   showStatus = false,
   status,
+  footer,
 }) => {
   const path =
     href ||
@@ -77,12 +80,21 @@ const VillageCard: FC<VillageCardProps> = ({
     </article>
   );
 
-  if (!path) return content;
-
-  return (
+  const card = path ? (
     <Link href={path} className="group block h-full">
       {content}
     </Link>
+  ) : (
+    content
+  );
+
+  if (!footer) return card;
+
+  return (
+    <div className="h-full flex flex-col gap-2">
+      <div className="flex-1">{card}</div>
+      {footer}
+    </div>
   );
 };
 

@@ -136,16 +136,25 @@ describe('VillageForm onboarding stage menu', () => {
     expect(optionValues()).not.toEqual(expect.arrayContaining(['deploying']));
   });
 
-  it('locks the stage a managed village is already at when procurement owns it', async () => {
+  it('keeps a managed live village movable back to an earlier stage', async () => {
     await renderForm(village({ managed: true, onboardingStatus: 'live' }));
 
-    expect(statusSelect()).toBeDisabled();
+    expect(statusSelect()).toBeEnabled();
     expect(statusSelect()).toHaveValue('live');
+    expect(optionValues()).toEqual(
+      expect.arrayContaining(['live', 'subscribed']),
+    );
+    expect(optionValues()).not.toEqual(expect.arrayContaining(['failed']));
+    expect(optionValues()).not.toEqual(expect.arrayContaining(['suspended']));
     expect(
       within(
         screen.getByText('Onboarding stage').closest('label') as HTMLElement,
       ).getByText(/owned by procurement/i),
     ).toBeInTheDocument();
+
+    await userEvent.selectOptions(statusSelect(), 'subscribed');
+    expect(statusSelect()).toHaveValue('subscribed');
+    expect(optionValues()).toEqual(expect.arrayContaining(['live']));
   });
 
   it('locks the stage while a deploy is in flight', async () => {

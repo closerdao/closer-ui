@@ -19,7 +19,6 @@ interface DashboardLinksConfig {
   isCitizenshipEnabled?: boolean;
   isCohousingEnabled?: boolean;
   isEngagementEnabled?: boolean;
-  isFederationEnabled?: boolean;
 }
 
 export const getDashboardLinks = (
@@ -35,7 +34,6 @@ export const getDashboardLinks = (
     isCitizenshipEnabled = false,
     isCohousingEnabled = false,
     isEngagementEnabled = false,
-    isFederationEnabled = process.env.NEXT_PUBLIC_FEATURE_FEDERATION === 'true',
   } = config;
 
   const baseLinks: DashboardLink[] = [
@@ -236,13 +234,6 @@ export const getDashboardLinks = (
       rbacPage: 'AffiliateSettings',
       enabled: isAffiliateEnabled,
       roles: [],
-    },
-    {
-      label: t('navigation_deploy_queue'),
-      url: '/dashboard/deploy-queue',
-      rbacPage: 'AffiliateSettings',
-      enabled: isFederationEnabled,
-      roles: ['admin', 'affiliate-manager'],
     },
   ];
 

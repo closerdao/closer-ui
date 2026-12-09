@@ -343,14 +343,6 @@ const MemberMenu = ({
           roles: ['admin', 'team'],
           rbacPage: 'AffiliateSettings',
         },
-        {
-          group: settings,
-          label: t('navigation_deploy_queue'),
-          url: '/dashboard/deploy-queue',
-          enabled: process.env.NEXT_PUBLIC_FEATURE_FEDERATION === 'true',
-          roles: ['admin', 'affiliate-manager'],
-          rbacPage: 'AffiliateSettings',
-        },
       ],
     };
   };
