@@ -2072,7 +2072,6 @@
   "tdf_volunteers_skill_mushroom_value": "Substrate, flushes, harvest",
   "tdf_volunteers_skills_title": "Skills and qualifications that can support us",
   "tdf_volunteers_title": "Seasonal Volunteers, Open Call",
-  "currency_switch_TDF_title": "TDF",
   "pages_editor_token_stats_hint": "This block displays live $TDF token stats fetched from the API.",
   "stay_payment_page_tokens_staked_success": "Your on-chain $TDF lock is recorded.",
   "stay_create_accommodation_benefit_tokens": "$TDF toward accommodation: {amount}",

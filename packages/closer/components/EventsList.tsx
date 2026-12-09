@@ -85,8 +85,6 @@ const EventsList = ({
           page={page}
           queryParam={queryParam}
           limit={limit}
-          // Never passed a total, so Pagination shows no page links here.
-          total={undefined}
         />
       )}
     </div>
