@@ -154,8 +154,6 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
               : b.get('guests') || [];
 
             const rentalFiat = b.get('rentalFiat');
-            // const utilityFiat = b.get('utilityFiat');
-            // const foodFiat = b.get('foodFiat');
             // const eventFiat = b.get('eventFiat');
 
             const totalAmount = b.get('total');
@@ -215,15 +213,9 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
       const userIds = new Set<string>();
       if (bookingResultObj) {
         bookingResultObj.forEach(
-          (booking: {
-            createdBy?: string;
-            paidBy?: string;
-            guests?: string[];
-          }) => {
+          (booking: { createdBy?: string; guests?: string[] }) => {
             const createdBy = booking.createdBy;
-            const paidBy = booking.paidBy;
             if (createdBy) userIds.add(createdBy);
-            if (paidBy) userIds.add(paidBy);
             const guests = booking.guests || [];
             guests.forEach((id) => {
               if (id) userIds.add(id);

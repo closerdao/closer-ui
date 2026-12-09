@@ -15,6 +15,20 @@ jest.mock('../../contexts/auth', () => ({
   useAuth: () => authState,
 }));
 
+jest.mock('../UploadPhoto', () => ({
+  __esModule: true,
+  default: ({ onSave }: { onSave: (id: string) => void }) => (
+    <button onClick={() => onSave('photo123')}>upload</button>
+  ),
+}));
+
+jest.mock('../EventPhoto', () => ({
+  __esModule: true,
+  default: ({ photo }: { photo: string | null }) => (
+    <span data-testid="photo">{photo}</span>
+  ),
+}));
+
 const baseProject = {
   _id: 'p1',
   slug: 'seed-project',
@@ -112,20 +126,6 @@ describe('project model', () => {
     expect(names).not.toContain('end');
   });
 });
-
-jest.mock('../UploadPhoto', () => ({
-  __esModule: true,
-  default: ({ onSave }: { onSave: (id: string) => void }) => (
-    <button onClick={() => onSave('photo123')}>upload</button>
-  ),
-}));
-
-jest.mock('../EventPhoto', () => ({
-  __esModule: true,
-  default: ({ photo }: { photo: string | null }) => (
-    <span data-testid="photo">{photo}</span>
-  ),
-}));
 
 describe('ProjectView photo upload', () => {
   afterEach(() => {
