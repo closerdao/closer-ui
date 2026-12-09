@@ -10,6 +10,7 @@ import {
   getChargedAwaitingSettlementCount,
   getHostNotes,
   getStayChanges,
+  getTokenCreditAwardStays,
   recordStayPayment,
   reverseStayPayment,
   saveHostNote,
@@ -21,6 +22,7 @@ const stay = trpcMock.stay;
 const exemptMutate = stay.exemptFromAutoCancel.mutate;
 const exemptQuery = stay.autoCancelExempt.query;
 const settlementQuery = stay.chargedAwaitingSettlement.query;
+const awardsQuery = stay.tokenCreditAwards.query;
 const changeLogQuery = stay.changeLog.query;
 const hostNotesQuery = stay.hostNotes.query;
 const setHostNoteMutate = stay.setHostNote.mutate;
@@ -70,6 +72,13 @@ describe('host operations', () => {
     exemptQuery.mockResolvedValue([exemptStay]);
 
     await expect(getAutoCancelExemptStays()).resolves.toEqual([exemptStay]);
+  });
+
+  it('lists the token-credit awards through stay.tokenCreditAwards', async () => {
+    const awardStay = { _id: 'stay_1', tokenCreditAwards: [] };
+    awardsQuery.mockResolvedValue([awardStay]);
+
+    await expect(getTokenCreditAwardStays()).resolves.toEqual([awardStay]);
   });
 
   it('counts through stay.chargedAwaitingSettlement', async () => {
