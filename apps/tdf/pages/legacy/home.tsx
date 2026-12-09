@@ -9,7 +9,7 @@ import FundraisingWidget from 'closer/components/FundraisingWidget';
 import UpcomingEventsIntro from 'closer/components/UpcomingEventsIntro';
 import LinkButton from 'closer/components/ui/LinkButton';
 
-import { Heading, Webinar, getCachedConfig } from 'closer';
+import { Heading, Webinar, getCachedConfig, isFeatureEnvEnabled } from 'closer';
 import { DEFAULT_TOKEN_STATS, TokenStats } from 'closer/types';
 import { VolunteerConfig } from 'closer/types/api';
 import type { PageMetaOverride } from 'closer/types/page';
@@ -67,8 +67,7 @@ const HomePage = ({ pageMeta }: { pageMeta?: PageMetaOverride | null }) => {
   const hasFetchedTokenStats = useRef(false);
 
   const isFundraiserEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US === 'true' &&
-    config.fundraiser.enabled;
+    isFeatureEnvEnabled('fundraiser') && config.fundraiser.enabled;
 
   useEffect(() => {
     if (hasFetchedTokenStats.current) return;
