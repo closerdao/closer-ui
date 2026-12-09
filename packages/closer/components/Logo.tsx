@@ -16,6 +16,19 @@ const Logo: FC = () => {
     return <div />;
   }
 
+  // The logo's aspect ratio is unknown, so the height is fixed and `sizes` caps the fetched width.
+  const headerImage = (
+    <Image
+      src={LOGO_HEADER}
+      alt={PLATFORM_NAME}
+      width={0}
+      height={0}
+      sizes="240px"
+      loading="eager"
+      className="h-12 w-auto object-cover object-left"
+    />
+  );
+
   return PLATFORM_NAME !== '[object Object]' ? (
     <Link href="/" className="block ">
       {LOGO_HEADER ? (
@@ -37,20 +50,10 @@ const Logo: FC = () => {
           )}
           {APP_NAME === 'lios' && (
             <div className="overflow-hidden w-[60px] sm:w-full">
-              <img
-                src={LOGO_HEADER}
-                alt={PLATFORM_NAME}
-                className="h-12 object-cover object-left"
-              />
+              {headerImage}
             </div>
           )}
-          {APP_NAME !== 'lios' && APP_NAME !== 'closer' && (
-            <img
-              src={LOGO_HEADER}
-              alt={PLATFORM_NAME}
-              className="h-12 object-cover object-left"
-            />
-          )}
+          {APP_NAME !== 'lios' && APP_NAME !== 'closer' && headerImage}
         </>
       ) : (
         <div className="font-normal text-4xl tracking-wider">

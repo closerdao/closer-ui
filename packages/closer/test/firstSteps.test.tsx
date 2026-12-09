@@ -62,15 +62,17 @@ const setup = ({
   config = {},
   step,
   hasAccess = true,
+  roles = ['admin'],
 }: {
   config?: Record<string, any>;
   step?: string;
   hasAccess?: boolean;
+  roles?: string[];
 } = {}) => {
   const platform = makePlatform(configRows(config));
   mockRouter.query = step ? { step } : {};
   (useAuth as jest.Mock).mockReturnValue({
-    user: { _id: 'user-1', roles: ['admin'], settings: {} },
+    user: { _id: 'user-1', roles, settings: {} },
     refetchUser: jest.fn(),
   });
   (usePlatform as jest.Mock).mockReturnValue({ platform });
@@ -97,6 +99,50 @@ describe('FirstStepsPage access', () => {
       renderWithNextIntl(<FirstStepsPage />);
     });
     expect(screen.queryByText('Name your village')).toBeNull();
+  });
+});
+
+describe('a non-admin granted FirstSteps', () => {
+  const notice = 'Only admins can change these settings.';
+
+  it('sees config steps read-only and can still move on', async () => {
+    setup({ roles: ['space-host'] });
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Name your village');
+
+    expect(screen.getByText(notice)).toBeTruthy();
+    expect(screen.getByLabelText('Platform name')).toBeDisabled();
+    expect(screen.queryByTestId('first-steps-save')).toBeNull();
+
+    await userEvent.click(screen.getByText('Next'));
+    expect(mockRouter.push).toHaveBeenCalled();
+  });
+
+  it('cannot toggle features', async () => {
+    setup({ roles: ['space-host'], step: 'features' });
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Pick your features');
+
+    expect(screen.getByTestId('first-steps-feature-events')).toBeDisabled();
+  });
+
+  it('can still create pages, which are not platform config', async () => {
+    setup({ roles: ['space-host'], step: 'pages' });
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Create your pages');
+
+    expect(screen.queryByText(notice)).toBeNull();
+    expect(screen.getByTestId('first-steps-create-page-home')).toBeEnabled();
+  });
+
+  it('leaves admins with the editable step', async () => {
+    setup();
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Name your village');
+
+    expect(screen.queryByText(notice)).toBeNull();
+    expect(screen.getByLabelText('Platform name')).toBeEnabled();
+    expect(screen.getByTestId('first-steps-save')).toBeTruthy();
   });
 });
 
