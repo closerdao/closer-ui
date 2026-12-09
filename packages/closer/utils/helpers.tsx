@@ -37,8 +37,6 @@ const ONE_HOUR = 60 * 60 * 1000;
 type PriceObject = {
   val?: number | string | null;
   cur?: string | null;
-  // Passed by SummaryCosts but never read here.
-  app?: string;
   get?: (key: string) => unknown;
 };
 type PriceInput = number | string | PriceObject | null | undefined;
