@@ -2893,36 +2893,33 @@ const StayCheckoutContent = ({
                   {isWeb3Enabled && tokenAccommodationVal > 0 && (
                     <>
                       {isWalletConnected ? (
-                        <div
+                        <Button
                           title={
                             isSameDayTokenBooking
                               ? t('stay_create_same_day_tokens_not_supported')
                               : undefined
                           }
+                          onClick={() => void handleApplyTokens()}
+                          size="small"
+                          isFullWidth={false}
+                          isEnabled={
+                            canUseTokenCreditUiActions &&
+                            tokenAmountToApply > 0 &&
+                            !isSameDayTokenBooking &&
+                            !isCreditsModalOpen &&
+                            !isPreparingTokenStake &&
+                            !isStaking &&
+                            !isVerifyingStake
+                          }
+                          isLoading={
+                            isPreparingTokenStake ||
+                            isStaking ||
+                            isVerifyingStake
+                          }
+                          className={`${compactPaymentButtonClass} self-start`}
                         >
-                          <Button
-                            onClick={() => void handleApplyTokens()}
-                            size="small"
-                            isFullWidth={false}
-                            isEnabled={
-                              canUseTokenCreditUiActions &&
-                              tokenAmountToApply > 0 &&
-                              !isSameDayTokenBooking &&
-                              !isCreditsModalOpen &&
-                              !isPreparingTokenStake &&
-                              !isStaking &&
-                              !isVerifyingStake
-                            }
-                            isLoading={
-                              isPreparingTokenStake ||
-                              isStaking ||
-                              isVerifyingStake
-                            }
-                            className={compactPaymentButtonClass}
-                          >
-                            {t('stay_create_apply_tdf_button')}
-                          </Button>
-                        </div>
+                          {t('stay_create_apply_tdf_button')}
+                        </Button>
                       ) : (
                         <button
                           type="button"
@@ -2935,28 +2932,18 @@ const StayCheckoutContent = ({
                     </>
                   )}
                   {!stayUsesTokens ? (
-                    <div
-                      className={
-                        applyCreditsDisabledExplanation
-                          ? 'w-full cursor-help'
-                          : 'w-full'
-                      }
-                      {...(applyCreditsDisabledExplanation
-                        ? { title: applyCreditsDisabledExplanation }
-                        : {})}
+                    <Button
+                      onClick={openCreditsConfirmationModal}
+                      title={applyCreditsDisabledExplanation || undefined}
+                      variant="secondary"
+                      size="small"
+                      isFullWidth={false}
+                      isEnabled={isApplyCreditsEnabled}
+                      isLoading={isApplyingCredits}
+                      className={`${compactPaymentButtonClass} self-start ${applyCreditsDisabledExplanation ? 'cursor-help' : ''}`}
                     >
-                      <Button
-                        onClick={openCreditsConfirmationModal}
-                        variant="secondary"
-                        size="small"
-                        isFullWidth={false}
-                        isEnabled={isApplyCreditsEnabled}
-                        isLoading={isApplyingCredits}
-                        className={compactPaymentButtonClass}
-                      >
-                        {t('stay_create_apply_credits_button')}
-                      </Button>
-                    </div>
+                      {t('stay_create_apply_credits_button')}
+                    </Button>
                   ) : (
                     canChangePaymentMethod && (
                       <button
@@ -2982,28 +2969,25 @@ const StayCheckoutContent = ({
                 needsTokenStakeCompletion && (
                   <>
                     {isWalletConnected ? (
-                      <div
+                      <Button
                         title={
                           isSameDayTokenBooking
                             ? t('stay_create_same_day_tokens_not_supported')
                             : undefined
                         }
+                        onClick={handleResumeTokenStake}
+                        size="small"
+                        isFullWidth={false}
+                        isEnabled={
+                          !isSameDayTokenBooking &&
+                          !isStaking &&
+                          !isVerifyingStake
+                        }
+                        isLoading={isStaking || isVerifyingStake}
+                        className={`${compactPaymentButtonClass} self-start`}
                       >
-                        <Button
-                          onClick={handleResumeTokenStake}
-                          size="small"
-                          isFullWidth={false}
-                          isEnabled={
-                            !isSameDayTokenBooking &&
-                            !isStaking &&
-                            !isVerifyingStake
-                          }
-                          isLoading={isStaking || isVerifyingStake}
-                          className={compactPaymentButtonClass}
-                        >
-                          {t('stay_create_complete_token_stake_button')}
-                        </Button>
-                      </div>
+                        {t('stay_create_complete_token_stake_button')}
+                      </Button>
                     ) : (
                       <button
                         type="button"
