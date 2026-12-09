@@ -98,8 +98,9 @@ const SignupForm = () => {
   const dateFormat = 'YYYY-MM-DD';
 
   const getSignupQuery = () => {
+    const encodedBack = encodeURIComponent(String(back ?? ''));
     if (back && start && end && adults) {
-      return `/?back=${back}&start=${dayjs(start as string).format(
+      return `/?back=${encodedBack}&start=${dayjs(start as string).format(
         dateFormat,
       )}&end=${dayjs(end as string).format(
         dateFormat,
@@ -107,9 +108,9 @@ const SignupForm = () => {
         volunteerId ? `&volunteerId=${volunteerId}` : ''
       }${eventId ? `&eventId=${eventId}` : ''}`;
     } else if (back && source) {
-      return `/?back=${back}&source=${source}`;
+      return `/?back=${encodedBack}&source=${source}`;
     } else if (back) {
-      return `/?back=${back}`;
+      return `/?back=${encodedBack}`;
     } else {
       return '/';
     }
