@@ -44,6 +44,7 @@ describe('hostListInput', () => {
         'credits-paid',
         'checked-in',
         'checked-out',
+        'pending-refund',
       ],
       limit: 36,
       sortBy: '-created',
@@ -145,6 +146,19 @@ describe('dateRangeBounds', () => {
     expect(dateRangeBounds('staying', range, TZ)).toEqual({
       startBefore: '2026-09-24T22:59:59.999Z',
       endAfter: '2026-09-22T23:00:00.000Z',
+    });
+  });
+
+  it('keeps day boundaries at local midnight when the clocks change', () => {
+    const spring = { from: '2026-03-29', to: '2026-03-29' };
+    expect(dateRangeBounds('staying', spring, TZ)).toEqual({
+      startBefore: '2026-03-29T22:59:59.999Z',
+      endAfter: '2026-03-29T23:00:00.000Z',
+    });
+    const autumn = { from: '2026-10-25', to: '2026-10-25' };
+    expect(dateRangeBounds('arriving', autumn, TZ)).toEqual({
+      startAfter: '2026-10-24T23:00:00.000Z',
+      startBefore: '2026-10-25T23:59:59.999Z',
     });
   });
 

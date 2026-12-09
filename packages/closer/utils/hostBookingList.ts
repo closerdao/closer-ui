@@ -1,4 +1,4 @@
-import dayjs, { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 
@@ -69,8 +69,12 @@ export const clearedFilters = (filters: HostListFilters): HostListFilters => ({
   dateRange: null,
 });
 
-const day = (value: string, timeZone?: string): Dayjs =>
-  timeZone ? dayjs.tz(value, timeZone) : dayjs(value);
+// Midnight is parsed from the date string: startOf/add on a zoned dayjs drift an hour on DST days.
+const midnight = (value: string, timeZone?: string): Date =>
+  (timeZone ? dayjs.tz(value, timeZone) : dayjs(value)).toDate();
+
+const nextDay = (value: string): string =>
+  dayjs.utc(value).add(1, 'day').format('YYYY-MM-DD');
 
 export const todayIn = (timeZone?: string): string =>
   (timeZone ? dayjs().tz(timeZone) : dayjs()).format('YYYY-MM-DD');
@@ -86,8 +90,8 @@ export const dateRangeBounds = (
   range: DayRange,
   timeZone?: string,
 ): DateBounds => {
-  const from = day(range.from, timeZone).startOf('day');
-  const to = day(range.to, timeZone).endOf('day');
+  const from = midnight(range.from, timeZone);
+  const to = new Date(midnight(nextDay(range.to), timeZone).getTime() - 1);
   switch (mode) {
     case 'arriving':
       return { startAfter: from.toISOString(), startBefore: to.toISOString() };
@@ -97,7 +101,7 @@ export const dateRangeBounds = (
       // A guest leaving on the first day is not staying that night.
       return {
         startBefore: to.toISOString(),
-        endAfter: from.add(1, 'day').toISOString(),
+        endAfter: midnight(nextDay(range.from), timeZone).toISOString(),
       };
   }
 };
@@ -133,7 +137,7 @@ export const hostListInput = (
   if (key === 'upcoming') {
     bounds.endAfter = later(
       bounds.endAfter,
-      day(today, timeZone).startOf('day').toISOString(),
+      midnight(today, timeZone).toISOString(),
     );
   }
   const field = key === 'upcoming' ? 'start' : key;

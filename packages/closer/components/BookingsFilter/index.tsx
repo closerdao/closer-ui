@@ -88,7 +88,11 @@ const BookingsFilter = ({
   }, []);
 
   const setMode = (dateMode: DateMode) =>
-    onChange({ ...filters, dateMode, sort: sortForMode(dateMode) });
+    onChange({
+      ...filters,
+      dateMode,
+      ...(filters.dateRange && { sort: sortForMode(dateMode) }),
+    });
 
   const setRange = (dateRange: DayRange | null) =>
     onChange({
@@ -227,11 +231,11 @@ const BookingsFilter = ({
           {showFilters && (
             <div className="absolute z-20 right-0 top-full mt-1 bg-white shadow-lg rounded-lg border border-gray-200 p-4 min-w-[280px]">
               <div className="space-y-4">
-                <fieldset>
+                <fieldset aria-label={t('booking_card_status')}>
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <legend className="text-sm font-medium text-gray-700">
+                    <span className="text-sm font-medium text-gray-700">
                       {t('booking_card_status')}
-                    </legend>
+                    </span>
                     <div className="flex gap-2 text-xs">
                       <button
                         type="button"

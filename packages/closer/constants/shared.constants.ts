@@ -329,6 +329,7 @@ export const HOST_LIST_DEFAULT_STATUSES: readonly string[] = [
   'credits-paid',
   'checked-in',
   'checked-out',
+  'pending-refund',
 ];
 
 export const BOOKING_TYPE_OPTIONS = [

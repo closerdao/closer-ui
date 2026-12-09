@@ -54,12 +54,13 @@ describe('BookingsFilter', () => {
         'credits-paid',
         'checked-in',
         'checked-out',
+        'pending-refund',
       ],
       limit: 36,
       sortBy: '-created',
       page: 1,
     });
-    expect(screen.getByText('Status: 8 of 13')).toBeInTheDocument();
+    expect(screen.getByText('Status: 9 of 13')).toBeInTheDocument();
   });
 
   it('shows a single clear button in the search box', () => {
