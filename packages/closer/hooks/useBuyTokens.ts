@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 
-import { Contract, providers, utils } from 'ethers';
+import { BigNumber, Contract, providers, utils } from 'ethers';
 
 import { resolveNetwork } from '../config_blockchain';
 import { WalletState } from '../contexts/wallet';
@@ -482,15 +482,15 @@ export const useBuyTokens = () => {
     }
   };
 
-  const getTotalCost = async (amount: string) => {
+  const getTotalCostWei = async (amount: string): Promise<string | null> => {
     const contracts = getContractInstances();
     if (!contracts?.DynamicSale) {
-      return 0;
+      return null;
     }
     const amountInWei = utils.parseEther(amount);
     const { totalCost } =
       await contracts.DynamicSale.calculateTotalCost(amountInWei);
-    return parseFloat(utils.formatEther(totalCost));
+    return totalCost.toString();
   };
 
   const getTotalCostWithoutWallet = async (amount: string) => {
@@ -541,14 +541,14 @@ export const useBuyTokens = () => {
     return allowance.gte(totalCost);
   };
 
-  const approveCeur = async (amount: number) => {
+  const approveCeur = async (costWei: string) => {
     const contracts = getContractInstances();
     if (!contracts?.Ceur || !contracts?.DynamicSale) {
       return { error: new Error('Contracts not ready'), success: false };
     }
     const { Ceur, DynamicSale } = contracts;
-    const bufferFactor = 1.05;
-    const approvalAmount = utils.parseEther((bufferFactor * amount).toString());
+    // 5% buffer over the quoted cost, rounded up to the next wei.
+    const approvalAmount = BigNumber.from(costWei).mul(105).add(99).div(100);
     try {
       const txData = Ceur.interface.encodeFunctionData('approve', [
         DynamicSale.address,
@@ -557,7 +557,7 @@ export const useBuyTokens = () => {
       const txRequest = {
         to: Ceur.address,
         data: txData,
-        amount,
+        costWei,
         approvalAmount: approvalAmount.toString(),
         spender: DynamicSale.address,
       };
@@ -629,7 +629,7 @@ export const useBuyTokens = () => {
     buyTokens,
     getTokensAvailableForPurchase,
     getSaleHardCapWithoutWallet,
-    getTotalCost,
+    getTotalCostWei,
     getTotalCostWithoutWallet,
     getUserTdfBalance,
     isCeurApproved,

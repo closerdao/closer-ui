@@ -61,7 +61,8 @@ const TX_HASH = `0x${'a'.repeat(64)}`;
 const buyTokens = jest.fn();
 const approveCeur = jest.fn();
 const isCeurApproved = jest.fn();
-const getTotalCost = jest.fn();
+const getTotalCostWei = jest.fn();
+const COST_WEI = '100000000000000000040';
 const replace = jest.fn();
 const push = jest.fn();
 const sale = (status: string) => ({
@@ -91,12 +92,12 @@ beforeEach(() => {
   buyTokens.mockResolvedValue({ success: true, txHash: TX_HASH });
   approveCeur.mockResolvedValue({ success: true });
   isCeurApproved.mockResolvedValue(true);
-  getTotalCost.mockResolvedValue(100);
+  getTotalCostWei.mockResolvedValue(COST_WEI);
   jest.mocked(useBuyTokens).mockReturnValue({
     buyTokens,
     approveCeur,
     isCeurApproved,
-    getTotalCost,
+    getTotalCostWei,
     isPending: false,
     isConfigReady: true,
   } as unknown as ReturnType<typeof useBuyTokens>);
@@ -156,7 +157,7 @@ it('keeps payment actions unavailable when the sale is missing', async () => {
   ).not.toBeInTheDocument();
 });
 
-it('allows approval for a pending sale', async () => {
+it('approves from the exact quoted cost of a pending sale', async () => {
   isCeurApproved.mockResolvedValue(false);
   render(<TokenSaleCheckoutPage generalConfig={null} />);
 
@@ -164,7 +165,7 @@ it('allows approval for a pending sale', async () => {
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
 
-  await waitFor(() => expect(approveCeur).toHaveBeenCalledWith(100));
+  await waitFor(() => expect(approveCeur).toHaveBeenCalledWith(COST_WEI));
   expect(
     await screen.findByRole('button', { name: purchaseLabel }),
   ).toBeEnabled();
