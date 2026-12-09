@@ -1259,6 +1259,8 @@
   "stay_create_focused_results_heading": "{name}",
   "stay_create_focused_results_intro": "Se necessário, escolha as datas acima e depois reserve este alojamento para continuar.",
   "stay_create_hourly_intro": "Pick a day, then the hours you want.",
+  "stay_create_hourly_load_error": "Could not load the hours for this day. Try again or pick another day.",
+  "stay_create_hourly_no_hours": "No hours left to book on this day for your group. Pick another day.",
   "stay_create_show_all_listings": "Ver todos os alojamentos",
   "stay_create_listing_total_estimate": "{total} por {nights, plural, one {# noite} other {# noites}}",
   "stay_create_listing_for_nights": "por {nights, plural, one {# noite} other {# noites}}",

@@ -32,15 +32,18 @@ const StayHourlyPicker = ({
   // Platform-local 'YYYY-MM-DD' or 'YYYY-MM-DD HH:mm', as stay.create reads them.
   const [start, setStart] = useState<string | null>(null);
   const [end, setEnd] = useState<string | null>(null);
-  const [hours, setHours] = useState<{ hour: string; isAvailable: boolean }[]>(
-    [],
-  );
+  // null while the day's hours load.
+  const [hours, setHours] = useState<
+    { hour: string; isAvailable: boolean }[] | null
+  >(null);
+  const [loadError, setLoadError] = useState(false);
   const day = start ? dayjs(start).format('YYYY-MM-DD') : null;
 
   useEffect(() => {
     if (!day) return;
     let cancelled = false;
-    setHours([]);
+    setHours(null);
+    setLoadError(false);
     checkStayListingAvailability(listing._id, {
       start: `${day} 00:00`,
       end: `${day} 23:00`,
@@ -58,7 +61,9 @@ const StayHourlyPicker = ({
         );
       })
       .catch(() => {
-        if (!cancelled) setHours([]);
+        if (cancelled) return;
+        setHours([]);
+        setLoadError(true);
       });
     return () => {
       cancelled = true;
@@ -84,8 +89,18 @@ const StayHourlyPicker = ({
         savedEndDate={end}
         defaultMonth={day ? new Date(day) : undefined}
         blockedDateRanges={[{ before: new Date() }] as any}
-        hourAvailability={hours}
+        hourAvailability={hours ?? []}
       />
+      {loadError && (
+        <p role="alert" className="text-sm text-red-600">
+          {t('stay_create_hourly_load_error')}
+        </p>
+      )}
+      {!loadError && hours && !hours.some((slot) => slot.isAvailable) && (
+        <p className="text-sm text-gray-600">
+          {t('stay_create_hourly_no_hours')}
+        </p>
+      )}
       {duration > 0 && rate && (
         <p className="text-sm text-gray-900">
           <span className="font-semibold tabular-nums">

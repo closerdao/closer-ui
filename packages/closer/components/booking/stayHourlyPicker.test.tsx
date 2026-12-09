@@ -61,4 +61,22 @@ describe('StayHourlyPicker', () => {
       { hour: '11:00', isAvailable: true },
     ]);
   });
+
+  it('says so when the hours cannot be loaded', async () => {
+    (checkStayListingAvailability as jest.Mock).mockRejectedValue(
+      new Error('down'),
+    );
+    await pickDay();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not load the hours',
+    );
+  });
+
+  it('says so when the day has no bookable hours', async () => {
+    (checkStayListingAvailability as jest.Mock).mockResolvedValue({
+      availability: [],
+    });
+    await pickDay();
+    expect(screen.getByText(/No hours left to book/)).toBeInTheDocument();
+  });
 });
