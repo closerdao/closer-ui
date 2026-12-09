@@ -51,6 +51,7 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   useEffect(() => {
+    // Literal read on purpose: the bundler only skips this chunk when it sees the env value inline.
     if (isMounted && process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true') {
       import('./WalletProviderWithReown').then((mod) => {
         setReownProvider(() => mod.WalletProviderWithReown);
