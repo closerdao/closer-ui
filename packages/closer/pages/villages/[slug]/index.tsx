@@ -48,6 +48,7 @@ import {
   fetchUsersByIds,
   getVillage,
   getVillageAccessReason,
+  getVillageDeployPhase,
   getVillageOwnerId,
   inviteVillageOwner,
   isOasaVillage,
@@ -255,8 +256,7 @@ const VillageDetailPage = () => {
   // Named on every internal panel so the viewer knows which hat lets them in.
   const accessReason = getVillageAccessReason(village, user);
   const isAwaitingDeploy =
-    village.onboardingStatus === 'deploy_requested' ||
-    village.onboardingStatus === 'deploying';
+    getVillageDeployPhase(village.onboardingStatus) === 'in_progress';
   const isLive = isVillageDeployed(village);
   const displayStatus = resolveVillageStatus(village, owner);
   const mapItem = villageToMapItem(village);
@@ -862,17 +862,6 @@ const VillageDetailPage = () => {
                       </p>
                     ) : null}
                   </div>
-                ) : null}
-                {/* The deploy queue itself is an admin dashboard, so only link
-                    coordinators who can actually open it. */}
-                {isAdmin &&
-                (isAwaitingDeploy || village.onboardingStatus === 'failed') ? (
-                  <Link
-                    href="/dashboard/deploy-queue"
-                    className="inline-block mt-5 text-[13.5px] font-semibold text-accent-text underline underline-offset-[3px]"
-                  >
-                    {t('villages_admin_deploy_queue_hint')} →
-                  </Link>
                 ) : null}
               </Panel>
             ) : null}

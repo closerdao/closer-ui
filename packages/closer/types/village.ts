@@ -36,6 +36,36 @@ export type VillageOnboardingStatus =
   | 'suspended'
   | 'retired';
 
+/** What a status means for the deploy pipeline; the one switch every surface reads. */
+export type VillageDeployPhase =
+  | 'listed'
+  | 'onboarding'
+  | 'in_progress'
+  | 'failed'
+  | 'live'
+  | 'suspended'
+  | 'retired';
+
+/** The status filters on /villages; each one but `all` is an onboarding status. */
+export type VillageDeployFilter =
+  'all' | 'failed' | 'deploy_requested' | 'deploying' | 'live';
+
+export type DeployCTAState =
+  | 'not_ready'
+  | 'ready'
+  | 'in_progress'
+  | 'live'
+  | 'unmanaged_live'
+  | 'suspended'
+  | 'retired'
+  | 'failed';
+
+export type DeployReadiness = {
+  ready: boolean;
+  missingEmail: boolean;
+  missingSlug: boolean;
+};
+
 export type VillageCapacity = {
   residents?: number;
   visitors?: number;
@@ -84,19 +114,6 @@ export type VillageDeployRequest = {
   requestedBy?: string | { _id?: string; screenname?: string; email?: string };
   notes?: string;
   processedAt?: string;
-};
-
-/**
- * Tier 0→1 platform subscription. Not on the API's Village model yet — the
- * deploy route carries a `TODO(platformSubscription)` for the founder gate —
- * so treat every field as optional and absent until that lands.
- */
-export type VillageSubscription = {
-  status?: 'none' | 'trialing' | 'active' | 'past_due' | 'cancelled';
-  planPriceEur?: number;
-  trialStartedAt?: string;
-  subscribedAt?: string;
-  stripeSubscriptionId?: string;
 };
 
 /**
@@ -157,7 +174,6 @@ export type Village = {
   deployedAt?: string | null;
   /** True once procurement owns this village's deployment. */
   managed?: boolean;
-  platformSubscription?: VillageSubscription;
   visibility?: string;
   visibleBy?: string[];
   createdBy?: string;
@@ -173,6 +189,12 @@ export type Village = {
     photo?: string;
   };
   distance?: number;
+};
+
+/** `village` is absent when the 202 carried none; callers refetch instead of adopting it. */
+export type DeployVillageResult = {
+  village?: Village;
+  warning?: string;
 };
 
 /**

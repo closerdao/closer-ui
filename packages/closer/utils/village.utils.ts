@@ -6,19 +6,24 @@ import {
   VILLAGE_ADMIN_SETTABLE_STATUSES,
   VILLAGE_DEPLOYED_STATUS,
   VILLAGE_DEPLOYER_ROLES,
+  VILLAGE_DEPLOY_PHASES,
   VILLAGE_LIFECYCLE_ROLES,
-  VILLAGE_MANAGED_ONLY_STATUSES,
   VILLAGE_ONBOARDING_STATUSES,
+  VILLAGE_PROCUREMENT_OWNED_OUTCOMES,
   VILLAGE_REVIEWER_ROLES,
   VILLAGE_SLUG_FROZEN_FROM,
 } from '../constants/village.constants';
 import { User } from '../contexts/auth/types';
 import {
   CreateVillageInput,
+  DeployReadiness,
+  DeployVillageResult,
   LatLng,
   LngLat,
   Village,
   VillageCriteria,
+  VillageDeployFilter,
+  VillageDeployPhase,
   VillageEvent,
   VillageMapItem,
   VillageOnboardingStatus,
@@ -112,7 +117,7 @@ export function isOasaVillage(
  * A village counts as an active Closer deployment when its deploy pipeline says
  * so — `onboardingStatus: 'live'`, which procurement writes when provisioning
  * finishes and which an admin sets by hand on an unmanaged village that already
- * runs Closer (see `VILLAGE_MANAGED_ONLY_STATUSES`).
+ * runs Closer (see `VILLAGE_PROCUREMENT_OWNED_OUTCOMES`).
  *
  * This used to also honour the `closer` boolean. That field is procurement's
  * too and is written in the same breath as the status, so it never carried
@@ -370,28 +375,7 @@ export async function isVillageSubdomainTaken(
   }
 }
 
-/**
- * A 202 means the request was recorded. `warning` is set when procurement did
- * not answer (5xx / timeout): the village is `deploy_requested` and will be
- * picked up, but nothing has confirmed it — a different thing to tell the user
- * than a clean hand-off.
- */
-export type DeployVillageResult = {
-  /**
-   * Absent when the response carried no village — the warning path can answer
-   * without one. Callers must fall back to refetching rather than adopting
-   * whatever shape came back.
-   */
-  village?: Village;
-  warning?: string;
-};
-
-/**
- * `POST /village/:id/deploy` — note the singular collection: the neighbouring
- * invite-owner route is `/villages/:id/invite-owner`, and the two are not the
- * same prefix. The API writes `deployRequest` + `deploy_requested`, freezes the
- * slug and calls procurement; the same route retries after a `failed` deploy.
- */
+/** Also the retry after a `failed` deploy; a 202 with `warning` means procurement did not answer. */
 export async function deployVillage(
   id: string,
   notes?: string,
@@ -469,17 +453,14 @@ export async function resetVillageDeploy(id: string): Promise<Village> {
   }
 }
 
-/**
- * Who may press Deploy: admin, the `team` role, a member of the village's
- * `managedBy` (its assigned ambassador), or the founder who filed it
- * (`createdBy`). The API's deploy route applies the same rule.
- */
+/** Mirrors the API's deploy ACL. */
 export function canDeployVillage(
   village: Village | null | undefined,
   user?: Pick<User, '_id' | 'roles'> | null,
 ): boolean {
   if (!village || !user) return false;
-  if (user.roles?.some((role) => VILLAGE_DEPLOYER_ROLES.includes(role))) {
+  const deployerRoles: readonly string[] = VILLAGE_DEPLOYER_ROLES;
+  if (user.roles?.some((role) => deployerRoles.includes(role))) {
     return true;
   }
   if (!user._id) return false;
@@ -499,17 +480,7 @@ export function resolveFounderEmail(
   );
 }
 
-export type DeployReadiness = {
-  ready: boolean;
-  missingEmail: boolean;
-  missingSlug: boolean;
-};
-
-/**
- * What can be checked before the route 422s. The creator's email is the route's
- * last fallback and the client rarely holds it, so `missingEmail` is a warning
- * rather than a block — the button stays pressable.
- */
+/** `missingEmail` only warns: the route falls back to the creator's email, which the client rarely holds. */
 export function getDeployReadiness(
   village: Village | null | undefined,
 ): DeployReadiness {
@@ -518,12 +489,7 @@ export function getDeployReadiness(
   return { ready: !missingSlug, missingEmail, missingSlug };
 }
 
-/**
- * The slug is procurement's join key with the deployed village, so it stops
- * being editable the moment a deploy is asked for — or the moment procurement
- * takes the village over, whatever its status. Mirrors `isSlugFrozen` in the
- * API model, which rejects the PATCH regardless of what this returns.
- */
+/** The slug is procurement's join key, so it freezes on a deploy request or once managed; mirrors the API's `isSlugFrozen`. */
 export function isVillageSlugFrozen(
   village: Pick<Village, 'onboardingStatus' | 'managed'> | null | undefined,
 ): boolean {
@@ -532,6 +498,45 @@ export function isVillageSlugFrozen(
   const statuses = VILLAGE_ONBOARDING_STATUSES as readonly string[];
   const rank = statuses.indexOf(village.onboardingStatus || '');
   return rank >= 0 && rank >= statuses.indexOf(VILLAGE_SLUG_FROZEN_FROM);
+}
+
+export function getVillageDeployPhase(
+  status: VillageOnboardingStatus | null | undefined,
+): VillageDeployPhase {
+  return VILLAGE_DEPLOY_PHASES[status || 'map_only'];
+}
+
+export function countVillagesByDeployFilter(
+  villages: Pick<Village, 'onboardingStatus'>[],
+): Record<VillageDeployFilter, number> {
+  const counts: Record<VillageDeployFilter, number> = {
+    all: villages.length,
+    failed: 0,
+    deploy_requested: 0,
+    deploying: 0,
+    live: 0,
+  };
+  for (const { onboardingStatus } of villages) {
+    if (onboardingStatus && onboardingStatus in counts) {
+      counts[onboardingStatus as Exclude<VillageDeployFilter, 'all'>] += 1;
+    }
+  }
+  return counts;
+}
+
+/** `all` keeps the incoming order but lifts failed deploys to the top. */
+export function filterVillagesByDeployStatus<
+  T extends Pick<Village, 'onboardingStatus'>,
+>(villages: T[], filter: VillageDeployFilter): T[] {
+  if (filter !== 'all') {
+    return villages.filter((village) => village.onboardingStatus === filter);
+  }
+  const isFailed = (village: T) =>
+    getVillageDeployPhase(village.onboardingStatus) === 'failed';
+  return [
+    ...villages.filter(isFailed),
+    ...villages.filter((village) => !isFailed(village)),
+  ];
 }
 
 /**
@@ -588,24 +593,16 @@ export function resolveVillageStatus(
   return stored === 'subscribed' ? 'intro_scheduled' : stored;
 }
 
-/**
- * The onboarding stages an admin may pick by hand for this village.
- *
- * Procurement provisions a *managed* village and its reconciler owns the
- * deployment outcome, so `failed` / `live` / `suspended` are not on offer
- * there — a manual edit would be overwritten within a minute. An unmanaged
- * village is one already running Closer that procurement never touched, and
- * hand-setting it to `live` is exactly how that is recorded, so the full set
- * stays available. `deploy_requested` / `deploying` are off the list for
- * everyone; the API rejects a PATCH that tries.
- */
+/** Procurement's reconciler would overwrite a hand-set outcome on a managed village within a minute. */
 export function villageAdminSettableStatuses(
   village: Pick<Village, 'managed'> | null | undefined,
 ): VillageOnboardingStatus[] {
   if (village?.managed !== true) return [...VILLAGE_ADMIN_SETTABLE_STATUSES];
   return VILLAGE_ADMIN_SETTABLE_STATUSES.filter(
     (status) =>
-      !(VILLAGE_MANAGED_ONLY_STATUSES as readonly string[]).includes(status),
+      !(VILLAGE_PROCUREMENT_OWNED_OUTCOMES as readonly string[]).includes(
+        status,
+      ),
   );
 }
 
@@ -626,16 +623,7 @@ export function canManageVillageLifecycle(
 
 export type VillageLifecycleAction = 'suspend' | 'reactivate' | 'retire';
 
-/**
- * Shared by suspend/reactivate/retire below: same envelope as
- * `DeployVillageResult` — a 202 records the request, `warning` is set when
- * procurement did not answer, and there is nothing else to adopt locally.
- * Unlike `deployVillage`, none of these routes ever change
- * `onboardingStatus` themselves (models/village.js on the API owns it once
- * `managed` is true) — the status change arrives later through procurement's
- * write-back, so callers must refetch rather than assume the action already
- * landed.
- */
+/** None of these routes write `onboardingStatus`; procurement's write-back does, so callers refetch. */
 async function postVillageLifecycleAction(
   id: string,
   action: VillageLifecycleAction,

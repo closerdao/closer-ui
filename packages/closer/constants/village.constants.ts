@@ -1,3 +1,9 @@
+import {
+  VillageDeployFilter,
+  VillageDeployPhase,
+  VillageOnboardingStatus,
+} from '../types/village';
+
 /**
  * Normalized `fields` keys an application may carry the country under, in
  * priority order. Both spellings of "where are you based" are matched.
@@ -52,15 +58,8 @@ export const VILLAGE_PROCUREMENT_ONLY_STATUSES = [
   'deploying',
 ] as const;
 
-/**
- * Deployment outcomes. On a *managed* village procurement owns them — its
- * reconciler rewrites the status within a minute, so offering an admin the
- * control would be a lie. On an unmanaged village (one already running Closer
- * that procurement never provisioned, e.g. TDF) `live` is precisely how an
- * admin records the fact, so they stay hand-settable there. Gate with
- * `villageAdminSettableStatuses`, never by removing them outright.
- */
-export const VILLAGE_MANAGED_ONLY_STATUSES = [
+/** Withheld from a managed village's menu; on an unmanaged one (e.g. TDF) an admin records them by hand. */
+export const VILLAGE_PROCUREMENT_OWNED_OUTCOMES = [
   'failed',
   'live',
   'suspended',
@@ -99,21 +98,43 @@ export const VILLAGE_DEPLOYED_STATUS = 'live';
 /** From this status onwards the slug is procurement's join key and cannot move. */
 export const VILLAGE_SLUG_FROZEN_FROM = 'deploy_requested';
 
-/**
- * Roles that may press Deploy on any village. A village's own `managedBy`
- * members and its founder (`createdBy`) may too.
- */
-export const VILLAGE_DEPLOYER_ROLES = ['team', 'admin'];
+/** Deploy on any village; its own `managedBy` members and founder may too. */
+export const VILLAGE_DEPLOYER_ROLES = ['team', 'admin'] as const;
 
-/**
- * Suspend / reactivate / retire (ADR 0023 §3) are admin | team only — the
- * same set as `VILLAGE_DEPLOYER_ROLES`, given its own name because the two
- * are allowed to diverge: a village's own `managedBy` ambassador and its
- * founder may press Deploy but not these, since they are destructive
- * platform actions, not an onboarding step.
- */
+/** Same set as deployers today, but a village's own ambassador or founder never gets these. */
 export const VILLAGE_LIFECYCLE_ROLES: readonly string[] =
   VILLAGE_DEPLOYER_ROLES;
+
+/** Who sees deploy status, filters and errors on the /villages list. */
+export const VILLAGE_DEPLOY_STATUS_VIEWER_ROLES = [
+  'admin',
+  'team',
+  'affiliate-manager',
+] as const;
+
+export const VILLAGE_DEPLOY_PHASES: Record<
+  VillageOnboardingStatus,
+  VillageDeployPhase
+> = {
+  map_only: 'listed',
+  pre_assessed: 'onboarding',
+  intro_scheduled: 'onboarding',
+  subscribed: 'onboarding',
+  deploy_requested: 'in_progress',
+  deploying: 'in_progress',
+  failed: 'failed',
+  live: 'live',
+  suspended: 'suspended',
+  retired: 'retired',
+};
+
+export const VILLAGE_DEPLOY_FILTERS: readonly VillageDeployFilter[] = [
+  'all',
+  'failed',
+  'deploy_requested',
+  'deploying',
+  'live',
+];
 
 export const PLATFORM_SUBSCRIPTION_PRICE_EUR = 49;
 export const PLATFORM_SETUP_FEE_EUR = 0;
