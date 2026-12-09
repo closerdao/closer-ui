@@ -32,14 +32,15 @@ The route writes `deployRequest` + `onboardingStatus: deploy_requested`, freezes
 procurement. Every later state is written onto the Village by procurement itself; nothing is marked
 by hand.
 
-| Status              | Meaning                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| success             | Recorded and handed to procurement                                                 |
-| success + `warning` | Recorded, but procurement did not answer (5xx / timeout). Still `deploy_requested` |
-| `403`               | Caller may not deploy this village                                                 |
-| `409`               | A deploy is already requested or running                                           |
-| `422`               | No founder email, or an invalid slug                                               |
-| `503`               | Procurement is not configured                                                      |
+| Status                   | Meaning                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| success                  | Recorded and handed to procurement                                                     |
+| success + `warning`      | Recorded, but procurement did not answer (5xx / timeout). Still `deploy_requested`     |
+| `403`                    | Caller may not deploy this village                                                     |
+| `409`                    | A deploy is already requested or running                                               |
+| `409` `already_deployed` | A `managed` village is already `live` or `suspended` (a `retired` one still redeploys) |
+| `422`                    | No founder email, or an invalid slug                                                   |
+| `503`                    | Procurement is not configured                                                          |
 
 A 4xx from procurement is passed through verbatim as `{ error, code }` — surface that text.
 
@@ -133,6 +134,7 @@ refetch rather than assume the request already landed.
 | success + `warning`                  | Recorded, but procurement did not answer (5xx / timeout)   |
 | `400` `confirm_slug_mismatch`        | `confirmSlug` did not equal the slug (retire only)         |
 | `400` `{action}_precondition_failed` | Village is not in the required status                      |
+| `400` `slug_missing`                 | Village has no slug                                        |
 | `403`                                | Caller is not admin/team                                   |
 | `409` `not_procurement_managed`      | Village is not `managed`                                   |
 | `503`                                | Procurement is not configured                              |

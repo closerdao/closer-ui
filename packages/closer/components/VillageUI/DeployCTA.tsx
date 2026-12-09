@@ -96,7 +96,7 @@ const ExternalLink: FC<{ href: string; label: string; primary?: boolean }> = ({
 export const DeployCTA: FC<{
   village: Village;
   canDeploy?: boolean;
-  /** Keeps a pressable deploy button in every state so procurement can always be re-run. */
+  /** Keeps a pressable deploy button wherever the API still accepts a deploy. */
   isAdmin?: boolean;
   /** Admin | team only: narrower than `canDeploy`. */
   canManageLifecycle?: boolean;
@@ -157,6 +157,8 @@ export const DeployCTA: FC<{
   const requestedBy = requestedByName(village);
   const editPath = `/villages/${village.slug || village._id}/edit`;
   const canAct = canDeploy || isAdmin;
+  // The API refuses a deploy of a managed village that is live or suspended; retired ones still redeploy.
+  const canRedeploy = isAdmin && village.managed !== true;
 
   const handleDeploy = async () => {
     setError(null);
@@ -664,7 +666,9 @@ export const DeployCTA: FC<{
                   label={t('villages_deploy_open_api')}
                 />
               ) : null}
-              {isAdmin ? deployButton(t('villages_deploy_redeploy_cta')) : null}
+              {canRedeploy
+                ? deployButton(t('villages_deploy_redeploy_cta'))
+                : null}
             </div>
             {village.appUrl || village.apiUrl ? (
               <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px] font-mono text-foreground/70 break-all">
@@ -697,7 +701,7 @@ export const DeployCTA: FC<{
             <p className="text-[12.5px] text-foreground/50 mt-2 font-mono">
               {t('villages_deploy_slug_will_be', { slug: village.slug || '' })}
             </p>
-            {isAdmin ? (
+            {canRedeploy ? (
               <div className="flex flex-wrap gap-3 mt-5">
                 {deployButton(t('villages_deploy_redeploy_cta'))}
               </div>
