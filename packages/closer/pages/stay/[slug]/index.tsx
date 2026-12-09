@@ -706,7 +706,7 @@ const StayBookingSummaryContent = ({
             <CryptoPaymentClaimsPanel
               stayId={_id}
               claims={cryptoClaims}
-              owed={fiatOwed}
+              currency={fiatOwed.cur}
               onDone={syncBookingFromServer}
             />
           )}

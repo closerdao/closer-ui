@@ -33,7 +33,7 @@ const renderPanel = (claims: CryptoPaymentClaim[], onDone = jest.fn()) =>
     <CryptoPaymentClaimsPanel
       stayId="stay_1"
       claims={claims}
-      owed={{ val: 100, cur: 'EUR' }}
+      currency="EUR"
       onDone={onDone}
     />,
   );
@@ -68,6 +68,14 @@ describe('Crypto payment claims (host)', () => {
     renderPanel([claim({ receivedAmount: 100, exactMatch: true })]);
 
     expect(screen.getByText('Exact amount')).toBeInTheDocument();
+  });
+
+  it('tells the host when the stay owes nothing now', () => {
+    renderPanel([claim({ owedAmount: 0 })]);
+
+    expect(
+      screen.getByText('There is no money amount left to pay on this stay.'),
+    ).toBeInTheDocument();
   });
 
   it('approves through stay.approveCryptoClaim without a note, then refreshes the stay', async () => {

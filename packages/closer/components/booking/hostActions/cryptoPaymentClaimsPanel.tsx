@@ -18,14 +18,18 @@ import HostReasonModal from './hostReasonModal';
 interface Props {
   stayId: string;
   claims: CryptoPaymentClaim[];
-  /** What the stay owes in fiat now: what an approval settles against. */
-  owed: StayMoney;
+  currency: StayMoney['cur'];
   onDone: () => void | Promise<void>;
 }
 
 type Decision = { decision: 'approve' | 'reject'; txHash: string };
 
-const CryptoPaymentClaimsPanel = ({ stayId, claims, owed, onDone }: Props) => {
+const CryptoPaymentClaimsPanel = ({
+  stayId,
+  claims,
+  currency,
+  onDone,
+}: Props) => {
   const t = useTranslations();
   const [deciding, setDeciding] = useState<Decision | null>(null);
   const [reason, setReason] = useState('');
@@ -35,32 +39,35 @@ const CryptoPaymentClaimsPanel = ({ stayId, claims, owed, onDone }: Props) => {
   );
   if (pending.length === 0) return null;
 
-  const money = (val: number) => formatStayMoney({ val, cur: owed.cur });
+  const money = (val: number) => formatStayMoney({ val, cur: currency });
 
   const amounts = (claim: CryptoPaymentClaim) => {
     const received = claim.receivedAmount ?? 0;
-    const diff = Math.round((received - owed.val) * 100) / 100;
-    const match =
-      Math.abs(diff) < FIAT_EPSILON
-        ? t('crypto_claim_host_exact')
-        : t(diff > 0 ? 'crypto_claim_host_over' : 'crypto_claim_host_short', {
-            amount: money(Math.abs(diff)),
-          });
+    const owed = claim.owedAmount ?? 0;
+    const diff = Math.round((received - owed) * 100) / 100;
     return (
       <>
         <p>
           {t('crypto_claim_host_amounts', {
             received: money(received),
-            owed: formatStayMoney(owed),
+            owed: money(owed),
           })}
         </p>
-        <p
-          className={
-            Math.abs(diff) < FIAT_EPSILON ? '' : 'font-semibold text-error'
-          }
-        >
-          {match}
+        <p className={claim.exactMatch ? '' : 'font-semibold text-error'}>
+          {claim.exactMatch
+            ? t('crypto_claim_host_exact')
+            : t(
+                diff > 0 ? 'crypto_claim_host_over' : 'crypto_claim_host_short',
+                {
+                  amount: money(Math.abs(diff)),
+                },
+              )}
         </p>
+        {owed <= FIAT_EPSILON && (
+          <p className="font-semibold text-error">
+            {t('stay_crypto_nothing_owed')}
+          </p>
+        )}
       </>
     );
   };

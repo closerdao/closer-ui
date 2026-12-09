@@ -402,7 +402,6 @@ export type CryptoPaymentClaim = {
   sender?: string | null;
   senderIsGuestWallet?: boolean | null;
   blockTime?: string | null;
-  decidedBy?: string | null;
   decidedAt?: string | null;
   reason?: string | null;
 };
