@@ -459,8 +459,11 @@ export function canDeployVillage(
   user?: Pick<User, '_id' | 'roles'> | null,
 ): boolean {
   if (!village || !user) return false;
-  const deployerRoles: readonly string[] = VILLAGE_DEPLOYER_ROLES;
-  if (user.roles?.some((role) => deployerRoles.includes(role))) {
+  if (
+    user.roles?.some((role) =>
+      (VILLAGE_DEPLOYER_ROLES as readonly string[]).includes(role),
+    )
+  ) {
     return true;
   }
   if (!user._id) return false;
