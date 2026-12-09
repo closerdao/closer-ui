@@ -67,4 +67,37 @@ describe('expense vs revenue charge dates', () => {
       ),
     ).toEqual(['c', 'b']);
   });
+
+  it('an unlinked expense shows and sorts by its receipt date, not the day it was logged', () => {
+    const unlinked = (
+      id: string,
+      date: string,
+      documentDate: string,
+    ): ExpenseTrackingCombinedEntry => ({
+      kind: 'charge',
+      charge: { _id: id, date, documentDate },
+      toconline: { status: 'none' },
+    });
+    const receiptOct4 = unlinked(
+      'a',
+      '2026-10-14T10:00:00Z',
+      '2026-10-04T00:00:00Z',
+    );
+    const receiptOct10 = unlinked(
+      'b',
+      '2026-10-11T10:00:00Z',
+      '2026-10-10T00:00:00Z',
+    );
+    if (receiptOct4.kind !== 'charge') throw new Error('expected a charge');
+
+    expect(
+      getExpenseDocumentDate(receiptOct4.charge, receiptOct4.toconline),
+    ).toBe('2026-10-04T00:00:00Z');
+    expect(
+      filterCombinedEntriesToExpenseFcToconlineDocuments([
+        receiptOct4,
+        receiptOct10,
+      ]).map((e) => (e.kind === 'charge' ? e.charge._id : '')),
+    ).toEqual(['b', 'a']);
+  });
 });

@@ -1050,8 +1050,11 @@ export const stakeStayTokens = async (
 
 export const cancelStay = async (
   id: string,
+  reason?: string,
 ): Promise<{ booking: Stay; refund: any }> => {
-  const result = await trpc.stay.cancel.mutate({ id }).catch(throwApiError);
+  const result = await trpc.stay.cancel
+    .mutate({ id, reason })
+    .catch(throwApiError);
   return result as { booking: Stay; refund: any };
 };
 

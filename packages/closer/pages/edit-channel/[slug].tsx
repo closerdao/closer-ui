@@ -33,6 +33,7 @@ const EditChannel = ({ channel }: Props) => {
       >
         <EditModel
           id={channel._id}
+          initialData={channel}
           endpoint={'/channel'}
           fields={models.channel}
           onSave={(channel) => router.push(`/channel/${channel.slug}`)}

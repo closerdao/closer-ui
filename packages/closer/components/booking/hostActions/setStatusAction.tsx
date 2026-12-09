@@ -30,7 +30,6 @@ const SetStatusAction = ({ stayId, status, onDone, onClose }: Props) => {
       canSubmit={
         Boolean(target) && !isCancelled && (!isCancel || cancelConfirmed)
       }
-      withReason={!isCancel}
       onClose={onClose}
       onSubmit={async (reason) => {
         if (!target) return;
@@ -38,7 +37,7 @@ const SetStatusAction = ({ stayId, status, onDone, onClose }: Props) => {
           await onDone(await setStayStatus(stayId, status, target, reason));
           return;
         }
-        const { booking, refund } = await cancelStay(stayId);
+        const { booking, refund } = await cancelStay(stayId, reason);
         await onDone(booking);
         setIsCancelled(true);
         // If the response reports the refund did not go through, tell the host.
