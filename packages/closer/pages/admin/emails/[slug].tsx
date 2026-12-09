@@ -7,7 +7,7 @@ import EmailTemplateEditor from '../../../components/EmailTemplates/EmailTemplat
 import EmailTemplatesLayout from '../../../components/EmailTemplates/EmailTemplatesLayout';
 import { Button } from '../../../components/ui';
 
-import { NextPageContext } from 'next';
+import type { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
@@ -147,6 +147,7 @@ const EmailEditorPage = ({
 
 EmailEditorPage.getInitialProps = async (context: NextPageContext) => {
   try {
+    const req = context.req as NextApiRequest;
     const slug = context.query.slug as string;
     if (!slug) {
       return {
@@ -158,8 +159,8 @@ EmailEditorPage.getInitialProps = async (context: NextPageContext) => {
     }
 
     const [templates, templateVariables] = await Promise.all([
-      fetchEmailTemplates(100),
-      fetchEmailTemplateVariables(),
+      fetchEmailTemplates(100, req),
+      fetchEmailTemplateVariables(req),
     ]);
     const template = templates.find((t) => t.slug === slug) ?? null;
     const bookingConfig = config.booking;
