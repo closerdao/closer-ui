@@ -1,3 +1,4 @@
+import type { StayVatLine } from '../utils/stayVat';
 import { VolunteerInfo } from './booking';
 import type { AccommodationDiscount } from './durationDiscount';
 
@@ -103,6 +104,8 @@ export type PriceLock = {
   lines: PriceLockLines;
   subtotal: StayMoney;
   vat: StayMoney;
+  /** Absent on price locks written before per-line VAT was stored. */
+  vatBreakdown?: StayVatLine[];
   platformFee: StayMoney;
   affiliateFee: StayMoney;
   total: StayMoney;
