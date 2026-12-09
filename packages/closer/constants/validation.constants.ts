@@ -33,7 +33,7 @@ const numberOptional = z.string().refine((val) => !isNaN(Number(val)), {
 });
 const monthNameOptional = z
   .string()
-  .refine((val) => validMonths.includes(val.toLowerCase()), {
+  .refine((val) => val === '' || validMonths.includes(val.toLowerCase()), {
     message: 'Must be a valid month name in English',
   });
 
@@ -79,6 +79,8 @@ export const configFormSchema = z.object({
   seasonsHighStart: monthNameOptional,
   seasonsHighEnd: monthNameOptional,
   seasonsHighModifier: numberRequired,
+  offSeasonStart: monthNameOptional,
+  offSeasonEnd: monthNameOptional,
   cancellationPolicyLastday: numberRequired,
   cancellationPolicyLastweek: numberRequired,
   cancellationPolicyLastmonth: numberRequired,

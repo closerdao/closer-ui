@@ -1299,6 +1299,12 @@ const ConfigPage = () => {
                                       )}
                                     </p>
                                   )}
+                                {configSlug === 'booking' &&
+                                  key === 'offSeasonStart' && (
+                                    <p className="text-xs text-gray-500">
+                                      {t('config_booking_off_season_help')}
+                                    </p>
+                                  )}
                                 {isImage ? (
                                   (() => {
                                     const handleImageChange = (url: string) => {
