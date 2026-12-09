@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { type BookingCoGuestUser } from '../../../components/BookingCoGuests/BookingCoGuests';
+import Counter from '../../../components/Counter';
 import FeatureNotEnabled from '../../../components/FeatureNotEnabled';
 import FriendsBookingBlock from '../../../components/FriendsBookingBlock';
 import Modal from '../../../components/Modal';
@@ -549,6 +550,13 @@ const StayCreatePage = ({
     );
   };
 
+  const setHourlyAdults = (next: (adults: number) => number) => {
+    if (!activeParams) return;
+    const params = { ...activeParams, adults: next(activeParams.adults) };
+    setActiveParams(params);
+    syncUrl(params);
+  };
+
   const runSearch = async (
     rawParams: StaySearchBarParams,
     // The toggle searches with the value it just set, which the state does not
@@ -1045,6 +1053,15 @@ const StayCreatePage = ({
               {t('stay_create_hourly_intro')} {showAllListingsButton}
             </p>
             {searchError && <ErrorMessage error={searchError} />}
+            {/* Utilities are charged per adult. */}
+            <div className="flex items-center justify-between">
+              <p>{t('bookings_dates_step_guests_adults')}</p>
+              <Counter
+                value={activeParams?.adults || initialAdults}
+                setFn={setHourlyAdults}
+                minValue={1}
+              />
+            </div>
             <StayHourlyPicker
               listing={hourlyListing}
               adults={activeParams?.adults || initialAdults}

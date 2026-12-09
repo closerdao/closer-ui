@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { renderWithNextIntl } from '../../../test/utils';
@@ -441,6 +441,25 @@ describe('/stay/create hourly listings', () => {
       expect(routerPush).toHaveBeenCalledWith(
         expect.stringContaining('stay-9'),
       ),
+    );
+  });
+  it('lets the guest change the adults, and refetches the hours for them', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'pick day' }));
+    const row = screen.getByText('Adults').parentElement!;
+    const [, plus] = within(row).getAllByRole('button');
+    await user.click(plus);
+
+    expect(checkStayListingAvailability).toHaveBeenLastCalledWith(
+      'listing-2',
+      expect.objectContaining({ adults: 3 }),
+    );
+    await user.click(screen.getByRole('button', { name: 'pick hours' }));
+    await user.click(screen.getByRole('button', { name: 'Reserve' }));
+    expect(createStay).toHaveBeenCalledWith(
+      expect.objectContaining({ adults: 3 }),
     );
   });
 });
