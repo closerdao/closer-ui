@@ -5,6 +5,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { WalletDispatch, WalletState } from '../contexts/wallet';
 import StayPaymentPage from '../pages/stay/[slug]/payment';
 import type { Stay } from '../types/stay';
+import { fetchListing } from '../utils/listings';
 import { getStay } from '../utils/stays.api';
 import { renderWithNextIntl } from './utils';
 
@@ -44,6 +45,10 @@ jest.mock('../contexts/auth', () => ({
     isAuthenticated: true,
     user: { _id: 'guest_1', roles: [], email: 'g@local.dev' },
   }),
+}));
+
+jest.mock('../utils/listings', () => ({
+  fetchListing: jest.fn(),
 }));
 
 jest.mock('../utils/stays.api', () => ({
@@ -198,6 +203,28 @@ describe('/stay/[slug]/payment with a held change', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fill card' }));
     expect(screen.getByRole('button', { name: 'Pay now' })).toBeEnabled();
   });
+
+  it.each([
+    ['night', true],
+    ['hour', false],
+  ])(
+    'offers tokens and credits on a %sly listing: %s',
+    async (priceDuration, offered) => {
+      (fetchListing as jest.Mock).mockResolvedValue({
+        _id: 'listing_1',
+        name: 'Sauna',
+        priceDuration,
+      });
+      mockedGetStay.mockResolvedValue({
+        ...heldStay({ tokensDelta: 2 }),
+        listing: 'listing_1',
+      });
+      renderPage();
+
+      expect(await screen.findByText('Sauna')).toBeInTheDocument();
+      expect(!!screen.queryByText('Stake controls')).toBe(offered);
+    },
+  );
 
   it('keeps Pay disabled until the card details are complete', async () => {
     mockedGetStay.mockResolvedValue(heldStay({}));

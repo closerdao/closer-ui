@@ -1263,6 +1263,7 @@
   "stay_create_listing_total_estimate": "{total} for {nights, plural, one {# night} other {# nights}}",
   "stay_create_listing_for_nights": "for {nights, plural, one {# night} other {# nights}}",
   "stay_create_listing_for_hours": "for {hours, plural, one {# hour} other {# hours}}",
+  "stay_create_hours_summary": "{count, plural, one {# hour} other {# hours}}",
   "listing_units_count_private": "{count, plural, one {# unit} other {# units}}",
   "listing_units_count_shared": "{count, plural, one {# bed} other {# beds}}",
   "booking_units_summary_note": "Your booking uses {unitSummary} for {guests} guests.",
