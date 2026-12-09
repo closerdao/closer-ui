@@ -45,12 +45,13 @@ describe('WalletConnectionStatus', () => {
     expect(connectWallet).toHaveBeenCalled();
   });
 
-  it('says it is waiting while the wallet connects', () => {
+  it('says it is waiting while the wallet connects and lets the guest ask again', async () => {
     mockWallet = { ...ready, isConnecting: true };
     renderWithNextIntl(<WalletConnectionStatus />);
 
     expect(screen.getByText(/Waiting for your wallet/)).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }));
+    expect(connectWallet).toHaveBeenCalled();
   });
 
   it('offers to switch on the wrong network', async () => {

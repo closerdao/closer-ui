@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react';
-
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
@@ -29,32 +27,9 @@ const WalletConnectionStatus = () => {
     profileWallet: user?.walletAddress,
   });
 
-  const wasWalletConnectedRef = useRef(false);
-  useEffect(() => {
-    if (!isWalletConnected) {
-      wasWalletConnectedRef.current = false;
-      return;
-    }
-    if (wasWalletConnectedRef.current) return;
-    wasWalletConnectedRef.current = true;
-    void logMetric({
-      event: 'wallet-connect-success',
-      category: 'wallet',
-      value: 'connect-success',
-    });
-  }, [isWalletConnected]);
-
   const address = (value?: string | null) => () => (
     <WalletDisplay address={value || ''} variant="inline" showCopy={false} />
   );
-
-  if (state === 'connecting') {
-    return (
-      <p role="status" className="text-sm">
-        {t('wallet_connecting')}
-      </p>
-    );
-  }
 
   if (state === 'wrong_network') {
     return (
@@ -95,7 +70,13 @@ const WalletConnectionStatus = () => {
 
   return (
     <div role="status" className="flex flex-col gap-2 text-sm">
-      <p>{t('wallet_connect_to_continue')}</p>
+      <p>
+        {t(
+          state === 'connecting'
+            ? 'wallet_connecting'
+            : 'wallet_connect_to_continue',
+        )}
+      </p>
       <Button
         variant="secondary"
         size="small"
