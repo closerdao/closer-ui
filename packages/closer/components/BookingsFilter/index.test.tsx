@@ -8,12 +8,7 @@ import BookingsFilter from './index';
 describe('BookingsFilter', () => {
   it('should render the component and show proper controls', () => {
     renderWithNextIntl(
-      <BookingsFilter
-        setPage={jest.fn()}
-        page={1}
-        defaultWhere={{}}
-        setQuery={jest.fn()}
-      />,
+      <BookingsFilter setPage={jest.fn()} page={1} setQuery={jest.fn()} />,
     );
 
     const bookingNumberInput = screen.getByPlaceholderText(/booking id/i);
@@ -41,25 +36,18 @@ describe('BookingsFilter', () => {
   });
 
   describe('host list query', () => {
-    const defaultWhere = { status: { $nin: ['open', 'draft'] } };
-
     const lastQuery = (setQuery: jest.Mock) =>
       setQuery.mock.calls[setQuery.mock.calls.length - 1][0];
 
-    it('lists the non-draft bookings by default', () => {
+    it('hides open, draft, cancelled and checked-out bookings by default', () => {
       const setQuery = jest.fn();
       renderWithNextIntl(
-        <BookingsFilter
-          setPage={jest.fn()}
-          page={2}
-          defaultWhere={defaultWhere}
-          setQuery={setQuery}
-        />,
+        <BookingsFilter setPage={jest.fn()} page={2} setQuery={setQuery} />,
       );
 
       expect(lastQuery(setQuery)).toEqual({
         hostList: {
-          excludeStatuses: ['open', 'draft'],
+          excludeStatuses: ['open', 'draft', 'cancelled', 'checked-out'],
           limit: 36,
           sortBy: '-created',
           page: 2,
@@ -70,12 +58,7 @@ describe('BookingsFilter', () => {
     it('sends the search term trimmed', async () => {
       const setQuery = jest.fn();
       renderWithNextIntl(
-        <BookingsFilter
-          setPage={jest.fn()}
-          page={1}
-          defaultWhere={defaultWhere}
-          setQuery={setQuery}
-        />,
+        <BookingsFilter setPage={jest.fn()} page={1} setQuery={setQuery} />,
       );
 
       fireEvent.change(screen.getByPlaceholderText(/guest name/i), {
@@ -90,12 +73,7 @@ describe('BookingsFilter', () => {
     const renderSearch = () => {
       const setQuery = jest.fn();
       renderWithNextIntl(
-        <BookingsFilter
-          setPage={jest.fn()}
-          page={1}
-          defaultWhere={defaultWhere}
-          setQuery={setQuery}
-        />,
+        <BookingsFilter setPage={jest.fn()} page={1} setQuery={setQuery} />,
       );
       const type = (value: string) =>
         fireEvent.change(screen.getByPlaceholderText(/guest name/i), {
@@ -132,7 +110,7 @@ describe('BookingsFilter', () => {
       await waitFor(() => {
         expect(lastQuery(setQuery)).toEqual({
           hostList: {
-            excludeStatuses: ['open', 'draft'],
+            excludeStatuses: ['open', 'draft', 'cancelled', 'checked-out'],
             limit: 36,
             sortBy: '-created',
             page: 1,
@@ -141,15 +119,32 @@ describe('BookingsFilter', () => {
       });
     });
 
+    it.each(['cancelled', 'checked-out'])(
+      'lists %s bookings when that status is picked',
+      (status) => {
+        const setQuery = jest.fn();
+        renderWithNextIntl(
+          <BookingsFilter setPage={jest.fn()} page={1} setQuery={setQuery} />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /filters/i }));
+        fireEvent.change(screen.getAllByRole('combobox')[0], {
+          target: { value: status },
+        });
+
+        expect(lastQuery(setQuery).hostList).toMatchObject({
+          statuses: [status],
+        });
+        expect(lastQuery(setQuery).hostList).not.toHaveProperty(
+          'excludeStatuses',
+        );
+      },
+    );
+
     it('sends a chosen status instead of the default exclusion', () => {
       const setQuery = jest.fn();
       renderWithNextIntl(
-        <BookingsFilter
-          setPage={jest.fn()}
-          page={1}
-          defaultWhere={defaultWhere}
-          setQuery={setQuery}
-        />,
+        <BookingsFilter setPage={jest.fn()} page={1} setQuery={setQuery} />,
       );
 
       fireEvent.click(screen.getByRole('button', { name: /filters/i }));

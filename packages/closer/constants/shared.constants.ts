@@ -313,6 +313,15 @@ export const BOOKING_STATUS_OPTIONS = [
   { label: 'Credits-paid', value: 'credits-paid' },
   { label: 'Checked-in', value: 'checked-in' },
   { label: 'Checked-out', value: 'checked-out' },
+  { label: 'Cancelled', value: 'cancelled' },
+];
+
+// Hidden from the host bookings list until picked in the status filter.
+export const HOST_LIST_HIDDEN_STATUSES = [
+  'open',
+  'draft',
+  'cancelled',
+  'checked-out',
 ];
 
 export const BOOKING_TYPE_OPTIONS = [
