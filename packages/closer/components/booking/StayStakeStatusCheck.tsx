@@ -19,7 +19,7 @@ import { Information } from '../ui';
 import Button from '../ui/Button';
 import { StakeErrorDetails } from './StakeErrorDetails';
 
-export const canCheckStakeStatus = (
+const canCheckStakeStatus = (
   stay: Stay,
   user: { _id?: string; walletAddress?: string } | null | undefined,
 ) =>
@@ -49,6 +49,7 @@ export function StayStakeStatusCheck({
   // sessionStorage is client-only, and the stake modal writes or clears it between renders.
   useEffect(() => {
     setHasPendingStake(hasPendingStayTokenStake(stay._id));
+    setFailure(null);
   }, [stay]);
 
   useEffect(() => {
@@ -97,6 +98,7 @@ export function StayStakeStatusCheck({
           error={failure.error}
           onRetry={() => void check()}
           isRetrying={isChecking}
+          disabled={disabled}
         />
       ) : (
         <Button

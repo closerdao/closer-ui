@@ -60,7 +60,7 @@ describe('StayStakeStatusCheck', () => {
     renderWithNextIntl(
       <StayStakeStatusCheck stay={stay} onChecked={onChecked} />,
     );
-    expect(screen.queryByText(/confirmed on the blockchain/)).toBeNull();
+    expect(screen.queryByText(/stake is recorded for this stay/)).toBeNull();
 
     await userEvent.click(checkButton());
 
@@ -69,9 +69,7 @@ describe('StayStakeStatusCheck', () => {
       syncBookingAlreadyOnChain: true,
     });
     expect(
-      await screen.findByText(
-        'Your token stake is confirmed on the blockchain and recorded for this stay.',
-      ),
+      await screen.findByText('Your token stake is recorded for this stay.'),
     ).toBeInTheDocument();
     expect(onChecked).toHaveBeenCalled();
     expect(hasPendingStayTokenStake('stay-1')).toBe(false);
@@ -89,7 +87,7 @@ describe('StayStakeStatusCheck', () => {
         'We could not confirm your token stake. Try again in a moment.',
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/confirmed on the blockchain/)).toBeNull();
+    expect(screen.queryByText(/stake is recorded for this stay/)).toBeNull();
   });
 
   it('names the missing nights in plain words and verifies on retry', async () => {
@@ -110,7 +108,7 @@ describe('StayStakeStatusCheck', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
 
     expect(
-      await screen.findByText(/confirmed on the blockchain/),
+      await screen.findByText(/stake is recorded for this stay/),
     ).toBeInTheDocument();
     expect(mockStake).toHaveBeenCalledTimes(2);
   });
