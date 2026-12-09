@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { renderWithNextIntl } from '../../../test/utils';
 import type { Stay } from '../../../types/stay';
 import { buildStayCreateHrefFromStay } from '../../../utils/stayRouting.helpers';
-import { createStay, searchStays } from '../../../utils/stays.api';
+import {
+  checkStayListingAvailability,
+  createStay,
+  searchStays,
+} from '../../../utils/stays.api';
 import StayCreatePage from './index';
 
 jest.mock('../../../components/StaySearchBar', () => ({
@@ -15,6 +19,33 @@ jest.mock('../../../components/StaySearchBar', () => ({
 jest.mock('../../../utils/stays.api', () => ({
   searchStays: jest.fn(),
   createStay: jest.fn(),
+  checkStayListingAvailability: jest.fn(),
+}));
+
+jest.mock('../../../components/DateTimePicker', () => ({
+  __esModule: true,
+  default: ({ setStartDate, setEndDate }: any) => (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setStartDate('2026-07-03');
+          setEndDate('2026-07-03');
+        }}
+      >
+        pick day
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setStartDate('2026-07-03 10:00');
+          setEndDate('2026-07-03 12:00');
+        }}
+      >
+        pick hours
+      </button>
+    </>
+  ),
 }));
 
 const LISTING_ID = 'listing-1';
@@ -350,64 +381,67 @@ describe('/stay/create hourly listings', () => {
   const sauna = {
     _id: 'listing-2',
     name: 'Sauna',
-    available: true,
     priceDuration: 'hour',
+    fiatHourlyPrice: { val: 10, cur: 'EUR' },
   };
-  const hourlyNotice = () =>
-    screen.queryByText(/hourly spaces can't be booked here yet/i);
 
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsAuthLoading = false;
     mockUser = { _id: USER_ID, roles: [] };
-    mockQuery = { start: '2026-07-02', end: '2026-07-04', adults: '1' };
+    mockQuery = {
+      start: '2026-07-02',
+      end: '2026-07-04',
+      adults: '2',
+      listingId: 'listing-2',
+    };
     (searchStays as jest.Mock).mockResolvedValue({
       results: [nightly, sauna],
       duration: 2,
     });
-  });
-
-  it('offers only the nightly listings and says why the hourly one is missing', async () => {
-    renderPage();
-
-    expect(await screen.findByText('Private Glamping')).toBeInTheDocument();
-    expect(screen.queryByText('Sauna')).not.toBeInTheDocument();
-    expect(hourlyNotice()).toBeInTheDocument();
-  });
-
-  it('explains instead of offering a focused hourly listing', async () => {
-    mockQuery = { ...mockQuery, listingId: 'listing-2' };
-    renderPage();
-
-    await waitFor(() => expect(hourlyNotice()).toBeInTheDocument());
-    expect(screen.queryByText('Sauna')).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/no accommodations found/i),
-    ).not.toBeInTheDocument();
-  });
-
-  it('shows only the hourly notice when every result is hourly', async () => {
-    (searchStays as jest.Mock).mockResolvedValue({
-      results: [sauna],
-      duration: 2,
+    (checkStayListingAvailability as jest.Mock).mockResolvedValue({
+      results: true,
+      availability: [{ hour: '09:00', isAvailable: true }],
     });
-    renderPage();
-
-    await waitFor(() => expect(hourlyNotice()).toBeInTheDocument());
-    expect(
-      screen.queryByText(/no accommodations found/i),
-    ).not.toBeInTheDocument();
+    (createStay as jest.Mock).mockResolvedValue({ _id: 'stay-9' });
   });
 
-  it('shows no notice when every listing is nightly', async () => {
-    (searchStays as jest.Mock).mockResolvedValue({
-      results: [nightly],
-      duration: 2,
+  it('books a focused hourly listing for the hours picked, without food', async () => {
+    const user = userEvent.setup();
+    renderPage({
+      bookingSettings: { minDuration: 1, foodOptionEnabled: true },
+      defaultGuestFoodOptionId: 'food-1',
     });
-    renderPage();
 
-    expect(await screen.findByText('Private Glamping')).toBeInTheDocument();
-    expect(hourlyNotice()).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'pick day' }));
+    expect(screen.queryByTestId('search-bar')).not.toBeInTheDocument();
+    expect(checkStayListingAvailability).toHaveBeenCalledWith(
+      'listing-2',
+      expect.objectContaining({ start: '2026-07-03 00:00', adults: 2 }),
+    );
+    const reserve = screen.getByRole('button', { name: 'Reserve' });
+    expect(reserve).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'pick hours' }));
+    expect(screen.getByText(/for 2 hours/)).toBeInTheDocument();
+    await user.click(reserve);
+
+    expect(createStay).toHaveBeenCalledWith(
+      expect.objectContaining({
+        listingId: 'listing-2',
+        start: '2026-07-03 10:00',
+        end: '2026-07-03 12:00',
+        adults: 2,
+      }),
+    );
+    expect((createStay as jest.Mock).mock.calls[0][0]).not.toHaveProperty(
+      'foodOption',
+    );
+    await waitFor(() =>
+      expect(routerPush).toHaveBeenCalledWith(
+        expect.stringContaining('stay-9'),
+      ),
+    );
   });
 });
 
