@@ -40,8 +40,8 @@ const TokenCreditAwardStays = () => {
             <Link href={`/stay/${stay._id}`} className="underline">
               {dayjs(stay.start).format('DD MMM')}
             </Link>
-            {stay.tokenCreditAwards.map((award) => (
-              <span key={award.at} className="text-disabled">
+            {stay.tokenCreditAwards.map((award, index) => (
+              <span key={index} className="text-disabled">
                 {' '}
                 —{' '}
                 {t('dashboard_settling_token_credit_award', {
