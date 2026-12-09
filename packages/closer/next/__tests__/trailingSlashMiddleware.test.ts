@@ -1,8 +1,8 @@
+import { NextURL } from 'next/dist/server/web/next-url';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 import {
-  sameOriginTrailingSlashTarget,
   trailingSlashMiddleware,
   withoutCredentials,
 } from '../trailingSlashMiddleware';
@@ -10,6 +10,20 @@ import {
 jest.mock('next/server', () => ({
   NextResponse: { next: jest.fn(), redirect: jest.fn() },
 }));
+
+beforeEach(() => jest.clearAllMocks());
+
+const redirectTarget = (url: string): string => {
+  trailingSlashMiddleware({
+    nextUrl: new NextURL(url, {
+      nextConfig: { i18n: { locales: ['en', 'pt'], defaultLocale: 'en' } },
+    }),
+    headers: new Headers(),
+  } as unknown as NextRequest);
+  const [target, status] = (NextResponse.redirect as jest.Mock).mock.calls[0];
+  expect(status).toBe(308);
+  return target.toString();
+};
 
 it('strips first-party credentials from PostHog ingest requests', () => {
   const headers = withoutCredentials(
@@ -57,14 +71,15 @@ it('redirects trailing-slash API routes too (matcher no longer excludes /api/)',
   expect(status).toBe(308);
 });
 
-it('keeps trailing-slash redirects same-origin and preserves the query', () => {
-  const target = sameOriginTrailingSlashTarget(
-    new URL('https://village.example//evil.com/?next=%2Fdashboard'),
-    '//evil.com/',
-    '?next=%2Fdashboard',
-  );
+it.each([
+  ['https://village.example/pt/stay/', 'https://village.example/pt/stay'],
+  ['https://village.example/stay/', 'https://village.example/stay'],
+])('keeps the locale when redirecting %s', (from, to) => {
+  expect(redirectTarget(from)).toBe(to);
+});
 
-  expect(target.toString()).toBe(
-    'https://village.example//evil.com?next=%2Fdashboard',
-  );
+it('keeps trailing-slash redirects same-origin and preserves the query', () => {
+  expect(
+    redirectTarget('https://village.example//evil.com/?next=%2Fdashboard'),
+  ).toBe('https://village.example//evil.com?next=%2Fdashboard');
 });

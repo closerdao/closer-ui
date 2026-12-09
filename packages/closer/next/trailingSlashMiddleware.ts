@@ -27,17 +27,6 @@ export const withoutCredentials = (source: Headers): Headers => {
   return headers;
 };
 
-export const sameOriginTrailingSlashTarget = (
-  requestUrl: URL,
-  pathname: string,
-  search: string,
-): URL => {
-  const target = new URL(requestUrl.toString());
-  target.pathname = pathname.replace(/\/+$/, '');
-  target.search = search;
-  return target;
-};
-
 const isIngestPath = (pathname: string): boolean =>
   pathname === '/ingest' || pathname.startsWith('/ingest/');
 
@@ -49,9 +38,11 @@ function stripIngestCredentials(req: NextRequest) {
 
 /** Restore Next's usual trailing-slash 308, same-origin only. */
 function redirectTrailingSlash(req: NextRequest) {
-  const { pathname, search } = req.nextUrl;
+  const { pathname } = req.nextUrl;
   if (pathname !== '/' && pathname.endsWith('/')) {
-    const target = sameOriginTrailingSlashTarget(req.nextUrl, pathname, search);
+    // `href` keeps the locale prefix that i18n strips from `pathname`.
+    const target = new URL(req.nextUrl.href);
+    target.pathname = target.pathname.replace(/\/+$/, '');
     return NextResponse.redirect(target, 308);
   }
   return NextResponse.next();
