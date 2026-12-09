@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -11,22 +11,33 @@ const fieldTypes = [
   { value: 'select', label: 'Multi select' },
 ];
 
-const FieldsEditor = ({
-  value = /** @type {any} */ ([]),
-  onChange = /** @type {any} */ (undefined),
-}) => {
+interface CustomField {
+  _id?: string;
+  id?: string;
+  name: string;
+  placeholder?: string;
+  fieldType: string;
+  options?: string[];
+}
+
+interface Props {
+  value?: CustomField[];
+  onChange?: (fields: CustomField[]) => void;
+}
+
+const FieldsEditor = ({ value = [], onChange = undefined }: Props) => {
   const t = useTranslations();
 
   const [options, setOptions] = useState(value);
-  const updateOptions = (update) => {
+  const updateOptions = (update: CustomField[]) => {
     setOptions(update);
     onChange?.(update);
   };
-  const updateOption = (index, option) => {
+  const updateOption = (index: number, option: CustomField) => {
     const update = options.map((o, i) => (i === index ? option : o));
     updateOptions(update);
   };
-  const addOption = (e) => {
+  const addOption = (e: MouseEvent) => {
     e.preventDefault();
     updateOptions(
       options.concat({
@@ -37,7 +48,7 @@ const FieldsEditor = ({
       }),
     );
   };
-  const removeOption = (e, index) => {
+  const removeOption = (e: MouseEvent, index: number) => {
     e.preventDefault();
     updateOptions(options.filter((o, i) => index !== i));
   };

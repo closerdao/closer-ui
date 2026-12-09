@@ -10,8 +10,8 @@ import Switch from './Switch';
 const TicketOptionsEditor = ({
   value = [],
   onChange,
-  required,
-  fixedCurrency = null,
+  required = /** @type {boolean | undefined} */ (undefined),
+  fixedCurrency = /** @type {string | null} */ (null),
 }) => {
   const t = useTranslations();
   const [options, setOptions] = useState(value);

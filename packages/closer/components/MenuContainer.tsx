@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react';
-
-import PropTypes from 'prop-types';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import CloseIcon from './icons/CloseIcon';
 
-const MenuContainer = ({ isOpen, toggleNav, children }) => {
-  const menuRef = useRef(null);
+interface Props {
+  isOpen?: boolean;
+  toggleNav: () => void;
+  children?: ReactNode;
+}
+
+const MenuContainer = ({ isOpen, toggleNav, children }: Props) => {
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const menuClassnames = {
     container: 'w-full h-full fixed inset-0 z-[110]',
@@ -15,13 +19,13 @@ const MenuContainer = ({ isOpen, toggleNav, children }) => {
       'md:max-w-sm w-full bg-white h-full absolute right-0 duration-300 ease-out transition-all overflow-y-auto',
   };
 
-  const handleClickOutside = (event) => {
-    if (menuRef.current && !menuRef.current.contains(event.target)) {
+  const handleClickOutside = (event: MouseEvent) => {
+    if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
       toggleNav();
     }
   };
 
-  const handleEscKey = (event) => {
+  const handleEscKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && isOpen) {
       toggleNav();
     }
@@ -84,12 +88,6 @@ const MenuContainer = ({ isOpen, toggleNav, children }) => {
       </div>
     </>
   );
-};
-
-MenuContainer.propTypes = {
-  children: PropTypes.node,
-  isOpen: PropTypes.bool,
-  toggleNav: PropTypes.func,
 };
 
 export default MenuContainer;

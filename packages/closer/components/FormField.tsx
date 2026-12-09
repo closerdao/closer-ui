@@ -34,29 +34,66 @@ const controlClassName = FIELD_CONTROL_CLASS;
 
 const selectClassName = FIELD_SELECT_CLASS;
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+// `select` fields carry value/label pairs, `multi-select` fields plain strings.
+type FieldOptions = SelectOption[] | string[];
+
+interface Props {
+  data: object;
+  update: (
+    name: string,
+    value: unknown,
+    tag?: string,
+    action?: 'DELETE',
+  ) => void;
+  className?: string;
+  label?: string;
+  placeholder?: string;
+  name: string;
+  type?: string;
+  required?: boolean;
+  options?: FieldOptions;
+  min?: number | string;
+  max?: number | string;
+  step?: number | string;
+  headingKey?: string;
+  messageKey?: string;
+  dynamicField?: { name?: string; options?: FieldOptions } | null;
+  isPrimaryField?: boolean;
+  isSecondary?: boolean;
+  currencyConfig?: { tokenCur?: string; fiatCur?: string } | null;
+  error?: string;
+  hint?: string;
+  isDisabled?: boolean;
+}
+
 const FormField = ({
   data,
   update,
-  className = /** @type {any} */ (undefined),
-  label = /** @type {any} */ (undefined),
-  placeholder = /** @type {any} */ (undefined),
-  name = /** @type {any} */ (undefined),
-  type = /** @type {any} */ (undefined),
-  required = /** @type {any} */ (false),
-  options = /** @type {any} */ (undefined),
-  min = /** @type {any} */ (undefined),
-  max = /** @type {any} */ (undefined),
-  step = /** @type {any} */ (undefined),
-  headingKey = /** @type {any} */ (undefined),
-  messageKey = /** @type {any} */ (undefined),
-  dynamicField = /** @type {any} */ (null),
+  className = undefined,
+  label = undefined,
+  placeholder = undefined,
+  name,
+  type = undefined,
+  required = false,
+  options = undefined,
+  min = undefined,
+  max = undefined,
+  step = undefined,
+  headingKey = undefined,
+  messageKey = undefined,
+  dynamicField = null,
   isPrimaryField = false,
   isSecondary = false,
-  currencyConfig = /** @type {any} */ (null),
-  error = /** @type {any} */ (''),
-  hint = /** @type {any} */ (''),
+  currencyConfig = null,
+  error = '',
+  hint = '',
   isDisabled = false,
-}) => {
+}: Props) => {
   const fixedCurrency =
     type === 'currency' &&
     currencyConfig &&
@@ -76,7 +113,7 @@ const FormField = ({
     return Array.isArray(value) ? value : [];
   };
 
-  const handleCheckboxChange = (optionValue) => {
+  const handleCheckboxChange = (optionValue: string) => {
     const selected = getSelectedValues();
     if (selected.includes(optionValue)) {
       update(
@@ -117,9 +154,11 @@ const FormField = ({
               </p>
             </div>
           )}
-          {['text', 'email', 'phone', 'hidden', 'number', 'date'].includes(
-            type,
-          ) && (
+          {(
+            ['text', 'email', 'phone', 'hidden', 'number', 'date'] as (
+              string | undefined
+            )[]
+          ).includes(type) && (
             <input
               type={type}
               step={step || 1}
@@ -185,12 +224,13 @@ const FormField = ({
           {type === 'currencies' && (
             <div className="currencies-group flex flex-col gap-3">
               {(objectPath.get(data, name) || []).map(
-                (currencyGroup, index) => (
+                (currencyGroup: unknown, index: number) => (
                   <div
                     className="currency-group flex flex-wrap items-center gap-2"
                     key={`${name}.${index}.cur`}
                   >
                     <select
+                      // Bug: reads `cur` off the array, not this entry, so it is always undefined.
                       value={objectPath.get(data, name)?.cur}
                       className={`${selectClassName} max-w-[200px]`}
                       onChange={(e) =>
@@ -222,7 +262,7 @@ const FormField = ({
                           update(
                             name,
                             (objectPath.get(data, name) || []).filter(
-                              (c, i) => i !== index,
+                              (c: unknown, i: number) => i !== index,
                             ),
                           );
                         }}
@@ -259,9 +299,10 @@ const FormField = ({
                 disabled={isDisabled}
                 style={FIELD_SELECT_CARET_STYLE}
               >
-                {(dynamicField?.name === name
-                  ? dynamicField?.options
-                  : options
+                {(
+                  (dynamicField?.name === name
+                    ? dynamicField?.options
+                    : options) as SelectOption[] | undefined
                 )?.map((opt) => (
                   <option value={opt.value} key={opt.value}>
                     {opt.label}
@@ -272,9 +313,10 @@ const FormField = ({
           )}
           {type === 'multi-select' && (
             <div className="flex flex-wrap gap-3 my-2">
-              {(dynamicField?.name === name
-                ? dynamicField?.options
-                : options
+              {(
+                (dynamicField?.name === name
+                  ? dynamicField?.options
+                  : options) as string[] | undefined
               )?.map((option) => (
                 <Checkbox
                   key={option}
@@ -294,21 +336,23 @@ const FormField = ({
               className={className}
               label={label}
               disabled={isDisabled}
-              onChange={(checked) => update(name, checked)}
+              onChange={(checked: boolean) => update(name, checked)}
               checked={!!objectPath.get(data, name)}
             />
           )}
           {type === 'tags' && (
             <div className={`${className || ''} space-x-1`}>
               {objectPath.get(data, name) &&
-                objectPath.get(data, name).map((tag) => (
+                objectPath.get(data, name).map((tag: string) => (
                   <Tag
                     key={tag}
                     color="blue"
                     remove={() => {
                       update(
                         name,
-                        objectPath.get(data, name).filter((el) => el !== tag),
+                        objectPath
+                          .get(data, name)
+                          .filter((el: string) => el !== tag),
                         tag,
                         'DELETE',
                       );
@@ -341,7 +385,7 @@ const FormField = ({
           {type === 'ticketOptions' && (
             <TicketOptionsEditor
               value={objectPath.get(data, name)}
-              onChange={(value) => update(name, value)}
+              onChange={(value: unknown) => update(name, value)}
               fixedCurrency={currencyConfig?.fiatCur ?? null}
             />
           )}
@@ -354,7 +398,7 @@ const FormField = ({
           {type === 'discounts' && (
             <DiscountsEditor
               value={objectPath.get(data, name)}
-              onChange={(value) => update(name, value)}
+              onChange={(value: unknown) => update(name, value)}
             />
           )}
           {type === 'cancellationPolicy' && (

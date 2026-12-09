@@ -2,7 +2,9 @@ import { useState } from 'react';
 
 import {
   DndContext,
+  type DragEndEvent,
   DragOverlay,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
@@ -24,8 +26,13 @@ import Photo from './Photo';
 import UploadPhoto from './UploadPhoto/UploadPhoto';
 import Heading from './ui/Heading';
 
+interface SortablePhotoItemProps {
+  id: string;
+  onDelete: (id: string) => void;
+}
+
 // Sortable photo item component
-const SortablePhotoItem = ({ id, onDelete }) => {
+const SortablePhotoItem = ({ id, onDelete }: SortablePhotoItemProps) => {
   const t = useTranslations();
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id });
@@ -64,17 +71,21 @@ const SortablePhotoItem = ({ id, onDelete }) => {
   );
 };
 
-const PhotosEditor = ({
-  value = /** @type {any} */ ([]),
-  onChange = /** @type {any} */ (undefined),
-}) => {
+interface Props {
+  value?: string[] | string | null;
+  onChange?: (photos: string[]) => void;
+  // Accepted from FormField but never applied.
+  required?: boolean;
+}
+
+const PhotosEditor = ({ value = [], onChange = undefined }: Props) => {
   const t = useTranslations();
 
   const hasMultiplePhotos = Array.isArray(value);
-  const [photos, setPhotos] = useState(
-    hasMultiplePhotos ? value : [value].filter(Boolean),
+  const [photos, setPhotos] = useState<string[]>(
+    hasMultiplePhotos ? value : [value].filter((v): v is string => Boolean(v)),
   );
-  const [activeId, setActiveId] = useState(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   // Configure sensors for drag detection
   const sensors = useSensors(
@@ -90,26 +101,28 @@ const PhotosEditor = ({
     }),
   );
 
-  const addPhoto = (photo) => {
+  const addPhoto = (photo: string | string[]) => {
     const update = (photos || []).concat(photo);
     setPhotos(update);
     if (onChange) onChange(update);
   };
 
-  const deletePhoto = (photo) => {
+  const deletePhoto = (photo: string) => {
     const update = (photos || []).filter((id) => id !== photo);
     setPhotos(update);
     if (onChange) onChange(update);
   };
 
   // Handle drag end event
-  const handleDragEnd = (event) => {
+  // Sortable ids are the photo id strings passed to SortableContext.
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
     if (active.id !== over?.id) {
       setPhotos((photos) => {
-        const oldIndex = photos.indexOf(active.id);
-        const newIndex = photos.indexOf(over.id);
+        const oldIndex = photos.indexOf(active.id as string);
+        // Throws if dropped with no target (`over` null); closestCenter always picks one.
+        const newIndex = photos.indexOf(over!.id as string);
 
         const updatedPhotos = arrayMove(photos, oldIndex, newIndex);
         if (onChange) onChange(updatedPhotos);
@@ -121,8 +134,8 @@ const PhotosEditor = ({
   };
 
   // Handle drag start
-  const handleDragStart = (event) => {
-    setActiveId(event.active.id);
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
   };
 
   return (

@@ -1397,7 +1397,7 @@ const ConfigPage = () => {
                                     {configSlug === 'photo-gallery' &&
                                     key === 'photoIds' ? (
                                       <PhotosEditor
-                                        value={currentValue || []}
+                                        value={(currentValue || []) as string[]}
                                         onChange={(value: string[]) => {
                                           const newConfigs = updatedConfigs.map(
                                             (config) => {

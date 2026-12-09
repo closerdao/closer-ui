@@ -12,6 +12,16 @@ import { cdn } from '../utils/cdn';
     max-xl
 */
 
+interface Props {
+  id?: string | string[] | null;
+  className?: string;
+  size?: string;
+  title?: string;
+  cover?: boolean;
+  rounded?: boolean;
+  photoUrl?: string;
+}
+
 const Photo = ({
   id,
   className = '',
@@ -20,7 +30,7 @@ const Photo = ({
   cover = true,
   rounded,
   photoUrl,
-}) => {
+}: Props) => {
   const placeholder = '/images/profile-placeholder.png';
   const url = photoUrl
     ? photoUrl

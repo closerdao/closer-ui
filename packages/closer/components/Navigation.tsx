@@ -9,6 +9,7 @@ import configCached from '../configCached';
 import { useAuth } from '../contexts/auth';
 import { useConfig } from '../hooks/useConfig';
 import { usePageMenuSections } from '../hooks/usePageMenuSections';
+import type { FundraisingMilestone } from '../types/api';
 import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { deriveMemberMenuFeatureFlags } from '../utils/memberMenuFeatureFlags';
 import { touchActivity } from '../utils/user';
@@ -39,7 +40,11 @@ const Navigation = () => {
   const [isApplicationsEnabled, setIsApplicationsEnabled] = useState(false);
   const [applicationsCtaText, setApplicationsCtaText] = useState('');
   const [isFundraiserEnabled, setIsFundraiserEnabled] = useState(false);
-  const [fundraisingNavProps, setFundraisingNavProps] = useState(null);
+  const [fundraisingNavProps, setFundraisingNavProps] = useState<{
+    milestones: FundraisingMilestone[];
+    amountRaisedPreCampaign?: number | string;
+    loansCollectedTotal?: number | string;
+  } | null>(null);
 
   const generalConfig = config?.general ?? {};
   const primaryCtaVisitor = generalConfig.primaryCtaVisitor ?? 'login';
@@ -107,7 +112,7 @@ const Navigation = () => {
   // The switcher can only offer locales that were built (next.config.js);
   // an empty `languages` list means all of them.
   const switchableLocales = (router.locales ?? []).filter(
-    (locale) =>
+    (locale: string) =>
       enabledLanguages.length === 0 || enabledLanguages.includes(locale),
   );
   const isLocaleSwitchEnabled =
