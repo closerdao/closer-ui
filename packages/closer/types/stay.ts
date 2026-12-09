@@ -390,6 +390,23 @@ export type HostChangeEntry = {
   reason?: string;
 };
 
+/** One booking.cryptoPaymentClaims entry: a stablecoin transfer the guest reported; `reason` is the host's, shown to the guest. */
+export type CryptoPaymentClaim = {
+  txHash?: string | null;
+  status?: 'pending' | 'approved' | 'rejected' | null;
+  submittedBy?: string | null;
+  submittedAt?: string | null;
+  receivedAmount?: number | null;
+  owedAmount?: number | null;
+  exactMatch?: boolean | null;
+  sender?: string | null;
+  senderIsGuestWallet?: boolean | null;
+  blockTime?: string | null;
+  decidedAt?: string | null;
+  reason?: string | null;
+  claimedElsewhere?: boolean | null;
+};
+
 /** booking.hostNote: hosts' coordination line, never in a guest payload. Legacy notes carry no author or time. */
 export type HostNote = {
   text: string;
