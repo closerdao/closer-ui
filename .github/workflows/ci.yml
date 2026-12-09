@@ -104,14 +104,17 @@ jobs:
             node-modules-${{ runner.os }}-node24-
       - run: pnpm install --frozen-lockfile --prefer-offline
 
+      # Cached transforms hold resolved import paths, so a renamed source file must miss the cache.
+      - id: sources
+        run: echo "hash=$(git ls-files apps packages | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       # jest's transform cache (cacheDirectory in each jest config). The sha
       # suffix makes every run save; the prefix restores the latest one.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ matrix.dir }}/.jest-cache
-          key: jest-${{ runner.os }}-${{ matrix.package }}-${{ github.sha }}
+          key: jest-${{ runner.os }}-${{ matrix.package }}-${{ steps.sources.outputs.hash }}-${{ github.sha }}
           restore-keys: |
-            jest-${{ runner.os }}-${{ matrix.package }}-
+            jest-${{ runner.os }}-${{ matrix.package }}-${{ steps.sources.outputs.hash }}-
       # The tree is restored from cache, so install scripts never write the
       # gitignored locales and snapshot jest resolves at import time; generate them here.
       - run: pnpm turbo run build:locales build:config --filter=closer

@@ -1,8 +1,11 @@
 import React from 'react';
 
-import PropTypes from 'prop-types';
+interface Props {
+  fixed?: boolean;
+  className?: string;
+}
 
-const Spinner = ({ fixed = false, className = '' }) => (
+const Spinner = ({ fixed = false, className = '' }: Props) => (
   <div className={fixed ? `${className} fixed top-24 right-4` : className}>
     <svg
       role="status"
@@ -22,10 +25,5 @@ const Spinner = ({ fixed = false, className = '' }) => (
     </svg>
   </div>
 );
-
-Spinner.propTypes = {
-  fixed: PropTypes.bool,
-  className: PropTypes.string,
-};
 
 export default Spinner;

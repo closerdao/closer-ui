@@ -1,4 +1,9 @@
-const CloseIcon = ({ className = 'h-8 w-8', strokeWidth = 2 }) => (
+interface Props {
+  className?: string;
+  strokeWidth?: number;
+}
+
+const CloseIcon = ({ className = 'h-8 w-8', strokeWidth = 2 }: Props) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     className={className}

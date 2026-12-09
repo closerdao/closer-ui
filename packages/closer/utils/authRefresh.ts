@@ -1,3 +1,4 @@
+import type { User } from '../contexts/auth/types';
 import { refreshSession, revokeSession } from './authSession';
 import {
   clearTokens,
@@ -11,8 +12,12 @@ import {
 
 const PROACTIVE_REFRESH_BUFFER_MS = 10 * 60 * 1000;
 
-let refreshPromise = null;
-let onSessionInvalid = null;
+type RefreshResult = { access_token: string; results: User | null | undefined };
+type RefreshLock = { owner: string; ts: number };
+type AuthRedirectError = Error & { silentAuthRedirect?: boolean };
+
+let refreshPromise: Promise<RefreshResult> | null = null;
+let onSessionInvalid: (() => void) | null = null;
 
 // --- Cross-tab refresh coordination ------------------------------------
 //
@@ -44,14 +49,14 @@ const refreshTabId = `${Date.now().toString(36)}-${Math.random()
   .toString(36)
   .slice(2)}`;
 
-function sleep(ms) {
+function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // Returns a usable localStorage, or null if it's unavailable/throws
 // (private browsing, blocked site data). Callers fall back to today's
 // single-tab behaviour when this is null.
-function getLockStorage() {
+function getLockStorage(): Storage | null {
   if (typeof window === 'undefined') return null;
   try {
     const storage = window.localStorage;
@@ -64,7 +69,7 @@ function getLockStorage() {
   }
 }
 
-function readRefreshLock(storage) {
+function readRefreshLock(storage: Storage): RefreshLock | null {
   try {
     const raw = storage.getItem(REFRESH_LOCK_KEY);
     if (!raw) return null;
@@ -82,11 +87,11 @@ function readRefreshLock(storage) {
   }
 }
 
-function isRefreshLockStale(lock) {
+function isRefreshLockStale(lock: RefreshLock | null): boolean {
   return !lock || Date.now() - lock.ts > REFRESH_LOCK_STALE_MS;
 }
 
-function writeRefreshLock(storage) {
+function writeRefreshLock(storage: Storage): boolean {
   try {
     storage.setItem(
       REFRESH_LOCK_KEY,
@@ -98,7 +103,7 @@ function writeRefreshLock(storage) {
   }
 }
 
-function releaseRefreshLock(storage) {
+function releaseRefreshLock(storage: Storage): void {
   try {
     const lock = readRefreshLock(storage);
     if (lock && lock.owner === refreshTabId) {
@@ -113,7 +118,10 @@ function releaseRefreshLock(storage) {
 // Waits for whichever tab holds the lock to finish (release it or go
 // stale). Never rejects; just returns once the lock is free or the
 // deadline passes.
-async function waitForRefreshLockRelease(storage, deadline) {
+async function waitForRefreshLockRelease(
+  storage: Storage,
+  deadline: number,
+): Promise<void> {
   while (Date.now() < deadline) {
     const lock = readRefreshLock(storage);
     if (isRefreshLockStale(lock)) return;
@@ -124,7 +132,7 @@ async function waitForRefreshLockRelease(storage, deadline) {
 // Tries to become the tab that performs the actual network refresh.
 // Returns true once this tab owns the lock, false if it gave up waiting
 // for/competing for it within the wait budget.
-async function acquireRefreshLock(storage) {
+async function acquireRefreshLock(storage: Storage): Promise<boolean> {
   const deadline = Date.now() + REFRESH_LOCK_MAX_WAIT_MS;
   while (Date.now() < deadline) {
     const lock = readRefreshLock(storage);
@@ -144,7 +152,9 @@ async function acquireRefreshLock(storage) {
 // Runs `performNetworkRefresh` on at most one tab at a time. Other tabs
 // wait for that tab to finish and then re-read whatever it wrote to
 // storage instead of racing it with their own /auth/refresh call.
-async function coordinateCrossTabRefresh(performNetworkRefresh) {
+async function coordinateCrossTabRefresh(
+  performNetworkRefresh: () => Promise<RefreshResult>,
+): Promise<RefreshResult> {
   const storage = getLockStorage();
   if (!storage) {
     return performNetworkRefresh();
@@ -190,11 +200,11 @@ async function coordinateCrossTabRefresh(performNetworkRefresh) {
   }
 }
 
-export function setOnSessionInvalid(fn) {
+export function setOnSessionInvalid(fn: (() => void) | null): void {
   onSessionInvalid = fn;
 }
 
-export function notifySessionInvalid() {
+export function notifySessionInvalid(): void {
   clearTokens();
   if (typeof onSessionInvalid === 'function') {
     onSessionInvalid();
@@ -204,10 +214,10 @@ export function notifySessionInvalid() {
 // Actually hits the network. Only ever invoked by the tab that holds the
 // cross-tab refresh lock (or, in a degraded/no-storage environment, by
 // whichever tab is refreshing at all -- see coordinateCrossTabRefresh).
-function performNetworkRefresh() {
+function performNetworkRefresh(): Promise<RefreshResult> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) {
-    const err = new Error('Not authenticated');
+    const err: AuthRedirectError = new Error('Not authenticated');
     err.silentAuthRedirect = true;
     return Promise.reject(err);
   }
@@ -243,7 +253,7 @@ function performNetworkRefresh() {
   });
 }
 
-export function doRefresh() {
+export function doRefresh(): Promise<RefreshResult> {
   if (!refreshPromise) {
     const refreshToken = getRefreshToken();
     if (!refreshToken) {
@@ -251,7 +261,7 @@ export function doRefresh() {
       if (hadSession) {
         notifySessionInvalid();
       }
-      const err = new Error(
+      const err: AuthRedirectError = new Error(
         hadSession ? 'Session expired' : 'Not authenticated',
       );
       err.silentAuthRedirect = true;

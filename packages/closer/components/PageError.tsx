@@ -1,8 +1,14 @@
+import type { ReactNode } from 'react';
+
 import { useTranslations } from 'next-intl';
 
 import Heading from './ui/Heading';
 
-const PageError = ({ error }) => {
+interface Props {
+  error: ReactNode;
+}
+
+const PageError = ({ error }: Props) => {
   const t = useTranslations();
 
   return (

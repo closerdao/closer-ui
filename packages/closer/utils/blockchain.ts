@@ -1,13 +1,24 @@
-import { BigNumber, Contract, utils } from 'ethers';
+import {
+  BigNumber,
+  type BigNumberish,
+  Contract,
+  type ContractInterface,
+  type providers,
+  utils,
+} from 'ethers';
 import { formatUnits, isAddress } from 'ethers/lib/utils.js';
 
 import { blockchainConfig } from '../config_blockchain';
 
 const { BLOCKCHAIN_DAO_TOKEN, BLOCKCHAIN_DAO_TOKEN_ABI } = blockchainConfig;
 
+type Library = providers.Web3Provider | null | undefined;
+type FetcherArgs = [string, string, ...unknown[]];
+type BookedDate = [unknown, number, number, BigNumber, BigNumber];
+
 export const fetcher =
-  (library, abi) =>
-  (...args) => {
+  (library: Library, abi: ContractInterface) =>
+  (...args: FetcherArgs): unknown => {
     if (!library) {
       throw new Error('Library not available');
     }
@@ -22,22 +33,25 @@ export const fetcher =
     }
     //eth call
     const method = arg1;
-    return library[method](arg2, ...params);
+    return (
+      library as unknown as Record<string, (...callArgs: unknown[]) => unknown>
+    )[method](arg2, ...params);
   };
 
-export const multiFetcher = (library, abi) => (argsArray) => {
-  if (!library) {
-    throw new Error('Library not available');
-  }
-  const f = fetcher(library, abi);
-  return Promise.all(argsArray.map((args) => f(...args)));
-};
+export const multiFetcher =
+  (library: Library, abi: ContractInterface) => (argsArray: FetcherArgs[]) => {
+    if (!library) {
+      throw new Error('Library not available');
+    }
+    const f = fetcher(library, abi);
+    return Promise.all(argsArray.map((args) => f(...args)));
+  };
 
 export function formatBigNumberForDisplay(
-  bigNumber,
-  tokenDecimals,
+  bigNumber: unknown,
+  tokenDecimals: number,
   displayDecimals = 0,
-) {
+): number | null {
   if (displayDecimals > 5 || displayDecimals > tokenDecimals) {
     //Prevent overflow errors
     throw new Error('Too many decimals');
@@ -48,7 +62,11 @@ export function formatBigNumberForDisplay(
 }
 
 //Expects BigNumber for amount
-export async function sendDAOToken(library, toAddress, amount) {
+export async function sendDAOToken(
+  library: Library,
+  toAddress: string,
+  amount: BigNumberish,
+) {
   if (!library || !toAddress) {
     return;
   }
@@ -76,6 +94,10 @@ export const estimateNeededStakeForNewBooking = ({
   bookedDates,
   bookingYear,
   totalBookingTokenCost,
+}: {
+  bookedDates: BookedDate[];
+  bookingYear: number;
+  totalBookingTokenCost: number;
 }) => {
   // given the bookedDates is an array of arrays, where
   // bookedDates[i] = [status, year, dayOfYear, price (BigNumber), timestamp(BigNumber)]
@@ -94,13 +116,14 @@ export const estimateNeededStakeForNewBooking = ({
   const stakedByYear = bookedDates.reduce((acc, curr) => {
     const year = curr[1];
     const price = curr[3];
-    if (acc.has(year)) {
-      acc.set(year, acc.get(year).add(price));
+    const yearStake = acc.get(year);
+    if (yearStake) {
+      acc.set(year, yearStake.add(price));
     } else {
       acc.set(year, price);
     }
     return acc;
-  }, new Map());
+  }, new Map<number, BigNumber>());
 
   const currentYearStake = formatBigNumberForDisplay(
     stakedByYear.get(bookingYear),
@@ -113,7 +136,7 @@ export const estimateNeededStakeForNewBooking = ({
   const maxStake = formatBigNumberForDisplay(maxStakeBigNum, 18);
 
   const tokensToStake = Math.max(
-    totalBookingTokenCost - Math.max(maxStake, currentYearStake),
+    totalBookingTokenCost - Math.max(maxStake ?? 0, currentYearStake ?? 0),
     0,
   );
 

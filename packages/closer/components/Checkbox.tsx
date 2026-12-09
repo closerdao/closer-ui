@@ -1,6 +1,14 @@
-import PropTypes from 'prop-types';
+import type { ChangeEventHandler, ReactNode } from 'react';
 
-const Checkbox = ({ className, label, children, checked, onChange }) => {
+interface Props {
+  className?: string;
+  label?: string;
+  children?: ReactNode;
+  checked?: boolean;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
+}
+
+const Checkbox = ({ className, label, children, checked, onChange }: Props) => {
   return (
     <div className={`flex items-center gap-3 ${className}`}>
       <input
@@ -18,14 +26,6 @@ const Checkbox = ({ className, label, children, checked, onChange }) => {
       )}
     </div>
   );
-};
-
-Checkbox.propTypes = {
-  className: PropTypes.string,
-  label: PropTypes.string,
-  children: PropTypes.node,
-  checked: PropTypes.bool,
-  onChange: PropTypes.func,
 };
 
 export default Checkbox;
