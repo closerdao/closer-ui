@@ -349,7 +349,7 @@ export const calculateRefundTotal = ({
     paymentType === PaymentType.PARTIAL_CREDITS ||
     paymentType === PaymentType.FULL_CREDITS;
 
-  // Non-token payments read `.val` of 0, i.e. NaN.
+  // Non-token payments yield NaN, as the old (0).val read did.
   const localTokenOrCreditVal = isTokenOrCreditPayment
     ? tokenOrCreditPrice.val
     : NaN;

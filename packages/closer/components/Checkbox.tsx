@@ -1,7 +1,5 @@
 import type { ChangeEventHandler, ReactNode } from 'react';
 
-import PropTypes from 'prop-types';
-
 interface Props {
   className?: string;
   label?: string;
@@ -28,14 +26,6 @@ const Checkbox = ({ className, label, children, checked, onChange }: Props) => {
       )}
     </div>
   );
-};
-
-Checkbox.propTypes = {
-  className: PropTypes.string,
-  label: PropTypes.string,
-  children: PropTypes.node,
-  checked: PropTypes.bool,
-  onChange: PropTypes.func,
 };
 
 export default Checkbox;
