@@ -540,6 +540,7 @@ const StayCheckoutContent = ({
   const [isSavingOptions, setIsSavingOptions] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalising, setIsFinalising] = useState(false);
+  const [isCardComplete, setIsCardComplete] = useState(false);
   const [isInvitingFriends, setIsInvitingFriends] = useState(false);
   const [friendsInvite, setFriendsInvite] =
     useState<SendStayToFriendsResult | null>(null);
@@ -3044,6 +3045,7 @@ const StayCheckoutContent = ({
               >
                 <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
                   <CardElement
+                    onChange={(event) => setIsCardComplete(event.complete)}
                     options={{
                       hidePostalCode: true,
                       style: {
@@ -3152,7 +3154,10 @@ const StayCheckoutContent = ({
                 )}
                 <Button
                   isEnabled={
-                    hasAcceptedTerms && !isProcessing && hasValidEventTicket
+                    hasAcceptedTerms &&
+                    !isProcessing &&
+                    hasValidEventTicket &&
+                    (!showStripeCardInput || isCardComplete)
                   }
                   isLoading={isProcessing}
                   onClick={() => handleConfirmAndPay()}

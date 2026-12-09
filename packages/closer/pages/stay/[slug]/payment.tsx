@@ -115,6 +115,7 @@ function StayPaymentInner({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalising, setIsFinalising] = useState(false);
+  const [isCardComplete, setIsCardComplete] = useState(false);
   const [paymentTab, setPaymentTab] = useState<PaymentMethodTab>(
     cardPaymentReady ? 'card' : 'crypto',
   );
@@ -610,6 +611,7 @@ function StayPaymentInner({
               />
               <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
                 <CardElement
+                  onChange={(event) => setIsCardComplete(event.complete)}
                   options={{
                     hidePostalCode: true,
                     style: {
@@ -675,7 +677,9 @@ function StayPaymentInner({
                 />
               ) : cardPaymentReady ? (
                 <Button
-                  isEnabled={!isProcessing && !isCardWaitingOnStake}
+                  isEnabled={
+                    !isProcessing && !isCardWaitingOnStake && isCardComplete
+                  }
                   isLoading={isProcessing}
                   onClick={() => void handlePay()}
                   className="min-h-[48px]"
