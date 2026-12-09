@@ -58,6 +58,7 @@ import {
   CalendarBlockingEvent,
   getCalendarBlockingEventsInRange,
 } from '../../../utils/events.helpers';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
 import { fetchListing } from '../../../utils/listings';
 import {
@@ -144,8 +145,7 @@ const StayCreatePage = ({
   const defaultConfig = useConfig();
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
-  const isBookingEnabled =
-    !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
 
   const {
     start: savedStart,

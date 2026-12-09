@@ -2,6 +2,7 @@ import {
   FEATURE_REGISTRY,
   Feature,
   isFeatureEnabled,
+  isFeatureEnvEnabled,
 } from '../featureRegistry';
 
 const ENV_GATE_BY_FEATURE: Record<Feature, string | null> = {
@@ -14,8 +15,13 @@ const ENV_GATE_BY_FEATURE: Record<Feature, string | null> = {
   roles: 'NEXT_PUBLIC_FEATURE_ROLES',
   affiliate: 'NEXT_PUBLIC_FEATURE_AFFILIATE',
   fundraiser: 'NEXT_PUBLIC_FEATURE_SUPPORT_US',
+  credits: 'NEXT_PUBLIC_FEATURE_CARROTS',
+  referral: 'NEXT_PUBLIC_FEATURE_REFERRAL',
   tokenSale: 'NEXT_PUBLIC_FEATURE_TOKEN_SALE',
   web3Wallet: 'NEXT_PUBLIC_FEATURE_WEB3_WALLET',
+  web3Booking: 'NEXT_PUBLIC_FEATURE_WEB3_BOOKING',
+  federation: 'NEXT_PUBLIC_FEATURE_FEDERATION',
+  signupSubscribe: 'NEXT_PUBLIC_FEATURE_SIGNUP_SUBSCRIBE',
   events: null,
   community: null,
   governance: null,
@@ -36,8 +42,13 @@ const CONFIG_SLUG_BY_FEATURE: Record<Feature, string | null> = {
   roles: 'roles',
   affiliate: 'affiliate',
   fundraiser: 'fundraiser',
+  credits: 'credit',
+  referral: 'referral',
   tokenSale: null,
   web3Wallet: null,
+  web3Booking: null,
+  federation: null,
+  signupSubscribe: null,
   events: 'events',
   community: 'community',
   governance: 'governance',
@@ -107,4 +118,27 @@ describe('FEATURE_REGISTRY', () => {
       false,
     );
   });
+
+  const envGatedCases = (
+    Object.entries(ENV_GATE_BY_FEATURE).filter(
+      ([, envGate]) => envGate !== null,
+    ) as [Parameters<typeof isFeatureEnvEnabled>[0], string][]
+  ).flatMap(([feature, envGate]) =>
+    (['true', 'false', 'yes', undefined] as const).map((value) => ({
+      feature,
+      envGate,
+      value,
+      expected: value === 'true',
+    })),
+  );
+
+  it.each(envGatedCases)(
+    'isFeatureEnvEnabled($feature) with env $value -> $expected',
+    ({ feature, envGate, value, expected }) => {
+      if (value === undefined) delete process.env[envGate];
+      else process.env[envGate] = value;
+
+      expect(isFeatureEnvEnabled(feature)).toBe(expected);
+    },
+  );
 });

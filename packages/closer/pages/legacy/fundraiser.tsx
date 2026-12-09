@@ -31,6 +31,7 @@ import {
 } from '../../utils/cachedConfig.helpers';
 import { getCreditPricePerUnit } from '../../utils/credits.helpers';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   computeMilestoneStates,
   fetchFundraisingBreakdown,
@@ -95,8 +96,7 @@ const FundraiserPage = ({
     opts.twitterHandle || twitterUrlToHandle(config?.TWITTER_URL);
 
   const isFundraiserEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US === 'true' &&
-    Boolean(fundraisingConfig?.enabled);
+    isFeatureEnvEnabled('fundraiser') && Boolean(fundraisingConfig?.enabled);
 
   const { getTotalCostWithoutWallet } = useBuyTokens();
   const fundraiserViewLoggedRef = useRef(false);

@@ -14,6 +14,7 @@ import { DEFAULT_CURRENCY } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { SubscriptionPlan } from '../../types/subscriptions';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { getCurrencySymbol } from '../../utils/helpers';
 import { sanitizeSubscriptionPerkHtml } from '../../utils/sanitizeSubscriptionPerkHtml';
 import { parseSubscriptionPerks } from '../../utils/subscriptionPerks';
@@ -28,8 +29,7 @@ interface Props {
 const UnlockStaysPage = ({ subscriptionsConfig, bookingConfig }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const subscriptionPlans = getPaidSubscriptionPlans(subscriptionsConfig);
   const allowedSubscriptionPlan = subscriptionPlans[0];

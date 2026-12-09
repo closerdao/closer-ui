@@ -13,6 +13,7 @@ import useRBAC from '../../../hooks/useRBAC';
 import { BookingConfig } from '../../../types/api';
 import { EmailTemplate } from '../../../types/emailTemplate';
 import { fetchEmailTemplates } from '../../../utils/emailTemplates';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import PageNotFound from '../../not-found';
 
 interface Props {
@@ -26,8 +27,7 @@ const EmailsPage = ({ templates, bookingConfig }: Props) => {
   const { hasAccess } = useRBAC();
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasPlatformSettingsAccess = hasAccess('PlatformSettings');
 

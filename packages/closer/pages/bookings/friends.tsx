@@ -16,6 +16,7 @@ import { usePlatform } from '../../contexts/platform';
 import { BookingConfig } from '../../types';
 import { loadOwnBookings } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 
 interface Props {
   bookingConfig: BookingConfig | null;
@@ -74,8 +75,7 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
   }, [user?._id]);
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const isMember = user?.roles.includes('member');
 

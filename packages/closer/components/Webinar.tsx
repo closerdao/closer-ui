@@ -10,6 +10,7 @@ import { event as gaEvent } from 'nextjs-google-analytics';
 
 import configCached from '../configCached';
 import { registerForWebinar } from '../utils/community';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { clearInteractionSession } from '../utils/interactionSession';
 import { subscribe } from '../utils/newsletter';
 import {
@@ -203,7 +204,7 @@ const Webinar = ({
         turnstileToken,
       });
 
-      if (process.env.NEXT_PUBLIC_FEATURE_SIGNUP_SUBSCRIBE === 'true') {
+      if (isFeatureEnvEnabled('signupSubscribe')) {
         try {
           const referrer =
             typeof localStorage !== 'undefined'

@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/auth';
 import useRBAC from '../../hooks/useRBAC';
 import { BookingConfig } from '../../types/api';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const ManageUsersPage = () => {
@@ -25,8 +26,7 @@ const ManageUsersPage = () => {
   const [sortBy, setSortBy] = useState('-created');
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasUserManagementAccess = hasAccess('UserManagement');
 

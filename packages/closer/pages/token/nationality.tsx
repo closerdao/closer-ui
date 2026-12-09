@@ -21,6 +21,7 @@ import { useConfig } from '../../hooks/useConfig';
 import { useSalePaidRedirect } from '../../hooks/useSalePaidRedirect';
 import { GeneralConfig } from '../../types';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { doesAddressMatchPattern, isInputValid } from '../../utils/helpers';
 import { fetchCountries } from '../../utils/meta';
 import { logMetric } from '../../utils/metrics';
@@ -250,7 +251,7 @@ const NationalityPage = ({ generalConfig }: Props) => {
     router.push('/token/before-you-begin');
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 

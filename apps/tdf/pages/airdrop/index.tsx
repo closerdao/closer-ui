@@ -5,7 +5,12 @@ import { useState } from 'react';
 
 import { Heading, LinkButton } from 'closer/components/ui';
 
-import { PageNotFound, getCachedConfig, useAuth } from 'closer';
+import {
+  PageNotFound,
+  getCachedConfig,
+  isFeatureEnvEnabled,
+  useAuth,
+} from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
 import { VolunteerConfig } from 'closer/types/api';
 import { twitterUrlToHandle } from 'closer/utils/app.helpers';
@@ -48,7 +53,7 @@ const AirdropPage = ({ airdropConfig, volunteerConfig }: Props) => {
   );
 
   const config = airdropConfig || DEFAULT_AIRDROP_CONFIG;
-  const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWeb3Enabled = isFeatureEnvEnabled('web3Wallet');
   const isAirdropEnabled = isWeb3Enabled && config.enabled;
 
   if (!isAirdropEnabled) {

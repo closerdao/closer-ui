@@ -25,6 +25,7 @@ import { formatAssignedUnits } from '../../utils/assignedUnits.helpers';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { loadBookingsInRange } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { ListingFilter, useListings } from '../../utils/listings';
 import { loadUsers } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -45,8 +46,7 @@ const BookingsCalendarPage = ({
   const { platform }: any = usePlatform();
 
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -232,7 +232,7 @@ const BookingsCalendarPage = ({
   }
 
   if (
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING !== 'true' ||
+    !isFeatureEnvEnabled('booking') ||
     (enabledConfigs && !enabledConfigs.includes('booking'))
   ) {
     return <PageNotFound />;

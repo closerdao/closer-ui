@@ -8,6 +8,7 @@ import { SALES_CONFIG } from '../../constants';
 import { useBuyTokens } from '../../hooks/useBuyTokens';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCurrentUnitPrice } from '../../utils/bondingCurve';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { Button, Heading } from '../ui';
 
@@ -29,8 +30,7 @@ const CustomFloatingBuyTokens = ({ content }: Props) => {
   const [unitPrice, setUnitPrice] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const tokenSaleEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true';
+  const tokenSaleEnabled = isFeatureEnvEnabled('tokenSale');
 
   useEffect(() => {
     if (!tokenSaleEnabled) return;

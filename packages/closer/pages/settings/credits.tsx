@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const CreditsPage = () => {
@@ -23,7 +24,7 @@ const CreditsPage = () => {
   const { platform }: any = usePlatform();
   const router = useRouter();
 
-  const isCreditsEnabled = process.env.NEXT_PUBLIC_FEATURE_CARROTS === 'true';
+  const isCreditsEnabled = isFeatureEnvEnabled('credits');
 
   // The balance is otherwise only fetched by the nav widget, so a member
   // landing here straight from checkout saw their old number.

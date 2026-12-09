@@ -17,6 +17,7 @@ import { GeneralConfig } from '../../types';
 import { AccountingEntitiesConfig, CitizenshipConfig } from '../../types/api';
 import { resolveAccountingEntityForProduct } from '../../utils/accountingEntityResolve';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import PageNotFound from '../not-found';
@@ -92,7 +93,7 @@ const SuccessCitizenPage: NextPage = () => {
     return <PageNotFound error="" />;
   }
 
-  if (process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true') {
+  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 

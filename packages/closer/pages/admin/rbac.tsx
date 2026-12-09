@@ -15,6 +15,7 @@ import rbacDefaultConfig, {
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { BookingConfig } from '../../types/api';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const RBACPage = () => {
@@ -109,8 +110,7 @@ const RBACPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [hasConfigUpdated, setHasConfigUpdated] = useState(false);
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   // Only admin can access this page
   if (!user || !user.roles.includes('admin')) {

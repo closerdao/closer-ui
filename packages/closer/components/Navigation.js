@@ -9,6 +9,7 @@ import configCached from '../configCached';
 import { useAuth } from '../contexts/auth';
 import { useConfig } from '../hooks/useConfig';
 import { usePageMenuSections } from '../hooks/usePageMenuSections';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { deriveMemberMenuFeatureFlags } from '../utils/memberMenuFeatureFlags';
 import { touchActivity } from '../utils/user';
 import ApiUrlWarning from './ApiUrlWarning';
@@ -71,7 +72,7 @@ const Navigation = () => {
   useEffect(() => {
     if (
       APP_NAME?.toLowerCase() !== 'tdf' ||
-      process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US !== 'true'
+      !isFeatureEnvEnabled('fundraiser')
     ) {
       return;
     }

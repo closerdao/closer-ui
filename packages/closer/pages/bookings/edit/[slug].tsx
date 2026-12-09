@@ -13,6 +13,7 @@ import models from '../../../models';
 import { BookingConfig, Event } from '../../../types';
 import { parseMessageFromError } from '../../../utils/common';
 import { eventEditModelBackend, fetchEvent } from '../../../utils/events';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 
 interface Props {
   event: Event;
@@ -22,8 +23,7 @@ interface Props {
 const EditEvent = ({ event, bookingConfig }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const router = useRouter();
   if (!event) {
