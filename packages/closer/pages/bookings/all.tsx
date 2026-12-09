@@ -12,6 +12,7 @@ import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
+import { HOST_LIST_HIDDEN_STATUSES } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { BookingListQuery } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
@@ -29,12 +30,11 @@ const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
 
   const { user } = useAuth();
 
-  const defaultWhere = {
-    status: { $nin: ['open', 'draft'] },
-  };
-
   const [query, setQuery] = useState<BookingListQuery>({
-    hostList: { excludeStatuses: defaultWhere.status.$nin, sortBy: '-created' },
+    hostList: {
+      excludeStatuses: HOST_LIST_HIDDEN_STATUSES,
+      sortBy: '-created',
+    },
   });
   const [page, setPage] = useState(1);
 
@@ -54,12 +54,7 @@ const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
 
       <AdminLayout>
         <Heading level={2}>{t('booking_requests_title_all')}</Heading>
-        <BookingsFilter
-          setQuery={setQuery}
-          page={page}
-          setPage={setPage}
-          defaultWhere={defaultWhere}
-        />
+        <BookingsFilter setQuery={setQuery} page={page} setPage={setPage} />
         <Bookings
           query={query}
           setPage={setPage}
