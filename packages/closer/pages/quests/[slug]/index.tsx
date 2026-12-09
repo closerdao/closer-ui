@@ -40,6 +40,7 @@ import {
   getLinkedEventIds,
   getQuestCountdownTarget,
   getQuestDateRange,
+  getQuestPhase,
   isQuestOpen,
 } from '../../../utils/quests.helpers';
 import PageNotFound from '../../not-found';
@@ -164,6 +165,7 @@ const QuestPage = ({
 
   const countdownTarget = getQuestCountdownTarget(quest);
   const isOpen = isQuestOpen(quest);
+  const hasStarted = getQuestPhase(quest) !== 'upcoming';
   const isClosed = quest.status === 'locked' || quest.status === 'settled';
   const description = quest.description || quest.shortDescription;
 
@@ -302,15 +304,17 @@ const QuestPage = ({
           </div>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <QuestEntryPanel
-              quest={quest}
-              me={me}
-              totalTickets={leaderboard?.totalTickets}
-              isAuthenticated={Boolean(isAuthenticated)}
-              isLoading={isLoading}
-              eventsById={eventsById}
-              bookingToken={web3Config?.bookingToken}
-            />
+            {hasStarted && (
+              <QuestEntryPanel
+                quest={quest}
+                me={me}
+                totalTickets={leaderboard?.totalTickets}
+                isAuthenticated={Boolean(isAuthenticated)}
+                isLoading={isLoading}
+                eventsById={eventsById}
+                bookingToken={web3Config?.bookingToken}
+              />
+            )}
             <QuestHowItWorks quest={quest} />
           </aside>
         </div>
