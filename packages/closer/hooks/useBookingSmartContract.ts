@@ -316,10 +316,8 @@ export const useBookingSmartContract = ({
 
   const { isWalletReady, account, library }: Partial<WalletStateValue> =
     walletState || {};
-  const {
-    updateWalletBalance,
-    refetchBookingDates,
-  }: Partial<WalletActionsValue> = walletDispatch || {};
+  const { updateWalletBalance }: Partial<WalletActionsValue> =
+    walletDispatch || {};
 
   const resetStakingProgress = () =>
     setStakingProgress({
@@ -338,7 +336,7 @@ export const useBookingSmartContract = ({
     countStakedPlanNights: async () => 0,
   });
 
-  if (!updateWalletBalance || !refetchBookingDates) {
+  if (!updateWalletBalance) {
     return unavailableResult('Wallet functions not available');
   }
 
@@ -684,7 +682,6 @@ export const useBookingSmartContract = ({
 
         completedNights += batch.length;
         await publishProgress({ transactionId: transaction.hash });
-        refetchBookingDates();
         updateWalletBalance();
       }
 

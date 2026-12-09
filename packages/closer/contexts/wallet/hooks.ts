@@ -16,10 +16,7 @@ const defaultWalletState = {
   balanceCeloAvailable: '0',
   balanceNativeAvailable: '0',
   proofOfPresence: '0',
-  bookedDates: null,
-  error: null,
   library: null,
-  chainId: null,
 };
 
 const defaultWalletDispatch = {
@@ -28,9 +25,6 @@ const defaultWalletDispatch = {
   },
   switchNetwork: async () => {},
   updateWalletBalance: () => {},
-  updateCeurBalance: () => {},
-  updateCeloBalance: () => {},
-  refetchBookingDates: () => {},
   signMessage: async () => null,
 };
 

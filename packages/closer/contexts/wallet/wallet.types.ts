@@ -13,18 +13,12 @@ export interface WalletStateValue {
   balanceCeloAvailable: number | null;
   balanceNativeAvailable: number | null;
   proofOfPresence: number | null;
-  bookedDates: unknown[] | undefined;
-  error: unknown;
   library: Web3Provider | null;
-  chainId: number | string | undefined;
 }
 
 export interface WalletActionsValue {
   connectWallet: () => Promise<string | null>;
   switchNetwork: () => Promise<void>;
   updateWalletBalance: () => void;
-  updateCeurBalance: () => void;
-  updateCeloBalance: () => void;
-  refetchBookingDates: () => void;
   signMessage: (msg: string, accountId: string) => Promise<string | null>;
 }

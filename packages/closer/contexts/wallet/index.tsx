@@ -14,9 +14,6 @@ const defaultDispatch = {
   connectWallet: async () => null,
   switchNetwork: async () => {},
   updateWalletBalance: () => {},
-  updateCeurBalance: () => {},
-  updateCeloBalance: () => {},
-  refetchBookingDates: () => {},
   signMessage: async () => null,
 };
 
@@ -32,10 +29,7 @@ const defaultState = {
   balanceCeurAvailable: '0',
   balanceCeloAvailable: '0',
   proofOfPresence: '0',
-  bookedDates: null,
-  error: null,
   library: null,
-  chainId: null,
 };
 
 const DefaultProvider = ({ children }: PropsWithChildren) => (

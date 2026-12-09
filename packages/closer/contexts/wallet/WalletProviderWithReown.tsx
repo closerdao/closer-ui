@@ -22,11 +22,7 @@ import useSWR, { type BareFetcher } from 'swr';
 import { celoMainnet, celoSepolia } from '../../appkit';
 import { blockchainConfig } from '../../config_blockchain';
 import { walletNonce } from '../../utils/auth';
-import {
-  fetcher,
-  formatBigNumberForDisplay,
-  multiFetcher,
-} from '../../utils/blockchain';
+import { fetcher, formatBigNumberForDisplay } from '../../utils/blockchain';
 import { logMetric } from '../../utils/metrics';
 import { linkWallet } from '../../utils/user';
 import { useAuth } from '../auth';
@@ -82,7 +78,6 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
   const { open: isAppKitModalOpen } = useAppKitState();
   const { user, refetchUser } = useAuth();
 
-  const [error, setError] = useState<unknown>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const connectCallRef = useRef(0);
 
@@ -126,7 +121,7 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
     setIsWalletReady(
       isWalletConnected && isCorrectNetwork && hasSameConnectedAccount,
     );
-  }, [chainId, isWalletConnected, account, error, user?.walletAddress]);
+  }, [chainId, isWalletConnected, account, user?.walletAddress]);
 
   useEffect(() => {
     if (isConnected && address && connectResolveRef.current) {
@@ -172,7 +167,7 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
       },
     );
 
-  const { data: balanceCeurToken, mutate: updateCeurBalance } = useSWR(
+  const { data: balanceCeurToken } = useSWR(
     library && account
       ? [BLOCKCHAIN_CEUR_TOKEN.address, 'balanceOf', account]
       : null,
@@ -182,7 +177,7 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
     },
   );
 
-  const { data: balanceCeloToken, mutate: updateCeloBalance } = useSWR(
+  const { data: balanceCeloToken } = useSWR(
     library && account
       ? [BLOCKCHAIN_CELO_TOKEN.address, 'balanceOf', account]
       : null,
@@ -229,32 +224,6 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
       fallbackData: BigNumber.from(0),
     },
   );
-
-  const { data: activatedBookingYears } = useSWR<[number][]>(
-    library ? [BLOCKCHAIN_DAO_DIAMOND_ADDRESS, 'getAccommodationYears'] : null,
-    {
-      fetcher: fetcher(library, BLOCKCHAIN_DIAMOND_ABI) as BareFetcher<
-        [number][]
-      >,
-    },
-  );
-  const { data: bookedDates, mutate: refetchBookingDates } = useSWR(
-    library && activatedBookingYears && account
-      ? [
-          activatedBookingYears.map(([year]) => [
-            BLOCKCHAIN_DAO_DIAMOND_ADDRESS,
-            'getAccommodationBookings',
-            account,
-            year,
-          ]),
-        ]
-      : null,
-    {
-      fetcher: multiFetcher(library, BLOCKCHAIN_DIAMOND_ABI),
-    },
-  );
-
-  const safeRefetchBookingDates = refetchBookingDates || (() => {});
 
   // fallbackData keeps stakedBalanceOf and unlockedStake defined.
   const balanceTotal = formatBigNumberForDisplay(
@@ -308,10 +277,7 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
   const ensureTargetNetwork = useCallback(async () => {
     const targetNetwork = getTargetNetwork();
 
-    if (Number(chainId) === Number(targetNetwork.id)) {
-      setError(null);
-      return;
-    }
+    if (Number(chainId) === Number(targetNetwork.id)) return;
 
     const provider = walletProvider?.request
       ? walletProvider
@@ -361,8 +327,6 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
     } catch {
       // no-op
     }
-
-    setError(null);
   }, [chainId, walletProvider, appKitSwitchNetwork]);
 
   // Callers capture signMessage before AppKit connects, so read the provider at call time.
@@ -542,7 +506,6 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
       await ensureTargetNetwork();
     } catch (switchError) {
       console.error('[switchNetwork] Error switching network:', switchError);
-      setError(switchError);
     }
   }, [ensureTargetNetwork]);
 
@@ -562,10 +525,7 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
           balanceCeloAvailable,
           balanceNativeAvailable,
           proofOfPresence,
-          bookedDates,
-          error,
           library,
-          chainId,
         } satisfies WalletStateValue
       }
     >
@@ -575,9 +535,6 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
             connectWallet,
             switchNetwork,
             updateWalletBalance,
-            updateCeurBalance,
-            updateCeloBalance,
-            refetchBookingDates: safeRefetchBookingDates,
             signMessage,
           } satisfies WalletActionsValue
         }

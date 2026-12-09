@@ -38,15 +38,6 @@ export const fetcher =
     )[method](arg2, ...params);
   };
 
-export const multiFetcher =
-  (library: Library, abi: ContractInterface) => (argsArray: FetcherArgs[]) => {
-    if (!library) {
-      throw new Error('Library not available');
-    }
-    const f = fetcher(library, abi);
-    return Promise.all(argsArray.map((args) => f(...args)));
-  };
-
 export function formatBigNumberForDisplay(
   bigNumber: unknown,
   tokenDecimals: number,
