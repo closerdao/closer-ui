@@ -1,9 +1,15 @@
-import Link from 'next/link';
+import Link, { type LinkProps } from 'next/link';
 import { useRouter } from 'next/router';
 
-import React from 'react';
+import React, { type ReactElement } from 'react';
 
-const ActiveLink = ({ as, href, children }) => {
+interface Props {
+  as?: string;
+  href: LinkProps['href'];
+  children: ReactElement<{ className?: string }>;
+}
+
+const ActiveLink = ({ as, href, children }: Props) => {
   const router = useRouter();
 
   let className = children.props.className || '';

@@ -1,33 +1,46 @@
-import { useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
 import { ObjectId } from '../utils/bsonObjectId';
 import { normalizeDiscountCode } from '../utils/discountCode';
 
-const normalizeDiscountOptions = (opts = []) =>
+interface DiscountOption {
+  _id?: string;
+  id?: string;
+  name?: string;
+  code?: string;
+  percent?: number | '';
+  val?: string | number;
+}
+
+interface Props {
+  value?: DiscountOption[] | null;
+  onChange?: (value: DiscountOption[]) => void;
+}
+
+const normalizeDiscountOptions = (
+  opts: DiscountOption[] | null = [],
+): DiscountOption[] =>
   (opts || []).map((option) => ({
     ...option,
     code: normalizeDiscountCode(option?.code),
   }));
 
-const DiscountsEditor = ({
-  value = /** @type {any} */ ([]),
-  onChange = /** @type {any} */ (undefined),
-}) => {
+const DiscountsEditor = ({ value = [], onChange }: Props) => {
   const t = useTranslations();
 
   const [options, setOptions] = useState(() => normalizeDiscountOptions(value));
-  const updateOptions = (update) => {
+  const updateOptions = (update: DiscountOption[]) => {
     setOptions(update);
     if (onChange) onChange(update);
   };
 
-  const updateOption = (index, option) => {
+  const updateOption = (index: number, option: DiscountOption) => {
     const update = options.map((o, i) => (i === index ? option : o));
     updateOptions(update);
   };
-  const addOption = (e) => {
+  const addOption = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     updateOptions(
       options.concat({
@@ -39,7 +52,7 @@ const DiscountsEditor = ({
       }),
     );
   };
-  const removeOption = (e, index) => {
+  const removeOption = (e: MouseEvent<HTMLAnchorElement>, index: number) => {
     e.preventDefault();
     updateOptions(options.filter((o, i) => index !== i));
   };

@@ -6,7 +6,11 @@ import dayjs from 'dayjs';
 
 import { cdn } from '../utils/cdn';
 
-const FeaturedEvent = ({ event }) => {
+interface Props {
+  event: { get: (key: string) => any };
+}
+
+const FeaturedEvent = ({ event }: Props) => {
   const start = event.get('start') && dayjs(event.get('start'));
   const end = event.get('end') && dayjs(event.get('end'));
 

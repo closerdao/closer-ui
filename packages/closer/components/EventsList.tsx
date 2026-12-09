@@ -1,30 +1,45 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import dayjs from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat';
 import { useTranslations } from 'next-intl';
 
-import { useEvents } from '../utils/events';
+import { type EventWhere, useEvents } from '../utils/events';
 import EventPreview from './EventPreview';
 import EventStamp from './EventStamp';
 import Pagination from './Pagination';
 
 dayjs.extend(advancedFormat);
 
+interface Props {
+  center?: boolean;
+  card?: boolean;
+  isListView?: boolean;
+  isStampView?: boolean;
+  title?: ReactNode;
+  queryParam?: string;
+  where?: EventWhere;
+  limit?: number;
+  showPagination?: boolean;
+  cols?: number;
+  sort_by?: string;
+  emptyLabel?: ReactNode;
+}
+
 const EventsList = ({
   center = false,
   card = false,
   isListView = false,
   isStampView = false,
-  title = /** @type {any} */ (undefined),
+  title,
   queryParam = 'events',
   where,
   limit,
   showPagination = true,
   cols = 3,
   sort_by = '-created',
-  emptyLabel = /** @type {any} */ (undefined),
-}) => {
+  emptyLabel,
+}: Props) => {
   const t = useTranslations();
   const [page, setPage] = useState(1);
 
@@ -41,7 +56,7 @@ const EventsList = ({
       {title && <h3 className={card ? 'card-title' : ''}>{title}</h3>}
       {events && events.count() > 0 ? (
         <div className={gridClasses}>
-          {events.map((event) =>
+          {events.map((event: any) =>
             isStampView ? (
               <EventStamp key={event.get('_id')} event={event.toJSON()} />
             ) : (
@@ -62,7 +77,7 @@ const EventsList = ({
       )}
       {showPagination && (
         <Pagination
-          loadPage={(page) => {
+          loadPage={(page: number) => {
             // The filter effect picks the new page up; calling loadData here
             // would fetch the page we are leaving.
             setPage(page);
@@ -70,6 +85,8 @@ const EventsList = ({
           page={page}
           queryParam={queryParam}
           limit={limit}
+          // Never passed a total, so Pagination shows no page links here.
+          total={undefined}
         />
       )}
     </div>

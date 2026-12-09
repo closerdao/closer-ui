@@ -2,24 +2,34 @@ import { useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { fetchUsers } from '../utils/users';
+import type { User } from '../contexts/auth/types';
+import { type UserWhere, fetchUsers } from '../utils/users';
+
+type Selected = Pick<User, '_id'>;
+
+interface Props {
+  where?: UserWhere;
+  placeholder?: string;
+  value?: Selected[];
+  onChange?: (value: Selected[], option: User, action: 'ADD') => void;
+}
 
 const Autocomplete = ({
   where = {},
   placeholder = 'Start typing...',
   value = [],
   onChange = () => {},
-}) => {
+}: Props) => {
   const t = useTranslations();
 
   const [search, setSearch] = useState('');
   const [pastSearch, setPastSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(false);
-  const [options, setOptions] = useState(null);
-  const [error, setErrors] = useState(false);
+  const [options, setOptions] = useState<User[] | null>(null);
+  const [error, setErrors] = useState<string | false>(false);
 
-  const textSearch = async (text) => {
+  const textSearch = async (text: string) => {
     setSearch(text);
 
     if (text === pastSearch) {
@@ -37,7 +47,7 @@ const Autocomplete = ({
       setLoading(false);
     } catch (err) {
       console.log('Load error', err);
-      setErrors(err.message);
+      setErrors((err as Error).message);
       setLoading(false);
     }
   };

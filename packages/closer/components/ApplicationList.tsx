@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import type { Map as ImmutableMap } from 'immutable';
 import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../contexts/platform';
 import models from '../models';
 import {
+  type ApplicationWhere,
   loadApplicationCount,
   loadApplications,
   patchApplication,
@@ -12,14 +14,20 @@ import {
 import Pagination from './Pagination';
 import TimeSince from './TimeSince';
 
-const ApplicationList = ({ status = 'open', managedBy, limit = 10 }) => {
+interface Props {
+  status?: string;
+  managedBy?: string;
+  limit?: number;
+}
+
+const ApplicationList = ({ status = 'open', managedBy, limit = 10 }: Props) => {
   const t = useTranslations();
 
   const { platform } = usePlatform();
   const [page, setPage] = useState(1);
-  const [error, setErrors] = useState(false);
+  const [error, setErrors] = useState<string | false>(false);
   const filter = useMemo(
-    () => ({
+    (): { where: ApplicationWhere; limit: number; page: number } => ({
       where: { status },
       limit,
       page,
@@ -31,12 +39,16 @@ const ApplicationList = ({ status = 'open', managedBy, limit = 10 }) => {
   }
   const applications = platform.application.find(filter);
 
-  const updateApplication = async (id, status, app = {}) => {
+  const updateApplication = async (
+    id: string,
+    status: string,
+    app: Record<string, unknown> = {},
+  ) => {
     try {
       await patchApplication(platform, id, { ...app, status });
     } catch (err) {
       console.error(err);
-      setErrors(err.message);
+      setErrors((err as Error).message);
     }
   };
 
@@ -46,7 +58,7 @@ const ApplicationList = ({ status = 'open', managedBy, limit = 10 }) => {
       loadApplications(platform, filter);
     } catch (err) {
       console.log('Load error', err);
-      setErrors(err.message);
+      setErrors((err as Error).message);
     }
   };
 
@@ -58,7 +70,7 @@ const ApplicationList = ({ status = 'open', managedBy, limit = 10 }) => {
     <div className="application-list grid gap-4">
       {error && <div className="validation-error">{error}</div>}
       {applications && applications.count() > 0 ? (
-        applications.map((app) => {
+        applications.map((app: ImmutableMap<string, any>) => {
           const application = platform.application.findOne(app.get('_id'));
 
           return (
@@ -147,14 +159,13 @@ const ApplicationList = ({ status = 'open', managedBy, limit = 10 }) => {
       )}
 
       <Pagination
-        loadPage={(page) => {
+        loadPage={(page: number) => {
           setPage(page);
           loadData();
         }}
         page={page}
         limit={limit}
         total={platform.application.findCount(filter)}
-        items={platform.application.find(filter)}
       />
     </div>
   );

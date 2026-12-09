@@ -1,12 +1,17 @@
 import { useContext } from 'react';
 
 import { useTranslations } from 'next-intl';
-import PropTypes from 'prop-types';
 
 import { WalletState } from '../contexts/wallet';
 import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 
-const CurrencySwitch = ({ currencies, selectedCurrency, onSelect }) => {
+interface Props {
+  currencies: string[];
+  selectedCurrency?: string;
+  onSelect: (currency: string) => void;
+}
+
+const CurrencySwitch = ({ currencies, selectedCurrency, onSelect }: Props) => {
   const t = useTranslations();
 
   const { isWalletConnected } = useContext(WalletState);
@@ -43,12 +48,6 @@ const CurrencySwitch = ({ currencies, selectedCurrency, onSelect }) => {
       })}
     </div>
   );
-};
-
-CurrencySwitch.propTypes = {
-  currencies: PropTypes.arrayOf(PropTypes.string),
-  selectedCurrency: PropTypes.string,
-  onSelect: PropTypes.func,
 };
 
 export default CurrencySwitch;

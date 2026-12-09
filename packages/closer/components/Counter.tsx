@@ -1,14 +1,19 @@
-import PropTypes from 'prop-types';
-
 import MinusCircleIcon from './icons/MinusCircleIcon';
 import PlusCircleIcon from './icons/PlusCircleIcon';
+
+interface Props {
+  value?: number;
+  minValue?: number;
+  maxValue?: number;
+  setFn?: (update: (prevValue: number) => number) => void;
+}
 
 const Counter = ({
   value = 0,
   minValue = 0,
   maxValue = 999999999,
   setFn = (_v) => {},
-}) => {
+}: Props) => {
   const increment = () => {
     if (value < maxValue) {
       setFn((prevValue) => prevValue + 1);
@@ -31,13 +36,6 @@ const Counter = ({
       </button>
     </div>
   );
-};
-
-Counter.propTypes = {
-  value: PropTypes.number,
-  minValue: PropTypes.number,
-  maxValue: PropTypes.number,
-  setFn: PropTypes.func,
 };
 
 export default Counter;
