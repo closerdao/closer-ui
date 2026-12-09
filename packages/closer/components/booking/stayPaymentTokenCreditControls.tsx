@@ -634,34 +634,31 @@ export function StayPaymentTokenCreditControls({
               {isWeb3Enabled && tokenAccommodationVal > 0 && (
                 <>
                   {isWalletReady ? (
-                    <div
+                    <Button
                       title={
                         isSameDayTokenBooking
                           ? t('stay_create_same_day_tokens_not_supported')
                           : undefined
                       }
+                      onClick={() => void handleApplyTokens()}
+                      size="small"
+                      isFullWidth={false}
+                      isEnabled={
+                        canChangePaymentMethod &&
+                        tokenAmountToApply > 0 &&
+                        !isSameDayTokenBooking &&
+                        !isCreditsModalOpen &&
+                        !isPreparingTokenStake &&
+                        !isStaking &&
+                        !isVerifyingStake
+                      }
+                      isLoading={
+                        isPreparingTokenStake || isStaking || isVerifyingStake
+                      }
+                      className={compactPaymentButtonClass}
                     >
-                      <Button
-                        onClick={() => void handleApplyTokens()}
-                        size="small"
-                        isFullWidth={false}
-                        isEnabled={
-                          canChangePaymentMethod &&
-                          tokenAmountToApply > 0 &&
-                          !isSameDayTokenBooking &&
-                          !isCreditsModalOpen &&
-                          !isPreparingTokenStake &&
-                          !isStaking &&
-                          !isVerifyingStake
-                        }
-                        isLoading={
-                          isPreparingTokenStake || isStaking || isVerifyingStake
-                        }
-                        className={compactPaymentButtonClass}
-                      >
-                        {t('stay_create_apply_tdf_button')}
-                      </Button>
-                    </div>
+                      {t('stay_create_apply_tdf_button')}
+                    </Button>
                   ) : (
                     <WalletConnectionStatus />
                   )}
@@ -674,12 +671,10 @@ export function StayPaymentTokenCreditControls({
                       ? 'w-full cursor-help'
                       : 'w-full'
                   }
-                  {...(applyCreditsDisabledExplanation
-                    ? { title: applyCreditsDisabledExplanation }
-                    : {})}
                 >
                   <Button
                     onClick={openCreditsConfirmationModal}
+                    title={applyCreditsDisabledExplanation || undefined}
                     variant="secondary"
                     size="small"
                     isFullWidth={false}
@@ -715,28 +710,23 @@ export function StayPaymentTokenCreditControls({
             needsTokenStakeCompletion && (
               <>
                 {isWalletReady ? (
-                  <div
+                  <Button
                     title={
                       isSameDayTokenBooking
                         ? t('stay_create_same_day_tokens_not_supported')
                         : undefined
                     }
+                    onClick={handleResumeTokenStake}
+                    size="small"
+                    isFullWidth={false}
+                    isEnabled={
+                      !isSameDayTokenBooking && !isStaking && !isVerifyingStake
+                    }
+                    isLoading={isStaking || isVerifyingStake}
+                    className={compactPaymentButtonClass}
                   >
-                    <Button
-                      onClick={handleResumeTokenStake}
-                      size="small"
-                      isFullWidth={false}
-                      isEnabled={
-                        !isSameDayTokenBooking &&
-                        !isStaking &&
-                        !isVerifyingStake
-                      }
-                      isLoading={isStaking || isVerifyingStake}
-                      className={compactPaymentButtonClass}
-                    >
-                      {t('stay_create_complete_token_stake_button')}
-                    </Button>
-                  </div>
+                    {t('stay_create_complete_token_stake_button')}
+                  </Button>
                 ) : (
                   <WalletConnectionStatus />
                 )}
