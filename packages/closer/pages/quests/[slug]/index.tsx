@@ -40,7 +40,7 @@ import {
   getLinkedEventIds,
   getQuestCountdownTarget,
   getQuestDateRange,
-  getQuestPhase,
+  getQuestListSection,
   isQuestOpen,
 } from '../../../utils/quests.helpers';
 import PageNotFound from '../../not-found';
@@ -165,7 +165,8 @@ const QuestPage = ({
 
   const countdownTarget = getQuestCountdownTarget(quest);
   const isOpen = isQuestOpen(quest);
-  const hasStarted = getQuestPhase(quest) !== 'upcoming';
+  const showEntryPanel =
+    isOpen || (isAuthenticated && getQuestListSection(quest) === 'past');
   const isClosed = quest.status === 'locked' || quest.status === 'settled';
   const description = quest.description || quest.shortDescription;
 
@@ -304,7 +305,7 @@ const QuestPage = ({
           </div>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            {hasStarted && (
+            {showEntryPanel && (
               <QuestEntryPanel
                 quest={quest}
                 me={me}
