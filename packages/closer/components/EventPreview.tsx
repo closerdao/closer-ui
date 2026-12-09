@@ -151,6 +151,7 @@ const EventPreview: FC<VolunteerProps | EventProps> = ({
               className="object-cover h-full w-full group-hover:scale-[1.02] transition-transform duration-200"
               src={`${cdn}${photo}-place-lg.jpg`}
               alt={name}
+              loading="lazy"
             />
           ) : (
             visual && (
@@ -158,6 +159,7 @@ const EventPreview: FC<VolunteerProps | EventProps> = ({
                 className="object-cover h-full w-full group-hover:scale-[1.02] transition-transform duration-200"
                 src={visual}
                 alt={name}
+                loading="lazy"
               />
             )
           )}
