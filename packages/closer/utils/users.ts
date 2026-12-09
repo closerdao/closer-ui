@@ -300,11 +300,26 @@ export const loadUsers = (
       queryUsers({ sort_by: '-created', ...filter }).catch(throwApiError),
   });
 
-// Bookings' store key: only `ids`, under a key of their own.
-export const usersByIdsFilter = (
-  filter: UserFilter,
-  ids: string[],
-): UserFilter => ({ ...filter, where: { _id: { $in: ids } } });
+// Ids per request: a tRPC query carries its ids in the URL.
+const IDS_PER_REQUEST = 100;
+
+export const usersByIdsFilter = (ids: string[]): UserFilter => ({
+  where: { _id: { $in: ids } },
+});
+
+// The store's `get` of these users, one request after another so each URL stays short.
+export const loadUsersByIds = (platform: Platform, ids: string[]) =>
+  platform.user.get(usersByIdsFilter(ids), {
+    load: async () => {
+      const users: User[] = [];
+      for (const part of chunks(ids, IDS_PER_REQUEST)) {
+        users.push(
+          ...(await queryUsers(usersByIdsFilter(part)).catch(throwApiError)),
+        );
+      }
+      return users;
+    },
+  });
 
 // The store's `getCount(filter)`, where `findCount(filter)` reads it.
 export const loadUserCount = (platform: Platform, filter: UserFilter) =>

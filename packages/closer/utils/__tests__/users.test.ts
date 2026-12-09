@@ -18,10 +18,10 @@ import {
   loadUser,
   loadUserCount,
   loadUsers,
+  loadUsersByIds,
   patchMe,
   patchUser,
   updateMe,
-  usersByIdsFilter,
 } from '../users';
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
@@ -487,29 +487,36 @@ describe('loadUsers', () => {
   });
 });
 
-describe('usersByIdsFilter', () => {
-  const filter = { limit: 4000 };
-
-  it('keys the ids read apart from an everyone list', async () => {
+describe('loadUsersByIds', () => {
+  it('keys the read by its ids alone', async () => {
     const platform = makePlatform();
     user.list.query.mockResolvedValue([ada]);
 
-    const byIds = usersByIdsFilter(filter, ['u1', 'u2']);
-    expect(byIds).toEqual({
-      limit: 4000,
-      where: { _id: { $in: ['u1', 'u2'] } },
-    });
-    expect(JSON.stringify(byIds)).not.toBe(JSON.stringify(filter));
-
-    await loadUsers(platform, byIds);
-    expect(platform.user.get).toHaveBeenCalledWith(byIds, {
-      load: expect.any(Function),
-    });
+    await loadUsersByIds(platform, ['u1', 'u2']);
+    expect(platform.user.get).toHaveBeenCalledWith(
+      { where: { _id: { $in: ['u1', 'u2'] } } },
+      { load: expect.any(Function) },
+    );
     await expect(runLoad(platform.user.get)).resolves.toEqual([ada]);
-    expect(user.list.query).toHaveBeenCalledWith({
-      ids: ['u1', 'u2'],
-      sortBy: '-created',
-    });
+    expect(user.list.query).toHaveBeenCalledWith({ ids: ['u1', 'u2'] });
+  });
+
+  it('asks for at most 100 ids per request', async () => {
+    const platform = makePlatform();
+    const ids = Array.from({ length: 250 }, (_, i) =>
+      i.toString(16).padStart(24, '0'),
+    );
+    user.list.query.mockImplementation(async ({ ids: part }) =>
+      part.map((_id: string) => ({ _id })),
+    );
+
+    await loadUsersByIds(platform, ids);
+    const users = await runLoad(platform.user.get);
+
+    expect(
+      user.list.query.mock.calls.map(([input]) => input.ids.length),
+    ).toEqual([100, 100, 50]);
+    expect(users.map((u: { _id: string }) => u._id)).toEqual(ids);
   });
 });
 

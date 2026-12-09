@@ -5,10 +5,13 @@ import { cdn } from '../../utils/cdn';
 import UserAvatarPlaceholder from '../UserAvatarPlaceholder';
 
 interface Props {
-  userInfo: { name: string; photo: string } | null;
+  userInfo: { name?: string; photo?: string } | null;
   createdBy: string;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'button' | 'preview';
+  // Preview only: a placeholder bar while the name loads, then this when there is none.
+  isLoading?: boolean;
+  fallbackName?: string;
 }
 
 const UserInfoButton = ({
@@ -16,6 +19,8 @@ const UserInfoButton = ({
   createdBy,
   size,
   variant = 'button',
+  isLoading = false,
+  fallbackName = '',
 }: Props) => {
   const avatarPx = size === 'md' ? 80 : 30;
 
@@ -39,9 +44,16 @@ const UserInfoButton = ({
             <UserAvatarPlaceholder size="md" />
           )}
         </span>
-        <span className="truncate text-sm font-medium text-foreground group-hover:text-accent-dark">
-          {userInfo?.name || ''}
-        </span>
+        {isLoading ? (
+          <span
+            data-testid="user-name-loading"
+            className="h-3.5 w-24 animate-pulse rounded bg-neutral"
+          />
+        ) : (
+          <span className="truncate text-sm font-medium text-foreground group-hover:text-accent-dark">
+            {userInfo?.name || fallbackName}
+          </span>
+        )}
       </Link>
     );
   }
