@@ -33,7 +33,7 @@ const resolveMenuFeatures = (
   Object.fromEntries(
     Object.entries(MEMBER_MENU_FEATURES).map(([key, feature]) => [
       key,
-      config !== null && isFeatureEnabled(feature, config),
+      isFeatureEnabled(feature, config),
     ]),
   ) as Record<MemberMenuFeatureKey, boolean>;
 
