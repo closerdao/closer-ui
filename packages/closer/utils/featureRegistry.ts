@@ -43,8 +43,21 @@ export const FEATURE_REGISTRY = {
     envGate: () => process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US,
     configSlug: 'fundraiser',
   },
+  credits: {
+    envGate: () => process.env.NEXT_PUBLIC_FEATURE_CARROTS,
+    configSlug: 'credit',
+  },
+  referral: {
+    envGate: () => process.env.NEXT_PUBLIC_FEATURE_REFERRAL,
+    configSlug: 'referral',
+  },
   tokenSale: { envGate: () => process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE },
   web3Wallet: { envGate: () => process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET },
+  web3Booking: { envGate: () => process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING },
+  federation: { envGate: () => process.env.NEXT_PUBLIC_FEATURE_FEDERATION },
+  signupSubscribe: {
+    envGate: () => process.env.NEXT_PUBLIC_FEATURE_SIGNUP_SUBSCRIBE,
+  },
   events: { configSlug: 'events' },
   community: { configSlug: 'community' },
   governance: { configSlug: 'governance' },
@@ -56,6 +69,16 @@ export const FEATURE_REGISTRY = {
 } satisfies Record<string, FeatureEntry>;
 
 export type Feature = keyof typeof FEATURE_REGISTRY;
+
+type EnvGatedFeature = {
+  [K in Feature]: (typeof FEATURE_REGISTRY)[K] extends { envGate: EnvGate }
+    ? K
+    : never;
+}[Feature];
+
+// The build-time half alone, for call sites that do not (yet) check config.
+export const isFeatureEnvEnabled = (feature: EnvGatedFeature): boolean =>
+  FEATURE_REGISTRY[feature].envGate() === 'true';
 
 export const isFeatureEnabled = (
   feature: Feature,
