@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
 import { cdn } from '../utils/cdn';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import CreditsBalance from './CreditsBalance';
 import SubscriptionBadge from './SubscriptionBadge';
 import UserAvatarPlaceholder from './UserAvatarPlaceholder';
@@ -31,7 +32,7 @@ const Profile = ({ isMenu = false, isDemo, onLogout }: ProfileProps) => {
     }
   }, [isAuthenticated, user]);
 
-  const isCreditsEnabled = process.env.NEXT_PUBLIC_FEATURE_CARROTS === 'true';
+  const isCreditsEnabled = isFeatureEnvEnabled('credits');
 
   return (
     <div className="w-full ">
@@ -67,7 +68,7 @@ const Profile = ({ isMenu = false, isDemo, onLogout }: ProfileProps) => {
               {isCreditsEnabled && (
                 <CreditsBalance className="text-md" isDemo={isDemo} />
               )}
-              {process.env.NEXT_PUBLIC_FEATURE_REFERRAL === 'true' && (
+              {isFeatureEnvEnabled('referral') && (
                 <Link
                   href="/settings/referrals"
                   className="text-xs text-accent hover:underline"

@@ -34,6 +34,7 @@ import {
   setTokens,
 } from '../../utils/authStorage';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { clearInteractionSession } from '../../utils/interactionSession';
 import { subscribe } from '../../utils/newsletter';
 import { AnalyticsEvents, trackEvent } from '../../utils/posthog';
@@ -240,7 +241,7 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
         });
 
         if (
-          process.env.NEXT_PUBLIC_FEATURE_SIGNUP_SUBSCRIBE === 'true' &&
+          isFeatureEnvEnabled('signupSubscribe') &&
           data.email &&
           data.emailConsent !== false
         ) {

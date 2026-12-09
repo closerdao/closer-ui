@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../contexts/platform';
 import { fetchOnSiteUserIds } from '../utils/bookings';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { fetchUsers } from '../utils/users';
 import ProfilePhoto from './ProfilePhoto';
 
@@ -29,8 +30,7 @@ const OnGroundUsers = ({ bookingConfig }: OnGroundUsersProps) => {
   const hasLoadedRef = useRef(false);
 
   const bookingEnabled =
-    bookingConfig?.enabled === true &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled === true && isFeatureEnvEnabled('booking');
 
   useEffect(() => {
     if (!bookingEnabled || !platform?.booking || hasLoadedRef.current) return;

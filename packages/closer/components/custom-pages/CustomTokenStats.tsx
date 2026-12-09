@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useTokenSymbol } from '../../hooks/useTokenSymbol';
 import { DEFAULT_TOKEN_STATS, TokenStats } from '../../types';
 import { resolveBlockText } from '../../utils/blockI18n';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { fetchTokenStats } from '../../utils/token.api';
 import { Heading, LinkButton } from '../ui';
 
@@ -28,7 +29,7 @@ const CustomTokenStats = ({ settings, content }: Props) => {
   const [isLoading, setIsLoading] = useState(true);
   const hasFetched = useRef(false);
 
-  const tokenEnabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const tokenEnabled = isFeatureEnvEnabled('web3Wallet');
 
   useEffect(() => {
     if (!tokenEnabled) return;

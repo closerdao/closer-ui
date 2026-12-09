@@ -4,6 +4,7 @@ import type {
   CreditVolumeDiscount,
   FundraisingConfig,
 } from '../types/api';
+import { isFeatureEnvEnabled } from './featureRegistry';
 
 /** Fallback price when neither config carries one. */
 export const DEFAULT_CREDIT_PRICE_PER_UNIT = 30;
@@ -57,7 +58,7 @@ export const getCreditPricePerUnit = (
 export const isCreditPurchaseEnabled = ({
   creditConfig,
   fundraisingConfig,
-  isFeatureEnabled = process.env.NEXT_PUBLIC_FEATURE_CARROTS === 'true',
+  isFeatureEnabled = isFeatureEnvEnabled('credits'),
 }: {
   creditConfig?: CreditConfig | null;
   fundraisingConfig?: FundraisingConfig | null;

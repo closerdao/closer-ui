@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useTranslations } from 'next-intl';
 
 import { useOpenFinanceApplications } from '../hooks/useOpenFinanceApplications';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { getFinanceMenuHighlight } from '../utils/financeApplicationScheduleHelpers';
 
 const FinancedTokenMenuWidget = () => {
@@ -12,7 +13,7 @@ const FinancedTokenMenuWidget = () => {
   const { applications, isLoading } = useOpenFinanceApplications();
 
   if (
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP !== 'true' ||
+    !isFeatureEnvEnabled('citizenship') ||
     isLoading ||
     applications.length === 0
   ) {
