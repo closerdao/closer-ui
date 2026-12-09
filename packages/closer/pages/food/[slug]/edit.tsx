@@ -44,6 +44,7 @@ const EditFood = ({ food, bookingConfig }: Props) => {
         >
           <EditModel
             id={food._id}
+            initialData={food}
             endpoint={'/food'}
             fields={models.food}
             onSave={() => router.push('/food')}
