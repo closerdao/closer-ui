@@ -107,20 +107,14 @@ const reducer = (state, action) => {
         }),
       );
     case constants.POST_INIT:
-      return state.set([action.model, 'isPosting'], true);
     case constants.PATCH_INIT:
     case constants.PUT_INIT:
-      return state;
+    case constants.POST_ERROR:
     case constants.PATCH_ERROR:
     case constants.PUT_ERROR:
       return state;
-    case constants.POST_ERROR:
-      return state
-        .set([action.model, 'isPosting'], false)
-        .set([action.model, 'postError'], action.error);
     case constants.POST_SUCCESS:
       return state.withMutations((map) => {
-        map.set([action.model, 'isPosting'], false);
         const hasId = action.id != null && action.id !== '';
         if (hasId) {
           map.mergeIn(

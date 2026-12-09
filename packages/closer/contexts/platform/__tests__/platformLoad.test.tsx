@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
 
-import { PlatformProvider, usePlatform } from '../platform';
+import { PlatformProvider, models, usePlatform } from '../platform';
 import * as constants from '../platformActions';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -92,5 +92,17 @@ describe('platform store `load`', () => {
     expect(
       result.current.toJS().user.byFilter['{"limit":10}'].error.message,
     ).toBe('platform.user: pass a tRPC load');
+  });
+
+  it('keeps a post from adding entries beside the models', async () => {
+    const { result } = renderPlatform();
+
+    await act(async () => {
+      await result.current.user.post({ screenname: 'Ada' });
+    });
+
+    expect(Object.keys(result.current.toJS()).sort()).toEqual(
+      [...models].sort(),
+    );
   });
 });
