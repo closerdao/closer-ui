@@ -75,11 +75,12 @@ const PriceEditor = ({
   };
 
   // Push the fixed currency back up once, when the stored record disagrees with
-  // it. Depends on primitives only, so a new `value` identity can't re-trigger
-  // it. A field the user has never filled in has nothing to normalise.
+  // it and the caller doesn't keep a stored currency. Depends on primitives
+  // only, so a new `value` identity can't re-trigger it. A field the user has
+  // never filled in has nothing to normalise.
   useEffect(() => {
     const current = valueRef.current;
-    if (!fixedCurrency || keepStoredCurrency) return;
+    if (!fixedCurrency || (keepStoredCurrency && current?.cur)) return;
     if (!current || current.cur === fixedCurrency) return;
     if (!onChangeRef.current) return;
     const isEmpty =

@@ -99,6 +99,20 @@ describe('PriceEditor', () => {
     expect(screen.queryByText('carrots')).not.toBeInTheDocument();
   });
 
+  it('fills in the fixed currency when a kept price was stored without one', () => {
+    const onEmit = jest.fn();
+    render(
+      <Host
+        initial={{ val: 5 }}
+        fixedCurrency={FIRST_CURRENCY}
+        keepStoredCurrency
+        onEmit={onEmit}
+      />,
+    );
+
+    expect(onEmit).toHaveBeenCalledWith({ val: 5, cur: FIRST_CURRENCY });
+  });
+
   it('reports typed values to the parent and keeps the draft while focused', () => {
     const onEmit = jest.fn();
     render(<Host initial={{ val: 0, cur: FIRST_CURRENCY }} onEmit={onEmit} />);
