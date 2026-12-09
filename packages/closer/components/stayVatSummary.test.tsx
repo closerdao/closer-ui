@@ -1,8 +1,7 @@
 import { screen } from '@testing-library/react';
 
 import { renderWithNextIntl } from '../test/utils';
-import type { PriceLock } from '../types/stay';
-import type { StayVatLine } from '../utils/stayVat';
+import type { PriceLock, StayVatLine } from '../types/stay';
 import StayVatSummary from './StayVatSummary';
 
 const money = (val: number) => ({ val, cur: 'EUR' });

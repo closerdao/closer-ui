@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 
 import { renderWithNextIntl } from '../../test/utils';
 import type { PriceLock, Stay } from '../../types/stay';
-import { formatStayMoney } from '../../utils/stays.api';
+import { computeFiatOwed, formatStayMoney } from '../../utils/stays.api';
 import { StayPaymentSummary } from './StayPaymentSummary';
 
 const eur = (val: number) => ({ val, cur: 'EUR' });
@@ -37,13 +37,22 @@ const stay = (over: Partial<Stay> = {}): Stay =>
     ...over,
   }) as Stay;
 
+const renderSummary = (value: Stay) =>
+  renderWithNextIntl(
+    <StayPaymentSummary
+      stay={value}
+      fiatOwed={computeFiatOwed(value)}
+      fiatCur="EUR"
+    />,
+  );
+
 const amountOf = (label: string | RegExp) =>
   screen.getByText(label).nextElementSibling?.textContent;
 const amountDue = () => amountOf('Amount due');
 
 describe('StayPaymentSummary', () => {
   it('shows a fiat-only stay with its VAT and the whole total due', () => {
-    renderWithNextIntl(<StayPaymentSummary stay={stay()} />);
+    renderSummary(stay());
 
     expect(amountOf('Accommodation')).toBe(formatStayMoney(eur(300)));
     expect(amountOf('Utilities')).toBe(formatStayMoney(eur(30)));
@@ -54,18 +63,16 @@ describe('StayPaymentSummary', () => {
   });
 
   it('shows tokens covering the accommodation and only the rest due in fiat', () => {
-    renderWithNextIntl(
-      <StayPaymentSummary
-        stay={stay({
-          priceLock: lock({
-            lines: { ...lock().lines, accommodation: eur(0) },
-            total: eur(30),
-            appliedTokens: tdf(3),
-          }),
-          fiatTarget: eur(30),
-          tokensTarget: tdf(3),
-        })}
-      />,
+    renderSummary(
+      stay({
+        priceLock: lock({
+          lines: { ...lock().lines, accommodation: eur(0) },
+          total: eur(30),
+          appliedTokens: tdf(3),
+        }),
+        fiatTarget: eur(30),
+        tokensTarget: tdf(3),
+      }),
     );
 
     expect(screen.queryByText('Accommodation')).toBeNull();
@@ -77,19 +84,17 @@ describe('StayPaymentSummary', () => {
   });
 
   it('shows credits covering part of the accommodation and what was redeemed', () => {
-    renderWithNextIntl(
-      <StayPaymentSummary
-        stay={stay({
-          priceLock: lock({
-            lines: { ...lock().lines, accommodation: eur(200) },
-            total: eur(230),
-            appliedCredits: credits(1),
-          }),
-          fiatTarget: eur(230),
-          creditsTarget: credits(1),
-          creditsPaid: credits(1),
-        })}
-      />,
+    renderSummary(
+      stay({
+        priceLock: lock({
+          lines: { ...lock().lines, accommodation: eur(200) },
+          total: eur(230),
+          appliedCredits: credits(1),
+        }),
+        fiatTarget: eur(230),
+        creditsTarget: credits(1),
+        creditsPaid: credits(1),
+      }),
     );
 
     expect(amountOf('Accommodation')).toBe(formatStayMoney(eur(200)));
@@ -101,18 +106,16 @@ describe('StayPaymentSummary', () => {
   });
 
   it('names the accommodation discount the price lock applied', () => {
-    renderWithNextIntl(
-      <StayPaymentSummary
-        stay={stay({
-          priceLock: lock({
-            accommodationDiscount: {
-              duration: { tier: 'weekly', fraction: 0.1 },
-              passport: { fraction: 0 },
-              combinedFraction: 0.1,
-            } as PriceLock['accommodationDiscount'],
-          }),
-        })}
-      />,
+    renderSummary(
+      stay({
+        priceLock: lock({
+          accommodationDiscount: {
+            duration: { tier: 'weekly', fraction: 0.1 },
+            passport: { fraction: 0 },
+            combinedFraction: 0.1,
+          } as PriceLock['accommodationDiscount'],
+        }),
+      }),
     );
 
     expect(screen.getByText('Duration −10%')).toBeInTheDocument();
@@ -120,14 +123,12 @@ describe('StayPaymentSummary', () => {
   });
 
   it('takes card payments off what is due on a partly paid stay', () => {
-    renderWithNextIntl(
-      <StayPaymentSummary
-        stay={stay({
-          fiatPaid: eur(100),
-          tokensStaked: tdf(2),
-          paymentDelta: { fiat: eur(100) },
-        })}
-      />,
+    renderSummary(
+      stay({
+        fiatPaid: eur(100),
+        tokensStaked: tdf(2),
+        paymentDelta: { fiat: eur(100) },
+      }),
     );
 
     expect(amountOf('Card payments applied')).toBe(
@@ -141,14 +142,70 @@ describe('StayPaymentSummary', () => {
   });
 
   it('shows only the totals of a stay without a price lock', () => {
-    renderWithNextIntl(
-      <StayPaymentSummary
-        stay={stay({ priceLock: undefined, fiatTarget: eur(90) })}
-      />,
-    );
+    renderSummary(stay({ priceLock: undefined, fiatTarget: eur(90) }));
 
     expect(amountOf('Total')).toBe(formatStayMoney(eur(90)));
     expect(screen.queryByText('Including Tax (VAT)')).toBeNull();
     expect(amountDue()).toBe(formatStayMoney(eur(90)));
+  });
+
+  it('explains what a held change adds to a paid stay', () => {
+    renderSummary(
+      stay({
+        fiatPaid: eur(330),
+        pendingModification: {
+          id: 'mod_1',
+          type: 'dates',
+          status: 'pending-payment',
+          requestedBy: 'guest_1',
+          requestedAt: '2026-12-01T00:00:00.000Z',
+          expiresAt: null,
+          overrides: {},
+          quote: { fiatDelta: 80, currency: 'EUR' },
+        },
+      }),
+    );
+
+    expect(amountOf('Total')).toBe(formatStayMoney(eur(330)));
+    expect(amountOf('Card payments applied')).toBe(
+      `−${formatStayMoney(eur(330))}`,
+    );
+    expect(amountOf('Change to your stay')).toBe(formatStayMoney(eur(80)));
+    expect(amountDue()).toBe(formatStayMoney(eur(80)));
+  });
+
+  it('shows a host adjustment in the breakdown', () => {
+    renderSummary(
+      stay({
+        priceLock: lock({
+          lines: {
+            ...lock().lines,
+            adjustment: { val: -30, cur: 'EUR', requested: -30 },
+          },
+          total: eur(300),
+        }),
+        fiatTarget: eur(300),
+      }),
+    );
+
+    expect(amountOf('Adjustment by host')).toBe(formatStayMoney(eur(-30)));
+    expect(amountOf('Total')).toBe(formatStayMoney(eur(300)));
+    expect(amountDue()).toBe(formatStayMoney(eur(300)));
+    expect(screen.queryByText('Change to your stay')).toBeNull();
+  });
+
+  it('shows nothing due on an overpaid stay', () => {
+    renderSummary(stay({ fiatPaid: eur(400) }));
+
+    expect(amountOf('Card payments applied')).toBe(
+      `−${formatStayMoney(eur(400))}`,
+    );
+    expect(amountDue()).toBe(formatStayMoney(eur(0)));
+  });
+
+  it('leaves out the total when the stay has no price yet', () => {
+    renderSummary(stay({ priceLock: undefined, fiatTarget: undefined }));
+
+    expect(screen.queryByText('Total')).toBeNull();
   });
 });

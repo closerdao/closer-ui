@@ -1,12 +1,4 @@
-import type { StayMoney } from '../types/stay';
-
-export type StayVatLine = {
-  line: 'accommodation' | 'utility' | 'food' | 'event' | 'adjustment';
-  /** VAT rate as a fraction (0.23 = 23%). */
-  rate: number;
-  /** VAT included in the line's gross amount. */
-  amount: StayMoney;
-};
+import type { StayVatLine } from '../types/stay';
 
 /**
  * Stored rates mix conventions — `payment.vatRate` is a fraction (0.23) while

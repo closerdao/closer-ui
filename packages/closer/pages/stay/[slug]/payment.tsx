@@ -390,7 +390,11 @@ function StayPaymentInner({
 
             <div className="h-px w-full bg-foreground/[0.08]" />
 
-            <StayPaymentSummary stay={stay} />
+            <StayPaymentSummary
+              stay={stay}
+              fiatOwed={fiatOwed}
+              fiatCur={fiatCur}
+            />
             <BookingUnitsNote
               numberOfUnits={stay.numberOfUnits}
               listingPrivate={listing?.private}

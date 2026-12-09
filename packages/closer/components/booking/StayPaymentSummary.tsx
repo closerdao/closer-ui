@@ -4,9 +4,9 @@ import { useTranslations } from 'next-intl';
 
 import type { Stay, StayMoney } from '../../types/stay';
 import {
-  computeFiatOwed,
   formatStakeNights,
   formatStayMoney,
+  hasLiveModificationPayment,
   splitStayAdjustment,
 } from '../../utils/stays.api';
 import StayVatSummary from '../StayVatSummary';
@@ -31,7 +31,15 @@ const Row = ({
 );
 
 /** Every amount the guest sees on the payment page, read off the stay as the API returned it. */
-export function StayPaymentSummary({ stay }: { stay: Stay }) {
+export function StayPaymentSummary({
+  stay,
+  fiatOwed,
+  fiatCur,
+}: {
+  stay: Stay;
+  fiatOwed: number;
+  fiatCur: string;
+}) {
   const t = useTranslations();
   const lock = stay.priceLock;
   const lines = lock?.lines;
@@ -39,12 +47,13 @@ export function StayPaymentSummary({ stay }: { stay: Stay }) {
   const fiat = stay.fiatTarget ?? lock?.total;
   const tokens = stay.tokensTarget ?? lock?.appliedTokens;
   const credits = stay.creditsTarget ?? lock?.appliedCredits;
-  const dueCur =
-    stay.pendingModification?.quote?.currency ||
-    lock?.total.cur ||
-    stay.fiatTarget?.cur ||
-    'EUR';
   const totals = [fiat, tokens, credits].filter(hasValue);
+  const change: StayMoney | null = hasLiveModificationPayment(stay)
+    ? {
+        val: Number(stay.pendingModification?.quote?.fiatDelta) || 0,
+        cur: fiatCur,
+      }
+    : null;
 
   return (
     <div className="flex flex-col gap-1.5 text-xs text-gray-700">
@@ -56,6 +65,7 @@ export function StayPaymentSummary({ stay }: { stay: Stay }) {
               {formatStayMoney(lines.accommodation)}
             </Row>
           )}
+          {lock && <StayAccommodationDiscountSummary priceLock={lock} />}
           {hasValue(tokens) && (
             <Row label={t('stay_payment_summary_tokens_portion')}>
               {formatStayMoney(tokens)}
@@ -66,7 +76,6 @@ export function StayPaymentSummary({ stay }: { stay: Stay }) {
               {formatStayMoney(credits)}
             </Row>
           )}
-          {lock && <StayAccommodationDiscountSummary priceLock={lock} />}
           {(['utility', 'food', 'event'] as const).map(
             (key) =>
               hasValue(lines[key]) && (
@@ -91,16 +100,18 @@ export function StayPaymentSummary({ stay }: { stay: Stay }) {
           )}
         </>
       )}
-      <Row
-        label={t('stay_create_line_total')}
-        className={`font-medium text-gray-900 ${
-          lines ? 'border-t border-foreground/10 pt-1.5' : ''
-        }`}
-      >
-        {totals.length
-          ? totals.map(formatStayMoney).join(' · ')
-          : formatStayMoney(fiat)}
-      </Row>
+      {(totals.length > 0 || fiat) && (
+        <Row
+          label={t('stay_create_line_total')}
+          className={`font-medium text-gray-900 ${
+            lines ? 'border-t border-foreground/10 pt-1.5' : ''
+          }`}
+        >
+          {totals.length
+            ? totals.map(formatStayMoney).join(' · ')
+            : formatStayMoney(fiat)}
+        </Row>
+      )}
       {lock && <StayVatSummary priceLock={lock} dense />}
       {hasValue(stay.fiatPaid) && (
         <Row
@@ -126,12 +137,17 @@ export function StayPaymentSummary({ stay }: { stay: Stay }) {
           {formatStayMoney(stay.creditsPaid)}
         </Row>
       )}
+      {hasValue(change) && (
+        <Row label={t('stay_payment_summary_change')}>
+          {formatStayMoney(change)}
+        </Row>
+      )}
       <div className="mt-3 flex flex-row items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground shrink min-w-0">
           {t('stay_payment_page_amount_title')}
         </p>
         <p className="text-xl sm:text-2xl font-semibold text-gray-900 tabular-nums text-right shrink-0">
-          {formatStayMoney({ val: computeFiatOwed(stay), cur: dueCur })}
+          {formatStayMoney({ val: fiatOwed, cur: fiatCur })}
         </p>
       </div>
       {hasValue(stay.paymentDelta?.fiat) && (

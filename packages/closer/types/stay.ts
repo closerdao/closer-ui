@@ -1,4 +1,3 @@
-import type { StayVatLine } from '../utils/stayVat';
 import { VolunteerInfo } from './booking';
 import type { AccommodationDiscount } from './durationDiscount';
 
@@ -27,6 +26,14 @@ export type StayPaymentMethod =
 export type StayMoney = {
   val: number;
   cur: string;
+};
+
+export type StayVatLine = {
+  line: 'accommodation' | 'utility' | 'food' | 'event' | 'adjustment';
+  /** VAT rate as a fraction (0.23 = 23%). */
+  rate: number;
+  /** VAT included in the line's gross amount. */
+  amount: StayMoney;
 };
 
 export type PriceLockLines = {
