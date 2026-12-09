@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import objectPath from 'object-path';
 
 import {
-  CURRENCIES_WITH_LABELS,
   FIELD_CONTROL_CLASS,
   FIELD_LABEL_CLASS,
   FIELD_SELECT_CARET_STYLE,
@@ -230,75 +229,6 @@ const FormField = ({
               onChange={(value) => update(name, value)}
               required={required}
             />
-          )}
-          {type === 'currencies' && (
-            <div className="currencies-group flex flex-col gap-3">
-              {(objectPath.get(data, name) || []).map(
-                (currencyGroup: unknown, index: number) => (
-                  <div
-                    className="currency-group flex flex-wrap items-center gap-2"
-                    key={`${name}.${index}.cur`}
-                  >
-                    <select
-                      // Bug: reads `cur` off the array, not this entry, so it is always undefined.
-                      value={objectPath.get(data, name)?.cur}
-                      className={`${selectClassName} max-w-[200px]`}
-                      onChange={(e) =>
-                        update(`${name}.${index}.cur`, e.target.value)
-                      }
-                    >
-                      {CURRENCIES_WITH_LABELS.map((opt) => (
-                        <option value={opt.value} key={opt.value}>
-                          {opt.symbol} - {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type={type}
-                      value={objectPath.get(data, name)[index]?.val || ''}
-                      placeholder={placeholder}
-                      className={`${controlClassName} max-w-[160px]`}
-                      onChange={(e) =>
-                        update(`${name}.${index}.val`, e.target.value)
-                      }
-                      required={required}
-                    />
-                    {index > 0 && (
-                      <a
-                        href="#"
-                        className="text-sm text-gray-500 hover:text-gray-800 underline underline-offset-2"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          update(
-                            name,
-                            (objectPath.get(data, name) || []).filter(
-                              (c: unknown, i: number) => i !== index,
-                            ),
-                          );
-                        }}
-                      >
-                        {t('form_field_remove_currency')}
-                      </a>
-                    )}
-                  </div>
-                ),
-              )}
-              <a
-                href="#"
-                className="text-sm font-medium text-accent hover:text-accent-dark"
-                onClick={(e) => {
-                  e.preventDefault();
-                  update(
-                    name,
-                    (objectPath.get(data, name) || []).concat(
-                      CURRENCIES_WITH_LABELS[0],
-                    ),
-                  );
-                }}
-              >
-                {t('form_field_add_currency')}
-              </a>
-            </div>
           )}
           {type === 'select' && (
             <>

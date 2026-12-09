@@ -301,13 +301,6 @@ export const getSample = (field: SampleField) => {
       return field.options && field.options[0] && field.options[0].value;
     case 'multi-select':
       return [];
-    case 'currencies':
-      return [
-        {
-          cur: 'EUR',
-          val: 0,
-        },
-      ];
     case 'learnEditor':
       return [];
     case 'note':
