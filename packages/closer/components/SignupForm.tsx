@@ -12,7 +12,7 @@ import { FIELD_LABEL_CLASS } from '../constants/formStyles';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 import { userExists } from '../utils/auth';
-import { getRedirectUrl } from '../utils/auth.helpers';
+import { getRedirectUrl, getSignupRedirectUrl } from '../utils/auth.helpers';
 import { parseMessageFromError, slugify } from '../utils/common';
 import { isInputValid, validatePassword } from '../utils/helpers';
 import { clearInteractionSession } from '../utils/interactionSession';
@@ -132,13 +132,7 @@ const SignupForm = () => {
   };
 
   const redirectAfterSignup = () => {
-    if (source) {
-      router.push(
-        `${decodeURIComponent(back as string)}&source=${source}` || '/settings',
-      );
-      return;
-    }
-    router.push(back ? `${decodeURIComponent(back as string)}` : '/settings');
+    router.push(getSignupRedirectUrl(back, source));
   };
 
   useEffect(() => {
