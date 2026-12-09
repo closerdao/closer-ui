@@ -18,7 +18,6 @@ import process from 'process';
 
 import PageNotAllowed from '../../401';
 import { DEFAULT_CURRENCY } from '../../../constants';
-import { userRolesCanAccessExpenseDashboard } from '../../../constants/expenseTrackingAccess';
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
 import { BookingConfig } from '../../../types/api';
@@ -1230,9 +1229,8 @@ const RevenuePage = () => {
               </div>
             </div>
 
-            {userRolesCanAccessExpenseDashboard(user.roles) && (
-              <ProfitAndLossChart />
-            )}
+            {/* Revenue sums are complete for admins only; a partial figure would skew the result. */}
+            {user.roles.includes('admin') && <ProfitAndLossChart />}
 
             <ChargesTable
               entries={displayedEntries}

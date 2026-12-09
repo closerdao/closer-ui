@@ -163,8 +163,12 @@ const ProfitAndLossChart = () => {
     net: row.net,
   }));
 
-  const format = (value: number) =>
-    formatIsoFiatAmount(value, DEFAULT_CURRENCY, { min: 0, max: 0 });
+  const formatAxis = (value: number) =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: DEFAULT_CURRENCY,
+      notation: 'compact',
+    }).format(value);
 
   const excluded = Object.entries(series.excluded)
     .map(([currency, amount]) => formatIsoFiatAmount(amount, currency))
@@ -231,7 +235,7 @@ const ProfitAndLossChart = () => {
                   tick={{ fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={format}
+                  tickFormatter={formatAxis}
                 />
                 <Tooltip
                   formatter={(value) =>
@@ -299,7 +303,7 @@ const ProfitAndLossChart = () => {
           </dl>
         )}
 
-        {excluded && (
+        {!isLoading && !hasError && excluded && (
           <p className="text-xs text-gray-500">
             {t('dashboard_pnl_excluded_currencies', { amounts: excluded })}
           </p>
