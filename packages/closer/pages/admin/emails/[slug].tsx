@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
+import { useConfig } from '../../../hooks/useConfig';
 import useRBAC from '../../../hooks/useRBAC';
 import { BookingConfig } from '../../../types/api';
 import { EmailTemplate } from '../../../types/emailTemplate';
@@ -32,10 +33,9 @@ interface Props {
 
 const buildSampleTemplateData = (
   variables: string[],
+  platformName: string,
 ): Record<string, unknown> => {
-  const data: Record<string, unknown> = {
-    PLATFORM_NAME: 'Traditional Dream Factory',
-  };
+  const data: Record<string, unknown> = { PLATFORM_NAME: platformName };
   const parentsWithNested = new Set(
     variables.filter((v) => v.includes('.')).map((v) => v.split('.')[0]),
   );
@@ -67,6 +67,7 @@ const EmailEditorPage = ({
   const router = useRouter();
   const { user } = useAuth();
   const { hasAccess } = useRBAC();
+  const { PLATFORM_NAME } = useConfig();
   const slug = router.query.slug as string;
 
   const isBookingEnabled =
@@ -92,7 +93,10 @@ const EmailEditorPage = ({
     );
   }
 
-  const templateData = buildSampleTemplateData(templateVariables);
+  const templateData = buildSampleTemplateData(
+    templateVariables,
+    PLATFORM_NAME,
+  );
 
   const handleSave = async (data: Partial<EmailTemplate>) => {
     await updateEmailTemplate(slug, data);
