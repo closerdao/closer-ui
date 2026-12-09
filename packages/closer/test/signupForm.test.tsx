@@ -7,7 +7,14 @@ import SignupForm from '../components/SignupForm';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { signup, userExists } from '../utils/auth';
 import { renderWithProviders } from './utils';
+
+jest.mock('../utils/auth', () => ({
+  ...jest.requireActual('../utils/auth'),
+  signup: jest.fn(),
+  userExists: jest.fn(),
+}));
 
 // WalletProvider dynamically imports its Reown implementation and swaps it in,
 // which remounts everything below it. Let that land before touching the form,
@@ -142,5 +149,37 @@ describe('SignupForm', () => {
 
     const href = screen.getByTestId('login-link').getAttribute('href') ?? '';
     expect(new URL(href, 'http://x').searchParams.get('back')).toBe(back);
+  });
+
+  it('signs up with the invite token, and without it once the token is refused', async () => {
+    const user = userEvent.setup();
+    const router = useRouter();
+    (useRouter as jest.Mock).mockReturnValue({
+      ...router,
+      query: { signup_token: 'invite.token' },
+    });
+    (userExists as jest.Mock).mockResolvedValue({ doesUserExist: false });
+    (signup as jest.Mock)
+      .mockRejectedValueOnce(new Error('jwt expired'))
+      .mockResolvedValue({
+        results: { _id: 'user-1', email: 'ada@example.com' },
+        access_token: 'access',
+        refresh_token: 'refresh',
+        claimedVillages: [],
+      });
+    await renderSignupForm();
+
+    await fillAccountForm(user);
+    await user.click(screen.getByRole('button', { name: /^sign up$/i }));
+
+    await waitFor(() => expect(signup).toHaveBeenCalledTimes(2));
+    (useRouter as jest.Mock).mockReturnValue(router);
+    expect((signup as jest.Mock).mock.calls[0][0]).toMatchObject({
+      email: 'ada@example.com',
+      signup_token: 'invite.token',
+    });
+    expect((signup as jest.Mock).mock.calls[1][0]).not.toHaveProperty(
+      'signup_token',
+    );
   });
 });

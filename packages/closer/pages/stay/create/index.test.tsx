@@ -361,6 +361,28 @@ describe('/stay/create friends bookings', () => {
     expect(emailLine).toHaveClass('ph-no-capture');
   });
 
+  it.each([
+    ['more friends than adults', { adults: '1' }, /at least 2 adults/i],
+    [
+      "the booker's own email",
+      { friendEmails: 'ada@example.com,Me@Example.com' },
+      /not your own/i,
+    ],
+  ])('blocks %s before the draft', async (_, query, message) => {
+    mockUser = { ...mockUser, email: 'me@example.com' };
+    mockQuery = { ...mockQuery, ...query };
+    renderPage();
+
+    await waitFor(() => expect(searchStays).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(message)).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: /book|select|reserve|continue/i,
+      }),
+    );
+    expect(createStay).not.toHaveBeenCalled();
+  });
+
   it('shows no friends banner on a booking for yourself', async () => {
     mockQuery = { start: '2026-06-02', end: '2026-06-04', adults: '2' };
     renderPage();

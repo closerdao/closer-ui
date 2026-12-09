@@ -78,6 +78,7 @@ import {
   getBookingGuestIds,
   isBookingCoGuest,
 } from '../../../utils/bookingCoGuests.helpers';
+import { isFriendEmail } from '../../../utils/bookingUtils';
 import { fetchBooking } from '../../../utils/bookings';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchProjects, fetchVolunteer } from '../../../utils/community';
@@ -228,8 +229,10 @@ const StayBookingSummaryContent = ({
     CloserCurrencies.EUR,
   );
 
-  const isFriendBookingForCurrentUser =
-    user?.email && bookingView?.friendEmails?.includes(user?.email);
+  const isFriendBookingForCurrentUser = isFriendEmail(
+    bookingView?.friendEmails,
+    user?.email,
+  );
 
   const userInfo = bookingCreatedBy && {
     name: bookingCreatedBy.screenname,

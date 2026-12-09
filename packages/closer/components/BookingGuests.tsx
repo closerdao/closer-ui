@@ -25,8 +25,6 @@ interface Props {
    */
   minAdults?: number;
   isPrivate?: boolean;
-  friendsBookingMaxGuests?: number;
-  isFriendsBooking?: boolean;
 }
 
 const BookingGuests = ({
@@ -43,8 +41,6 @@ const BookingGuests = ({
   shouldHideTitle,
   minAdults = 1,
   isPrivate = false,
-  friendsBookingMaxGuests,
-  isFriendsBooking,
 }: Props) => {
   const t = useTranslations();
   return (
@@ -57,18 +53,12 @@ const BookingGuests = ({
       )}
 
       <div className="mt-2">
-        {isFriendsBooking && (
-          <div className="bg-yellow-50 px-2 py-1.5 rounded-lg my-1">
-            Max guests for friends bookings: {friendsBookingMaxGuests}
-          </div>
-        )}
         <div className="flex space-between items-center">
           <p className="flex-1">{t('bookings_dates_step_guests_adults')}</p>
           <Counter
             value={adults}
             setFn={setAdults}
             minValue={Math.max(1, minAdults)}
-            maxValue={isFriendsBooking ? friendsBookingMaxGuests : undefined}
           />
         </div>
         <div className="flex space-between items-center mt-3">

@@ -59,8 +59,17 @@ const SignupForm = () => {
   const router = useRouter();
   const { platform } = usePlatform() as any;
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const { back, source, start, end, adults, useTokens, eventId, volunteerId } =
-    router.query || {};
+  const {
+    back,
+    source,
+    start,
+    end,
+    adults,
+    useTokens,
+    eventId,
+    volunteerId,
+    signup_token: signupToken,
+  } = router.query || {};
 
   const {
     isAuthenticated,
@@ -94,6 +103,7 @@ const SignupForm = () => {
   const [preferencesSuccess, setPreferencesSuccess] = useState(false);
   const [isEmailConsent, setIsEmailConsent] = useState(true);
   const [isSignupLoading, setIsSignupLoading] = useState(false);
+  const [isInviteTokenRefused, setIsInviteTokenRefused] = useState(false);
 
   const dateFormat = 'YYYY-MM-DD';
 
@@ -223,15 +233,25 @@ const SignupForm = () => {
 
       const referredBy = localStorage.getItem(REFERRAL_ID_LOCAL_STORAGE_KEY);
 
-      const res = await signup(
-        {
-          ...application,
-          slug: slugify(application.screenname),
-          ...(referredBy && { referredBy }),
-          emailConsent: isEmailConsent,
-        },
+      const input = {
+        ...application,
+        slug: slugify(application.screenname),
+        ...(referredBy && { referredBy }),
+        emailConsent: isEmailConsent,
+      };
+      const inviteToken =
+        typeof signupToken === 'string' && !isInviteTokenRefused
+          ? signupToken
+          : undefined;
+      let res = await signup(
+        { ...input, ...(inviteToken && { signup_token: inviteToken }) },
         { turnstileToken },
       );
+      // An expired invite or one for another email: sign up plainly and confirm the email by mail.
+      if (inviteToken && res.result !== 'signup') {
+        setIsInviteTokenRefused(true);
+        res = await signup(input, { turnstileToken });
+      }
 
       if (res && res.result === 'signup') {
         localStorage.setItem('email', application.email);

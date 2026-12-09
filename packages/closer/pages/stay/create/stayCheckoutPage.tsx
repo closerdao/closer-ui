@@ -160,6 +160,7 @@ import {
   isCardPaymentReady,
 } from '../../../utils/stripeConnect.helpers';
 import { getStayEventTicketDiscount } from '../../../utils/tickets.helpers';
+import { resendEmailVerification } from '../../../utils/user';
 
 dayjs.extend(dayOfYear);
 
@@ -264,7 +265,11 @@ const StayCheckoutPage = ({
   const [listing, setListing] = useState<Listing | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [friendClaimDenied, setFriendClaimDenied] = useState(false);
+  const [friendClaim, setFriendClaim] = useState<
+    'denied' | 'unverified' | null
+  >(null);
+  const [verifyMail, setVerifyMail] = useState<'sending' | 'sent' | null>(null);
+  const [verifyMailError, setVerifyMailError] = useState<string | null>(null);
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'accommodations');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
@@ -286,7 +291,7 @@ const StayCheckoutPage = ({
     (async () => {
       setIsLoading(true);
       setPageError(null);
-      setFriendClaimDenied(false);
+      setFriendClaim(null);
       try {
         let next: Stay;
         if (isFriend) {
@@ -299,9 +304,14 @@ const StayCheckoutPage = ({
           } else {
             try {
               await claimStayAsFriend(stayId);
-            } catch {
-              // 403: this account's email is not on the invite list.
-              if (!cancelled) setFriendClaimDenied(true);
+            } catch (err) {
+              const status = (err as { response?: { status?: number } })
+                .response?.status;
+              // 412: email not confirmed yet; 403: not on the invite list.
+              if (status !== 412 && status !== 403) throw err;
+              if (!cancelled) {
+                setFriendClaim(status === 412 ? 'unverified' : 'denied');
+              }
               return;
             }
             next = await getStay(stayId);
@@ -328,7 +338,20 @@ const StayCheckoutPage = ({
     return () => {
       cancelled = true;
     };
-  }, [router.isReady, stayId, isFriend]);
+  }, [router.isReady, stayId, isFriend, user?.email_verified]);
+
+  const handleResendVerifyMail = async () => {
+    if (!stayId) return;
+    setVerifyMail('sending');
+    setVerifyMailError(null);
+    try {
+      await resendEmailVerification(`/stay/create/${stayId}?isFriend=true`);
+      setVerifyMail('sent');
+    } catch (err) {
+      setVerifyMail(null);
+      setVerifyMailError(parseMessageFromError(err));
+    }
+  };
 
   if (error) return <PageError error={error} />;
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
@@ -393,7 +416,44 @@ const StayCheckoutPage = ({
     );
   }
 
-  if (friendClaimDenied) {
+  if (friendClaim === 'unverified') {
+    return (
+      <>
+        {SeoHead}
+        <main
+          id="main-content"
+          className="w-full max-w-screen-sm mx-auto p-4 md:p-6 text-center"
+        >
+          <Heading level={1} className="text-2xl md:text-3xl">
+            {t('stay_friend_claim_verify_title')}
+          </Heading>
+          <p className="mt-3 mb-6 text-muted-foreground">
+            {t('stay_friend_claim_verify_description')}
+          </p>
+          {verifyMail === 'sent' ? (
+            <p role="status">{t('stay_friend_claim_verify_sent')}</p>
+          ) : (
+            <Button
+              onClick={() => void handleResendVerifyMail()}
+              isLoading={verifyMail === 'sending'}
+              isEnabled={verifyMail !== 'sending'}
+              isFullWidth={false}
+              className="min-h-[44px]"
+            >
+              {t('stay_friend_claim_verify_resend')}
+            </Button>
+          )}
+          {verifyMailError && (
+            <div className="mt-4">
+              <ErrorMessage error={verifyMailError} />
+            </div>
+          )}
+        </main>
+      </>
+    );
+  }
+
+  if (friendClaim === 'denied') {
     return (
       <>
         {SeoHead}
@@ -2226,8 +2286,9 @@ const StayCheckoutContent = ({
         )}
 
         {/* Volunteers already gave diet and host notes in the application
-            form, so re-asking here would collect the same answers twice. */}
-        {!isVolunteerApplication && (
+            form, so re-asking here would collect the same answers twice; the
+            booker of a friends booking is not staying. */}
+        {!isVolunteerApplication && !isFriendsBookingOwner && (
           <BookingSurface
             as="section"
             tone="elevated"

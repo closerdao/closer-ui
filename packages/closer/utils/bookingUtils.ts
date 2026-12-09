@@ -45,3 +45,31 @@ export const toTrimmedList = (
 export const friendEmailsToList = (
   value: StayFriendEmails | null | undefined,
 ): string[] => toTrimmedList(value);
+
+export const normalizeEmail = (email: string | null | undefined): string =>
+  (email ?? '').trim().toLowerCase();
+
+export const isFriendEmail = (
+  friendEmails: StayFriendEmails | null | undefined,
+  email: string | null | undefined,
+): boolean =>
+  !!normalizeEmail(email) &&
+  friendEmailsToList(friendEmails).some(
+    (friendEmail) => normalizeEmail(friendEmail) === normalizeEmail(email),
+  );
+
+// The locale key of what stops this friends booking, or null when it may go ahead.
+export const friendEmailsError = (
+  emails: string[],
+  adults: number,
+  bookerEmail: string | null | undefined,
+):
+  | 'friends_booking_emails_required'
+  | 'friends_booking_too_many_emails'
+  | 'friends_booking_own_email'
+  | null => {
+  if (emails.length === 0) return 'friends_booking_emails_required';
+  if (isFriendEmail(emails, bookerEmail)) return 'friends_booking_own_email';
+  if (emails.length > adults) return 'friends_booking_too_many_emails';
+  return null;
+};
