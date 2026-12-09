@@ -1684,6 +1684,8 @@ const StayCheckoutContent = ({
     if (!showFoodSection || shouldSkipFood) return;
     if (currentStay.status !== 'draft') return;
     if (!defaultFoodIdForDraftAutoSelect) return;
+    // Without the listing an hourly stay cannot be told apart, and gets no food.
+    if (currentStay.listing && !listing) return;
 
     const pool =
       selectableFoodOptions.length > 0 ? selectableFoodOptions : foodOptions;
@@ -1727,6 +1729,8 @@ const StayCheckoutContent = ({
     isFoodOptional,
     currentStay.status,
     currentStay._id,
+    currentStay.listing,
+    listing,
     currentStay.foodOption,
     currentStay.foodOptionId,
     defaultFoodIdForDraftAutoSelect,

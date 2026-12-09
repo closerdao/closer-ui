@@ -5,7 +5,7 @@ import { screen } from '@testing-library/react';
 import { WalletProvider } from '../../../contexts/wallet';
 import { renderWithNextIntl } from '../../../test/utils';
 import { fetchListing } from '../../../utils/listings';
-import { getStay } from '../../../utils/stays.api';
+import { getStay, updateStayOptions } from '../../../utils/stays.api';
 import StayCheckoutPage from './stayCheckoutPage';
 
 jest.mock('../../../utils/stays.api', () => ({
@@ -106,5 +106,16 @@ describe('/stay/create/[id] hourly stay', () => {
     expect(
       screen.queryByRole('checkbox', { name: /chef meals/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('adds no food to the draft while its listing is unknown', async () => {
+    renderCheckout('hour');
+    (fetchListing as jest.Mock).mockRejectedValue(new Error('down'));
+
+    expect(await screen.findByText('2 nights')).toBeInTheDocument();
+    expect(updateStayOptions).not.toHaveBeenCalledWith(
+      'stay-1',
+      expect.objectContaining({ foodOption: 'food_package' }),
+    );
   });
 });
