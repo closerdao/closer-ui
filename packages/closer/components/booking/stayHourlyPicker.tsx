@@ -47,9 +47,15 @@ const StayHourlyPicker = ({
       adults,
     })
       .then(({ availability }) => {
-        if (!cancelled) {
-          setHours(getLocalTimeAvailability(availability, TIME_ZONE, day));
-        }
+        if (cancelled) return;
+        const now = dayjs().tz(TIME_ZONE).format('YYYY-MM-DD HH:mm');
+        setHours(
+          getLocalTimeAvailability(availability, TIME_ZONE, day).map((slot) =>
+            `${day} ${slot.hour}` < now
+              ? { ...slot, isAvailable: false }
+              : slot,
+          ),
+        );
       })
       .catch(() => {
         if (!cancelled) setHours([]);
