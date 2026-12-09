@@ -11,7 +11,6 @@ import {
 } from '../../utils/configs';
 import { fetchCreditsBalance } from '../../utils/credits';
 import {
-  appendEngagementHistory,
   approveEngagementOpportunity,
   dismissEngagementOpportunity,
   fetchEngagementOpportunities,
@@ -670,9 +669,6 @@ export const PlatformProvider = ({ children }) => {
 
     nextPlatform.engagementopportunity.sampleEmail = (data = {}) =>
       fetchSampleEmail(data);
-
-    nextPlatform.engagementopportunity.appendHistory = (_id, data = {}) =>
-      appendEngagementHistory(_id, data);
 
     nextPlatform.bookings = {
       confirm: (_id, reason) =>
