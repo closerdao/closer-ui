@@ -64,7 +64,7 @@ const EventAttendees = ({
                   href="/members/[slug]"
                   className="from user-preview z-10"
                 >
-                  <ProfilePhoto size="8" user={attendee.toJS()} stack={false} />
+                  <ProfilePhoto size="8" user={attendee.toJS()} />
                 </Link>
               );
             })}
@@ -87,11 +87,7 @@ const EventAttendees = ({
                   className={`from user-preview ${POSTHOG_NO_CAPTURE_CLASS}`}
                   data-ph-mask
                 >
-                  <ProfilePhoto
-                    size="sm"
-                    user={attendee.toJS()}
-                    stack={false}
-                  />
+                  <ProfilePhoto size="sm" user={attendee.toJS()} />
                   <span className="name text-sm">
                     {attendee.get('screenname')}
                   </span>

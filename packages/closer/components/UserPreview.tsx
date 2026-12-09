@@ -1,11 +1,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import type { Map as ImmutableMap } from 'immutable';
+
 import { cdn } from '../utils/cdn';
 import UserAvatarPlaceholder from './UserAvatarPlaceholder';
 import Heading from './ui/Heading';
 
-const UserBookingPreview = ({ user }) => {
+interface Props {
+  user: ImmutableMap<string, any> | null;
+}
+
+const UserBookingPreview = ({ user }: Props) => {
   const photoUrl =
     user && user.get('photo')
       ? `${cdn}${user.get('photo')}-profile-lg.jpg`
