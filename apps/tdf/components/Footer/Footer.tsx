@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { FC } from 'react';
 
-import { useConfig } from 'closer';
+import { isFeatureEnabled, useConfig } from 'closer';
 import { useTranslations } from 'next-intl';
 
 export const Footer: FC = () => {
@@ -10,23 +10,14 @@ export const Footer: FC = () => {
   const { INSTAGRAM_URL, TWITTER_URL } = config;
   const t = useTranslations();
 
-  const isBookingEnabled =
-    config.booking?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
-  const isEventsEnabled = config.events?.enabled === true;
-  const isSubscriptionsEnabled =
-    config.subscriptions?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true';
-  const isTokenSaleEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true';
-  const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
-  const isGovernanceEnabled = config.governance?.enabled === true;
-  const isCitizenshipEnabled =
-    config.citizenship?.enabled === true &&
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true';
-  const isBlogEnabled =
-    config.blog?.enabled === true &&
-    process.env.NEXT_PUBLIC_FEATURE_BLOG === 'true';
+  const isBookingEnabled = isFeatureEnabled('booking', config);
+  const isEventsEnabled = isFeatureEnabled('events', config);
+  const isSubscriptionsEnabled = isFeatureEnabled('subscriptions', config);
+  const isTokenSaleEnabled = isFeatureEnabled('tokenSale', config);
+  const isWeb3Enabled = isFeatureEnabled('web3Wallet', config);
+  const isGovernanceEnabled = isFeatureEnabled('governance', config);
+  const isCitizenshipEnabled = isFeatureEnabled('citizenship', config);
+  const isBlogEnabled = isFeatureEnabled('blog', config);
   const isFaqEnabled = Boolean(config?.FAQS_GOOGLE_SHEET_ID);
 
   return (

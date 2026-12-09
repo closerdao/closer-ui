@@ -14,6 +14,7 @@ import { usePageMenuSections } from '../hooks/usePageMenuSections';
 import useRBAC from '../hooks/useRBAC';
 import { getCurrentUnitPrice } from '../utils/bondingCurve';
 import { getReserveTokenDisplay } from '../utils/config.utils';
+import { isFeatureEnabled } from '../utils/featureRegistry';
 import { fetchMenuPages, toNavigationSections } from '../utils/pageMenu';
 import ReportABug from './ReportABug';
 import NavLink from './ui/NavLink';
@@ -147,7 +148,7 @@ const GuestMenu = () => {
             {
               label: t('menu_token_economics'),
               url: '/token',
-              enabled: process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true',
+              enabled: isFeatureEnabled('tokenSale', configCached),
             },
           ],
         },
@@ -232,7 +233,7 @@ const GuestMenu = () => {
           {
             label: t('navigation_subscriptions'),
             url: '/subscriptions',
-            enabled: process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true',
+            enabled: isFeatureEnabled('web3Wallet', configCached),
             rbacPage: 'Subscriptions',
           },
         ],
@@ -319,7 +320,7 @@ const GuestMenu = () => {
           {
             label: t('navigation_buy_tokens'),
             url: '/token',
-            enabled: process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true',
+            enabled: isFeatureEnabled('tokenSale', configCached),
             rbacPage: 'Token',
           },
           {
@@ -404,32 +405,19 @@ const GuestMenu = () => {
   }, []);
 
   useEffect(() => {
-    const volunteerConfig = configCached.volunteering;
-    const bookingConfig = configCached.booking;
-    const governanceConfig = configCached.governance;
-    const learningHubConfig = configCached.learningHub;
-    const blogConfig = configCached.blog;
-    const citizenshipConfig = configCached.citizenship;
     const generalConfig = configCached.general;
 
-    const isVolunteeringEnabled =
-      volunteerConfig?.enabled === true &&
-      process.env.NEXT_PUBLIC_FEATURE_VOLUNTEERING === 'true';
-    const isBookingEnabled =
-      bookingConfig?.enabled === true &&
-      process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
-    const isGovernanceEnabled = governanceConfig?.enabled === true;
-    const isLearningHubEnabled =
-      learningHubConfig?.enabled === true &&
-      process.env.NEXT_PUBLIC_FEATURE_COURSES === 'true';
-    const isBlogEnabled =
-      blogConfig?.enabled === true &&
-      process.env.NEXT_PUBLIC_FEATURE_BLOG === 'true';
-    const isCitizenshipEnabled =
-      citizenshipConfig?.enabled === true &&
-      process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true';
+    const isVolunteeringEnabled = isFeatureEnabled(
+      'volunteering',
+      configCached,
+    );
+    const isBookingEnabled = isFeatureEnabled('booking', configCached);
+    const isGovernanceEnabled = isFeatureEnabled('governance', configCached);
+    const isLearningHubEnabled = isFeatureEnabled('learningHub', configCached);
+    const isBlogEnabled = isFeatureEnabled('blog', configCached);
+    const isCitizenshipEnabled = isFeatureEnabled('citizenship', configCached);
     const isFaqEnabled = Boolean(generalConfig?.faqsGoogleSheetId);
-    const isCohousingEnabled = configCached.cohousing?.enabled === true;
+    const isCohousingEnabled = isFeatureEnabled('cohousing', configCached);
 
     // Pages flagged with `showInMenu` define the menu. The hand-written
     // sections below are the fallback for sites that have not set any yet.
@@ -455,7 +443,7 @@ const GuestMenu = () => {
   useEffect(() => {
     if (
       APP_NAME?.toLowerCase() === 'tdf' &&
-      process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true'
+      isFeatureEnabled('tokenSale', configCached)
     ) {
       setIsLoadingTokenData(true);
       (async () => {
@@ -540,8 +528,8 @@ const GuestMenu = () => {
 
         {/* TDF Token Sale Widget */}
         {APP_NAME?.toLowerCase() === 'tdf' &&
-          process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true' &&
-          process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true' && (
+          isFeatureEnabled('web3Wallet', configCached) &&
+          isFeatureEnabled('tokenSale', configCached) && (
             <div className="mt-3 mb-2 rounded-lg border border-gray-200 bg-white overflow-hidden">
               <div className="p-3 bg-gradient-to-br from-accent/5 to-accent-light/5">
                 <div className="flex items-center justify-between mb-2">
