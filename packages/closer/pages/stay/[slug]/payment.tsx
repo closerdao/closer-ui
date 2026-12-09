@@ -89,7 +89,6 @@ interface Props {
   bookingSettings: BookingSettings | null;
   generalConfig: GeneralConfig | null;
   error?: string;
-  messages?: any;
 }
 
 function StayPaymentInner({

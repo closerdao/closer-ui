@@ -50,7 +50,7 @@ const CreateVillagePage = () => {
   // `VillageForm` reads `initial` once, at mount, so the form must not render
   // until the application (and the lead) has been fetched.
   const [isLoadingApplication, setIsLoadingApplication] = useState(
-    Boolean(queryApplicationId || leadIdParam),
+    !router.isReady || Boolean(queryApplicationId || leadIdParam),
   );
   const [applicationError, setApplicationError] = useState<string | null>(null);
 
@@ -59,6 +59,7 @@ const CreateVillagePage = () => {
   }, [startsAsDraft]);
 
   useEffect(() => {
+    if (!router.isReady) return;
     if (!queryApplicationId && !leadIdParam) {
       setIsLoadingApplication(false);
       return;
@@ -104,7 +105,7 @@ const CreateVillagePage = () => {
     return () => {
       isCurrent = false;
     };
-  }, [queryApplicationId, leadIdParam, t]);
+  }, [router.isReady, queryApplicationId, leadIdParam, t]);
 
   const isReviewer = canReviewVillage(user?.roles);
   const canCreate = isAuthenticated && (Boolean(user?.affiliate) || isReviewer);

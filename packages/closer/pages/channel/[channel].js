@@ -1,5 +1,3 @@
-import { loadLocaleData } from '../../utils/locale.helpers';
-
 const ChannelPage = () => null;
 
 ChannelPage.getInitialProps = async (context) => {
@@ -15,17 +13,7 @@ ChannelPage.getInitialProps = async (context) => {
     window.location.href = destination;
   }
 
-  let messages = null;
-  try {
-    messages = await loadLocaleData(
-      context?.locale,
-      process.env.NEXT_PUBLIC_APP_NAME,
-    );
-  } catch (err) {
-    // noop
-  }
-
-  return { messages };
+  return {};
 };
 
 export default ChannelPage;

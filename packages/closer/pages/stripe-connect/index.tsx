@@ -5,12 +5,10 @@ import { useEffect, useState } from 'react';
 
 import StripeConnectPrompt from '../../components/StripeConnectPrompt';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { STRIPE_CONNECT_CLIENT_ID } from '../../constants/shared.constants';
 import { useAuth } from '../../contexts/auth';
-import { loadLocaleData } from '../../utils/locale.helpers';
 import {
   firstQueryValue,
   resolveStripeConnectReturnTo,
@@ -28,6 +26,7 @@ const StripeConnectPage = ({ redirectUri }: Props) => {
   const [authorizeHref, setAuthorizeHref] = useState('');
 
   useEffect(() => {
+    if (!router.isReady) return;
     let cancelled = false;
 
     const prepare = async () => {
@@ -65,7 +64,7 @@ const StripeConnectPage = ({ redirectUri }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [redirectUri, router.query.returnTo]);
+  }, [redirectUri, router.isReady, router.query.returnTo]);
 
   if (!user || !user.roles?.includes('admin')) {
     return <PageNotFound error="User may not access" />;
@@ -79,14 +78,6 @@ const StripeConnectPage = ({ redirectUri }: Props) => {
       <StripeConnectPrompt authorizeHref={authorizeHref} />
     </>
   );
-};
-
-StripeConnectPage.getInitialProps = async (context: NextPageContext) => {
-  const messages = await loadLocaleData(
-    context?.locale,
-    process.env.NEXT_PUBLIC_APP_NAME,
-  );
-  return { messages };
 };
 
 export default StripeConnectPage;
