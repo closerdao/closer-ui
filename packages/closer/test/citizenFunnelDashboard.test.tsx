@@ -229,7 +229,7 @@ describe('CitizensFunnelPage', () => {
     expect(screen.getByText('KYC')).toBeInTheDocument();
     expect(screen.getByText('Wanderer')).toBeInTheDocument();
     expect(screen.getByText('pending-payment')).toBeInTheDocument();
-    expect(screen.getByText('20 TDF')).toBeInTheDocument();
+    expect(screen.getByText('20 $TDF')).toBeInTheDocument();
     expect(screen.getByText('€1500')).toBeInTheDocument();
     expect(screen.getByText(/0x1111/)).toBeInTheDocument();
     expect(screen.getByText('+12 financed')).toBeInTheDocument();

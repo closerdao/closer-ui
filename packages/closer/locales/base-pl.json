@@ -277,6 +277,7 @@
   "navigation_residence": "Residency",
   "navigation_subscriptions": "Subscriptions",
   "navigation_financed_tokens": "My financed tokens",
+  "navigation_learn_about_token": "Learn about the token",
   "member_menu_financed_widget_title": "Financed tokens",
   "member_menu_financed_status_deposit": "Deposit due",
   "member_menu_financed_status_overdue": "Payment overdue (due {date})",
@@ -1129,6 +1130,7 @@
   "token_sale_referral_code_title": "Your referral code",
   "token_sale_invite_buttons_copy_code": "Copy code",
   "token_sale_token_symbol": "Token",
+  "home_token_name": "Community token",
   "token_sale_source_token": "{reserveToken}",
   "token_sale_public_sale_announcement": "Sprzedaż tokenów",
   "token_sale_public_sale_heading": "Publiczna sprzedaż tokenów",
@@ -2894,5 +2896,6 @@
   "stay_create_token_stake_past_nights_unpayable": "Tych nocy nie można już opłacić tokenami. Są teraz należne w walucie fiat po zarezerwowanej cenie.",
   "friends_booking_mode_title": "Rezerwacja dla znajomych",
   "friends_booking_mode_description": "Rezerwujesz zakwaterowanie dla swoich znajomych",
-  "friends_booking_mode_for": "Rezerwacja dla: {emails}"
+  "friends_booking_mode_for": "Rezerwacja dla: {emails}",
+  "quests_editor_source_label_placeholder": "{token} bought during the quest"
 }

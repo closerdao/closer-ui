@@ -17,6 +17,7 @@ import {
   getQuestStatusOptions,
   getQuestTriggerEvent,
 } from '../../constants/quests.constants';
+import { useTokenSymbol } from '../../hooks/useTokenSymbol';
 import type { Event } from '../../types';
 import type { Quest, QuestAward, QuestStatus } from '../../types/quest';
 import { parseMessageFromError } from '../../utils/common';
@@ -105,6 +106,7 @@ const QuestEditor = ({
   fiatCurrency,
 }: Props) => {
   const t = useTranslations();
+  const tokenSymbol = useTokenSymbol();
   const router = useRouter();
   const isNew = !quest;
 
@@ -790,7 +792,12 @@ const QuestEditor = ({
                         label={t('quests_editor_source_label')}
                         type="text"
                         required
-                        placeholder="$TDF bought during the quest"
+                        placeholder={t(
+                          'quests_editor_source_label_placeholder',
+                          {
+                            token: tokenSymbol,
+                          },
+                        )}
                         isSecondary
                         error={errorFor(`${base}.label`)}
                       />

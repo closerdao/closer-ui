@@ -52,29 +52,6 @@ const isUserRejectedWalletError = (
   return false;
 };
 
-export function formatStakeBookingErrorEnglish(err: unknown): string {
-  const m =
-    err && typeof err === 'object' && err !== null && 'message' in err
-      ? String((err as { message: unknown }).message)
-      : '';
-  if (m.startsWith(ACCOMMODATION_YEAR_NOT_ACTIVE_PREFIX)) {
-    const year = m.slice(ACCOMMODATION_YEAR_NOT_ACTIVE_PREFIX.length);
-    return `Token booking is not enabled on-chain for calendar year ${year}. An admin may need to enable accommodation bookings for that year in the DAO contract.`;
-  }
-  if (m.startsWith(BOOK_ACCOMMODATION_TX_REVERTED_PREFIX)) {
-    return 'The on-chain stake transaction was mined but reverted. No tokens were locked for these nights. Check the transaction in your wallet’s block explorer, or confirm allowance, balance, and that token booking is enabled for this year.';
-  }
-  if (m.startsWith(BOOK_ACCOMMODATION_EXISTING_CONFLICT_PREFIX)) {
-    return 'This wallet already has tokens locked for some of these nights, and the contract allows one lock per night, so staking again will not work. Pay accommodation for this stay in fiat instead, or contact support if that lock is not yours.';
-  }
-  const laterYearConflict = parseLaterYearStakeConflictError(m);
-  if (laterYearConflict) {
-    const amount = formatTokensFromWei(laterYearConflict.laterYearStakeWei);
-    return `You already have ${amount} $TDF locked on-chain for nights after ${laterYearConflict.bookingYear}. The booking contract cannot stake ${laterYearConflict.bookingYear} nights while a larger amount is locked for a later year. Cancel those later bookings first, then stake these nights again.`;
-  }
-  return parseMessageFromError(err);
-}
-
 export function formatStakeBookingErrorForUi(
   err: unknown,
   t: StakeBookingErrorTranslator,

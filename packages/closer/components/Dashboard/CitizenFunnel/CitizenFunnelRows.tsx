@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { useTokenSymbol } from '../../../hooks/useTokenSymbol';
 import {
   CITIZEN_APPLICATION_STAGES,
   CitizenApplicationStage,
@@ -318,12 +319,13 @@ export const FunnelSignalPills = ({
   signals: CitizenFunnelUserSignals;
 }) => {
   const t = useTranslations();
+  const tokenSymbol = useTokenSymbol();
   const pills: ReactNode[] = [];
 
   if (signals.tokenBalance > 0) {
     pills.push(
       <StatPill key="tdf" tone="purple" title={t('manage_users_token_balance')}>
-        {round(signals.tokenBalance)} $TDF
+        {round(signals.tokenBalance)} {tokenSymbol}
       </StatPill>,
     );
   }
@@ -502,6 +504,7 @@ export const CitizenFunnelApplicationRow = ({
   config: ResolvedCitizenshipFunnelConfig;
 }) => {
   const t = useTranslations();
+  const tokenSymbol = useTokenSymbol();
   const nights = signals.totalNights ?? 0;
   const tokens = signals.tokenBalance + signals.financedTokens;
   const stage = deriveApplicationStage(signals, config);
@@ -553,7 +556,7 @@ export const CitizenFunnelApplicationRow = ({
                 {t('manage_users_citizenship_tokens_financed')}
               </dt>
               <dd className="m-0 text-gray-700">
-                {signals.citizenshipTokensToFinance} TDF
+                {signals.citizenshipTokensToFinance} {tokenSymbol}
               </dd>
             </div>
           )}

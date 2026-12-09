@@ -6,7 +6,6 @@ import {
 } from '../laterYearStakeConflict.helpers';
 import {
   BOOK_ACCOMMODATION_EXISTING_CONFLICT_PREFIX,
-  formatStakeBookingErrorEnglish,
   formatStakeBookingErrorForUi,
   formatStakeCheckErrorForUi,
   isExistingStakeConflictError,
@@ -35,13 +34,6 @@ describe('later-year stake conflict messaging', () => {
     );
   });
 
-  it('renders an English explanation naming the amount and the remedy', () => {
-    const message = formatStakeBookingErrorEnglish(conflictError());
-    expect(message).toContain('2.60 $TDF');
-    expect(message).toContain('2026');
-    expect(message).toContain('Cancel those later bookings first');
-  });
-
   it('still maps a plain balance revert to the insufficient balance key', () => {
     const err = new Error(
       'execution reverted: ERC20: transfer amount exceeds balance',
@@ -61,9 +53,6 @@ describe('later-year stake conflict messaging', () => {
     const error = new Error(BOOK_ACCOMMODATION_EXISTING_CONFLICT_PREFIX);
     expect(formatStakeBookingErrorForUi(error, t)).toBe(
       'stay_create_token_stake_existing_conflict',
-    );
-    expect(formatStakeBookingErrorEnglish(error)).toContain(
-      'Pay accommodation for this stay in fiat instead',
     );
   });
 
