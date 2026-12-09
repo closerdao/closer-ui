@@ -2,13 +2,22 @@ import Link from 'next/link';
 
 import React from 'react';
 
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslations } from 'next-intl';
 
+import type { Event } from '../types/event';
 import { POSTHOG_NO_CAPTURE_CLASS } from '../utils/posthog';
 import ProfilePhoto from './ProfilePhoto';
 
-const TicketCounter = ({ count }) => (
+interface Props {
+  event: Pick<Event, 'ticketOptions'>;
+  start?: Dayjs | '' | null;
+  attendees: string[];
+  platform: Record<string, any>;
+  ticketsCount: number;
+}
+
+const TicketCounter = ({ count }: { count: number }) => (
   <div className="z-10 w-7 h-7 inline-flex justify-center items-center text-center rounded-full overflow-hidden bg-black text-white text-xs">
     +{Math.min(count, 99)}
   </div>
@@ -20,7 +29,7 @@ const EventAttendees = ({
   attendees,
   platform,
   ticketsCount,
-}) => {
+}: Props) => {
   const t = useTranslations();
 
   const MAX_PREVIEW_ATTENDEES = 6;
@@ -55,7 +64,7 @@ const EventAttendees = ({
                   href="/members/[slug]"
                   className="from user-preview z-10"
                 >
-                  <ProfilePhoto size="8" user={attendee.toJS()} />
+                  <ProfilePhoto size="8" user={attendee.toJS()} stack={false} />
                 </Link>
               );
             })}
@@ -78,7 +87,11 @@ const EventAttendees = ({
                   className={`from user-preview ${POSTHOG_NO_CAPTURE_CLASS}`}
                   data-ph-mask
                 >
-                  <ProfilePhoto size="sm" user={attendee.toJS()} />
+                  <ProfilePhoto
+                    size="sm"
+                    user={attendee.toJS()}
+                    stack={false}
+                  />
                   <span className="name text-sm">
                     {attendee.get('screenname')}
                   </span>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
@@ -6,11 +6,19 @@ import { REFERRAL_ID_LOCAL_STORAGE_KEY } from '../constants';
 import { createApplication } from '../utils/applications';
 import Heading from './ui/Heading';
 
+interface ApplicationDraft {
+  name: string;
+  phone: string;
+  email: string;
+  fields: Record<string, unknown>;
+  source: string | false;
+}
+
 const ApplicationForm = () => {
   const t = useTranslations();
 
   const [submitted, setSubmitted] = useState(false);
-  const [application, setApplication] = useState({
+  const [application, setApplication] = useState<ApplicationDraft>({
     name: '',
     phone: '',
     email: '',
@@ -18,7 +26,7 @@ const ApplicationForm = () => {
     source: typeof window !== 'undefined' && window.location.href,
   });
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!application.email || !application.phone) {
       alert('Please enter an email & phone.');
@@ -36,7 +44,7 @@ const ApplicationForm = () => {
     }
   };
 
-  const updateApplication = (update) =>
+  const updateApplication = (update: Partial<ApplicationDraft>) =>
     setApplication((prevApplication) => ({ ...prevApplication, ...update }));
 
   return (

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 
 import dayjs from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
+import type { Map as ImmutableMap } from 'immutable';
 import { ExternalLink, StickyNote } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { BOOKINGS_PER_PAGE, MAX_LISTINGS_TO_FETCH } from '../constants';
 import { useAuth } from '../contexts/auth';
+import type { User } from '../contexts/auth/types';
 import { usePlatform } from '../contexts/platform';
 import { useDebounce } from '../hooks/useDebounce';
 import { useHostNotes } from '../hooks/useHostNotes';
@@ -42,7 +44,43 @@ const MAX_USERS_TO_FETCH = 2000;
 
 const allListingsFilter = { where: {}, limit: MAX_LISTINGS_TO_FETCH };
 
-const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
+type StoreRecord = ImmutableMap<string, any>;
+
+interface CurrentBookingRow {
+  _id: string;
+  start: number;
+  end: number;
+  adults: number;
+  children: number;
+  infants: number;
+  listingName: string;
+  userId?: string;
+  guestName?: string;
+  guestEmail?: string;
+  guests: string[];
+  // The row never copies paidBy, so this is always undefined.
+  paidBy?: undefined;
+  doesNeedPickup: boolean;
+  doesNeedSeparateBeds: boolean;
+  status: string;
+  checkedIn: string | null;
+  checkedOut: string | null;
+  eventId?: string;
+  volunteerId?: string;
+  duration: number;
+  isHourly: boolean;
+  totalAmount?: { val?: number; cur?: string } | null;
+  totalCurrency: string;
+  message: string;
+}
+
+interface Props {
+  leftAfter: Date;
+  arriveBefore: Date;
+  bookingConfig?: { pickUpEnabled?: boolean } | null;
+}
+
+const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
   const t = useTranslations();
 
   const { platform } = usePlatform();
@@ -52,8 +90,10 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
   const [isHerePage, setIsHerePage] = useState(1);
   const [willArrivePage, setWillArrivePage] = useState(1);
   const [justLeftPage, setJustLeftPage] = useState(1);
-  const [loadingBookings, setLoadingBookings] = useState({});
-  const [users, setUsers] = useState(null);
+  const [loadingBookings, setLoadingBookings] = useState<
+    Record<string, boolean>
+  >({});
+  const [users, setUsers] = useState<User[] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearchTerm = useDebounce(searchTerm.trim(), 300);
   const filter = {
@@ -70,13 +110,13 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
   const eventIds =
     bookings &&
     bookings
-      .map((b) => b.get('eventId'))
+      .map((b: StoreRecord) => b.get('eventId'))
       .filter(Boolean)
       .toJS();
   const volunteerIds =
     bookings &&
     bookings
-      .map((b) => b.get('volunteerId'))
+      .map((b: StoreRecord) => b.get('volunteerId'))
       .filter(Boolean)
       .toJS();
 
@@ -84,10 +124,10 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
 
   const error = bookings && bookings.get('error');
 
-  const booked =
+  const booked: CurrentBookingRow[] =
     bookings && bookings.size > 0
       ? bookings
-          .map((b) => {
+          .map((b: StoreRecord): CurrentBookingRow => {
             const adults = b.get('adults') ?? 0;
             const children = b.get('children') ?? 0;
             const infants = b.get('infants') ?? 0;
@@ -104,9 +144,9 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
 
             const listingId = b.get('listing');
             const listing = listings?.find(
-              (listing) => listing.get('_id') === listingId,
+              (listing: StoreRecord) => listing.get('_id') === listingId,
             );
-            const isHourly = listing?.get('priceDuration') === 'hour' ?? false;
+            const isHourly = listing?.get('priceDuration') === 'hour';
             const listingName = listing?.get('name') || t('no_listing_type');
 
             const userId = b.get('createdBy');
@@ -186,7 +226,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
     matchesBookingSearchTerm(b, debouncedSearchTerm),
   );
 
-  const current = new Date();
+  const current = Date.now();
   const justLeft = searched.filter((b) => b.end < current);
   const isHere = searched.filter((b) => b.end >= current && b.start <= current);
   const willArrive = searched.filter((b) => b.start > current);
@@ -200,18 +240,24 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
 
       const bookingResultObj = bookingsResult?.results?.toJS();
 
-      const userIds = new Set();
+      const userIds = new Set<string>();
       if (bookingResultObj) {
-        bookingResultObj.forEach((booking) => {
-          const createdBy = booking.createdBy;
-          const paidBy = booking.paidBy;
-          if (createdBy) userIds.add(createdBy);
-          if (paidBy) userIds.add(paidBy);
-          const guests = booking.guests || [];
-          guests.forEach((id) => {
-            if (id) userIds.add(id);
-          });
-        });
+        bookingResultObj.forEach(
+          (booking: {
+            createdBy?: string;
+            paidBy?: string;
+            guests?: string[];
+          }) => {
+            const createdBy = booking.createdBy;
+            const paidBy = booking.paidBy;
+            if (createdBy) userIds.add(createdBy);
+            if (paidBy) userIds.add(paidBy);
+            const guests = booking.guests || [];
+            guests.forEach((id) => {
+              if (id) userIds.add(id);
+            });
+          },
+        );
       }
 
       // Create user filter for specific users
@@ -255,12 +301,12 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
     setJustLeftPage(1);
   }, [debouncedSearchTerm]);
 
-  const formatDate = (date) => {
+  const formatDate = (date: number) => {
     return dayjs(date).format('DD/MM/YYYY');
   };
 
-  const getStatusBadge = (status) => {
-    const statusColors = {
+  const getStatusBadge = (status: string) => {
+    const statusColors: Record<string, string> = {
       paid: 'bg-green-100 text-green-800',
       'checked-in': 'bg-blue-100 text-blue-800',
       'checked-out': 'bg-gray-100 text-gray-800',
@@ -279,7 +325,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
     );
   };
 
-  const checkInBooking = async (bookingId) => {
+  const checkInBooking = async (bookingId: string) => {
     try {
       setLoadingBookings((prev) => ({ ...prev, [bookingId]: true }));
       await platform.bookings.checkIn(bookingId);
@@ -290,7 +336,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
     }
   };
 
-  const checkOutBooking = async (bookingId) => {
+  const checkOutBooking = async (bookingId: string) => {
     try {
       setLoadingBookings((prev) => ({ ...prev, [bookingId]: true }));
       await platform.bookings.checkOut(bookingId);
@@ -301,7 +347,11 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
     }
   };
 
-  const renderBookingsTable = (bookings, title, count) => (
+  const renderBookingsTable = (
+    bookings: CurrentBookingRow[],
+    title: string,
+    count: number,
+  ) => (
     <div className="mb-8">
       <Heading level={2} className="border-b pb-4 mb-4">
         {count} {title}
@@ -358,7 +408,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
                   .map((guestId) =>
                     users?.find((listed) => listed._id.toString() === guestId),
                   )
-                  .filter(Boolean)
+                  .filter((guest): guest is User => Boolean(guest))
                   .map((guest) => ({
                     name: guest.screenname || t('current_booking_unknown_user'),
                     id: guest._id,
@@ -661,7 +711,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
 
           <div className="my-6">
             <Pagination
-              loadPage={(page) => setIsHerePage(page)}
+              loadPage={(page: number) => setIsHerePage(page)}
               page={isHerePage}
               limit={BOOKINGS_PER_PAGE}
               total={isHere.length}
@@ -679,7 +729,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
 
           <div className="my-6">
             <Pagination
-              loadPage={(page) => setWillArrivePage(page)}
+              loadPage={(page: number) => setWillArrivePage(page)}
               page={willArrivePage}
               limit={BOOKINGS_PER_PAGE}
               total={willArrive.length}
@@ -697,7 +747,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }) => {
 
           <div className="my-6">
             <Pagination
-              loadPage={(page) => setJustLeftPage(page)}
+              loadPage={(page: number) => setJustLeftPage(page)}
               page={justLeftPage}
               limit={BOOKINGS_PER_PAGE}
               total={justLeft.length}

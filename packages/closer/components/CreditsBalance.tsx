@@ -8,13 +8,18 @@ import { twMerge } from 'tailwind-merge';
 import { useAuth } from '../contexts/auth';
 import { usePlatform } from '../contexts/platform';
 
-const CreditsBalance = ({ isDemo, className = '' }) => {
+interface Props {
+  isDemo?: boolean;
+  className?: string;
+}
+
+const CreditsBalance = ({ isDemo, className = '' }: Props) => {
   const t = useTranslations();
 
   const { platform } = usePlatform();
 
   const { isAuthenticated } = useAuth();
-  const [error, setErrors] = useState(false);
+  const [error, setErrors] = useState<string | false>(false);
   const creditsBalance = platform.credits.findBalance('credits');
 
   const loadData = async () => {
@@ -23,7 +28,7 @@ const CreditsBalance = ({ isDemo, className = '' }) => {
       setErrors(false);
     } catch (err) {
       console.log('Load error', err);
-      setErrors(err.message);
+      setErrors((err as Error).message);
     }
   };
 
