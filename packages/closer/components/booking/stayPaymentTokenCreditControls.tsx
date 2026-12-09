@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { MIN_CELO_FOR_GAS } from '../../constants';
 import { useAuth } from '../../contexts/auth';
-import { WalletDispatch, WalletState } from '../../contexts/wallet';
+import { WalletState } from '../../contexts/wallet';
 import { useBookingSmartContract } from '../../hooks/useBookingSmartContract';
 import { useConfig } from '../../hooks/useConfig';
 import { useStakeConflict } from '../../hooks/useStakeConflict';
@@ -41,6 +41,7 @@ import {
   tokenBalanceToRequestedWei,
 } from '../../utils/stays.api';
 import Modal from '../Modal';
+import WalletConnectionStatus from '../WalletConnectionStatus';
 import { ErrorMessage, Information } from '../ui';
 import Button from '../ui/Button';
 import Heading from '../ui/Heading';
@@ -75,7 +76,6 @@ export function StayPaymentTokenCreditControls({
     useStayCreditsEligibility(stay);
   const { BLOCKCHAIN_DAO_TOKEN, BLOCKCHAIN_EXPLORER_URL } = useConfig() || {};
   const {
-    isWalletConnected,
     isWalletReady,
     account,
     library,
@@ -83,7 +83,6 @@ export function StayPaymentTokenCreditControls({
     balanceCeloAvailable,
     balanceNativeAvailable,
   } = useContext(WalletState);
-  const { connectWallet } = useContext(WalletDispatch);
 
   const [isStakeModalOpen, setIsStakeModalOpen] = useState(false);
   const [isVerifyingStake, setIsVerifyingStake] = useState(false);
@@ -247,7 +246,7 @@ export function StayPaymentTokenCreditControls({
     if (!showTokenCreditPaymentOptions) return;
     if (!canChangePaymentMethod) return;
     if (isSameDayTokenBooking) return;
-    if (!isWalletConnected || tokenAmountToApply <= 0) return;
+    if (!isWalletReady || tokenAmountToApply <= 0) return;
     if (isCreditsModalOpen) return;
     setBannerError(null);
 
@@ -283,7 +282,7 @@ export function StayPaymentTokenCreditControls({
   const handleResumeTokenStake = () => {
     if (!showTokenCreditPaymentOptions) return;
     if (isSameDayTokenBooking) return;
-    if (!isWalletConnected || tokensOwed <= 0) return;
+    if (!isWalletReady || tokensOwed <= 0) return;
     setBannerError(null);
     const nextStakePlan = buildStakePlan(stay);
     if (!nextStakePlan) {
@@ -307,10 +306,7 @@ export function StayPaymentTokenCreditControls({
 
   const handleStakeTokens = async () => {
     if (!stakePlan) return;
-    if (!isWalletConnected || !isWalletReady) {
-      setStakeModalError(t('bookings_using_crypto_connect_wallet'));
-      return;
-    }
+    if (!isWalletReady) return;
     if (isLowCeloForStake) {
       setStakeModalError(t('insufficient_celo_for_gas'));
       return;
@@ -637,7 +633,7 @@ export function StayPaymentTokenCreditControls({
             <>
               {isWeb3Enabled && tokenAccommodationVal > 0 && (
                 <>
-                  {isWalletConnected ? (
+                  {isWalletReady ? (
                     <div
                       title={
                         isSameDayTokenBooking
@@ -667,13 +663,7 @@ export function StayPaymentTokenCreditControls({
                       </Button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => connectWallet?.()}
-                      className="text-sm text-accent underline text-left"
-                    >
-                      {t('stay_create_connect_wallet_link')}
-                    </button>
+                    <WalletConnectionStatus />
                   )}
                 </>
               )}
@@ -724,7 +714,7 @@ export function StayPaymentTokenCreditControls({
           ) : (
             needsTokenStakeCompletion && (
               <>
-                {isWalletConnected ? (
+                {isWalletReady ? (
                   <div
                     title={
                       isSameDayTokenBooking
@@ -748,13 +738,7 @@ export function StayPaymentTokenCreditControls({
                     </Button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => connectWallet?.()}
-                    className="text-sm text-accent underline text-left"
-                  >
-                    {t('stay_create_connect_wallet_link')}
-                  </button>
+                  <WalletConnectionStatus />
                 )}
               </>
             )
@@ -865,6 +849,7 @@ export function StayPaymentTokenCreditControls({
               <p className="font-semibold text-gray-900 mb-2">
                 {t('wallet_connected_title')}
               </p>
+              <WalletConnectionStatus />
               <p className="text-gray-700">
                 {tokenExplorerUrl ? (
                   <a
@@ -932,6 +917,7 @@ export function StayPaymentTokenCreditControls({
                 isFullWidth={false}
                 onClick={() => void handleStakeTokens()}
                 isEnabled={
+                  isWalletReady &&
                   !hasStakeConflict &&
                   !isLowCeloForStake &&
                   !isStaking &&

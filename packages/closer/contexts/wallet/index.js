@@ -17,6 +17,7 @@ const defaultDispatch = {
 
 const defaultState = {
   isWalletConnected: false,
+  isConnecting: false,
   isWalletReady: false,
   isCorrectNetwork: false,
   hasSameConnectedAccount: false,

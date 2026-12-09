@@ -57,6 +57,8 @@ const WalletProviderInner = ({ children }) => {
   const { user, refetchUser } = useAuth();
 
   const [error, setError] = useState(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const pendingConnectsRef = useRef(0);
 
   const connectResolveRef = useRef(null);
   const connectFinalizeRef = useRef(null);
@@ -378,7 +380,7 @@ const WalletProviderInner = ({ children }) => {
     }
   };
 
-  const connectWallet = useCallback(async () => {
+  const connectAndLink = useCallback(async () => {
     try {
       if (isConnected && address) {
         if (user && user._id && !user.walletAddress) {
@@ -475,6 +477,17 @@ const WalletProviderInner = ({ children }) => {
     }
   }, [isConnected, address, user, open, ensureTargetNetwork]);
 
+  const connectWallet = useCallback(async () => {
+    pendingConnectsRef.current += 1;
+    setIsConnecting(true);
+    try {
+      return await connectAndLink();
+    } finally {
+      pendingConnectsRef.current -= 1;
+      setIsConnecting(pendingConnectsRef.current > 0);
+    }
+  }, [connectAndLink]);
+
   const switchNetwork = useCallback(async () => {
     try {
       await ensureTargetNetwork();
@@ -488,6 +501,7 @@ const WalletProviderInner = ({ children }) => {
     <WalletStateContext.Provider
       value={{
         isWalletConnected,
+        isConnecting,
         isWalletReady,
         isCorrectNetwork,
         hasSameConnectedAccount,
