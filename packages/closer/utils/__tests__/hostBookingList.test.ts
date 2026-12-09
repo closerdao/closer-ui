@@ -59,6 +59,14 @@ describe('hostListInput', () => {
     expect(
       hostListInput(withFilters({ statuses: ['paid'] }), options).statuses,
     ).toEqual(['paid', 'checked-in', 'checked-out']);
+    expect(
+      hostListInput(withFilters({ statuses: ['tokens-staked'] }), options)
+        .statuses,
+    ).toEqual(['tokens-staked', 'checked-in', 'checked-out']);
+    expect(
+      hostListInput(withFilters({ statuses: ['credits-paid'] }), options)
+        .statuses,
+    ).toEqual(['credits-paid', 'checked-in', 'checked-out']);
   });
 
   it('sends no status clause once every status is picked', () => {

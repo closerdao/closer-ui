@@ -30,8 +30,9 @@ export const PRESENCE_OPTIONS = [
   'checked-out',
 ] as const satisfies readonly Presence[];
 
-// Paid bookings checked in before the stays flow carry these statuses instead of the dates.
+// Bookings checked in by the old flow have these statuses in place of a paid status.
 const LEGACY_PRESENCE_STATUSES = ['checked-in', 'checked-out'];
+const PAID_STATUSES = ['paid', 'tokens-staked', 'credits-paid'];
 
 // Calendar days as `YYYY-MM-DD`; `to` equals `from` for a single day.
 export interface DayRange {
@@ -161,7 +162,9 @@ export const hostListInput = (
 
   return {
     ...(!isEveryStatus(filters.statuses) && {
-      statuses: filters.statuses.includes('paid')
+      statuses: filters.statuses.some((status) =>
+        PAID_STATUSES.includes(status),
+      )
         ? [...filters.statuses, ...LEGACY_PRESENCE_STATUSES]
         : [...filters.statuses],
     }),
