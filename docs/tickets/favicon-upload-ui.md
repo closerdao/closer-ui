@@ -165,7 +165,7 @@ Two things differed from the plan above, both found while building:
 
 1. **`AppHead` is dead code** — nothing renders it, and each app's `_app.tsx`
    owns its `<Head>`. The icon links moved to `FaviconLinks`, mounted in all
-   seven apps that have an `_app.tsx` (`apps/foz` has none). `AppHead` was
+   five apps that have an `_app.tsx`. `AppHead` was
    updated too and now delegates, so it is correct if it is ever mounted.
 2. **`apps/closer` pointed its icon links at `/images/closer-logo-icon.png`,
    which does not exist** — the dev server returns 404 for it. Those two lines
