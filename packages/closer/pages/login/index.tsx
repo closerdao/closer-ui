@@ -25,7 +25,7 @@ import { useAuth } from '../../contexts/auth';
 import { useNewsletter } from '../../contexts/newsletter';
 import { WalletDispatch } from '../../contexts/wallet';
 import { walletLogin, walletNonce } from '../../utils/auth';
-import { getRedirectUrl } from '../../utils/auth.helpers';
+import { getRedirectUrl, getSignupRedirectUrl } from '../../utils/auth.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import {
   createTurnstileHandlers,
@@ -127,13 +127,7 @@ const Login = () => {
   ]);
 
   const redirectToSettings = () => {
-    if (source) {
-      router.push(
-        `${decodeURIComponent(back as string)}&source=${source}` || '/settings',
-      );
-      return;
-    }
-    router.push(back ? `${decodeURIComponent(back as string)}` : '/settings');
+    router.push(getSignupRedirectUrl(back, source));
   };
 
   useEffect(() => {

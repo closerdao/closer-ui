@@ -303,17 +303,17 @@ export const INTERACTION_IS_HUMAN_LOCAL_STORAGE_KEY =
 export const INTERACTION_IS_HUMAN_EVENT = 'closer-interaction-is-human';
 
 export const BOOKING_STATUS_OPTIONS = [
-  { label: 'Any', value: 'any' },
-  { label: 'Open', value: 'open' },
-  { label: 'Draft', value: 'draft' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Confirmed', value: 'confirmed' },
-  { label: 'Paid', value: 'paid' },
-  { label: 'Tokens-staked', value: 'tokens-staked' },
-  { label: 'Credits-paid', value: 'credits-paid' },
-  { label: 'Checked-in', value: 'checked-in' },
-  { label: 'Checked-out', value: 'checked-out' },
-  { label: 'Cancelled', value: 'cancelled' },
+  'any',
+  'open',
+  'draft',
+  'pending',
+  'confirmed',
+  'paid',
+  'tokens-staked',
+  'credits-paid',
+  'checked-in',
+  'checked-out',
+  'cancelled',
 ];
 
 // Hidden from the host bookings list until picked in the status filter.
@@ -575,7 +575,8 @@ export const STRIPE_CONNECT_CLIENT_ID =
 export const STRIPE_CONNECT_REDIRECT_URI =
   'https://procurement.closer.earth/stripe-connect/callback';
 
-export const STRIPE_CONNECT_OAUTH_STATE_COOKIE = 'stripe_connect_oauth_state';
+export const STRIPE_CONNECT_OAUTH_STATE_COOKIE =
+  '__Host-stripe_connect_oauth_state';
 export const STRIPE_CONNECT_OAUTH_RETURN_TO_COOKIE =
   'stripe_connect_oauth_return_to';
 

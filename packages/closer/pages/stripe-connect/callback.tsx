@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/auth';
 import { loadLocaleData } from '../../utils/locale.helpers';
 import { completeStripeConnect } from '../../utils/stripeConnect';
 import {
+  CLEAR_STRIPE_CONNECT_OAUTH_STATE_COOKIE,
   oauthStatesMatch,
   readStripeConnectOAuthStateFromCookieHeader,
   readStripeConnectReturnToFromCookieHeader,
@@ -144,6 +145,8 @@ StripeConnectCallbackPage.getInitialProps = async (
   const cookieState = readStripeConnectOAuthStateFromCookieHeader(
     context.req?.headers.cookie,
   );
+  // One use per nonce, whatever the outcome.
+  context.res?.setHeader('Set-Cookie', CLEAR_STRIPE_CONNECT_OAUTH_STATE_COOKIE);
   const stateValid =
     typeof queryState === 'string' &&
     cookieState !== null &&

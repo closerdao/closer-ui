@@ -13,19 +13,9 @@ const MAX_AGE_SEC = 600;
 type SuccessBody = { state: string };
 type ErrorBody = { error: string };
 
-const buildCookie = (name: string, value: string, isProd: boolean): string => {
-  const cookieSegments = [
-    `${name}=${encodeURIComponent(value)}`,
-    'Path=/',
-    `Max-Age=${MAX_AGE_SEC}`,
-    'HttpOnly',
-    'SameSite=Lax',
-  ];
-  if (isProd) {
-    cookieSegments.push('Secure');
-  }
-  return cookieSegments.join('; ');
-};
+// Secure in every env: browsers accept it on http://localhost, and the __Host- name needs it.
+const buildCookie = (name: string, value: string): string =>
+  `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${MAX_AGE_SEC}; HttpOnly; SameSite=Lax; Secure`;
 
 export const createStripeConnectOAuthStateHandler =
   ({ stateWithOrigin = false }: { stateWithOrigin?: boolean } = {}) =>
@@ -40,14 +30,13 @@ export const createStripeConnectOAuthStateHandler =
       return res.status(400).json({ error: 'Missing host' });
     }
     const state = stateWithOrigin ? `${nonce}.${origin}` : nonce;
-    const isProd = process.env.NODE_ENV === 'production';
     const returnTo = resolveStripeConnectReturnTo(
       typeof req.body?.returnTo === 'string' ? req.body.returnTo : undefined,
     );
 
     res.setHeader('Set-Cookie', [
-      buildCookie(STRIPE_CONNECT_OAUTH_STATE_COOKIE, state, isProd),
-      buildCookie(STRIPE_CONNECT_OAUTH_RETURN_TO_COOKIE, returnTo, isProd),
+      buildCookie(STRIPE_CONNECT_OAUTH_STATE_COOKIE, state),
+      buildCookie(STRIPE_CONNECT_OAUTH_RETURN_TO_COOKIE, returnTo),
     ]);
     return res.status(200).json({ state });
   };
