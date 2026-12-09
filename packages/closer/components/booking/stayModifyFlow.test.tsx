@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import dayjs from 'dayjs';
 
 import { renderWithNextIntl } from '../../test/utils';
 import type { PendingModification, Stay } from '../../types/stay';
@@ -505,6 +506,57 @@ describe('StayModifyFlow', () => {
       ),
     );
   });
+});
+
+describe('a change the host approved that owes credits', () => {
+  const deadline = '2099-01-02T14:30:00.000Z';
+  const approvedCreditsHold: PendingModification = {
+    ...extendHold,
+    status: 'pending-payment',
+    requiresHostApproval: true,
+    expiresAt: deadline,
+    quote: { ...extendHold.quote, fiatDelta: 0, creditsDelta: 3 },
+  };
+  const notice = /Your host approved this change/;
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('tells the guest the credits it needs and the deadline to confirm by', async () => {
+    mockedRead.mockResolvedValue(approvedCreditsHold);
+    renderFlow({ ...baseStay, pendingModification: approvedCreditsHold });
+
+    expect(await screen.findByText(notice)).toHaveTextContent(
+      `It costs 3 credits and your balance does not cover it. Confirm it by ${dayjs(deadline).format('LLL')}.`,
+    );
+    expect(screen.getByRole('link', { name: 'Get credits' })).toHaveAttribute(
+      'href',
+      '/settings/credits',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Confirm change' }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a card change', { ...approvedCreditsHold, quote: extendHold.quote }],
+    [
+      'a change still waiting for the host',
+      { ...approvedCreditsHold, status: 'pending-approval', expiresAt: null },
+    ],
+    [
+      'a credits change the guest started that needs no approval',
+      { ...approvedCreditsHold, requiresHostApproval: false },
+    ],
+  ] as [string, PendingModification][])(
+    'is not shown for %s',
+    async (_, hold) => {
+      mockedRead.mockResolvedValue(hold);
+      renderFlow({ ...baseStay, pendingModification: hold });
+
+      expect(await screen.findByText('Your change')).toBeInTheDocument();
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('an expired hold', () => {
