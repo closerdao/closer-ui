@@ -14,15 +14,12 @@ import { useTranslations } from 'next-intl';
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { BookingConfig } from '../../types/api';
+import { isFoodEnabled } from '../../utils/food';
 import { trpc } from '../../utils/trpc';
 import PageNotFound from '../not-found';
 
 // Survives client navigation, so a return visit paints the last list first.
 let lastFoodOptions: any;
-
-const isFoodEnabled = (bookingConfig?: { enabled?: unknown } | null) =>
-  Boolean(bookingConfig?.enabled) &&
-  process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 
 const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
   const t = useTranslations();
