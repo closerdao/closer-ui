@@ -32,6 +32,15 @@ export const readPendingStayTokenStake = (
   }
 };
 
+export const hasPendingStayTokenStake = (stayId: string): boolean => {
+  try {
+    if (typeof window === 'undefined') return false;
+    return window.sessionStorage.getItem(storageKey(stayId)) !== null;
+  } catch {
+    return false;
+  }
+};
+
 export const writePendingStayTokenStake = (
   stayId: string,
   transactionId: string,

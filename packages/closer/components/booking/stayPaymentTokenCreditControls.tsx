@@ -44,6 +44,7 @@ import Modal from '../Modal';
 import { ErrorMessage, Information } from '../ui';
 import Button from '../ui/Button';
 import Heading from '../ui/Heading';
+import { StayStakeStatusCheck } from './StayStakeStatusCheck';
 import { StayQuoteFiatDiscountPreview } from './stayQuoteFiatDiscountPreview';
 import { StayTokenStakeAmountSummary } from './stayTokenStakeAmountSummary';
 import { StayTokenStakeBatchProgress } from './stayTokenStakeBatchProgress';
@@ -625,6 +626,11 @@ export function StayPaymentTokenCreditControls({
       {!isStakeModalOpen && skippedStakeNightsNotice && (
         <Information className="mb-4">{skippedStakeNightsNotice}</Information>
       )}
+      <StayStakeStatusCheck
+        stay={stay}
+        disabled={isStakeModalOpen || isStaking || isVerifyingStake}
+        onChecked={onStaySynced}
+      />
       {showPaymentRow && (
         <div className="mt-5 flex flex-col gap-3">
           {!hasAlternativeAccommodationPayment ? (

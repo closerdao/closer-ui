@@ -76,6 +76,21 @@ describe('later-year stake conflict messaging', () => {
     expect(isExistingStakeConflictError(null)).toBe(false);
   });
 
+  it('names the nights the server found unstaked', () => {
+    const error = Object.assign(new Error('x'), {
+      response: { data: { error: 'Missing payments for 13/03-14/03' } },
+    });
+    expect(formatStakeBookingErrorForUi(error, t)).toBe(
+      'stay_stake_missing_nights|{"nights":"13/03-14/03"}',
+    );
+  });
+
+  it('maps a request that got no answer to its own message', () => {
+    expect(formatStakeBookingErrorForUi(new Error('Network Error'), t)).toBe(
+      'stay_stake_no_response',
+    );
+  });
+
   it('returns an empty string for a null error', () => {
     expect(formatStakeBookingErrorForUi(null, t)).toBe('');
   });

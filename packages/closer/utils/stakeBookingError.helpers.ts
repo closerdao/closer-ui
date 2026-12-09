@@ -115,6 +115,17 @@ export function formatStakeBookingErrorForUi(
     return t('stay_create_stake_error_user_rejected');
   }
 
+  const missingNights = /^Missing payments for (.+)$/.exec(raw.trim());
+  if (missingNights) {
+    return t('stay_stake_missing_nights', {
+      nights: sanitizeIntlPlaceholder(missingNights[1], 200),
+    });
+  }
+
+  if (raw === 'Network Error') {
+    return t('stay_stake_no_response');
+  }
+
   if (
     lower.includes('exceeds balance') ||
     lower.includes('transfer amount exceeds') ||
