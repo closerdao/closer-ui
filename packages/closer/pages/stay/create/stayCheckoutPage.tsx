@@ -91,6 +91,8 @@ import {
   getDefaultSelectedFoodOptionId,
   getFoodOption,
   getFoodOptionsForBookingContext,
+  getPropertyLocalDateTime,
+  isHourlyListing,
   userCanCreateTeamBooking,
 } from '../../../utils/booking.helpers';
 import { normalizeIsFriendsBooking } from '../../../utils/bookingUtils';
@@ -525,6 +527,7 @@ const StayCheckoutContent = ({
     BLOCKCHAIN_EXPLORER_URL,
     VISITORS_GUIDE,
     APP_NAME,
+    TIME_ZONE,
   } = useConfig() || {};
   // The crypto rail settles on whichever chain this build is pointed at, so the
   // copy names it rather than assuming mainnet.
@@ -741,9 +744,13 @@ const StayCheckoutContent = ({
    * as a discount on a room nobody is paying for, off a figure nobody staked.
    */
   const isResidencyStay = Boolean(currentStay.residencyAgreementId);
-  // Token staking and credits belong to the stay owner, not the paying friend.
+  const isHourly = Boolean(listing && isHourlyListing(listing));
+  // Token staking and credits belong to the stay owner, not the paying friend;
+  // an hourly stay is paid in money only.
   const showTokenCreditPaymentOptions =
-    !isFriend && canShowStayTokenCreditPaymentOptions(currentStay, isMember);
+    !isFriend &&
+    !isHourly &&
+    canShowStayTokenCreditPaymentOptions(currentStay, isMember);
   const isFree =
     !priceLock ||
     (priceLock.total.val === 0 &&
@@ -1012,7 +1019,10 @@ const StayCheckoutContent = ({
   const isFoodOptional = listing?.category === 'van';
 
   const showFoodSection =
-    !isFriend && !!bookingSettings?.foodOptionEnabled && !shouldSkipFood;
+    !isFriend &&
+    !isHourly &&
+    !!bookingSettings?.foodOptionEnabled &&
+    !shouldSkipFood;
 
   const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
   const showPaymentTabs = showStripeCardInput && isWeb3Enabled;
@@ -1678,6 +1688,8 @@ const StayCheckoutContent = ({
     if (!showFoodSection || shouldSkipFood) return;
     if (currentStay.status !== 'draft') return;
     if (!defaultFoodIdForDraftAutoSelect) return;
+    // Without the listing an hourly stay cannot be told apart, and gets no food.
+    if (currentStay.listing && !listing) return;
 
     const pool =
       selectableFoodOptions.length > 0 ? selectableFoodOptions : foodOptions;
@@ -1721,6 +1733,8 @@ const StayCheckoutContent = ({
     isFoodOptional,
     currentStay.status,
     currentStay._id,
+    currentStay.listing,
+    listing,
     currentStay.foodOption,
     currentStay.foodOptionId,
     defaultFoodIdForDraftAutoSelect,
@@ -2066,11 +2080,22 @@ const StayCheckoutContent = ({
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
                   <time dateTime={currentStay.start}>
-                    {dayjs(currentStay.start).format('MMM D, YYYY')}
+                    {isHourly
+                      ? String(
+                          getPropertyLocalDateTime(
+                            TIME_ZONE,
+                            currentStay.start,
+                          ),
+                        )
+                      : dayjs(currentStay.start).format('MMM D, YYYY')}
                   </time>{' '}
                   –{' '}
                   <time dateTime={currentStay.end}>
-                    {dayjs(currentStay.end).format('MMM D, YYYY')}
+                    {isHourly
+                      ? String(
+                          getPropertyLocalDateTime(TIME_ZONE, currentStay.end),
+                        )
+                      : dayjs(currentStay.end).format('MMM D, YYYY')}
                   </time>
                 </p>
                 <p className="text-sm text-gray-600">
@@ -2080,9 +2105,13 @@ const StayCheckoutContent = ({
                   })}
                 </p>
                 <p className="text-sm text-gray-600">
-                  {t('bookings_dates_nights_selected', {
-                    count: currentStay.duration,
-                  })}
+                  {isHourly
+                    ? t('stay_create_hours_summary', {
+                        count: currentStay.duration,
+                      })
+                    : t('bookings_dates_nights_selected', {
+                        count: currentStay.duration,
+                      })}
                 </p>
               </div>
             </div>

@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+
 import { CURRENCIES } from '../../constants';
 import { CloserCurrencies } from '../../types';
 import { PaymentType } from '../../types/booking';
@@ -9,9 +11,11 @@ import {
   getBookingAnswers,
   getBookingPaymentType,
   getBookingTokenCurrency,
+  getDateStringWithoutTimezone,
   getDisplayTotalFromComponents,
   getFiatTotal,
   getFoodTotal,
+  getLocalTimeAvailability,
   getPaymentDelta,
   getPaymentType,
   getResidualFiatAfterFullTokenStake,
@@ -1097,5 +1101,64 @@ describe('canSeeAllBookings', () => {
     expect(canSeeAllBookings({ roles: ['admin'] })).toBe(true);
     expect(canSeeAllBookings({ roles: ['member', 'steward'] })).toBe(false);
     expect(canSeeAllBookings(null)).toBe(false);
+  });
+});
+
+describe('getLocalTimeAvailability', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("labels hours on the booked day's offset, not today's", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2030-01-15T12:00:00Z'));
+    const slots = [
+      { hour: '08:00', isAvailable: true },
+      { hour: '09:00', isAvailable: false },
+    ];
+    expect(
+      getLocalTimeAvailability(slots, 'Europe/Lisbon', '2030-04-20'),
+    ).toEqual([
+      { hour: '09:00', isAvailable: true },
+      { hour: '10:00', isAvailable: false },
+    ]);
+  });
+
+  it('keeps working hours that cross UTC midnight in order', () => {
+    const slots = [
+      { hour: '23:00', isAvailable: true },
+      { hour: '00:00', isAvailable: true },
+    ];
+    expect(
+      getLocalTimeAvailability(slots, 'Australia/Brisbane', '2030-04-20'),
+    ).toEqual([
+      { hour: '09:00', isAvailable: true },
+      { hour: '10:00', isAvailable: true },
+    ]);
+  });
+});
+
+describe('getDateStringWithoutTimezone', () => {
+  it("keeps the picked hour on the browser's clock-change day", () => {
+    // The skipped hour of this machine's zone; Lisbon's when it has none (UTC).
+    let gap = { day: '2030-03-31', hour: 1 };
+    for (let h = 0; h < 365 * 24; h++) {
+      const d = new Date(2030, 0, 1, h);
+      if (new Date(2030, 0, 1, h + 1).getHours() === (d.getHours() + 2) % 24) {
+        const next = new Date(d.getTime() + 3600e3);
+        gap = {
+          day: dayjs(next).format('YYYY-MM-DD'),
+          hour: d.getHours() + 1,
+        };
+        break;
+      }
+    }
+    const time = `${String(gap.hour).padStart(2, '0')}:00`;
+    expect(getDateStringWithoutTimezone(gap.day, time)).toBe(
+      `${gap.day} ${time}`,
+    );
+  });
+
+  it('rolls the end of the last hour to the next day', () => {
+    expect(getDateStringWithoutTimezone('2030-04-20', '24:00')).toBe(
+      '2030-04-21 00:00',
+    );
   });
 });

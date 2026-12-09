@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { type BookingCoGuestUser } from '../../../components/BookingCoGuests/BookingCoGuests';
+import Counter from '../../../components/Counter';
 import FeatureNotEnabled from '../../../components/FeatureNotEnabled';
 import FriendsBookingBlock from '../../../components/FriendsBookingBlock';
 import Modal from '../../../components/Modal';
@@ -15,10 +16,12 @@ import StaySearchBar, {
 import Switch from '../../../components/Switch';
 import TicketOptions from '../../../components/TicketOptions';
 import StayEventBlockedNotice from '../../../components/booking/stayEventBlockedNotice';
+import StayHourlyPicker from '../../../components/booking/stayHourlyPicker';
 import StayListingAccommodationPrice from '../../../components/booking/stayListingAccommodationPrice';
 import StayListingUnitsCard from '../../../components/booking/stayListingUnitsCard';
 import BackButton from '../../../components/ui/BackButton';
 import Button from '../../../components/ui/Button';
+import ErrorMessage from '../../../components/ui/ErrorMessage';
 import Heading from '../../../components/ui/Heading';
 import Spinner from '../../../components/ui/Spinner';
 
@@ -376,7 +379,6 @@ const StayCreatePage = ({
   );
   /** True when the shown listing came from /listing rather than the search — its availability is unproven. */
   const [usedListingFallback, setUsedListingFallback] = useState(false);
-  const [hidHourlyListings, setHidHourlyListings] = useState(false);
 
   useEffect(() => {
     if (!isTicketOnlyStay) {
@@ -452,11 +454,18 @@ const StayCreatePage = ({
     !!pendingParams &&
     !areSearchParamsEqual(activeParams, pendingParams);
 
+  // stay.search never lists hourly spaces; one only arrives as the focused listing.
+  const hourlyListing =
+    listingId && results?.length === 1 && isHourlyListing(results[0])
+      ? results[0]
+      : null;
+
   const hasBookableResult =
     !usedListingFallback &&
     Boolean(results?.some((listing) => listing.available !== false));
 
   const showEventBlockNotice =
+    !hourlyListing &&
     didSearchOnce &&
     !isSearching &&
     !hasPendingChanges &&
@@ -544,6 +553,13 @@ const StayCreatePage = ({
     );
   };
 
+  const setHourlyAdults = (next: (adults: number) => number) => {
+    if (!activeParams) return;
+    const params = { ...activeParams, adults: next(activeParams.adults) };
+    setActiveParams(params);
+    syncUrl(params);
+  };
+
   const runSearch = async (
     rawParams: StaySearchBarParams,
     // The toggle searches with the value it just set, which the state does not
@@ -606,16 +622,13 @@ const StayCreatePage = ({
         }
       }
       setUsedListingFallback(didFallBackToListing);
-      // closer-ui#1192: /stays/* cannot book an hourly slot yet.
-      setHidHourlyListings(listings.some(isHourlyListing));
-      setResults(listings.filter((l) => !isHourlyListing(l)));
+      setResults(listings);
       setDidSearchOnce(true);
     } catch (err) {
       setSearchError(parseMessageFromError(err));
       setSearchDuration(0);
       setResults([]);
       setUsedListingFallback(false);
-      setHidHourlyListings(false);
       setDidSearchOnce(true);
     } finally {
       setIsSearching(false);
@@ -707,8 +720,11 @@ const StayCreatePage = ({
     }
   };
 
-  const handlePickListing = async (listing: StaySearchListing) => {
-    if (!activeParams) return;
+  const handlePickListing = async (
+    listing: StaySearchListing,
+    dates: { start: string; end: string } | null = activeParams,
+  ) => {
+    if (!activeParams || !dates) return;
     if (listing.available === false) return;
     if (!isAuthenticated) {
       redirectToSignup(activeParams);
@@ -740,8 +756,8 @@ const StayCreatePage = ({
     try {
       const stay = await createStay({
         listingId: listing._id,
-        start: activeParams.start,
-        end: activeParams.end,
+        start: dates.start,
+        end: dates.end,
         adults: activeParams.adults,
         children: activeParams.children,
         infants: activeParams.infants,
@@ -761,7 +777,8 @@ const StayCreatePage = ({
           ? eventFoodPayload
           : bookingSettings?.foodOptionEnabled &&
               defaultGuestFoodOptionId &&
-              !isVolunteerApplication
+              !isVolunteerApplication &&
+              !isHourlyListing(listing)
             ? {
                 foodOption: 'food_package',
                 foodOptionId: defaultGuestFoodOptionId,
@@ -951,71 +968,73 @@ const StayCreatePage = ({
             </div>
           )}
 
-        <div className="mb-8 md:mb-10">
-          <StaySearchBar
-            bookingSettings={bookingSettings}
-            initialStart={
-              hasUrlDates ? String(savedStart) : defaultDateRange.start
-            }
-            initialEnd={hasUrlDates ? String(savedEnd) : defaultDateRange.end}
-            initialAdults={initialAdults}
-            initialChildren={initialChildren}
-            initialInfants={initialInfants}
-            initialPets={initialPets}
-            isSearching={isSearching}
-            externalError={searchError}
-            onSearch={runSearch}
-            onParamsChange={setPendingParams}
-            skipMinDuration={isEventBooking}
-            canSelectDates={!isEventBooking || canSelectDates}
-            eventStartDate={
-              isEventBooking && eventProp?.start
-                ? String(eventProp.start)
-                : undefined
-            }
-            eventEndDate={
-              isEventBooking && eventProp?.end
-                ? String(eventProp.end)
-                : undefined
-            }
-            hideSearchButton={isTicketOnlyStay}
-            coGuests={coGuests}
-            onCoGuestsChange={setCoGuests}
-            minDate={projectWindow?.start}
-            maxDate={projectWindow?.end}
-            minNightsOverride={isEventBooking ? null : volunteerMinNights}
-            minNightsErrorMessage={
-              volunteerMinNights
-                ? t(
-                    bookingType === 'residence'
-                      ? 'bookings_dates_min_residence_stay_error'
-                      : 'bookings_dates_min_volunteering_stay_error',
-                    { var: volunteerMinNights },
-                  )
-                : undefined
-            }
-          />
-          {canPickTeamBooking && (
-            <div className="mt-4 flex flex-row items-center justify-end gap-3 [&_.switch]:mb-0">
-              <span id="stay-search-team-booking-label" className="text-sm">
-                {t('stay_create_search_team_booking')}
-              </span>
-              <Switch
-                name="stay-search-team-booking"
-                label=""
-                labelledBy="stay-search-team-booking-label"
-                checked={wantsTeamBooking}
-                disabled={isSearching}
-                onChange={handleTeamBookingChange}
-              />
-            </div>
-          )}
-          {canPickTeamBooking && wantsTeamBooking && (
-            <p className="mt-1 text-sm text-gray-600 text-right">
-              {t('stay_create_search_team_booking_hint')}
-            </p>
-          )}
-        </div>
+        {!hourlyListing && (
+          <div className="mb-8 md:mb-10">
+            <StaySearchBar
+              bookingSettings={bookingSettings}
+              initialStart={
+                hasUrlDates ? String(savedStart) : defaultDateRange.start
+              }
+              initialEnd={hasUrlDates ? String(savedEnd) : defaultDateRange.end}
+              initialAdults={initialAdults}
+              initialChildren={initialChildren}
+              initialInfants={initialInfants}
+              initialPets={initialPets}
+              isSearching={isSearching}
+              externalError={searchError}
+              onSearch={runSearch}
+              onParamsChange={setPendingParams}
+              skipMinDuration={isEventBooking}
+              canSelectDates={!isEventBooking || canSelectDates}
+              eventStartDate={
+                isEventBooking && eventProp?.start
+                  ? String(eventProp.start)
+                  : undefined
+              }
+              eventEndDate={
+                isEventBooking && eventProp?.end
+                  ? String(eventProp.end)
+                  : undefined
+              }
+              hideSearchButton={isTicketOnlyStay}
+              coGuests={coGuests}
+              onCoGuestsChange={setCoGuests}
+              minDate={projectWindow?.start}
+              maxDate={projectWindow?.end}
+              minNightsOverride={isEventBooking ? null : volunteerMinNights}
+              minNightsErrorMessage={
+                volunteerMinNights
+                  ? t(
+                      bookingType === 'residence'
+                        ? 'bookings_dates_min_residence_stay_error'
+                        : 'bookings_dates_min_volunteering_stay_error',
+                      { var: volunteerMinNights },
+                    )
+                  : undefined
+              }
+            />
+            {canPickTeamBooking && (
+              <div className="mt-4 flex flex-row items-center justify-end gap-3 [&_.switch]:mb-0">
+                <span id="stay-search-team-booking-label" className="text-sm">
+                  {t('stay_create_search_team_booking')}
+                </span>
+                <Switch
+                  name="stay-search-team-booking"
+                  label=""
+                  labelledBy="stay-search-team-booking-label"
+                  checked={wantsTeamBooking}
+                  disabled={isSearching}
+                  onChange={handleTeamBookingChange}
+                />
+              </div>
+            )}
+            {canPickTeamBooking && wantsTeamBooking && (
+              <p className="mt-1 text-sm text-gray-600 text-right">
+                {t('stay_create_search_team_booking_hint')}
+              </p>
+            )}
+          </div>
+        )}
 
         {isTicketOnlyStay && (
           <div className="mb-8 max-w-md mx-auto">
@@ -1029,7 +1048,38 @@ const StayCreatePage = ({
           </div>
         )}
 
-        {!isTicketOnlyStay && (
+        {hourlyListing && (
+          <section className="max-w-2xl mx-auto flex flex-col gap-4">
+            <Heading level={2} className="text-xl">
+              {t('stay_create_focused_results_heading', {
+                name: hourlyListing.name,
+              })}
+            </Heading>
+            <p className="text-gray-600">
+              {t('stay_create_hourly_intro')} {showAllListingsButton}
+            </p>
+            {searchError && <ErrorMessage error={searchError} />}
+            {/* Utilities are charged per adult. */}
+            <div className="flex items-center justify-between">
+              <p>{t('bookings_dates_step_guests_adults')}</p>
+              <Counter
+                value={activeParams?.adults || initialAdults}
+                setFn={setHourlyAdults}
+                minValue={1}
+              />
+            </div>
+            <StayHourlyPicker
+              listing={hourlyListing}
+              adults={activeParams?.adults || initialAdults}
+              isCreating={isCreatingDraft === hourlyListing._id}
+              onReserve={(dates) =>
+                void handlePickListing(hourlyListing, dates)
+              }
+            />
+          </section>
+        )}
+
+        {!isTicketOnlyStay && !hourlyListing && (
           <section
             aria-label={t('stay_create_results_region_label')}
             aria-live="polite"
@@ -1066,25 +1116,10 @@ const StayCreatePage = ({
               </div>
             )}
 
-            {!isSearching && !hasPendingChanges && hidHourlyListings && (
-              <div
-                className="mb-6 text-center py-6 border border-dashed rounded-xl"
-                role="status"
-              >
-                <Heading level={2} className="text-lg mb-2">
-                  {t('stay_create_hourly_hidden_title')}
-                </Heading>
-                <p className="text-gray-600 max-w-md mx-auto">
-                  {t('stay_create_hourly_hidden_description')}
-                </p>
-              </div>
-            )}
-
             {!isSearching &&
               didSearchOnce &&
               !hasPendingChanges &&
               !showEventBlockNotice &&
-              !hidHourlyListings &&
               results &&
               results.length === 0 && (
                 <div
