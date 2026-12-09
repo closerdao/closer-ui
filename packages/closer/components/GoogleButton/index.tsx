@@ -1,8 +1,12 @@
+import { useEffect, useState } from 'react';
+
 import Button from '../../components/ui/Button';
 
 import { useTranslations } from 'next-intl';
 
+import { isInAppBrowser } from '../../utils/inAppBrowser';
 import { Spinner } from '../ui';
+import InAppBrowserNotice from './InAppBrowserNotice';
 
 interface Props {
   onClick: () => void;
@@ -12,6 +16,17 @@ interface Props {
 
 const GoogleButton = ({ onClick, isLoading, isEnabled = true }: Props) => {
   const t = useTranslations();
+  const [inAppBrowser, setInAppBrowser] = useState(false);
+
+  // Google blocks OAuth in embedded app browsers (403 disallowed_useragent); decided after mount to keep SSR markup stable.
+  useEffect(() => {
+    setInAppBrowser(isInAppBrowser(navigator.userAgent));
+  }, []);
+
+  if (inAppBrowser) {
+    return <InAppBrowserNotice />;
+  }
+
   return (
     <Button
       className="group justify-center gap-2 border-[#747775] text-[#1F1F1F] normal-case"
