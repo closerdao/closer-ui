@@ -310,8 +310,6 @@ export const HOST_LIST_STATUS_OPTIONS = [
   'paid',
   'tokens-staked',
   'credits-paid',
-  'checked-in',
-  'checked-out',
   'pending-refund',
   'cancelled',
   'rejected',
@@ -319,7 +317,6 @@ export const HOST_LIST_STATUS_OPTIONS = [
   'open',
 ] as const satisfies readonly StayStatus[];
 
-// Legacy checked-in/checked-out stay on until a presence filter can match them server-side.
 export const HOST_LIST_DEFAULT_STATUSES: readonly string[] = [
   'pending',
   'pending-payment',
@@ -327,17 +324,7 @@ export const HOST_LIST_DEFAULT_STATUSES: readonly string[] = [
   'paid',
   'tokens-staked',
   'credits-paid',
-  'checked-in',
-  'checked-out',
   'pending-refund',
-];
-
-export const BOOKING_TYPE_OPTIONS = [
-  { label: 'Any', value: 'any' },
-  { label: 'Volunteering', value: 'volunteer' },
-  { label: 'Residency', value: 'residency' },
-  { label: 'Event', value: 'event' },
-  { label: 'Stay', value: 'stay' },
 ];
 
 export const USER_ROLE_OPTIONS = [

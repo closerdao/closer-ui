@@ -15,6 +15,23 @@ export type DateMode = 'staying' | 'arriving' | 'departing';
 export type SortKey = 'created' | 'upcoming' | 'start' | 'end';
 export type SortDirection = 'asc' | 'desc';
 export type HostBookingType = NonNullable<HostListInput['type']>;
+export type Presence = NonNullable<HostListInput['presence']>;
+
+export const HOST_BOOKING_TYPES = [
+  'volunteer',
+  'residency',
+  'event',
+  'stay',
+] as const satisfies readonly HostBookingType[];
+
+export const PRESENCE_OPTIONS = [
+  'not-checked-in',
+  'checked-in',
+  'checked-out',
+] as const satisfies readonly Presence[];
+
+// Paid bookings checked in before the stays flow carry these statuses instead of the dates.
+const LEGACY_PRESENCE_STATUSES = ['checked-in', 'checked-out'];
 
 // Calendar days as `YYYY-MM-DD`; `to` equals `from` for a single day.
 export interface DayRange {
@@ -24,7 +41,8 @@ export interface DayRange {
 
 export interface HostListFilters {
   statuses: string[];
-  type: HostBookingType | null;
+  types: HostBookingType[];
+  presence: Presence | null;
   event: { id: string; name: string } | null;
   dateMode: DateMode;
   dateRange: DayRange | null;
@@ -33,7 +51,8 @@ export interface HostListFilters {
 
 export const DEFAULT_HOST_LIST_FILTERS: HostListFilters = {
   statuses: [...HOST_LIST_DEFAULT_STATUSES],
-  type: null,
+  types: [],
+  presence: null,
   event: null,
   dateMode: 'staying',
   dateRange: null,
@@ -56,7 +75,8 @@ export const isEveryStatus = (statuses: readonly string[]) =>
 // Anything narrowing the list beyond the search; an exact id ignores all of it.
 export const hasNarrowingFilters = (filters: HostListFilters) =>
   !isEveryStatus(filters.statuses) ||
-  filters.type !== null ||
+  filters.types.length > 0 ||
+  filters.presence !== null ||
   filters.event !== null ||
   filters.dateRange !== null;
 
@@ -64,7 +84,8 @@ export const hasNarrowingFilters = (filters: HostListFilters) =>
 export const clearedFilters = (filters: HostListFilters): HostListFilters => ({
   ...filters,
   statuses: [...ALL_STATUSES],
-  type: null,
+  types: [],
+  presence: null,
   event: null,
   dateRange: null,
 });
@@ -79,31 +100,25 @@ const nextDay = (value: string): string =>
 export const todayIn = (timeZone?: string): string =>
   (timeZone ? dayjs().tz(timeZone) : dayjs()).format('YYYY-MM-DD');
 
-type DateBounds = Pick<
+type DateInput = Pick<
   HostListInput,
-  'startAfter' | 'startBefore' | 'endAfter' | 'endBefore'
+  'startAfter' | 'startBefore' | 'endAfter' | 'endBefore' | 'staying'
 >;
 
-// The API's bounds are inclusive, so every day here runs 00:00 to 23:59:59.999.
-export const dateRangeBounds = (
+// Staying is matched on the API's calendar days; the other bounds are inclusive, 00:00 to 23:59:59.999.
+export const dateRangeInput = (
   mode: DateMode,
   range: DayRange,
   timeZone?: string,
-): DateBounds => {
-  const from = midnight(range.from, timeZone);
-  const to = new Date(midnight(nextDay(range.to), timeZone).getTime() - 1);
-  switch (mode) {
-    case 'arriving':
-      return { startAfter: from.toISOString(), startBefore: to.toISOString() };
-    case 'departing':
-      return { endAfter: from.toISOString(), endBefore: to.toISOString() };
-    case 'staying':
-      // A guest leaving on the first day is not staying that night.
-      return {
-        startBefore: to.toISOString(),
-        endAfter: midnight(nextDay(range.from), timeZone).toISOString(),
-      };
-  }
+): DateInput => {
+  if (mode === 'staying') return { staying: { ...range } };
+  const from = midnight(range.from, timeZone).toISOString();
+  const to = new Date(
+    midnight(nextDay(range.to), timeZone).getTime() - 1,
+  ).toISOString();
+  return mode === 'arriving'
+    ? { startAfter: from, startBefore: to }
+    : { endAfter: from, endBefore: to };
 };
 
 export const sortForMode = (mode: DateMode): HostListFilters['sort'] => ({
@@ -111,7 +126,7 @@ export const sortForMode = (mode: DateMode): HostListFilters['sort'] => ({
   direction: 'asc',
 });
 
-const later = (a: DateBounds['endAfter'], b: string) =>
+const later = (a: DateInput['endAfter'], b: string) =>
   a !== undefined && new Date(a).getTime() > new Date(b).getTime() ? a : b;
 
 interface InputOptions {
@@ -130,13 +145,13 @@ export const hostListInput = (
   const id = exactBookingId(search);
   if (id) return { search: id, limit, page };
 
-  const bounds: DateBounds = filters.dateRange
-    ? dateRangeBounds(filters.dateMode, filters.dateRange, timeZone)
+  const dates: DateInput = filters.dateRange
+    ? dateRangeInput(filters.dateMode, filters.dateRange, timeZone)
     : {};
   const { key, direction } = filters.sort;
   if (key === 'upcoming') {
-    bounds.endAfter = later(
-      bounds.endAfter,
+    dates.endAfter = later(
+      dates.endAfter,
       midnight(today, timeZone).toISOString(),
     );
   }
@@ -146,11 +161,14 @@ export const hostListInput = (
 
   return {
     ...(!isEveryStatus(filters.statuses) && {
-      statuses: [...filters.statuses],
+      statuses: filters.statuses.includes('paid')
+        ? [...filters.statuses, ...LEGACY_PRESENCE_STATUSES]
+        : [...filters.statuses],
     }),
-    ...(filters.type && { type: filters.type }),
+    ...(filters.types.length > 0 && { types: [...filters.types] }),
+    ...(filters.presence && { presence: filters.presence }),
     ...(filters.event && { eventId: filters.event.id }),
-    ...bounds,
+    ...dates,
     ...(search && { search }),
     limit,
     sortBy,
