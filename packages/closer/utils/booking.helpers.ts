@@ -918,13 +918,23 @@ export const getTimeOptions = (
 export const getLocalTimeAvailability = (
   availability: { hour: string; isAvailable: boolean }[],
   timeZone: string | undefined,
+  day: string,
 ) => {
   return availability?.map((time) => {
-    const [hours, minutes] = time?.hour?.split(':').map(Number) || [0, 0];
-    const utcDate = dayjs.utc().hour(hours).minute(minutes).second(0);
-    const localTime = utcDate.tz(timeZone || 'UTC').format('HH:mm');
+    // The UTC label may fall on the day before or after the booked one.
+    const local = [-1, 0, 1]
+      .map((shift) =>
+        dayjs
+          .utc(`${day}T${time.hour}`)
+          .add(shift, 'day')
+          .tz(timeZone || 'UTC'),
+      )
+      .find((date) => date.format('YYYY-MM-DD') === day);
 
-    return { hour: localTime, isAvailable: time.isAvailable };
+    return {
+      hour: local?.format('HH:mm') ?? '',
+      isAvailable: time.isAvailable,
+    };
   });
 };
 

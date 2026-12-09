@@ -12,6 +12,7 @@ import {
   getDisplayTotalFromComponents,
   getFiatTotal,
   getFoodTotal,
+  getLocalTimeAvailability,
   getPaymentDelta,
   getPaymentType,
   getResidualFiatAfterFullTokenStake,
@@ -1097,5 +1098,36 @@ describe('canSeeAllBookings', () => {
     expect(canSeeAllBookings({ roles: ['admin'] })).toBe(true);
     expect(canSeeAllBookings({ roles: ['member', 'steward'] })).toBe(false);
     expect(canSeeAllBookings(null)).toBe(false);
+  });
+});
+
+describe('getLocalTimeAvailability', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("labels hours on the booked day's offset, not today's", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2030-01-15T12:00:00Z'));
+    const slots = [
+      { hour: '08:00', isAvailable: true },
+      { hour: '09:00', isAvailable: false },
+    ];
+    expect(
+      getLocalTimeAvailability(slots, 'Europe/Lisbon', '2030-04-20'),
+    ).toEqual([
+      { hour: '09:00', isAvailable: true },
+      { hour: '10:00', isAvailable: false },
+    ]);
+  });
+
+  it('keeps working hours that cross UTC midnight in order', () => {
+    const slots = [
+      { hour: '23:00', isAvailable: true },
+      { hour: '00:00', isAvailable: true },
+    ];
+    expect(
+      getLocalTimeAvailability(slots, 'Australia/Brisbane', '2030-04-20'),
+    ).toEqual([
+      { hour: '09:00', isAvailable: true },
+      { hour: '10:00', isAvailable: true },
+    ]);
   });
 });
