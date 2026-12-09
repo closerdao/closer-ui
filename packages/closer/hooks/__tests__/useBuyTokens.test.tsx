@@ -70,7 +70,7 @@ describe('useBuyTokens exact amounts', () => {
     // large cost beyond float precision
     ['1234567891234567891234567', '1296296285796296285796296'],
     // wei tail rounds up so the allowance never falls short of 105%
-    ['300000000000000000040', '315000000000000000042'],
+    ['300000000000000000041', '315000000000000000044'],
     // tiny cost whose float form is exponent notation
     ['100000000000', '105000000000'],
   ])(
