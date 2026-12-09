@@ -1,32 +1,21 @@
 import Head from 'next/head';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import BookingActionsDropdown from '../../components/BookingActionsDropdown';
-import BookingCalendar from '../../components/BookingCalendar';
+import BookingPeriodCalendar from '../../components/BookingPeriodCalendar';
 import AdminLayout from '../../components/Dashboard/AdminLayout';
-import { ErrorMessage } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
-import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
-import config from '../../configCached';
-import {
-  MAX_BOOKINGS_TO_FETCH,
-  MAX_LISTINGS_TO_FETCH,
-  MAX_USERS_TO_FETCH,
-} from '../../constants';
+import { MAX_LISTINGS_TO_FETCH } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
-import { BookingConfig, Listing } from '../../types';
-import { formatAssignedUnits } from '../../utils/assignedUnits.helpers';
+import { Listing } from '../../types';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
-import { loadBookingsInRange } from '../../utils/bookings';
-import { parseMessageFromError } from '../../utils/common';
 import { ListingFilter, useListings } from '../../utils/listings';
-import { loadUsers } from '../../utils/users';
 import PageNotFound from '../not-found';
 
 const allListingsFilter: ListingFilter = {
@@ -34,198 +23,25 @@ const allListingsFilter: ListingFilter = {
   limit: MAX_LISTINGS_TO_FETCH,
 };
 
-const BookingsCalendarPage = ({
-  bookingConfig,
-}: {
-  bookingConfig: BookingConfig;
-}) => {
+const BookingsCalendarPage = () => {
   const t = useTranslations();
   const { enabledConfigs } = useConfig();
   const { user } = useAuth();
   const { platform }: any = usePlatform();
 
-  const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  const [loadedRange, setLoadedRange] = useState<{ start: Date; end: Date }>({
-    start: dayjs().subtract(7, 'day').startOf('day').toDate(),
-    end: dayjs().add(60, 'day').startOf('day').toDate(),
-  });
-
-  const filter = useMemo(
-    () => ({
-      where: {
-        status: { $in: ['paid', 'checked-in', 'checked-out'] },
-        $and: [
-          { start: { $lte: loadedRange.end } },
-          { end: { $gte: loadedRange.start } },
-        ],
-      },
-      limit: MAX_BOOKINGS_TO_FETCH,
-    }),
-    [loadedRange],
-  );
-
-  const bookingsData = platform.booking.find(filter);
   const listingsData = useListings(platform, allListingsFilter);
-  const allUsers = platform.user.find({ limit: MAX_USERS_TO_FETCH });
-
-  const listings = useMemo(() => {
-    if (!listingsData) return [];
-
-    const formatted: { id: string; name: string; listingId: string }[] = [];
-    let index = 0;
-
-    listingsData.toJS().forEach((listing: Listing) => {
-      const units = listing.private
-        ? listing.quantity
-        : listing.quantity * listing.beds;
-      for (let n = 1; n <= units; n++) {
-        formatted.push({
-          id: `${index}`,
-          name: formatAssignedUnits(listing, n, t),
-          listingId: listing._id,
-        });
-        index++;
-      }
-    });
-
-    return formatted;
-  }, [listingsData, t]);
-
-  const bookings = useMemo(() => {
-    if (!bookingsData || !allUsers || !listings.length) return [];
-
-    const usersMap = new Map();
-    allUsers.toJS().forEach((u: any) => {
-      usersMap.set(u._id, u);
-    });
-
-    const listingUnitsMap = new Map<string, { id: string; index: number }[]>();
-    listings.forEach((l, idx) => {
-      if (!listingUnitsMap.has(l.listingId)) {
-        listingUnitsMap.set(l.listingId, []);
-      }
-      listingUnitsMap.get(l.listingId)!.push({ id: l.id, index: idx });
-    });
-
-    const unitAssignments = new Map<string, number>();
-
-    const result: any[] = [];
-
-    bookingsData.toJS().forEach((booking: any) => {
-      const user = usersMap.get(booking.createdBy);
-      const listingId = booking.listing;
-      const units = listingUnitsMap.get(listingId);
-
-      if (!units || units.length === 0) return;
-
-      const roomOrBedNumbers = booking.roomOrBedNumbers;
-
-      if (Array.isArray(roomOrBedNumbers) && roomOrBedNumbers.length > 0) {
-        roomOrBedNumbers.forEach((bedNum: number, i: number) => {
-          const unitIndex = bedNum - 1;
-          if (unitIndex >= 0 && unitIndex < units.length) {
-            result.push({
-              id: `${booking._id}-${i}`,
-              start: new Date(booking.start),
-              end: new Date(booking.end),
-              title: booking.name || 'Booking',
-              status: booking.status,
-              listingId: units[unitIndex].id,
-              userName: user?.screenname || user?.email || 'Guest',
-            });
-          }
-        });
-      } else {
-        const lastAssigned = unitAssignments.get(listingId) ?? -1;
-        const nextUnit = (lastAssigned + 1) % units.length;
-        unitAssignments.set(listingId, nextUnit);
-
-        result.push({
-          id: booking._id,
-          start: new Date(booking.start),
-          end: new Date(booking.end),
-          title: booking.name || 'Booking',
-          status: booking.status,
-          listingId: units[nextUnit].id,
-          userName: user?.screenname || user?.email || 'Guest',
-        });
-      }
-    });
-
-    return result;
-  }, [bookingsData, allUsers, listings]);
-
-  const listingOptions = useMemo(() => {
-    if (!listingsData) return [];
-    return listingsData.toJS().map((listing: Listing) => ({
-      value: listing._id,
-      label: listing.name,
-    }));
-  }, [listingsData]);
-
-  const loadData = useCallback(
-    async (start: Date, end: Date) => {
-      try {
-        setLoading(true);
-        const newFilter = {
-          where: {
-            status: { $in: ['paid', 'checked-in', 'checked-out'] },
-            $and: [{ start: { $lte: end } }, { end: { $gte: start } }],
-          },
-          limit: MAX_BOOKINGS_TO_FETCH,
-        };
-
-        await Promise.all([
-          loadBookingsInRange(platform, newFilter),
-          loadUsers(platform, { limit: MAX_USERS_TO_FETCH }),
-        ]);
-
-        setLoadedRange({ start, end });
-      } catch (err: any) {
-        console.error('Error loading calendar data:', err);
-        setError(err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [platform],
+  const listings = useMemo<Listing[] | undefined>(
+    () => listingsData?.toJS(),
+    [listingsData],
   );
-
-  useEffect(() => {
-    loadData(loadedRange.start, loadedRange.end);
-  }, []);
-
-  const handleDateRangeChange = useCallback(
-    (start: Date, end: Date) => {
-      const needsLoad =
-        dayjs(start).isBefore(loadedRange.start) ||
-        dayjs(end).isAfter(loadedRange.end);
-
-      if (needsLoad) {
-        const newStart = dayjs(start).isBefore(loadedRange.start)
-          ? start
-          : loadedRange.start;
-        const newEnd = dayjs(end).isAfter(loadedRange.end)
-          ? end
-          : loadedRange.end;
-        loadData(newStart, newEnd);
-      }
-    },
-    [loadedRange, loadData],
+  const listingOptions = useMemo(
+    () =>
+      (listings ?? []).map((listing) => ({
+        value: listing._id,
+        label: listing.name,
+      })),
+    [listings],
   );
-
-  const handleBookingClick = useCallback((bookingId: string) => {
-    const cleanId = bookingId.includes('-')
-      ? bookingId.split('-')[0]
-      : bookingId;
-    window.open(`/stay/${cleanId}`, '_blank');
-  }, []);
 
   if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
@@ -255,54 +71,13 @@ const BookingsCalendarPage = ({
             />
           </section>
 
-          <div className="mt-6 relative" style={{ minHeight: '500px' }}>
-            <BookingCalendar
-              listings={listings}
-              bookings={bookings}
-              isLoading={loading}
-              loadedRange={loadedRange}
-              onDateRangeChange={handleDateRangeChange}
-              onBookingClick={handleBookingClick}
-            />
-
-            {error && (
-              <div className="mt-4">
-                <ErrorMessage error={parseMessageFromError(error)} />
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 flex items-center gap-6 text-sm text-gray-600">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-green-500" />
-              <span>Paid</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-blue-500" />
-              <span>Checked in</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-gray-400" />
-              <span>Checked out</span>
-            </div>
+          <div className="mt-6">
+            <BookingPeriodCalendar listings={listings} />
           </div>
         </main>
       </AdminLayout>
     </>
   );
-};
-
-BookingsCalendarPage.getInitialProps = async (context: any) => {
-  try {
-    const bookingConfig = config.booking;
-    return {
-      bookingConfig,
-    };
-  } catch (err: unknown) {
-    return {
-      bookingConfig: config.booking,
-    };
-  }
 };
 
 export default BookingsCalendarPage;
