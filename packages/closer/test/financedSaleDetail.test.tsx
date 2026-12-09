@@ -317,6 +317,16 @@ describe('financed sale detail page', () => {
     ).toBeInTheDocument();
   });
 
+  it('drops the accrual note on a cancelled plan', async () => {
+    getPlan.mockResolvedValue({ ...plan, status: 'cancelled' });
+    renderPage();
+
+    await screen.findByText('€349.32');
+    expect(
+      screen.queryByText(/Tokens accrue as monthly/),
+    ).not.toBeInTheDocument();
+  });
+
   it('drops the accrual note once tokens have accrued', async () => {
     getPlan.mockResolvedValue({ ...plan, tokensAccrued: 0.28 });
     renderPage();

@@ -425,7 +425,8 @@ const FinancedApplicationDetailPage = () => {
                     </p>
                     <p className="text-sm">{tokensAccrued}</p>
                   </div>
-                  {tokensAccrued === 0 ? (
+                  {tokensAccrued === 0 &&
+                  !isFinanceApplicationCancelled(application) ? (
                     <p className="text-xs text-gray-600">
                       {t('token_sales_dashboard_financed_tokens_accrued_hint')}
                     </p>
