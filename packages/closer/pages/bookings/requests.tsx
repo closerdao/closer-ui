@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { BookingListQuery, useBookingSearch } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
 import PageNotFound from '../not-found';
@@ -46,7 +47,7 @@ const BookingsRequests = ({ bookingConfig }: Props) => {
     [search],
   );
 
-  if (!user || !user.roles.includes('space-host')) {
+  if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
   }
 

@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import PageNotFound from '../not-found';
 
@@ -29,7 +30,7 @@ const CurrentBookings = ({ bookingConfig }: Props) => {
   const threeDaysAgo = new Date(loadTime - 3 * dayAsMs);
   const inSevenDays = new Date(loadTime + 7 * dayAsMs);
 
-  if (!user || !user.roles.includes('space-host')) {
+  if (!canSeeAllBookings(user)) {
     return <PageNotFound error="User may not access" />;
   }
 

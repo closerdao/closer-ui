@@ -4,6 +4,7 @@ import { PaymentType } from '../../types/booking';
 import {
   buildBookAgainHref,
   canEditStayGuestNote,
+  canSeeAllBookings,
   getAccommodationTotal,
   getBookingAnswers,
   getBookingPaymentType,
@@ -1087,5 +1088,14 @@ describe('buildBookAgainHref', () => {
 
   it('falls back to one adult and omits a missing listing', () => {
     expect(buildBookAgainHref({ adults: null })).toBe('/stay/create?adults=1');
+  });
+});
+
+describe('canSeeAllBookings', () => {
+  it('lets space-hosts and admins in, as the API does', () => {
+    expect(canSeeAllBookings({ roles: ['space-host'] })).toBe(true);
+    expect(canSeeAllBookings({ roles: ['admin'] })).toBe(true);
+    expect(canSeeAllBookings({ roles: ['member', 'steward'] })).toBe(false);
+    expect(canSeeAllBookings(null)).toBe(false);
   });
 });

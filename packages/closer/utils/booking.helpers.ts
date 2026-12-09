@@ -1482,3 +1482,11 @@ export const CANCELLED_BOOKING_VISIBLE_DAYS = 3;
 
 export const isHourlyListing = (listing: Pick<Listing, 'priceDuration'>) =>
   listing.priceDuration === 'hour';
+
+// Matches the API's booking hostList: space-hosts and admins see every booking.
+export const canSeeAllBookings = (
+  user: { roles?: string[] } | null | undefined,
+): boolean =>
+  Boolean(
+    user?.roles?.includes('space-host') || user?.roles?.includes('admin'),
+  );
