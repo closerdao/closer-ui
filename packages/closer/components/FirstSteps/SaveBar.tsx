@@ -3,6 +3,7 @@ import { FC } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '../ui';
+import { useFirstStepsReadOnly } from './ReadOnlyContext';
 
 /**
  * One save affordance, shared by every step that writes config, so "did that
@@ -23,6 +24,9 @@ const SaveBar: FC<SaveBarProps> = ({
   labelKey = 'first_steps_save',
 }) => {
   const t = useTranslations();
+  const isReadOnly = useFirstStepsReadOnly();
+
+  if (isReadOnly) return null;
 
   return (
     <div className="flex items-center gap-3">

@@ -269,4 +269,36 @@ describe('ThemingPage', () => {
     expect(await screen.findByText('Boom')).toBeInTheDocument();
     expect(screen.queryByText('All changes saved')).not.toBeInTheDocument();
   });
+
+  it('shows the editor read-only to a non-admin granted PlatformSettings', async () => {
+    setup();
+    (useAuth as jest.Mock).mockReturnValue({
+      user: { _id: 'user-2', roles: ['space-host'] },
+    });
+
+    renderWithNextIntl(<ThemingPage />);
+
+    expect(
+      screen.getByText('Only admins can change these settings.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Primary colour')).toBeDisabled();
+    expect(screen.getByLabelText('Primary colour hex')).toBeDisabled();
+    expect(screen.queryByText('Save theme')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reset to defaults')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByText('Fonts')[0]);
+    expect(screen.getByLabelText('Body font')).toBeDisabled();
+  });
+
+  it('keeps the editor enabled for admins', () => {
+    setup();
+
+    renderWithNextIntl(<ThemingPage />);
+
+    expect(
+      screen.queryByText('Only admins can change these settings.'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Primary colour hex')).toBeEnabled();
+    expect(screen.getByText('Save theme')).toBeInTheDocument();
+  });
 });

@@ -33,7 +33,10 @@ import {
   resolveFontStack,
 } from '../../theming';
 import { parseMessageFromError } from '../../utils/common';
-import { getDefaultConfigValue } from '../../utils/config.utils';
+import {
+  canEditPlatformConfig,
+  getDefaultConfigValue,
+} from '../../utils/config.utils';
 import PageNotFound from '../not-found';
 
 const THEMING_SLUG = 'theming';
@@ -206,6 +209,7 @@ const ThemingPage = () => {
     return <PageNotFound error="User may not access" />;
   }
 
+  const canEdit = canEditPlatformConfig(user);
   const bodyStack = fontStackToCss(resolveFontStack(value.fontFamilyBody));
   const headingStack = fontStackToCss(
     resolveFontStack(value.fontFamilyHeading),
@@ -514,34 +518,45 @@ const ThemingPage = () => {
                   <span className="text-xs text-gray-600 truncate min-w-0 flex-1">
                     {t('theming_preview')}
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="small"
-                      isFullWidth={false}
-                      className="!text-xs !min-h-[28px] !px-2.5 !py-0.5 !normal-case !tracking-normal"
-                      onClick={handleReset}
-                    >
-                      {t('theming_reset')}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="small"
-                      isFullWidth={false}
-                      isLoading={isSaving}
-                      isEnabled={!isSaving}
-                      className={`!text-xs !min-h-[28px] !px-2.5 !py-0.5 !normal-case !tracking-normal ${
-                        saveStatus === 'unsaved' || saveStatus === 'error'
-                          ? '!ring-2 !ring-amber-400'
-                          : ''
-                      }`}
-                      onClick={handleSave}
-                    >
-                      {t('theming_save')}
-                    </Button>
-                  </div>
+                  {canEdit && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="small"
+                        isFullWidth={false}
+                        className="!text-xs !min-h-[28px] !px-2.5 !py-0.5 !normal-case !tracking-normal"
+                        onClick={handleReset}
+                      >
+                        {t('theming_reset')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="small"
+                        isFullWidth={false}
+                        isLoading={isSaving}
+                        isEnabled={!isSaving}
+                        className={`!text-xs !min-h-[28px] !px-2.5 !py-0.5 !normal-case !tracking-normal ${
+                          saveStatus === 'unsaved' || saveStatus === 'error'
+                            ? '!ring-2 !ring-amber-400'
+                            : ''
+                        }`}
+                        onClick={handleSave}
+                      >
+                        {t('theming_save')}
+                      </Button>
+                    </div>
+                  )}
                 </div>
+
+                {!canEdit && (
+                  <p
+                    role="status"
+                    className="px-4 py-2 border-b border-gray-200 bg-gray-50 text-sm text-gray-700"
+                  >
+                    {t('platform_config_admin_only_notice')}
+                  </p>
+                )}
 
                 {saveStatus === 'error' && saveErrorMessage ? (
                   <div
@@ -704,7 +719,10 @@ const ThemingPage = () => {
                   ))}
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 min-h-0 flex flex-col gap-4">
+                <fieldset
+                  disabled={!canEdit}
+                  className="flex-1 overflow-y-auto p-4 min-h-0 min-w-0 flex flex-col gap-4"
+                >
                   {section === 'colors' &&
                     COLOR_FIELDS.map(({ key, derivedTokens }) =>
                       renderColorField(key, derivedTokens),
@@ -724,7 +742,7 @@ const ThemingPage = () => {
                   <p className="text-xs text-gray-500 mt-2">
                     {t(activeSection.hintKey)}
                   </p>
-                </div>
+                </fieldset>
               </div>
             </div>
           </div>
