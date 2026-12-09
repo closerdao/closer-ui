@@ -147,7 +147,7 @@ describe('StayHostActions', () => {
     );
   };
 
-  it('cancels through the cancel procedure once the host confirms, asking no reason', async () => {
+  it('cancels through the cancel procedure with the reason once the host confirms', async () => {
     const onStayChange = jest.fn();
     const booking = { _id: 'stay_1', status: 'cancelled' };
     mockedCancel.mockResolvedValue({
@@ -157,14 +157,22 @@ describe('StayHostActions', () => {
     renderWithNextIntl(<Harness status="paid" onStayChange={onStayChange} />);
 
     await chooseCancelled();
-    expect(screen.queryByLabelText('Reason')).not.toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save' });
+    await userEvent.click(screen.getByLabelText(/This cannot be undone/));
     expect(save).toBeDisabled();
 
-    await userEvent.click(screen.getByLabelText(/This cannot be undone/));
+    await userEvent.type(
+      screen.getByLabelText('Reason'),
+      'Guest asked by email',
+    );
     await userEvent.click(save);
 
-    await waitFor(() => expect(mockedCancel).toHaveBeenCalledWith('stay_1'));
+    await waitFor(() =>
+      expect(mockedCancel).toHaveBeenCalledWith(
+        'stay_1',
+        'Guest asked by email',
+      ),
+    );
     expect(mockedSetStatus).not.toHaveBeenCalled();
     expect(onStayChange).toHaveBeenCalledWith(booking);
     await waitFor(() =>
@@ -180,6 +188,7 @@ describe('StayHostActions', () => {
 
     await chooseCancelled();
     await userEvent.click(screen.getByLabelText(/This cannot be undone/));
+    await userEvent.type(screen.getByLabelText('Reason'), 'Overbooked');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(
@@ -202,6 +211,7 @@ describe('StayHostActions', () => {
 
     await chooseCancelled();
     await userEvent.click(screen.getByLabelText(/This cannot be undone/));
+    await userEvent.type(screen.getByLabelText('Reason'), 'Overbooked');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(
