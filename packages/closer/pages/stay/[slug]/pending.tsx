@@ -136,9 +136,7 @@ const StayPendingPage = ({ bookingSettings, generalConfig, error }: Props) => {
           id="main-content"
           className="w-full max-w-screen-sm mx-auto p-4 md:p-6"
         >
-          <div role="alert" aria-live="assertive">
-            <ErrorMessage error={pageError || t('stay_create_not_found')} />
-          </div>
+          <ErrorMessage error={pageError || t('stay_create_not_found')} />
         </main>
       </>
     );

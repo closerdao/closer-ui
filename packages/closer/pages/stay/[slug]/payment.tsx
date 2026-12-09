@@ -653,7 +653,7 @@ function StayPaymentInner({
             </Information>
           )}
 
-          <div role="alert" aria-live="assertive" className="empty:hidden">
+          <div className="empty:hidden">
             {actionError ? (
               <div className="mt-3">
                 <ErrorMessage error={actionError} />

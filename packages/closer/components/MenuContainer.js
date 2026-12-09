@@ -41,7 +41,7 @@ const MenuContainer = ({ isOpen, toggleNav, children }) => {
 
   return (
     <>
-      <button className="space-y-2" onClick={toggleNav}>
+      <button className="space-y-2" onClick={toggleNav} aria-label="Open menu">
         <span className="block rounded-full ml-3 w-5 h-0.5 bg-black"></span>
         <span className="block rounded-full w-8 h-0.5 bg-black"></span>
         <span className="block rounded-full w-5 h-0.5 bg-black"></span>

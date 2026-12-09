@@ -421,9 +421,7 @@ const StayCheckoutPage = ({
           id="main-content"
           className="w-full max-w-screen-sm mx-auto p-4 md:p-6"
         >
-          <div role="alert" aria-live="assertive">
-            <ErrorMessage error={pageError || t('stay_create_not_found')} />
-          </div>
+          <ErrorMessage error={pageError || t('stay_create_not_found')} />
           <Button
             onClick={() => router.push('/stay/create')}
             isFullWidth={false}
@@ -3082,7 +3080,7 @@ const StayCheckoutContent = ({
             setComply={setHasAcceptedTerms}
           />
 
-          <div role="alert" aria-live="assertive" className="empty:hidden">
+          <div className="empty:hidden">
             {actionError && (
               <div className="mt-3">
                 <ErrorMessage error={actionError} />
@@ -3242,11 +3240,7 @@ const StayCheckoutContent = ({
               stay={currentStay}
               appliedCredits={creditsAmountToApply}
             />
-            {creditsModalError && (
-              <div role="alert" aria-live="assertive">
-                <ErrorMessage error={creditsModalError} />
-              </div>
-            )}
+            {creditsModalError && <ErrorMessage error={creditsModalError} />}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button
                 variant="secondary"
@@ -3347,11 +3341,7 @@ const StayCheckoutContent = ({
                 isSwitchingToFiat={isRevertingTokenPayment}
               />
             ) : (
-              stakeModalError && (
-                <div role="alert" aria-live="assertive">
-                  <ErrorMessage error={stakeModalError} />
-                </div>
-              )
+              stakeModalError && <ErrorMessage error={stakeModalError} />
             )}
             <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
               <Button
