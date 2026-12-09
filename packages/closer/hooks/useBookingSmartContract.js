@@ -1,7 +1,5 @@
 import { useContext, useState } from 'react';
 
-import dayjs from 'dayjs';
-import dayOfYear from 'dayjs/plugin/dayOfYear';
 import { BigNumber, Contract, utils } from 'ethers';
 
 import { WalletDispatch, WalletState } from '../contexts/wallet';
@@ -28,8 +26,6 @@ import {
 } from '../utils/stakeBookingError.helpers';
 import { useConfig } from './useConfig';
 
-dayjs.extend(dayOfYear);
-
 /** @typedef {import('../types/stayTokenStake').StayTokenStakeOptions} StayTokenStakeOptions */
 /** @typedef {import('../types/stayTokenStake').StayTokenStakeProgress} StayTokenStakeProgress */
 
@@ -53,14 +49,6 @@ const toParseUnitsDecimalString = (dailyValue) => {
   const s = rounded.toFixed(6).replace(/\.?0+$/, '');
   return s === '' ? '0' : s;
 };
-
-const toNumber = (value) =>
-  BigNumber.isBigNumber(value) ? value.toNumber() : Number(value);
-
-const bookingField = (booking, name, index) =>
-  booking?.[name] ?? booking?.[index];
-const bookingYear = (booking) => toNumber(bookingField(booking, 'year', 1));
-const bookingDay = (booking) => toNumber(bookingField(booking, 'dayOfYear', 2));
 
 const uniqueYears = (nights) => [
   ...new Set(nights.map(([year]) => Number(year)).filter(Number.isFinite)),
@@ -270,7 +258,6 @@ export const useBookingSmartContract = ({ bookingNights }) => {
     isStaking: false,
     stakingProgress,
     resetStakingProgress,
-    checkContract: async () => ({ success: false, error: message }),
     countStakedPlanNights: async () => 0,
   });
 
@@ -317,27 +304,6 @@ export const useBookingSmartContract = ({ bookingNights }) => {
     }
 
     return { blockGasLimit, gasCeiling, source };
-  };
-
-  const checkContract = async (bookingNightsOverride) => {
-    if (!library || !account || !isWalletReady) return;
-    const nights =
-      Array.isArray(bookingNightsOverride) && bookingNightsOverride.length > 0
-        ? bookingNightsOverride
-        : bookingNights;
-
-    const bookingsByYear = await loadBookingsByYear(Diamond, account, nights);
-    const matches = nights.every(([yearRaw, dayRaw]) => {
-      const year = Number(yearRaw);
-      const day = Number(dayRaw);
-      return (bookingsByYear.get(year) || []).some(
-        (booking) =>
-          bookingYear(booking) === year && bookingDay(booking) === day,
-      );
-    });
-    return matches
-      ? { success: true, error: null }
-      : { success: false, error: 'Booking nights are not in the contract' };
   };
 
   /**
@@ -723,7 +689,6 @@ export const useBookingSmartContract = ({ bookingNights }) => {
     isStaking: isPending,
     stakingProgress,
     resetStakingProgress,
-    checkContract,
     countStakedPlanNights,
   };
 };
