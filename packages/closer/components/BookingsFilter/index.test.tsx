@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { BOOKING_STATUS_OPTIONS } from '../../constants/shared.constants';
 import { renderWithNextIntl } from '../../test/utils';
 import BookingsFilter from './index';
 
@@ -159,5 +160,14 @@ describe('BookingsFilter', () => {
         'excludeStatuses',
       );
     });
+  });
+});
+
+describe('status filter options', () => {
+  it.each(['en', 'pl', 'pt'])('have a %s label for every status', (locale) => {
+    const messages = require(`../../locales/base-${locale}.json`);
+    BOOKING_STATUS_OPTIONS.forEach((status) =>
+      expect(messages[`bookings_filter_status_${status}`]).toBeTruthy(),
+    );
   });
 });
