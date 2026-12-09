@@ -19,6 +19,7 @@ import { useRBAC } from '../../hooks/useRBAC';
 import type { GeneralConfig } from '../../types';
 import type { Quest } from '../../types/quest';
 import { parseMessageFromError } from '../../utils/common';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getQuests } from '../../utils/quests.api';
 import { getQuestListSection } from '../../utils/quests.helpers';
 
@@ -38,8 +39,7 @@ const QuestsPage = ({ quests, generalConfig, questsConfig, error }: Props) => {
   const defaultConfig = useConfig();
   const { hasAccess } = useRBAC();
   const router = useRouter();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig?.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const isQuestsEnabled = questsConfig?.enabled !== false;
   const isQuestAdmin = hasAccess('QuestCreation');
@@ -143,11 +143,11 @@ const QuestsPage = ({ quests, generalConfig, questsConfig, error }: Props) => {
   return (
     <>
       <Head>
-        <title>{`${t('quests_title')} - ${PLATFORM_NAME}`}</title>
+        <title>{formatPageTitle(t('quests_title'), PLATFORM_NAME)}</title>
         <meta name="description" content={t('quests_meta_description')} />
         <meta
           property="og:title"
-          content={`${t('quests_title')} - ${PLATFORM_NAME}`}
+          content={formatPageTitle(t('quests_title'), PLATFORM_NAME)}
         />
         <meta
           property="og:description"

@@ -13,6 +13,7 @@ import type { GeneralConfig } from '../../types';
 import { userHasLinkedWallet } from '../../utils/auth.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { getGasTokenDisplay } from '../../utils/config.utils';
+import { resolvePlatformName } from '../../utils/platformName';
 import {
   carrotsEarned,
   formatCarrots,
@@ -54,10 +55,7 @@ const CustomTokenOnboardingPromo = ({ content }: Props) => {
 
   const defaultConfig = useConfig();
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
-  const platformName =
-    generalConfig?.platformName ||
-    (defaultConfig as { platformName?: string })?.platformName ||
-    '';
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const gasToken = getGasTokenDisplay(defaultConfig);
   const semanticUrl =
     (generalConfig as { semanticUrl?: string } | null)?.semanticUrl ||

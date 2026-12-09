@@ -57,6 +57,10 @@ import {
 } from '../../../utils/events.helpers';
 import { fetchFoodOptions } from '../../../utils/food';
 import { fetchListing } from '../../../utils/listings';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { getSiteUrl } from '../../../utils/siteUrl';
 import {
   clearStayCoGuestsDraft,
@@ -136,8 +140,7 @@ const StayCreatePage = ({
   const router = useRouter();
   const { isAuthenticated, user, isLoading: isAuthLoading } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const isBookingEnabled =
     !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
@@ -841,8 +844,11 @@ const StayCreatePage = ({
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
 
   const pageTitle = isEventBooking
-    ? `${eventProp?.name || t('stay_create_event_title')} - ${PLATFORM_NAME}`
-    : `${t('stay_create_meta_title')} - ${PLATFORM_NAME}`;
+    ? formatPageTitle(
+        eventProp?.name || t('stay_create_event_title'),
+        PLATFORM_NAME,
+      )
+    : formatPageTitle(t('stay_create_meta_title'), PLATFORM_NAME);
   const pageDescription = isEventBooking
     ? t('stay_create_event_meta_description')
     : t('stay_create_meta_description');

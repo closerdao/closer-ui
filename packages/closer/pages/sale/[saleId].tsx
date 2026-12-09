@@ -40,6 +40,7 @@ import {
   tokenSaleStatusBadgeVariant,
   tokenSaleStatusLabelKey,
 } from '../../utils/orderStatusBadge';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { fetchSales } from '../../utils/sales';
 import { trackTokenPurchaseOnce } from '../../utils/tokenPurchaseAnalytics';
 import { getTransactionExplorerUrl } from '../../utils/transactionExplorerUrl';
@@ -52,8 +53,7 @@ const SaleSummaryPage = () => {
   ) as AccountingEntitiesConfig | null;
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const platformName =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const router = useRouter();
   const { saleId } = router.query;
   const id = typeof saleId === 'string' ? saleId : '';
@@ -349,7 +349,7 @@ const SaleSummaryPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('sale_summary_title')} - ${platformName}`}</title>
+        <title>{formatPageTitle(t('sale_summary_title'), platformName)}</title>
       </Head>
 
       {sale && !saleError && showCelebrationShell && (

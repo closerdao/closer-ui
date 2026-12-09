@@ -12,6 +12,7 @@ import {
   VolunteerConfig,
   getCachedConfig,
 } from 'closer';
+import { formatPageTitle, resolvePlatformName } from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
 import {
   getDefaultSelectedFoodOptionId,
@@ -103,8 +104,7 @@ const VolunteerOpportunitiesPage = ({ volunteerFoodPrice = null }: Props) => {
   const bookingConfig = getCachedConfig('booking') as BookingConfig | null;
   const defaultConfig = useConfig();
 
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const isVolunteerEnabled = volunteerConfig?.enabled === true;
 
   if (!isVolunteerEnabled) {
@@ -138,7 +138,7 @@ const VolunteerOpportunitiesPage = ({ volunteerFoodPrice = null }: Props) => {
     return undefined;
   };
 
-  const pageTitle = `${t('tdf_volunteers_title')} — ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(t('tdf_volunteers_title'), PLATFORM_NAME);
 
   return (
     <div className="max-w-[940px] mx-auto px-6 pb-24">

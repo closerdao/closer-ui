@@ -6,6 +6,7 @@ import Resources from 'closer/components/Resources';
 import { Heading } from 'closer/components/ui';
 
 import { GeneralConfig, getCachedConfig } from 'closer';
+import { formatPageTitle, resolvePlatformName } from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
 import { useFaqs } from 'closer/hooks/useFaqs';
 import { twitterUrlToHandle } from 'closer/utils/app.helpers';
@@ -22,8 +23,7 @@ const ResourcesPage = ({ generalConfig, error }: Props) => {
   const t = useTranslations();
   const defaultConfig = useConfig();
   const twitterHandle = twitterUrlToHandle(defaultConfig?.TWITTER_URL);
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { FAQS_GOOGLE_SHEET_ID } = useConfig() || {};
   const { faqs, error: faqsError } = useFaqs(FAQS_GOOGLE_SHEET_ID);
 
@@ -34,7 +34,7 @@ const ResourcesPage = ({ generalConfig, error }: Props) => {
   return (
     <div className="max-w-screen-lg mx-auto">
       <Head>
-        <title>{`${t('resources_heading')} - ${PLATFORM_NAME}`}</title>
+        <title>{formatPageTitle(t('resources_heading'), PLATFORM_NAME)}</title>
         <meta name="description" content={t('resources_subheading')} />
         <link
           rel="canonical"
@@ -47,14 +47,14 @@ const ResourcesPage = ({ generalConfig, error }: Props) => {
         />
         <meta
           property="og:title"
-          content={`${t('resources_heading')} - ${PLATFORM_NAME}`}
+          content={formatPageTitle(t('resources_heading'), PLATFORM_NAME)}
         />
         <meta property="og:description" content={t('resources_subheading')} />
         <meta name="twitter:card" content="summary_large_image" />
         {twitterHandle && <meta name="twitter:site" content={twitterHandle} />}
         <meta
           name="twitter:title"
-          content={`${t('resources_heading')} - ${PLATFORM_NAME}`}
+          content={formatPageTitle(t('resources_heading'), PLATFORM_NAME)}
         />
         <meta name="twitter:description" content={t('resources_subheading')} />
       </Head>

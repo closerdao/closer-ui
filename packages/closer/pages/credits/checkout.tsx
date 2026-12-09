@@ -47,6 +47,7 @@ import {
   parseCreditAmountFromQuery,
 } from '../../utils/credits.helpers';
 import { getVatInfo, priceFormat } from '../../utils/helpers';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
 import {
   createStripePromise,
@@ -127,8 +128,7 @@ const CreditsCheckoutPage: NextPage = () => {
     }
   }, [isLoading, isAuthenticated]);
 
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const bonusCredits = getBonusCreditsForAmount(packages, credits);
   const price = getCreditPurchasePrice(credits, pricePerUnit, volumeDiscounts);
@@ -152,9 +152,13 @@ const CreditsCheckoutPage: NextPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_checkout_title')} - ${t(
-          'carrots_heading',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_checkout_title'),
+            t('carrots_heading'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

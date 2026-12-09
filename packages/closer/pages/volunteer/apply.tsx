@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 
 import BookingBackButton from '../../components/BookingBackButton';
-import PageError from '../../components/PageError';
 import VolunteerApplicationForm from '../../components/VolunteerApplicationForm';
 import Heading from '../../components/ui/Heading';
 import Spinner from '../../components/ui/Spinner';
@@ -15,7 +14,6 @@ import { useTranslations } from 'next-intl';
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { GeneralConfig, VolunteerConfig } from '../../types';
-import { parseMessageFromError } from '../../utils/common';
 import {
   default as PageNotAllowed,
   default as PageNotFound,
@@ -24,13 +22,11 @@ import {
 interface Props {
   volunteerConfig: VolunteerConfig | null;
   generalConfig: GeneralConfig | null;
-  error?: string;
 }
 
 const VolunteerApplicationPage = ({
   volunteerConfig,
   generalConfig,
-  error,
 }: Props) => {
   const t = useTranslations();
   const router = useRouter();
@@ -65,10 +61,6 @@ const VolunteerApplicationPage = ({
   const goBack = () => {
     router.push(readParam(projectIdQuery) ? '/projects' : '/volunteer');
   };
-
-  if (error) {
-    return <PageError error={error} />;
-  }
 
   if (!isVolunteerEnabled) {
     return <PageNotFound />;
@@ -113,21 +105,14 @@ const VolunteerApplicationPage = ({
   );
 };
 
-VolunteerApplicationPage.getInitialProps = async (
-  _context: NextPageContext,
-) => {
-  try {
-    return {
-      volunteerConfig: (config.volunteering || null) as VolunteerConfig | null,
-      generalConfig: (config.general || null) as GeneralConfig | null,
-    };
-  } catch (err) {
-    return {
-      error: parseMessageFromError(err),
-      volunteerConfig: null,
-      generalConfig: null,
-    };
-  }
+VolunteerApplicationPage.getInitialProps = async ({ res }: NextPageContext) => {
+  const volunteerConfig = (config.volunteering ||
+    null) as VolunteerConfig | null;
+  if (res && !volunteerConfig?.enabled) res.statusCode = 404;
+  return {
+    volunteerConfig,
+    generalConfig: (config.general || null) as GeneralConfig | null,
+  };
 };
 
 export default VolunteerApplicationPage;

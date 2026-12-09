@@ -29,6 +29,7 @@ import { parseMessageFromError } from '../../utils/common';
 import { saveDonationSession } from '../../utils/donationSessionStorage';
 import { priceFormat } from '../../utils/helpers';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { type SaleInitInput, initSale } from '../../utils/sales';
 
 const DONATION_AMOUNTS = [25, 50, 100, 250, 500, 1000];
@@ -45,8 +46,7 @@ function DonatePage() {
   const { isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
   const defaultConfig = useConfig();
   const generalConfig = getCachedConfig('general');
-  const platformName =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
 
   const amountFromQuery = Number(router.query.amount);
   const methodFromQuery = String(router.query.method || 'bank');
@@ -289,7 +289,7 @@ function DonatePage() {
   return (
     <>
       <Head>
-        <title>{`${t('donate_page_title')} - ${platformName}`}</title>
+        <title>{formatPageTitle(t('donate_page_title'), platformName)}</title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

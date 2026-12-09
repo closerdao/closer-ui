@@ -64,6 +64,10 @@ import {
   financeApplicationStatusLabelKey,
   paymentScheduleRowStatusLabelKey,
 } from '../../../utils/orderStatusBadge';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { fetchSales } from '../../../utils/sales';
 import { cancelFinance } from '../../../utils/token.api';
 import PageNotFound from '../../not-found';
@@ -111,8 +115,7 @@ const FinancedTokenApplicationPage = () => {
   ) as AccountingEntitiesConfig | null;
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const platformName =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const { user, isLoading: isAuthLoading } = useAuth();
   const { platform } = usePlatform();
   const router = useRouter();
@@ -472,9 +475,9 @@ const FinancedTokenApplicationPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t(
-          'token_financed_contract_title',
-        )} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('token_financed_contract_title'), platformName)}
+        </title>
       </Head>
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex flex-col gap-6">
         <Heading level={1}>{t('token_financed_contract_title')}</Heading>

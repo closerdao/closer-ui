@@ -316,6 +316,7 @@ export { default as configCached } from './configCached';
 export { cdn } from './utils/cdn';
 export { appGetInitialPropsWithMessages } from './utils/appLocaleMessages.helpers';
 export { getCachedConfig } from './utils/cachedConfig.helpers';
+export { formatPageTitle, resolvePlatformName } from './utils/platformName';
 export {
   buildMergedConfig,
   mergePaymentValueWithBookingCurrencyFallback,

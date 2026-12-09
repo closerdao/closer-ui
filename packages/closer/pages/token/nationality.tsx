@@ -24,6 +24,7 @@ import { parseMessageFromError } from '../../utils/common';
 import { doesAddressMatchPattern, isInputValid } from '../../utils/helpers';
 import { fetchCountries } from '../../utils/meta';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { fetchTokenSaleQuantityForMetric } from '../../utils/tokenSale.helpers';
 import { submitKyc } from '../../utils/user';
 import PageNotFound from '../not-found';
@@ -209,8 +210,7 @@ const NationalityPage = ({ generalConfig }: Props) => {
   };
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const [countries, setCountries] = useState();
   const [isRestrictedNationality, setIsRestrictedNationality] = useState(false);
@@ -257,9 +257,13 @@ const NationalityPage = ({ generalConfig }: Props) => {
   return (
     <>
       <Head>
-        <title>{`
-        ${t('token_sale_about_you_title')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('token_sale_about_you_title'),
+            t('token_sale_public_sale_announcement'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">

@@ -35,6 +35,7 @@ import { parseMessageFromError } from '../../utils/common';
 import { fetchVolunteers } from '../../utils/community';
 import { ListingFilter, useListings } from '../../utils/listings';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
 import {
   fetchPageMetaOverride,
@@ -86,14 +87,13 @@ const StayPage = ({
     monthly: bookingSettings?.discountsMonthly,
   };
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { TEAM_EMAIL } = config || {};
   const { platform }: any = usePlatform();
   const { user } = useAuth();
 
   const meta = resolvePageMeta(pageMeta, {
-    title: `${t('stay_title')} ${PLATFORM_NAME}`,
+    title: formatPageTitle(t('stay_title'), PLATFORM_NAME),
     description:
       t('stay_meta_description') ||
       `Book your stay at ${PLATFORM_NAME}. Discover unique accommodations in regenerative communities.`,

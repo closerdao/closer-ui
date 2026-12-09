@@ -103,6 +103,10 @@ import { fetchFoodOptions } from '../../../utils/food';
 import { priceFormat } from '../../../utils/helpers';
 import { fetchListing } from '../../../utils/listings';
 import { linkedMetricFields, logMetric } from '../../../utils/metrics';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { patchUserAndSyncAuthStore } from '../../../utils/platformUserSync';
 import {
   formatStakeBookingErrorForUi,
@@ -244,8 +248,7 @@ const StayCheckoutPage = ({
   const t = useTranslations();
   const { user, isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const idParam = router.query.slug ?? router.query.id;
   const stayId = typeof idParam === 'string' ? idParam : idParam?.[0];
@@ -328,9 +331,10 @@ const StayCheckoutPage = ({
   if (error) return <PageError error={error} />;
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
 
-  const pageTitle = `${t(
-    'stay_create_checkout_meta_title',
-  )} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_create_checkout_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>

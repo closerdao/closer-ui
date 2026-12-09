@@ -31,6 +31,10 @@ import type { GeneralConfig } from '../../../types';
 import type { Quest } from '../../../types/quest';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { getQuest, getQuestUsers } from '../../../utils/quests.api';
 import {
   getLinkedEventIds,
@@ -71,8 +75,7 @@ const QuestPage = ({
   const { isAuthenticated } = useAuth();
   const { hasAccess } = useRBAC();
   const isQuestAdmin = hasAccess('QuestCreation');
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig?.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const isQuestsEnabled = questsConfig?.enabled !== false;
 
@@ -167,9 +170,9 @@ const QuestPage = ({
   return (
     <>
       <Head>
-        <title>{`${quest.title} - ${t(
-          'quests_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(quest.title, t('quests_title'), PLATFORM_NAME)}
+        </title>
         <meta
           name="description"
           content={quest.shortDescription || quest.description || quest.title}

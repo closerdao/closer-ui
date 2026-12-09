@@ -41,6 +41,7 @@ import {
   priceFormat,
 } from '../../utils/helpers';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
 import {
   areSubscriptionsConnectReady,
@@ -100,8 +101,7 @@ const SubscriptionsCheckoutPage: NextPage = () => {
     MAX_CREDITS_PER_MONTH,
   );
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const hasComponentRendered = useRef(false);
 
@@ -169,9 +169,13 @@ const SubscriptionsCheckoutPage: NextPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t('subscriptions_checkout_title')} - ${t(
-          'subscriptions_title',
-        )} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('subscriptions_checkout_title'),
+            t('subscriptions_title'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8">

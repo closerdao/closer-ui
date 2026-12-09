@@ -34,6 +34,10 @@ import {
   syncLeads,
 } from '../../../utils/leads.utils';
 import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
+import {
   Application,
   fetchVillagesByApplicationIds,
   getApplicationLinkHrefs,
@@ -149,8 +153,7 @@ const ApplicationsDashboardPage = () => {
 
   const defaultConfig = useConfig();
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
-  const platformName =
-    generalConfig?.platformName || defaultConfig?.platformName || '';
+  const platformName = resolvePlatformName(generalConfig, defaultConfig);
   // Turning the `applications` config off takes the whole feature away.
   const isApplicationsEnabled = defaultConfig?.applications?.enabled === true;
 
@@ -359,9 +362,9 @@ const ApplicationsDashboardPage = () => {
   return (
     <>
       <Head>
-        <title>{`${t(
-          'dashboard_applications_title',
-        )} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('dashboard_applications_title'), platformName)}
+        </title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <AdminLayout>
