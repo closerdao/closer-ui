@@ -115,7 +115,7 @@ describe('BookingPeriodCalendar', () => {
 
     await act(async () => {
       answerDecember([
-        paid('b1', 'u1', '2026-12-08T12:00:00Z', '2026-12-10T12:00:00Z'),
+        paid('b1', 'u1', '2026-12-31T12:00:00Z', '2027-01-02T12:00:00Z'),
       ]);
     });
     expect(screen.getByText('No bookings')).toBeInTheDocument();

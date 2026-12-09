@@ -104,7 +104,10 @@ const BookingPeriodCalendar = ({
         start: booking.start,
         end: booking.end,
         status: booking.status,
-        guestName: guest?.screenname || guest?.email || 'Guest',
+        guestName:
+          guest?.screenname ||
+          guest?.email ||
+          t('bookings_accomodation_step_guest'),
         unitLabel:
           formatAssignedUnits(listing, booking.roomOrBedNumbers, t) ||
           listing.name,
