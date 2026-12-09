@@ -399,6 +399,26 @@ export const configDescription: ConfigType[] = [
         type: 'number',
         default: 1.3,
       },
+      offSeasonStart: {
+        type: 'text',
+        default: '',
+      },
+      offSeasonEnd: {
+        type: 'text',
+        default: '',
+      },
+      offSeasonRoles: {
+        type: 'text',
+        default: [],
+      },
+      offSeasonAllowEvents: {
+        type: 'boolean',
+        default: true,
+      },
+      offSeasonAllowVolunteers: {
+        type: 'boolean',
+        default: true,
+      },
       cancellationPolicyLastday: {
         type: 'number',
         default: 0.5,
