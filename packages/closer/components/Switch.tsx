@@ -21,7 +21,7 @@ const Switch = ({
   disabled,
   name,
   label,
-  labelledBy = undefined,
+  labelledBy,
   onChange,
 }: Props) => {
   const handleChange = () => {

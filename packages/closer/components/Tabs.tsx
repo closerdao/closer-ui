@@ -25,7 +25,7 @@ const styleMap = {
   disabled: 'text-gray-400 cursor-not-allowed dark:text-gray-500',
 };
 
-const Tabs = ({ tabs, onChange = undefined, initialCurrentTab = 0 }: Props) => {
+const Tabs = ({ tabs, onChange, initialCurrentTab = 0 }: Props) => {
   const [currentTab, setCurrentTab] = useState(initialCurrentTab);
 
   return (

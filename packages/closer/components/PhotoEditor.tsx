@@ -17,11 +17,7 @@ interface Props {
   required?: boolean;
 }
 
-const PhotoEditor = ({
-  value = null,
-  onChange = undefined,
-  label = 'Photo',
-}: Props) => {
+const PhotoEditor = ({ value = null, onChange, label = 'Photo' }: Props) => {
   const t = useTranslations();
   const [photo, setPhoto] = useState<PhotoValue>(value);
 

@@ -25,7 +25,7 @@ interface Props {
   onChange?: (fields: CustomField[]) => void;
 }
 
-const FieldsEditor = ({ value = [], onChange = undefined }: Props) => {
+const FieldsEditor = ({ value = [], onChange }: Props) => {
   const t = useTranslations();
 
   const [options, setOptions] = useState(value);

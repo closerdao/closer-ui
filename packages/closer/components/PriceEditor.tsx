@@ -32,9 +32,6 @@ const toNumber = (val: unknown) =>
     ? 0
     : Number(val);
 
-// The price itself lives in the parent — mirroring it into local state and
-// syncing that mirror back from `value` loops forever, because callers pass a
-// fresh object literal on every render. Only the in-progress text is local.
 interface PriceValue {
   val?: number | string | null;
   cur?: string | null;
@@ -48,11 +45,14 @@ interface Props {
   fixedCurrency?: string | false | null;
 }
 
+// The price itself lives in the parent — mirroring it into local state and
+// syncing that mirror back from `value` loops forever, because callers pass a
+// fresh object literal on every render. Only the in-progress text is local.
 const PriceEditor = ({
-  value = undefined,
-  onChange = undefined,
-  placeholder = undefined,
-  required = undefined,
+  value,
+  onChange,
+  placeholder,
+  required,
   fixedCurrency = null,
 }: Props) => {
   const cur = fixedCurrency || value?.cur || DEFAULT_CURRENCY;

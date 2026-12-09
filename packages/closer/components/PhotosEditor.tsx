@@ -78,7 +78,7 @@ interface Props {
   required?: boolean;
 }
 
-const PhotosEditor = ({ value = [], onChange = undefined }: Props) => {
+const PhotosEditor = ({ value = [], onChange }: Props) => {
   const t = useTranslations();
 
   const hasMultiplePhotos = Array.isArray(value);
