@@ -8,7 +8,7 @@ import {
 } from '../utils/bookingCalendar.helpers';
 import { toInRangeInput } from '../utils/bookings';
 import { throwApiError, trpc } from '../utils/trpc';
-import { fetchUsersByIds } from '../utils/village.utils';
+import { fetchUsersById } from '../utils/users';
 
 type PeriodRead = {
   key: string;
@@ -18,8 +18,11 @@ type PeriodRead = {
 };
 
 // The period's bookings and their guests; a response for a period no longer on screen is dropped.
-export const useBookingsInPeriod = (period: CalendarPeriod) => {
-  const key = `${period.start}/${period.end}`;
+export const useBookingsInPeriod = (
+  period: CalendarPeriod,
+  timeZone: string | undefined,
+) => {
+  const key = `${period.start}/${period.end}/${timeZone ?? ''}`;
   const [read, setRead] = useState<PeriodRead>();
 
   useEffect(() => {
@@ -27,12 +30,17 @@ export const useBookingsInPeriod = (period: CalendarPeriod) => {
     const load = async (): Promise<PeriodRead> => {
       try {
         const bookings = (await trpc.booking.inRange
-          .query(toInRangeInput(bookingsInPeriodFilter(period)))
+          .query(toInRangeInput(bookingsInPeriodFilter(period, timeZone)))
           .catch(throwApiError)) as unknown as Booking[];
         const guestIds = [
           ...new Set(bookings.map((b) => b.createdBy).filter(Boolean)),
         ] as string[];
-        return { key, bookings, users: await fetchUsersByIds(guestIds) };
+        // Unnamed guests still show their bookings.
+        const users =
+          guestIds.length > 0
+            ? await fetchUsersById(guestIds).catch(() => [])
+            : [];
+        return { key, bookings, users };
       } catch (error) {
         return { key, bookings: [], users: [], error };
       }

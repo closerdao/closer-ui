@@ -1,0 +1,50 @@
+import React from 'react';
+
+import { screen } from '@testing-library/react';
+
+import BookingsCalendarPage from '../pages/bookings/calendar';
+import { trpcMock } from './trpcMock';
+import { renderWithNextIntl } from './utils';
+
+jest.mock('../components/Dashboard/AdminLayout', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+}));
+jest.mock('../components/BookingActionsDropdown', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('../contexts/auth', () => ({
+  useAuth: () => ({ user: { _id: 'host', roles: ['space-host'] } }),
+}));
+jest.mock('../hooks/useConfig', () => ({
+  useConfig: () => ({ TIME_ZONE: 'Europe/Lisbon' }),
+}));
+jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
+
+describe('booking calendar page', () => {
+  const featureFlag = process.env.NEXT_PUBLIC_FEATURE_BOOKING;
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
+  });
+
+  afterEach(() => {
+    if (featureFlag === undefined)
+      delete process.env.NEXT_PUBLIC_FEATURE_BOOKING;
+    else process.env.NEXT_PUBLIC_FEATURE_BOOKING = featureFlag;
+  });
+
+  it('shows the error, not "No bookings", when listings cannot be read', async () => {
+    trpcMock.listing.list.query.mockRejectedValue(
+      new Error('Listings are down'),
+    );
+    trpcMock.booking.inRange.query.mockResolvedValue([]);
+    renderWithNextIntl(<BookingsCalendarPage />);
+
+    expect(await screen.findByText(/Listings are down/)).toBeInTheDocument();
+    expect(screen.queryByText('No bookings')).not.toBeInTheDocument();
+  });
+});

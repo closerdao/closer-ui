@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useBookingsInPeriod } from '../../hooks/useBookingsInPeriod';
+import { useConfig } from '../../hooks/useConfig';
 import { Listing } from '../../types';
 import { formatAssignedUnits } from '../../utils/assignedUnits.helpers';
 import {
@@ -15,7 +16,7 @@ import {
   gridDays,
   placeBookings,
   shiftAnchor,
-  toLocalDayKey,
+  toDayKey,
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
 import { parseMessageFromError } from '../../utils/common';
@@ -43,13 +44,15 @@ const BookingChip = ({
 }: {
   placed: PlacedBooking<CalendarBooking>;
 }) => {
+  const t = useTranslations();
   const { booking, continuesFromPrevious, continuesToNext } = placed;
+  const status = t(`bookings_filter_status_${booking.status}`);
   return (
     <a
       href={`/stay/${booking.id}`}
       target="_blank"
       rel="noopener noreferrer"
-      title={`${booking.guestName} · ${booking.unitLabel} (${booking.status})`}
+      title={`${booking.guestName} · ${booking.unitLabel} (${status})`}
       className={cn(
         'block truncate rounded px-1.5 py-0.5 text-xs font-medium text-white hover:brightness-110',
         STATUS_COLORS[booking.status] || 'bg-gray-500',
@@ -59,26 +62,36 @@ const BookingChip = ({
     >
       {booking.guestName}
       <span className="font-normal opacity-80"> · {booking.unitLabel}</span>
+      <span className="sr-only"> ({status})</span>
     </a>
   );
 };
 
 const BookingPeriodCalendar = ({
   listings,
+  listingsError,
 }: {
   listings: Listing[] | undefined;
+  listingsError?: unknown;
 }) => {
   const t = useTranslations();
-  const today = toLocalDayKey(new Date());
+  const { TIME_ZONE } = useConfig() || {};
+  const today = toDayKey(new Date(), TIME_ZONE);
   const [mode, setMode] = useState<CalendarMode>('month');
   const [anchor, setAnchor] = useState<DayKey>(today);
   const period = useMemo(() => getPeriod(mode, anchor), [mode, anchor]);
 
-  const { bookings, users, error, isLoading } = useBookingsInPeriod(period);
-  const isReady = !isLoading && listings !== undefined;
+  const {
+    bookings,
+    users,
+    error: bookingsError,
+    isLoading,
+  } = useBookingsInPeriod(period, TIME_ZONE);
+  const error = listingsError ?? bookingsError;
+  const isReady = Boolean(error) || (!isLoading && listings !== undefined);
 
   const bookingsByDay = useMemo(() => {
-    if (!isReady) return {};
+    if (!isReady || !listings) return {};
     const listingsById = new Map(listings.map((l) => [l._id, l]));
     const usersById = new Map(users.map((u) => [u._id, u]));
     const calendarBookings: CalendarBooking[] = [];
@@ -97,8 +110,8 @@ const BookingPeriodCalendar = ({
           listing.name,
       });
     });
-    return placeBookings(calendarBookings, period);
-  }, [isReady, listings, users, bookings, period, t]);
+    return placeBookings(calendarBookings, period, TIME_ZONE);
+  }, [isReady, listings, users, bookings, period, t, TIME_ZONE]);
 
   const isEmpty = isReady && !error && Object.keys(bookingsByDay).length === 0;
   const days = gridDays(period);
@@ -109,6 +122,9 @@ const BookingPeriodCalendar = ({
     mode === 'month'
       ? dayjs(period.start).format('MMMM YYYY')
       : `${dayjs(period.start).format('D MMM')} – ${dayjs(period.end).format('D MMM YYYY')}`;
+
+  const showWeekLabel = (day: DayKey) =>
+    t('booking_calendar_show_week', { date: dayjs(day).format('D MMMM YYYY') });
 
   const showWeek = (day: DayKey) => {
     setMode('week');
@@ -202,9 +218,7 @@ const BookingPeriodCalendar = ({
                   <button
                     type="button"
                     onClick={() => showWeek(day)}
-                    aria-label={t('booking_calendar_show_week', {
-                      date: dayjs(day).format('D MMMM YYYY'),
-                    })}
+                    aria-label={showWeekLabel(day)}
                     className="self-start rounded px-1 text-sm font-medium hover:bg-gray-100"
                   >
                     {dayjs(day).format('D')}
@@ -222,6 +236,7 @@ const BookingPeriodCalendar = ({
                       <button
                         type="button"
                         onClick={() => showWeek(day)}
+                        aria-label={`${t('booking_calendar_more', { count: hidden })}: ${showWeekLabel(day)}`}
                         className="self-start px-1 text-xs text-gray-600 hover:underline"
                       >
                         {t('booking_calendar_more', { count: hidden })}

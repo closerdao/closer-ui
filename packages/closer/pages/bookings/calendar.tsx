@@ -1,6 +1,6 @@
 import Head from 'next/head';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import BookingActionsDropdown from '../../components/BookingActionsDropdown';
 import BookingPeriodCalendar from '../../components/BookingPeriodCalendar';
@@ -11,29 +11,28 @@ import { useTranslations } from 'next-intl';
 
 import { MAX_LISTINGS_TO_FETCH } from '../../constants';
 import { useAuth } from '../../contexts/auth';
-import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { Listing } from '../../types';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
-import { ListingFilter, useListings } from '../../utils/listings';
+import { fetchListings } from '../../utils/listings';
 import PageNotFound from '../not-found';
-
-const allListingsFilter: ListingFilter = {
-  where: {},
-  limit: MAX_LISTINGS_TO_FETCH,
-};
 
 const BookingsCalendarPage = () => {
   const t = useTranslations();
   const { enabledConfigs } = useConfig();
   const { user } = useAuth();
-  const { platform }: any = usePlatform();
+  const [listingsRead, setListingsRead] = useState<{
+    listings?: Listing[];
+    error?: unknown;
+  }>({});
+  const { listings } = listingsRead;
 
-  const listingsData = useListings(platform, allListingsFilter);
-  const listings = useMemo<Listing[] | undefined>(
-    () => listingsData?.toJS(),
-    [listingsData],
-  );
+  useEffect(() => {
+    fetchListings({ limit: MAX_LISTINGS_TO_FETCH }).then(
+      (result) => setListingsRead({ listings: result }),
+      (error) => setListingsRead({ error }),
+    );
+  }, []);
   const listingOptions = useMemo(
     () =>
       (listings ?? []).map((listing) => ({
@@ -72,7 +71,10 @@ const BookingsCalendarPage = () => {
           </section>
 
           <div className="mt-6">
-            <BookingPeriodCalendar listings={listings} />
+            <BookingPeriodCalendar
+              listings={listings}
+              listingsError={listingsRead.error}
+            />
           </div>
         </main>
       </AdminLayout>

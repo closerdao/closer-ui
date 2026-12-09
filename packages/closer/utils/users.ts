@@ -233,6 +233,11 @@ export const fetchAuthors = async (ids: string[]): Promise<User[]> => {
   return queryUsers({ where: { _id: { $in: ids } } }).catch(throwApiError);
 };
 
+// Users by id, every id asked for.
+export const fetchUsersById = async (ids: string[]): Promise<User[]> => {
+  return queryUsers({ where: { _id: { $in: ids } } }).catch(throwApiError);
+};
+
 // One article's author; null when the API has none for the id.
 export const fetchAuthor = async (
   id: string | undefined,
