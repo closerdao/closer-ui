@@ -35,6 +35,22 @@ describe('isInAppBrowser', () => {
       'Mozilla/5.0 (Linux; Android 12; SM-A525F Build/SP1A.210812.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.230 Mobile Safari/537.36 trill_320505 JsSdk/1.0 NetType/WIFI Channel/googleplay AppName/musical_ly app_version/32.5.5 ByteLocale/en BytedanceWebview/d8a21c6',
     ],
     [
+      'Threads iOS',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Barcelona 340.0.2.28.101 (iPhone15,3; iOS 17_5; en_US; en; scale=3.00; 1290x2796; 620000000)',
+    ],
+    [
+      'Snapchat iOS',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Snapchat/12.90.0.30 (like Safari/8617.2.4.10.8, panda)',
+    ],
+    [
+      'Pinterest iOS',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]',
+    ],
+    [
+      'WeChat iOS',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.47(0x18002f2c) NetType/WIFI Language/en',
+    ],
+    [
       'Line iOS',
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/13.18.0',
     ],

@@ -4,6 +4,7 @@ const IN_APP_BROWSER_PATTERNS = [
   /LinkedInApp/,
   /musical_ly|BytedanceWebview|TikTok/,
   /\bLine\/\d/,
+  /Barcelona|Snapchat|Pinterest|MicroMessenger/,
   /; wv\)/,
 ];
 
