@@ -1,6 +1,7 @@
 import React from 'react';
 
 import Reviews from '../components/Reviews';
+import CustomReviews from '../components/custom-pages/CustomReviews';
 
 import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
@@ -57,5 +58,10 @@ describe('token copy on a village vs TDF', () => {
     cleanup();
     const village = renderAs('my-village', <Reviews />);
     expect(village.container.textContent).toBe('');
+  });
+
+  it('renders no wrapper for an empty reviews block on a village', () => {
+    const village = renderAs('my-village', <CustomReviews />);
+    expect(village.container.innerHTML).toBe('');
   });
 });

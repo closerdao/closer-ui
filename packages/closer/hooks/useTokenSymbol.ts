@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { useConfig } from './useConfig';
 
-export const tokenSymbolFromConfig = (
+const tokenSymbolFromConfig = (
   config: { token?: { bookingToken?: unknown } } | null | undefined,
 ): string =>
   String(config?.token?.bookingToken ?? '')

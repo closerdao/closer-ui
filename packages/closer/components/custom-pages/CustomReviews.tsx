@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import { useIsTdfApp } from '../../hooks/useConfig';
 import type { Review } from '../../types/review';
 import { resolveBlockText } from '../../utils/blockI18n';
 import Reviews from '../Reviews';
@@ -23,6 +24,7 @@ const CustomReviews: React.FC<{
   content?: Record<string, unknown>;
 }> = ({ settings, content }) => {
   const t = useTranslations();
+  const isTdf = useIsTdfApp();
   const rawItems = Array.isArray(content?.items) ? content.items : [];
   const reviews = rawItems
     .filter((item): item is Record<string, unknown> =>
@@ -38,6 +40,9 @@ const CustomReviews: React.FC<{
   const shuffle = settings?.shuffle !== false;
   const limitRaw = Number(settings?.limit);
   const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 3;
+
+  // Reviews falls back to built-in testimonials on TDF only; elsewhere an empty block renders nothing.
+  if (reviews.length === 0 && !isTdf) return null;
 
   return (
     <section className="py-16 md:py-24">
