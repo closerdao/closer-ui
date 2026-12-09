@@ -17,6 +17,30 @@ env:
   TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
 
 jobs:
+  main-in-develop:
+    name: main is in develop
+    # Promotions and develop itself; a change branched from main is the one case main may be ahead.
+    if: >-
+      (github.event_name == 'push' && github.ref_name == 'develop') ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main' && !startsWith(github.head_ref, 'hotfix/'))
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The default pull request ref is already merged with main, which would hide what the branch lacks.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # Promotion merge commits live only on main, so compare changes, not commit ids.
+      - name: Fail when main has changes this branch lacks
+        run: |
+          missing=$(git log --no-merges --cherry-pick --right-only --oneline HEAD...origin/main)
+          if [ -n "$missing" ]; then
+            echo "main has changes this branch lacks. Merge main into develop first:" >&2
+            echo "$missing" >&2
+            exit 1
+          fi
+
   checks:
     name: Prettier + lint + typecheck
     timeout-minutes: 10
