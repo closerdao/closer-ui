@@ -1880,7 +1880,6 @@
   "wallet_different_saved_address_title": "Endereço de Carteira Incorreto",
   "wallet_not_connected_title": "Carteira Não Conectada",
   "wallet_not_connected_button": "Conectar Carteira",
-  "wallet_not_connected_button_title": "Por favor, conecte a sua carteira para reservar com tokens",
   "wallet_tdf": "Tokens (Total)",
   "wallet_tdf_available": "Tokens (Disponível)",
   "wallet_pop": "Presença",
