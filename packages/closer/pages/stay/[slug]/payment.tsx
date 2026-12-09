@@ -52,6 +52,10 @@ import {
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchListing } from '../../../utils/listings';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { checkoutStayWithStripe } from '../../../utils/stayStripeCheckout';
 import {
   FIAT_EPSILON,
@@ -700,8 +704,7 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   const t = useTranslations();
   const { user, isAuthenticated } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
@@ -767,7 +770,10 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
   if (isNotFound) return <PageNotFound />;
 
-  const pageTitle = `${t('stay_payment_page_meta_title')} - ${PLATFORM_NAME}`;
+  const pageTitle = formatPageTitle(
+    t('stay_payment_page_meta_title'),
+    PLATFORM_NAME,
+  );
 
   const SeoHead = (
     <Head>

@@ -22,6 +22,7 @@ import { estimateReadingTime, getFirstSentence } from '../../utils/blog.utils';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { cdn } from '../../utils/cdn';
 import { parseMessageFromError } from '../../utils/common';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
 import { fetchAuthors } from '../../utils/users';
 
@@ -50,12 +51,8 @@ const Search = ({ articles, page, numArticles, authors }: Props) => {
   const isContentCreator = user?.roles.includes('content-creator');
 
   const defaultConfig = useConfig();
-  const PLATFORM_NAME = String(
-    generalConfig?.platformName || defaultConfig?.PLATFORM_NAME || '',
-  ).trim();
-  const pageTitle = PLATFORM_NAME
-    ? `${PLATFORM_NAME} ${t('blog_title')} - ${PLATFORM_NAME}`
-    : t('blog_title');
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
+  const pageTitle = formatPageTitle(t('blog_title'), PLATFORM_NAME);
   const ogTitle = PLATFORM_NAME
     ? `${PLATFORM_NAME} ${t('blog_title')}`
     : t('blog_title');

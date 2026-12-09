@@ -24,6 +24,7 @@ import {
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
 import {
   fetchPageMetaOverride,
@@ -50,15 +51,14 @@ const SubscriptionsPage: NextPage<Props> = ({ pageMeta }) => {
   const t = useTranslations();
   const { isAuthenticated, isLoading } = useAuth();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const currency =
     paymentConfig?.fiatCur || paymentConfig?.utilityFiatCur || 'EUR';
 
   const router = useRouter();
 
   const meta = resolvePageMeta(pageMeta, {
-    title: `${t('subscriptions_title')} - ${PLATFORM_NAME}`,
+    title: formatPageTitle(t('subscriptions_title'), PLATFORM_NAME),
     description: `Join ${PLATFORM_NAME} with a subscription plan. Support our community and get access to exclusive benefits and features.`,
   });
   const title = resolveBlockText(meta.title, t);

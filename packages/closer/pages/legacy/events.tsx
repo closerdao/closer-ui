@@ -12,6 +12,7 @@ import { GeneralConfig } from '../../types';
 import { PageMetaOverride } from '../../types/page';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { parseMessageFromError } from '../../utils/common';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
 import {
   fetchPageMetaOverride,
@@ -33,13 +34,12 @@ interface Props {
 const Events = ({ generalConfig, eventsConfig, pageMeta }: Props) => {
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   const isEventsEnabled = eventsConfig?.enabled === true;
 
   const meta = resolvePageMeta(pageMeta, {
-    title: `${t('events_title')} - ${PLATFORM_NAME}`,
+    title: formatPageTitle(t('events_title'), PLATFORM_NAME),
     description: `Discover upcoming events, workshops, and gatherings at ${PLATFORM_NAME}. Join our community for regenerative living experiences.`,
   });
   const title = resolveBlockText(meta.title, t);

@@ -14,12 +14,15 @@ import { useTranslations } from 'next-intl';
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { BookingConfig } from '../../types/api';
-import { parseMessageFromError } from '../../utils/common';
 import { trpc } from '../../utils/trpc';
 import PageNotFound from '../not-found';
 
 // Survives client navigation, so a return visit paints the last list first.
 let lastFoodOptions: any;
+
+const isFoodEnabled = (bookingConfig?: { enabled?: unknown } | null) =>
+  Boolean(bookingConfig?.enabled) &&
+  process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 
 const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
   const t = useTranslations();
@@ -27,9 +30,6 @@ const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
   const { user } = useAuth();
   const isSpaceHost = user?.roles.includes('space-host');
   const isAdmin = user?.roles.includes('admin');
-  const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 
   const [foodOptions, setFoodOptions] = useState(lastFoodOptions);
 
@@ -47,6 +47,10 @@ const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
   useEffect(() => {
     loadData();
   }, []);
+
+  if (!isFoodEnabled(bookingConfig)) {
+    return <PageNotFound />;
+  }
 
   if (!isSpaceHost && !isAdmin) {
     return <PageNotFound error="User may not access" />;
@@ -96,19 +100,10 @@ const FoodPage = ({ bookingConfig }: { bookingConfig: BookingConfig }) => {
   );
 };
 
-FoodPage.getInitialProps = async (context: NextPageContext) => {
-  try {
-    const bookingConfig = config.booking;
-
-    return {
-      bookingConfig,
-    };
-  } catch (err) {
-    return {
-      error: parseMessageFromError(err),
-      bookingConfig: config.booking,
-    };
-  }
+FoodPage.getInitialProps = async ({ res }: NextPageContext) => {
+  const bookingConfig = config.booking;
+  if (res && !isFoodEnabled(bookingConfig)) res.statusCode = 404;
+  return { bookingConfig };
 };
 
 export default FoodPage;

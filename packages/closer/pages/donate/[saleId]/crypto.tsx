@@ -32,6 +32,10 @@ import {
 } from '../../../utils/donationStablecoinTransfer';
 import { priceFormat } from '../../../utils/helpers';
 import { logMetric } from '../../../utils/metrics';
+import {
+  formatPageTitle,
+  resolvePlatformName,
+} from '../../../utils/platformName';
 import { confirmSaleCrypto } from '../../../utils/sales';
 
 async function copyToClipboard(text: string) {
@@ -50,7 +54,7 @@ function DonateCryptoPage() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const config = useConfig();
   const generalConfig = getCachedConfig('general');
-  const platformName = generalConfig?.platformName || config.platformName;
+  const platformName = resolvePlatformName(generalConfig, config);
 
   const { library, account, isWalletConnected, isCorrectNetwork } =
     useContext(WalletState);
@@ -183,7 +187,7 @@ function DonateCryptoPage() {
     return (
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-4">
         <Head>
-          <title>{`${t('donate_page_title')} - ${platformName}`}</title>
+          <title>{formatPageTitle(t('donate_page_title'), platformName)}</title>
         </Head>
         <ErrorMessage error={t('donate_session_missing')} />
         <Button onClick={() => router.push('/donate')}>
@@ -196,7 +200,9 @@ function DonateCryptoPage() {
   return (
     <>
       <Head>
-        <title>{`${t('donate_crypto_head_title')} - ${platformName}`}</title>
+        <title>
+          {formatPageTitle(t('donate_crypto_head_title'), platformName)}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto p-8 flex flex-col gap-6">

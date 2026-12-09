@@ -16,6 +16,7 @@ import {
 } from '../../components/ui';
 
 import { utils } from 'ethers';
+import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { MIN_CELO_FOR_GAS, TOKEN_SALE_STEPS } from '../../constants';
@@ -30,6 +31,7 @@ import { parseMessageFromError } from '../../utils/common';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
 import { formatIntlNumberTwoDecimals } from '../../utils/currencyFormat';
 import { logMetric } from '../../utils/metrics';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { confirmTokenSale } from '../../utils/sales';
 import { trackTokenPurchaseOnce } from '../../utils/tokenPurchaseAnalytics';
 import {
@@ -47,8 +49,7 @@ interface Props {
 const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   const t = useTranslations();
   const defaultConfig = useConfig();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const router = useRouter();
   const { tokens: tokensQuery, saleId: saleIdQuery } = router.query;
 
@@ -422,9 +423,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     return (
       <>
         <Head>
-          <title>{`
-        ${t('token_sale_heading_checkout')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+          <title>
+            {formatPageTitle(
+              t('token_sale_heading_checkout'),
+              t('token_sale_public_sale_announcement'),
+              PLATFORM_NAME,
+            )}
+          </title>
         </Head>
         <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex justify-center pt-24">
           <Spinner />
@@ -437,9 +442,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     return (
       <>
         <Head>
-          <title>{`
-        ${t('token_sale_heading_checkout')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+          <title>
+            {formatPageTitle(
+              t('token_sale_heading_checkout'),
+              t('token_sale_public_sale_announcement'),
+              PLATFORM_NAME,
+            )}
+          </title>
         </Head>
         <div className="w-full max-w-screen-sm mx-auto py-8 px-4 flex justify-center pt-24">
           <Spinner />
@@ -455,9 +464,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   return (
     <>
       <Head>
-        <title>{`
-        ${t('token_sale_heading_checkout')} - 
-        ${t('token_sale_public_sale_announcement')} - ${PLATFORM_NAME}`}</title>
+        <title>
+          {formatPageTitle(
+            t('token_sale_heading_checkout'),
+            t('token_sale_public_sale_announcement'),
+            PLATFORM_NAME,
+          )}
+        </title>
       </Head>
 
       <div className="w-full max-w-screen-sm mx-auto py-8 px-4">
@@ -619,6 +632,13 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       </div>
     </>
   );
+};
+
+TokenSaleCheckoutPage.getInitialProps = async ({ res }: NextPageContext) => {
+  if (res && process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+    res.statusCode = 404;
+  }
+  return {};
 };
 
 export default TokenSaleCheckoutPage;

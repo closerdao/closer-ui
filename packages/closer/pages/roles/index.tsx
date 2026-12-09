@@ -15,6 +15,7 @@ import { GeneralConfig, Role } from '../../types/api';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { fetchRoles } from '../../utils/community';
+import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 
 interface Props {
   roles: Role[];
@@ -29,8 +30,7 @@ const RolesPage = ({ roles, error }: Props) => {
   const defaultConfig = useConfig();
   const { hasAccess } = useRBAC();
   useAuth();
-  const PLATFORM_NAME =
-    generalConfig?.platformName || defaultConfig.platformName;
+  const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
   useEffect(() => {
     setInitialRenderComplete(true);
@@ -55,7 +55,7 @@ const RolesPage = ({ roles, error }: Props) => {
   return (
     <div className="max-w-screen-lg mx-auto px-4 sm:px-6">
       <Head>
-        <title>{`Available Roles - ${PLATFORM_NAME}`}</title>
+        <title>{formatPageTitle('Available Roles', PLATFORM_NAME)}</title>
       </Head>
       <main className="pb-24">
         <section className="w-full flex justify-center min-h-[400px]">
