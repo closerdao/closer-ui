@@ -15,6 +15,7 @@ import {
   Spinner,
 } from '../../components/ui';
 
+import { utils } from 'ethers';
 import { useTranslations } from 'next-intl';
 
 import { MIN_CELO_FOR_GAS, TOKEN_SALE_STEPS } from '../../constants';
@@ -100,13 +101,17 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   const reserveToken = getReserveTokenDisplay(config);
   const {
     buyTokens,
-    getTotalCost,
+    getTotalCostWei,
     isCeurApproved,
     approveCeur,
     isPending,
     isConfigReady,
   } = useBuyTokens();
-  const [total, setTotal] = useState<number>(0);
+  const [costWei, setCostWei] = useState<string | null>(null);
+  const total = useMemo(
+    () => (costWei ? Number(utils.formatEther(costWei)) : 0),
+    [costWei],
+  );
   const [isApproved, setIsApproved] = useState<boolean>(false);
 
   const { isAuthenticated, isLoading } = useAuth();
@@ -199,8 +204,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       return;
     }
     (async () => {
-      const totalCost = await getTotalCost(tokensForCheckout);
-      setTotal(totalCost);
+      setCostWei(await getTotalCostWei(tokensForCheckout));
       const isAllowanceSufficient = await isCeurApproved(tokensForCheckout);
       setIsApproved(isAllowanceSufficient);
     })();
@@ -208,7 +212,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
 
   useEffect(() => {
     if (tokensForCheckout) return;
-    setTotal(0);
+    setCostWei(null);
     setIsApproved(false);
   }, [tokensForCheckout]);
 
@@ -221,7 +225,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
   };
 
   const handleApprovalTx = async () => {
-    if (!showCheckoutActions || !tokensForCheckout) return;
+    if (!showCheckoutActions || !tokensForCheckout || !costWei) return;
     setWeb3Error(null);
     setApiError(null);
     setIsMetamaskLoading(true);
@@ -236,7 +240,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       point: tokenPoint,
     });
 
-    const { success, errorCode, userMessage } = await approveCeur(total);
+    const { success, errorCode, userMessage } = await approveCeur(costWei);
     if (success) {
       setIsApproved(true);
       void logMetric({
