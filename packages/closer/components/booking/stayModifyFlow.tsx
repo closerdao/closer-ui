@@ -1,7 +1,10 @@
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import dayjs from 'dayjs';
+import LocalizedFormat from 'dayjs/plugin/localizedFormat';
 import { useTranslations } from 'next-intl';
 
 import type { CloserCurrencies } from '../../types/currency';
@@ -32,6 +35,8 @@ import { Button, Information } from '../ui';
 import Heading from '../ui/Heading';
 import BookingSurface from './bookingSurface';
 import HostReasonModal from './hostActions/hostReasonModal';
+
+dayjs.extend(LocalizedFormat);
 
 type HostStep = 'propose' | 'confirm' | 'discard';
 
@@ -114,6 +119,16 @@ const StayModifyFlow = ({
   const paysFirst = isPaidBeforeSettle(stay, pending);
   const waitingForGuestPayment =
     settlesAsHost && paysFirst && pending?.status === 'pending-payment';
+  const creditsDelta = Number(quote?.creditsDelta ?? 0);
+  // Credits a host approved but the guest's balance did not cover: handed back to the guest until expiresAt.
+  const owesCreditsAfterApproval =
+    !settlesAsHost &&
+    pending?.status === 'pending-payment' &&
+    Boolean(pending.requiresHostApproval) &&
+    Boolean(pending.expiresAt) &&
+    creditsDelta > 0 &&
+    fiatDelta <= FIAT_EPSILON &&
+    Number(quote?.tokensDelta ?? 0) <= 0;
 
   const hasChange = useMemo(
     () =>
@@ -278,10 +293,10 @@ const StayModifyFlow = ({
               <dd>{Number(quote?.tokensDelta)}</dd>
             </div>
           )}
-          {Math.abs(Number(quote?.creditsDelta ?? 0)) > 0 && (
+          {Math.abs(creditsDelta) > 0 && (
             <div className="flex justify-between gap-4">
               <dt>{t('stay_modify_delta_credits')}</dt>
-              <dd>{Number(quote?.creditsDelta)}</dd>
+              <dd>{creditsDelta}</dd>
             </div>
           )}
         </dl>
@@ -294,6 +309,18 @@ const StayModifyFlow = ({
         {waitingForGuestPayment && (
           <BookingSurface tone="banner" padding="sm" className="text-sm">
             {t('stay_modify_waiting_for_guest_payment')}
+          </BookingSurface>
+        )}
+
+        {owesCreditsAfterApproval && (
+          <BookingSurface tone="banner" padding="sm" className="text-sm">
+            {t('stay_modify_credits_after_approval', {
+              credits: creditsDelta,
+              deadline: dayjs(pending.expiresAt).format('LLL'),
+            })}{' '}
+            <Link href="/settings/credits" className="underline">
+              {t('stay_modify_get_credits')}
+            </Link>
           </BookingSurface>
         )}
 
