@@ -556,7 +556,6 @@ const FirstStepsPage = () => {
                   <p
                     role="status"
                     className="mb-6 rounded-md bg-neutral p-4 text-sm"
-                    data-testid="first-steps-read-only"
                   >
                     {t('platform_config_admin_only_notice')}
                   </p>
