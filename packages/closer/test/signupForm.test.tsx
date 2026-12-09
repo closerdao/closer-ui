@@ -151,35 +151,65 @@ describe('SignupForm', () => {
     expect(new URL(href, 'http://x').searchParams.get('back')).toBe(back);
   });
 
-  it('signs up with the invite token, and without it once the token is refused', async () => {
-    const user = userEvent.setup();
-    const router = useRouter();
-    (useRouter as jest.Mock).mockReturnValue({
-      ...router,
-      query: { signup_token: 'invite.token' },
-    });
-    (userExists as jest.Mock).mockResolvedValue({ doesUserExist: false });
-    (signup as jest.Mock)
-      .mockRejectedValueOnce(new Error('jwt expired'))
-      .mockResolvedValue({
-        results: { _id: 'user-1', email: 'ada@example.com' },
-        access_token: 'access',
-        refresh_token: 'refresh',
-        claimedVillages: [],
+  describe('with an invite token', () => {
+    const signupButton = () =>
+      screen.getByRole('button', { name: /^sign up$/i });
+    const sentTokens = () =>
+      (signup as jest.Mock).mock.calls.map(([input]) => input.signup_token);
+    let router: ReturnType<typeof useRouter>;
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      router = useRouter();
+      (useRouter as jest.Mock).mockReturnValue({
+        ...router,
+        query: { signup_token: 'invite.token' },
       });
-    await renderSignupForm();
-
-    await fillAccountForm(user);
-    await user.click(screen.getByRole('button', { name: /^sign up$/i }));
-
-    await waitFor(() => expect(signup).toHaveBeenCalledTimes(2));
-    (useRouter as jest.Mock).mockReturnValue(router);
-    expect((signup as jest.Mock).mock.calls[0][0]).toMatchObject({
-      email: 'ada@example.com',
-      signup_token: 'invite.token',
+      (userExists as jest.Mock).mockResolvedValue({ doesUserExist: false });
     });
-    expect((signup as jest.Mock).mock.calls[1][0]).not.toHaveProperty(
-      'signup_token',
-    );
+
+    afterEach(() => {
+      (useRouter as jest.Mock).mockReturnValue(router);
+    });
+
+    it('asks once more and then signs up without an invite that was refused', async () => {
+      const user = userEvent.setup();
+      (signup as jest.Mock).mockRejectedValue(new Error('jwt expired'));
+      await renderSignupForm();
+      await fillAccountForm(user);
+
+      await user.click(signupButton());
+
+      expect(
+        await screen.findByText(/please press sign up again/i),
+      ).toBeInTheDocument();
+      expect(sentTokens()).toEqual(['invite.token']);
+
+      await user.click(signupButton());
+
+      await waitFor(() => expect(signup).toHaveBeenCalledTimes(2));
+      expect(sentTokens()).toEqual(['invite.token', undefined]);
+    });
+
+    it('keeps the invite after any other failure, without a second request', async () => {
+      const user = userEvent.setup();
+      (signup as jest.Mock).mockRejectedValue(
+        new Error('Turnstile verification failed.'),
+      );
+      await renderSignupForm();
+      await fillAccountForm(user);
+
+      await user.click(signupButton());
+
+      expect(
+        await screen.findByText('Turnstile verification failed.'),
+      ).toBeInTheDocument();
+      expect(signup).toHaveBeenCalledTimes(1);
+
+      await user.click(signupButton());
+
+      await waitFor(() => expect(signup).toHaveBeenCalledTimes(2));
+      expect(sentTokens()).toEqual(['invite.token', 'invite.token']);
+    });
   });
 });

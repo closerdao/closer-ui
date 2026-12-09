@@ -54,6 +54,10 @@ const Divider = ({ label }: { label: string }) => (
   </div>
 );
 
+// What the API answers for an expired, malformed or mismatched invite token.
+const INVITE_REFUSED =
+  /^(jwt [a-z ]+|invalid (signature|token)|Invalid signup token provided!|This invite is for another email\.)$/;
+
 const SignupForm = () => {
   const t = useTranslations();
   const router = useRouter();
@@ -243,14 +247,19 @@ const SignupForm = () => {
         typeof signupToken === 'string' && !isInviteTokenRefused
           ? signupToken
           : undefined;
-      let res = await signup(
+      const res = await signup(
         { ...input, ...(inviteToken && { signup_token: inviteToken }) },
         { turnstileToken },
       );
-      // An expired invite or one for another email: sign up plainly and confirm the email by mail.
-      if (inviteToken && res.result !== 'signup') {
+      // The human-check token is spent, so the plain signup waits for the next submit.
+      if (
+        inviteToken &&
+        res.result === null &&
+        INVITE_REFUSED.test(res.error ?? '')
+      ) {
         setIsInviteTokenRefused(true);
-        res = await signup(input, { turnstileToken });
+        setLocalError(t('signup_form_invite_refused'));
+        return;
       }
 
       if (res && res.result === 'signup') {

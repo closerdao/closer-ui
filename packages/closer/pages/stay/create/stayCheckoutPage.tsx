@@ -250,7 +250,7 @@ const StayCheckoutPage = ({
 }: Props) => {
   const router = useRouter();
   const t = useTranslations();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, refetchUser } = useAuth();
   const defaultConfig = useConfig();
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
@@ -270,6 +270,8 @@ const StayCheckoutPage = ({
   >(null);
   const [verifyMail, setVerifyMail] = useState<'sending' | 'sent' | null>(null);
   const [verifyMailError, setVerifyMailError] = useState<string | null>(null);
+  const [claimAttempt, setClaimAttempt] = useState(0);
+  const wasEmailVerified = useRef(user?.email_verified);
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'accommodations');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
@@ -338,7 +340,16 @@ const StayCheckoutPage = ({
     return () => {
       cancelled = true;
     };
-  }, [router.isReady, stayId, isFriend, user?.email_verified]);
+  }, [router.isReady, stayId, isFriend, claimAttempt]);
+
+  // Only the moment the session turns confirmed, so a still-refused claim cannot loop.
+  useEffect(() => {
+    const turnedVerified = !!user?.email_verified && !wasEmailVerified.current;
+    wasEmailVerified.current = user?.email_verified;
+    if (turnedVerified && friendClaim === 'unverified') {
+      setClaimAttempt((n) => n + 1);
+    }
+  }, [user?.email_verified, friendClaim]);
 
   const handleResendVerifyMail = async () => {
     if (!stayId) return;
@@ -349,7 +360,13 @@ const StayCheckoutPage = ({
       setVerifyMail('sent');
     } catch (err) {
       setVerifyMail(null);
-      setVerifyMailError(parseMessageFromError(err));
+      const message = parseMessageFromError(err);
+      if (message === 'Your email is already verified.') {
+        await refetchUser();
+        setClaimAttempt((n) => n + 1);
+        return;
+      }
+      setVerifyMailError(message);
     }
   };
 
@@ -388,7 +405,9 @@ const StayCheckoutPage = ({
             {t('stay_create_login_required_description')}
           </p>
           <Button
-            onClick={() => router.push('/login')}
+            onClick={() =>
+              router.push(`/login?back=${encodeURIComponent(router.asPath)}`)
+            }
             isFullWidth={false}
             className="min-h-[44px]"
           >
@@ -1993,7 +2012,8 @@ const StayCheckoutContent = ({
     if (next) setCurrentStay(next);
   };
 
-  const isFriendsBookingOwner = !!currentStay.isFriendsBooking && !isFriend;
+  const isFriendsBookingOwner =
+    !!currentStay.isFriendsBooking && currentStay.createdBy === authUser?._id;
 
   const handleSendToFriends = async () => {
     setActionError(null);
@@ -2286,9 +2306,8 @@ const StayCheckoutContent = ({
         )}
 
         {/* Volunteers already gave diet and host notes in the application
-            form, so re-asking here would collect the same answers twice; the
-            booker of a friends booking is not staying. */}
-        {!isVolunteerApplication && !isFriendsBookingOwner && (
+            form, so re-asking here would collect the same answers twice. */}
+        {!isVolunteerApplication && (
           <BookingSurface
             as="section"
             tone="elevated"
@@ -2302,40 +2321,45 @@ const StayCheckoutContent = ({
             >
               {t('stay_create_preferences_section_title')}
             </Heading>
-            <p className="text-sm text-gray-600 mb-4">
-              {t('stay_create_preferences_section_intro')}
-            </p>
-            {preferencesError && (
-              <div className="mb-4">
-                <ErrorMessage error={preferencesError} />
-              </div>
-            )}
-            <Select
-              label={t('settings_dietary_preferences')}
-              value={toSingleDiet(userPreferences.diet)}
-              onChange={(value: string) => {
-                setUserPreferences((prev) => ({ ...prev, diet: value }));
-                void patchUserPreference('diet', value);
-              }}
-              options={dietOptions}
-              className="mb-4"
-            />
-            {APP_NAME && (
-              <Select
-                label={t('settings_shared_accommodation_preference')}
-                value={userPreferences.sharedAccomodation}
-                options={SHARED_ACCOMMODATION_PREFERENCES}
-                className="mb-4"
-                onChange={(value) => {
-                  setUserPreferences((prev) => ({
-                    ...prev,
-                    sharedAccomodation: value,
-                  }));
-                  void patchUserPreference('sharedAccomodation', value);
-                }}
-                isRequired
-                isDisabled={isSavingPreferences}
-              />
+            {/* The booker of a friends booking is not staying, so their profile is not asked about. */}
+            {!isFriendsBookingOwner && (
+              <>
+                <p className="text-sm text-gray-600 mb-4">
+                  {t('stay_create_preferences_section_intro')}
+                </p>
+                {preferencesError && (
+                  <div className="mb-4">
+                    <ErrorMessage error={preferencesError} />
+                  </div>
+                )}
+                <Select
+                  label={t('settings_dietary_preferences')}
+                  value={toSingleDiet(userPreferences.diet)}
+                  onChange={(value: string) => {
+                    setUserPreferences((prev) => ({ ...prev, diet: value }));
+                    void patchUserPreference('diet', value);
+                  }}
+                  options={dietOptions}
+                  className="mb-4"
+                />
+                {APP_NAME && (
+                  <Select
+                    label={t('settings_shared_accommodation_preference')}
+                    value={userPreferences.sharedAccomodation}
+                    options={SHARED_ACCOMMODATION_PREFERENCES}
+                    className="mb-4"
+                    onChange={(value) => {
+                      setUserPreferences((prev) => ({
+                        ...prev,
+                        sharedAccomodation: value,
+                      }));
+                      void patchUserPreference('sharedAccomodation', value);
+                    }}
+                    isRequired
+                    isDisabled={isSavingPreferences}
+                  />
+                )}
+              </>
             )}
             {/* The dietary/accommodation selects above patch the friend's own
                 user record, but host notes are a stay option they cannot

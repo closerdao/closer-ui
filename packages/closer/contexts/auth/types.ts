@@ -174,7 +174,9 @@ export type AuthenticationContext = {
   signup: (
     data: SignupInput,
     options?: { turnstileToken?: string | null },
-  ) => Promise<{ result: 'signup'; userId: string } | { result: null }>;
+  ) => Promise<
+    { result: 'signup'; userId: string } | { result: null; error?: string }
+  >;
   completeRegistration: (
     signup_token: string,
     data: unknown,
