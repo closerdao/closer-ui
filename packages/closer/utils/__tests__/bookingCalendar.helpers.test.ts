@@ -1,5 +1,3 @@
-import dayjs from 'dayjs';
-
 import {
   CalendarMode,
   PlacedBooking,
@@ -9,10 +7,17 @@ import {
   periodDays,
   placeBookings,
   shiftAnchor,
+  toDayKey,
 } from '../bookingCalendar.helpers';
 
-const local = (key: string, time = '12:00') =>
-  dayjs(`${key}T${time}`).toISOString();
+const LISBON = 'Europe/Lisbon';
+const LOS_ANGELES = 'America/Los_Angeles';
+
+// Lisbon is on UTC in winter and UTC+1 in summer.
+const lisbon = (key: string, time = '12:00') => {
+  const summer = key >= '2026-03-29' && key < '2026-10-25';
+  return new Date(`${key}T${time}:00${summer ? '+01:00' : 'Z'}`).toISOString();
+};
 
 describe('getPeriod', () => {
   it.each<[CalendarMode, string, string, string]>([
@@ -30,14 +35,18 @@ describe('getPeriod', () => {
     ['week', '2026-10-25', '2026-10-19', '2026-10-25'],
     ['week', '2026-03-08', '2026-03-02', '2026-03-08'],
   ])('%s of %s runs %s to %s', (mode, anchor, start, end) => {
-    expect(getPeriod(mode, anchor)).toEqual({ mode, start, end });
+    expect(getPeriod(mode, anchor)).toEqual({ start, end });
   });
+});
 
-  it('starts a week on Sunday when asked', () => {
-    expect(getPeriod('week', '2026-12-09', 0)).toMatchObject({
-      start: '2026-12-06',
-      end: '2026-12-12',
-    });
+describe('toDayKey', () => {
+  it.each([
+    ['2026-12-09T23:30:00Z', LISBON, '2026-12-09'],
+    ['2026-07-09T23:30:00Z', LISBON, '2026-07-10'],
+    ['2026-12-10T07:30:00Z', LOS_ANGELES, '2026-12-09'],
+    ['2026-12-09T15:30:00Z', 'Asia/Tokyo', '2026-12-10'],
+  ])('%s is %s in %s', (instant, timeZone, day) => {
+    expect(toDayKey(instant, timeZone)).toBe(day);
   });
 });
 
@@ -110,18 +119,57 @@ describe('bookingsInPeriodFilter', () => {
     ['week', '2026-03-29', '2026-03-23', '2026-03-29'],
     ['week', '2026-10-25', '2026-10-19', '2026-10-25'],
   ])(
-    'asks for %s of %s: bookings overlapping %s to %s',
+    'asks for %s of %s: bookings overlapping %s to %s in Lisbon',
     (mode, anchor, first, last) => {
-      const { where, limit } = bookingsInPeriodFilter(getPeriod(mode, anchor));
+      const { where, limit } = bookingsInPeriodFilter(
+        getPeriod(mode, anchor),
+        LISBON,
+      );
       expect(where.status?.$in).toEqual(['paid', 'checked-in', 'checked-out']);
       const [startClause, endClause] = where.$and ?? [];
-      expect(
-        dayjs(startClause.start?.$lte).format('YYYY-MM-DD HH:mm:ss.SSS'),
-      ).toBe(`${last} 23:59:59.999`);
-      expect(dayjs(endClause.end?.$gte).format('YYYY-MM-DD HH:mm:ss.SSS')).toBe(
-        `${first} 00:00:00.000`,
+      expect(endClause.end?.$gte).toEqual(new Date(lisbon(first, '00:00')));
+      expect(startClause.start?.$lte).toEqual(
+        new Date(new Date(lisbon(last, '23:59')).getTime() + 59_999),
       );
       expect(limit).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([
+    [
+      LISBON,
+      '2026-03-01',
+      '2026-03-01T00:00:00.000Z',
+      '2026-03-31T22:59:59.999Z',
+    ],
+    [
+      LISBON,
+      '2026-10-01',
+      '2026-09-30T23:00:00.000Z',
+      '2026-10-31T23:59:59.999Z',
+    ],
+    [
+      LOS_ANGELES,
+      '2026-03-01',
+      '2026-03-01T08:00:00.000Z',
+      '2026-04-01T06:59:59.999Z',
+    ],
+    [
+      LOS_ANGELES,
+      '2026-11-01',
+      '2026-11-01T07:00:00.000Z',
+      '2026-12-01T07:59:59.999Z',
+    ],
+  ])(
+    'bounds the month of %s %s at its local midnights',
+    (timeZone, anchor, from, to) => {
+      const { where } = bookingsInPeriodFilter(
+        getPeriod('month', anchor),
+        timeZone,
+      );
+      const [startClause, endClause] = where.$and ?? [];
+      expect(endClause.end?.$gte).toEqual(new Date(from));
+      expect(startClause.start?.$lte).toEqual(new Date(to));
     },
   );
 });
@@ -130,8 +178,8 @@ describe('placeBookings', () => {
   const week = getPeriod('week', '2026-12-09');
   const booking = (id: string, start: string, end: string) => ({
     id,
-    start: local(start),
-    end: local(end),
+    start: lisbon(start),
+    end: lisbon(end),
   });
   const cells = (
     placed: Record<string, PlacedBooking<{ id: string }>[]>,
@@ -182,52 +230,117 @@ describe('placeBookings', () => {
     ['outside the week', '2026-12-14', '2026-12-16', []],
     ['ending before it starts', '2026-12-09', '2026-12-08', ['2026-12-09']],
   ])('places a booking %s', (_, start, end, expected) => {
-    expect(cells(placeBookings([booking('b', start, end)], week), 'b')).toEqual(
-      expected,
-    );
+    expect(
+      cells(placeBookings([booking('b', start, end)], week, LISBON), 'b'),
+    ).toEqual(expected);
   });
 
   it('places a stay across a month and year boundary', () => {
     const december = getPeriod('month', '2026-12-01');
     const january = getPeriod('month', '2027-01-01');
     const stay = booking('b', '2026-12-30', '2027-01-02');
-    expect(cells(placeBookings([stay], december), 'b')).toEqual([
+    expect(cells(placeBookings([stay], december, LISBON), 'b')).toEqual([
       '2026-12-30>',
       '2026-12-31<>',
     ]);
-    expect(cells(placeBookings([stay], january), 'b')).toEqual([
+    expect(cells(placeBookings([stay], january, LISBON), 'b')).toEqual([
       '2027-01-01<>',
       '2027-01-02<',
     ]);
   });
 
   it.each([
-    ['European spring', '2026-03-29'],
-    ['European autumn', '2026-10-25'],
-    ['US spring', '2026-03-08'],
-    ['US autumn', '2026-11-01'],
-  ])('covers every day of the %s clock-change week', (_, sunday) => {
-    const period = getPeriod('week', sunday);
-    const stay = {
-      id: 'b',
-      start: local(period.start, '00:00'),
-      end: local(period.end, '23:00'),
-    };
-    expect(Object.keys(placeBookings([stay], period)).sort()).toEqual(
-      periodDays(period),
-    );
-  });
+    [
+      'a Lisbon',
+      LISBON,
+      '2026-12-10T16:00:00Z',
+      '2026-12-12T11:00:00Z',
+      ['2026-12-10', '2026-12-11', '2026-12-12'],
+    ],
+    [
+      'a Los Angeles',
+      LOS_ANGELES,
+      '2026-12-11T00:00:00Z',
+      '2026-12-13T19:00:00Z',
+      ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'],
+    ],
+  ])(
+    'places a stay on %s village calendar',
+    (_, timeZone, start, end, days) => {
+      expect(
+        Object.keys(
+          placeBookings([{ id: 'b', start, end }], week, timeZone),
+        ).sort(),
+      ).toEqual(days);
+    },
+  );
 
-  it('orders a day by arrival', () => {
+  it.each([
+    [
+      'European spring',
+      LISBON,
+      '2026-03-29',
+      '2026-03-23T00:00:00Z',
+      '2026-03-29T22:00:00Z',
+    ],
+    [
+      'European autumn',
+      LISBON,
+      '2026-10-25',
+      '2026-10-18T23:00:00Z',
+      '2026-10-25T23:00:00Z',
+    ],
+    [
+      'US spring',
+      LOS_ANGELES,
+      '2026-03-08',
+      '2026-03-02T08:00:00Z',
+      '2026-03-09T06:00:00Z',
+    ],
+    [
+      'US autumn',
+      LOS_ANGELES,
+      '2026-11-01',
+      '2026-10-26T07:00:00Z',
+      '2026-11-02T07:00:00Z',
+    ],
+  ])(
+    'covers every day of the %s clock-change week',
+    (_, timeZone, sunday, start, end) => {
+      const period = getPeriod('week', sunday);
+      const stay = {
+        id: 'b',
+        start,
+        end: new Date(new Date(end).getTime() - 3_600_000).toISOString(),
+      };
+      expect(
+        Object.keys(placeBookings([stay], period, timeZone)).sort(),
+      ).toEqual(periodDays(period));
+    },
+  );
+
+  it('orders a day by start, then id, the same on every day of a stay', () => {
     const placed = placeBookings(
       [
-        booking('late', '2026-12-09', '2026-12-10'),
-        booking('early', '2026-12-01', '2026-12-10'),
+        booking('late', '2026-12-09', '2026-12-11'),
+        booking('b-early', '2026-12-01', '2026-12-11'),
+        booking('a-early', '2026-12-01', '2026-12-10'),
       ],
       week,
+      LISBON,
     );
     expect(placed['2026-12-09'].map((p) => p.booking.id)).toEqual([
-      'early',
+      'a-early',
+      'b-early',
+      'late',
+    ]);
+    expect(placed['2026-12-10'].map((p) => p.booking.id)).toEqual([
+      'a-early',
+      'b-early',
+      'late',
+    ]);
+    expect(placed['2026-12-11'].map((p) => p.booking.id)).toEqual([
+      'b-early',
       'late',
     ]);
   });

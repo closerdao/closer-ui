@@ -1,14 +1,20 @@
 import dayjs from 'dayjs';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
 
 import { MAX_BOOKINGS_TO_FETCH } from '../constants';
+import { getPropertyCalendarDay } from './booking.helpers';
 import type { BookingRangeFilter } from './bookings';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 export type CalendarMode = 'month' | 'week';
 
 // A calendar date as 'YYYY-MM-DD', free of time zones and DST.
 export type DayKey = string;
 
-export type CalendarPeriod = { mode: CalendarMode; start: DayKey; end: DayKey };
+export type CalendarPeriod = { start: DayKey; end: DayKey };
 
 export const CALENDAR_BOOKING_STATUSES = [
   'paid',
@@ -17,7 +23,7 @@ export const CALENDAR_BOOKING_STATUSES = [
 ] as const;
 
 // Monday.
-export const WEEK_STARTS_ON = 1;
+const WEEK_STARTS_ON = 1;
 
 const fromKey = (key: DayKey) => new Date(`${key}T00:00:00Z`);
 const toKey = (date: Date): DayKey => date.toISOString().slice(0, 10);
@@ -28,25 +34,34 @@ export const addDays = (key: DayKey, days: number): DayKey => {
   return toKey(date);
 };
 
-export const toLocalDayKey = (date: Date | string): DayKey =>
-  dayjs(date).format('YYYY-MM-DD');
+// The village's calendar day of `date`; the browser's when no zone is configured.
+export const toDayKey = (
+  date: Date | string,
+  timeZone: string | undefined,
+): DayKey => getPropertyCalendarDay(timeZone, date);
+
+// Parsed from the date string: startOf/add on a zoned dayjs drift an hour on DST days.
+const midnight = (key: DayKey, timeZone: string | undefined) =>
+  (timeZone ? dayjs.tz(key, timeZone) : dayjs(key)).toDate();
 
 export const dayOfWeek = (key: DayKey) => fromKey(key).getUTCDay();
 
 export const getPeriod = (
   mode: CalendarMode,
   anchor: DayKey,
-  weekStartsOn = WEEK_STARTS_ON,
 ): CalendarPeriod => {
   if (mode === 'month') {
     const date = fromKey(anchor);
     const lastDay = new Date(
       Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
     );
-    return { mode, start: `${anchor.slice(0, 7)}-01`, end: toKey(lastDay) };
+    return { start: `${anchor.slice(0, 7)}-01`, end: toKey(lastDay) };
   }
-  const start = addDays(anchor, -((dayOfWeek(anchor) - weekStartsOn + 7) % 7));
-  return { mode, start, end: addDays(start, 6) };
+  const start = addDays(
+    anchor,
+    -((dayOfWeek(anchor) - WEEK_STARTS_ON + 7) % 7),
+  );
+  return { start, end: addDays(start, 6) };
 };
 
 // The anchor of the next (step 1) or previous (step -1) period.
@@ -69,25 +84,29 @@ export const periodDays = ({ start, end }: CalendarPeriod): DayKey[] => {
 };
 
 // The period's days padded with nulls to whole weeks, for a seven-column grid.
-export const gridDays = (
-  period: CalendarPeriod,
-  weekStartsOn = WEEK_STARTS_ON,
-): (DayKey | null)[] => {
+export const gridDays = (period: CalendarPeriod): (DayKey | null)[] => {
   const days = periodDays(period);
-  const lead = (dayOfWeek(period.start) - weekStartsOn + 7) % 7;
+  const lead = (dayOfWeek(period.start) - WEEK_STARTS_ON + 7) % 7;
   const trail = (7 - ((lead + days.length) % 7)) % 7;
   return [...Array(lead).fill(null), ...days, ...Array(trail).fill(null)];
 };
 
-// Bookings overlapping the period's local days: start <= periodEnd AND end >= periodStart.
+// Bookings overlapping the period's village days: start <= periodEnd AND end >= periodStart.
 export const bookingsInPeriodFilter = (
   period: CalendarPeriod,
+  timeZone: string | undefined,
 ): BookingRangeFilter => ({
   where: {
     status: { $in: CALENDAR_BOOKING_STATUSES },
     $and: [
-      { start: { $lte: dayjs(period.end).endOf('day').toDate() } },
-      { end: { $gte: dayjs(period.start).startOf('day').toDate() } },
+      {
+        start: {
+          $lte: new Date(
+            midnight(addDays(period.end, 1), timeZone).getTime() - 1,
+          ),
+        },
+      },
+      { end: { $gte: midnight(period.start, timeZone) } },
     ],
   },
   limit: MAX_BOOKINGS_TO_FETCH,
@@ -99,21 +118,35 @@ export type PlacedBooking<T> = {
   continuesToNext: boolean;
 };
 
-// Each booking in every day cell it covers within the period, its last day included.
+// Each booking in every day cell it covers within the period, its last day included; a day lists them by start, then id, so a stay keeps its order.
 export const placeBookings = <
-  T extends { start: Date | string; end: Date | string },
+  T extends { id: string; start: Date | string; end: Date | string },
 >(
   bookings: T[],
   period: CalendarPeriod,
+  timeZone: string | undefined,
 ): Record<DayKey, PlacedBooking<T>[]> => {
   const byDay: Record<DayKey, PlacedBooking<T>[]> = {};
   const spans = bookings
     .map((booking) => {
-      const first = toLocalDayKey(booking.start);
-      const last = toLocalDayKey(booking.end);
-      return { booking, first, last: last < first ? first : last };
+      const first = toDayKey(booking.start, timeZone);
+      const last = toDayKey(booking.end, timeZone);
+      return {
+        booking,
+        startsAt: new Date(booking.start).getTime(),
+        first,
+        last: last < first ? first : last,
+      };
     })
-    .sort((a, b) => (a.first === b.first ? 0 : a.first < b.first ? -1 : 1));
+    .sort(
+      (a, b) =>
+        a.startsAt - b.startsAt ||
+        (a.booking.id < b.booking.id
+          ? -1
+          : a.booking.id > b.booking.id
+            ? 1
+            : 0),
+    );
 
   spans.forEach(({ booking, first, last }) => {
     const from = first > period.start ? first : period.start;
