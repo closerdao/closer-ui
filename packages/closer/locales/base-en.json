@@ -1474,6 +1474,7 @@
   "stay_create_listing_label": "Accommodation",
   "stay_create_booking_id_label": "Booking ID",
   "stay_create_nights_label": "Nights",
+  "stay_create_hours_label": "Hours",
   "stay_create_options_none": "No options selected",
   "stay_create_arrival": "Arrival",
   "stay_create_departure": "Departure",

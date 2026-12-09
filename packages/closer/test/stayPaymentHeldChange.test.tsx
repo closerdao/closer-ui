@@ -226,6 +226,26 @@ describe('/stay/[slug]/payment with a held change', () => {
     },
   );
 
+  it('shows an hourly stay in hours with its times', async () => {
+    (fetchListing as jest.Mock).mockResolvedValue({
+      _id: 'listing_1',
+      name: 'Sauna',
+      priceDuration: 'hour',
+    });
+    mockedGetStay.mockResolvedValue({
+      ...heldStay({}),
+      listing: 'listing_1',
+      start: '2027-03-01T10:00:00.000Z',
+      end: '2027-03-01T12:00:00.000Z',
+      duration: 2,
+    });
+    renderPage();
+
+    expect(await screen.findByText('2 hours')).toBeInTheDocument();
+    expect(screen.getByText(/2027-03-01.10:00/)).toBeInTheDocument();
+    expect(screen.queryByText('Nights')).not.toBeInTheDocument();
+  });
+
   it('keeps Pay disabled until the card details are complete', async () => {
     mockedGetStay.mockResolvedValue(heldStay({}));
     renderPage();

@@ -49,7 +49,10 @@ import {
   getBlockchainNetworkName,
   getStablecoinSymbol,
 } from '../../../utils/blockchainNetwork';
-import { isHourlyListing } from '../../../utils/booking.helpers';
+import {
+  getPropertyLocalDateTime,
+  isHourlyListing,
+} from '../../../utils/booking.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchListing } from '../../../utils/listings';
@@ -104,6 +107,12 @@ function StayPaymentInner({
   const t = useTranslations();
   const { user } = useAuth();
   const isMember = Boolean(user?.roles?.includes('member'));
+  const { TIME_ZONE } = useConfig() || {};
+  const isHourly = Boolean(listing && isHourlyListing(listing));
+  const formatDay = (date: string) =>
+    isHourly
+      ? String(getPropertyLocalDateTime(TIME_ZONE, date))
+      : dayjs(date).format('ddd, MMM D, YYYY');
   const stripe = useStripe();
   const elements = useElements();
 
@@ -370,9 +379,7 @@ function StayPaymentInner({
                       {t('stay_create_arrival')}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      <time dateTime={stay.start}>
-                        {dayjs(stay.start).format('ddd, MMM D, YYYY')}
-                      </time>
+                      <time dateTime={stay.start}>{formatDay(stay.start)}</time>
                     </dd>
                   </div>
                   <div>
@@ -380,9 +387,7 @@ function StayPaymentInner({
                       {t('stay_create_departure')}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      <time dateTime={stay.end}>
-                        {dayjs(stay.end).format('ddd, MMM D, YYYY')}
-                      </time>
+                      <time dateTime={stay.end}>{formatDay(stay.end)}</time>
                     </dd>
                   </div>
                   <div className="sm:col-span-2">
@@ -398,12 +403,19 @@ function StayPaymentInner({
                   </div>
                   <div className="sm:col-span-2">
                     <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t('stay_create_nights_label')}
+                      {t(
+                        isHourly
+                          ? 'stay_create_hours_label'
+                          : 'stay_create_nights_label',
+                      )}
                     </dt>
                     <dd className="text-gray-900 mt-0.5 leading-snug">
-                      {t('bookings_dates_nights_selected', {
-                        count: stay.duration || 0,
-                      })}
+                      {t(
+                        isHourly
+                          ? 'stay_create_hours_summary'
+                          : 'bookings_dates_nights_selected',
+                        { count: stay.duration || 0 },
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -546,38 +558,37 @@ function StayPaymentInner({
           </div>
         </BookingSurface>
 
-        {!(listing && isHourlyListing(listing)) &&
-          canShowStayTokenCreditPaymentOptions(stay, isMember) && (
-            <BookingSurface tone="elevated" padding="lg" as="section">
-              <Heading level={2} className="text-lg mb-2">
-                {t('stay_payment_page_tokens_credits_title')}
-              </Heading>
-              {!showTokensStakedSummary && (
-                <p className="text-sm text-muted-foreground mb-4">
-                  {t('stay_payment_page_tokens_credits_intro')}
+        {!isHourly && canShowStayTokenCreditPaymentOptions(stay, isMember) && (
+          <BookingSurface tone="elevated" padding="lg" as="section">
+            <Heading level={2} className="text-lg mb-2">
+              {t('stay_payment_page_tokens_credits_title')}
+            </Heading>
+            {!showTokensStakedSummary && (
+              <p className="text-sm text-muted-foreground mb-4">
+                {t('stay_payment_page_tokens_credits_intro')}
+              </p>
+            )}
+            {showTokensStakedSummary && (
+              <div className="mb-4 flex flex-col gap-2">
+                <p className="text-sm text-gray-900">
+                  <span className="font-medium text-gray-800">
+                    {t('stay_payment_page_tokens_staked_label')}
+                  </span>
+                  {': '}
+                  {formatStayMoney(stay.tokensStaked)}
                 </p>
-              )}
-              {showTokensStakedSummary && (
-                <div className="mb-4 flex flex-col gap-2">
-                  <p className="text-sm text-gray-900">
-                    <span className="font-medium text-gray-800">
-                      {t('stay_payment_page_tokens_staked_label')}
-                    </span>
-                    {': '}
-                    {formatStayMoney(stay.tokensStaked)}
-                  </p>
-                  <Information className="text-sm">
-                    {t('stay_payment_page_tokens_staked_success')}
-                  </Information>
-                </div>
-              )}
-              <StayPaymentTokenCreditControls
-                stay={stay}
-                onStaySynced={refetchStay}
-                setBannerError={setActionError}
-              />
-            </BookingSurface>
-          )}
+                <Information className="text-sm">
+                  {t('stay_payment_page_tokens_staked_success')}
+                </Information>
+              </div>
+            )}
+            <StayPaymentTokenCreditControls
+              stay={stay}
+              onStaySynced={refetchStay}
+              setBannerError={setActionError}
+            />
+          </BookingSurface>
+        )}
 
         <BookingSurface tone="elevated" padding="lg" as="section">
           <Heading level={2} className="text-lg mb-4">
