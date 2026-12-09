@@ -16,11 +16,12 @@ interface ListingRecord {
   ): string | undefined;
   get(key: 'photos'): List<string> | undefined;
   get(key: 'fiatPrice'): unknown;
-  // Bug: an array is never a key here, so the `get([..., 'cur'])` calls below read undefined.
-  get(key: readonly string[]): undefined;
   getIn(
     path: readonly ['fiatPrice' | 'fiatHourlyPrice', 'val'],
   ): number | undefined;
+  getIn(
+    path: readonly ['fiatPrice' | 'fiatHourlyPrice', 'cur'],
+  ): string | undefined;
 }
 
 interface Props {
@@ -110,7 +111,7 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
               <span className="font-semibold text-gray-900">
                 {priceFormat(
                   listing.getIn(['fiatHourlyPrice', 'val']),
-                  listing.get(['fiatHourlyPrice', 'cur']),
+                  listing.getIn(['fiatHourlyPrice', 'cur']),
                 )}
               </span>
               <span className="text-gray-400">
@@ -121,7 +122,7 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
           ) : weeklyPrice ? (
             <p className="text-xs text-gray-600">
               <span className="font-semibold text-gray-900">
-                {priceFormat(weeklyPrice, listing.get(['fiatPrice', 'cur']))}
+                {priceFormat(weeklyPrice, listing.getIn(['fiatPrice', 'cur']))}
               </span>
               <span className="text-gray-400">
                 {' '}
