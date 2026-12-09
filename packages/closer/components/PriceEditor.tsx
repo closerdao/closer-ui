@@ -43,6 +43,7 @@ interface Props {
   placeholder?: string;
   required?: boolean;
   fixedCurrency?: string | false | null;
+  keepStoredCurrency?: boolean;
 }
 
 // The price itself lives in the parent — mirroring it into local state and
@@ -54,9 +55,12 @@ const PriceEditor = ({
   placeholder,
   required,
   fixedCurrency = null,
+  keepStoredCurrency = false,
 }: Props) => {
   const cur = fixedCurrency || value?.cur || DEFAULT_CURRENCY;
   const val = value?.val;
+  const storedCurrency =
+    keepStoredCurrency && value?.cur && value.cur !== cur ? value.cur : null;
 
   const [valDraft, setValDraft] = useState(() => formatValForDisplay(val));
   const [valFocused, setValFocused] = useState(false);
@@ -75,7 +79,8 @@ const PriceEditor = ({
   // it. A field the user has never filled in has nothing to normalise.
   useEffect(() => {
     const current = valueRef.current;
-    if (!fixedCurrency || !current || current.cur === fixedCurrency) return;
+    if (!fixedCurrency || keepStoredCurrency) return;
+    if (!current || current.cur === fixedCurrency) return;
     if (!onChangeRef.current) return;
     const isEmpty =
       (current.cur === undefined || current.cur === null) &&
@@ -86,9 +91,10 @@ const PriceEditor = ({
       cur: fixedCurrency,
       val: toNumber(current.val),
     });
-  }, [fixedCurrency, value?.cur]);
+  }, [fixedCurrency, keepStoredCurrency, value?.cur]);
 
   const commitDraft = () => {
+    if (storedCurrency && valDraft === formatValForDisplay(val)) return;
     const parsed = parseDecimalInput(valDraft);
     const num = parsed === null ? 0 : parsed;
     emitChange({ ...(value || {}), val: num, cur });
@@ -111,7 +117,7 @@ const PriceEditor = ({
     <div className="currency-group flex justify-start items-center">
       {fixedCurrency ? (
         <span className="w-64 mr-3 text-sm text-foreground/80" aria-hidden>
-          {getCurrencyDisplay(fixedCurrency)}
+          {getCurrencyDisplay(storedCurrency || fixedCurrency)}
         </span>
       ) : (
         <select
