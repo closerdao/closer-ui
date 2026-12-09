@@ -9,5 +9,5 @@ export const trackEvent = (category, action) => {
     console.log(category, action);
   }
 
-  event({ category, label: action });
+  event(action, { category });
 };
