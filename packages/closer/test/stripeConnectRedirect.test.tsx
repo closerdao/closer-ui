@@ -30,7 +30,7 @@ jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { roles: ['admin'] }, isLoading: false }),
 }));
 jest.mock('next/router', () => ({
-  useRouter: () => ({ query: {}, replace: jest.fn() }),
+  useRouter: () => ({ query: {}, isReady: true, replace: jest.fn() }),
 }));
 jest.mock('../components/StripeConnectPrompt', () => ({
   __esModule: true,
@@ -169,18 +169,17 @@ describe('village-app callback checks state against the nonce cookie', () => {
     cookie?: string,
   ) => {
     const res = { setHeader: jest.fn() };
-    const { messages: _messages, ...props } =
-      await VillageCallbackPage.getInitialProps!({
-        query,
-        req: {
-          headers: {
-            host: 'my.village.org',
-            'x-forwarded-proto': 'https',
-            ...(cookie ? { cookie } : {}),
-          },
+    const props = await VillageCallbackPage.getInitialProps!({
+      query,
+      req: {
+        headers: {
+          host: 'my.village.org',
+          'x-forwarded-proto': 'https',
+          ...(cookie ? { cookie } : {}),
         },
-        res,
-      } as unknown as NextPageContext);
+      },
+      res,
+    } as unknown as NextPageContext);
     renderWithNextIntl(<VillageCallbackPage {...props} />);
     lastSetCookie = res.setHeader.mock.calls;
     return props;

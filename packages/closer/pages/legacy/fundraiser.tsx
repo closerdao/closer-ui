@@ -50,7 +50,6 @@ import PageNotFound from '../not-found';
 
 export interface InvestPageProps {
   investPageOptions?: InvestPageOptions;
-  messages?: unknown;
   pageMeta?: PageMetaOverride | null;
 }
 

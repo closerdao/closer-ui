@@ -11,7 +11,6 @@ import LocaleMessagesNextIntlBridge from '../components/LocaleMessagesNextIntlBr
 import { PromptGetInTouchProvider } from '../components/PromptGetInTouchContext';
 import PushNotificationModal from '../components/PushNotificationModal';
 
-import type { AbstractIntlMessages } from 'next-intl';
 import { GoogleAnalytics } from 'nextjs-google-analytics';
 
 import configKeyed from '../configCached';
@@ -29,13 +28,7 @@ import {
   mergeGeneralConfigWithDefaults,
   prepareGeneralConfig,
 } from '../utils/app.helpers';
-import { appGetInitialPropsWithMessages } from '../utils/appLocaleMessages.helpers';
 import { linkedMetricFields, logMetric } from '../utils/metrics';
-
-interface AppOwnProps extends AppProps {
-  configGeneral: any;
-  messages?: AbstractIntlMessages;
-}
 
 const buildStateFromKeyedConfig = (
   keyedConfig: Record<string, any>,
@@ -53,7 +46,7 @@ const buildStateFromKeyedConfig = (
   };
 };
 
-const MyApp = ({ Component, pageProps, messages }: AppOwnProps) => {
+const MyApp = ({ Component, pageProps }: AppProps) => {
   const router = useRouter();
   const { query } = router;
   const referral = query.referral;
@@ -120,7 +113,6 @@ const MyApp = ({ Component, pageProps, messages }: AppOwnProps) => {
         }}
       >
         <LocaleMessagesNextIntlBridge
-          initialMessages={messages || {}}
           timeZone={config.timeZone || 'Europe/Lisbon'}
         >
           <AuthProvider>
@@ -145,7 +137,5 @@ const MyApp = ({ Component, pageProps, messages }: AppOwnProps) => {
     </>
   );
 };
-
-MyApp.getInitialProps = appGetInitialPropsWithMessages;
 
 export default MyApp;

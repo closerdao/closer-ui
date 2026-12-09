@@ -70,6 +70,10 @@ const AffiliatePage = () => {
   const [timeFrame, setTimeFrame] = useState<string>(
     time_frame?.toString() || 'allTime',
   );
+  // A static page mounts with an empty query; pick the time frame up once the router has it.
+  useEffect(() => {
+    if (time_frame) setTimeFrame(time_frame.toString());
+  }, [time_frame]);
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);

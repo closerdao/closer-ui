@@ -10,7 +10,6 @@ import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
-import { loadLocaleData } from '../../utils/locale.helpers';
 import { completeStripeConnect } from '../../utils/stripeConnect';
 import {
   CLEAR_STRIPE_CONNECT_OAUTH_STATE_COOKIE,
@@ -136,11 +135,6 @@ const StripeConnectCallbackPage = ({
 StripeConnectCallbackPage.getInitialProps = async (
   context: NextPageContext,
 ) => {
-  const messages = await loadLocaleData(
-    context?.locale,
-    process.env.NEXT_PUBLIC_APP_NAME,
-  );
-
   const queryState = firstQueryValue(context.query.state);
   const cookieState = readStripeConnectOAuthStateFromCookieHeader(
     context.req?.headers.cookie,
@@ -166,7 +160,6 @@ StripeConnectCallbackPage.getInitialProps = async (
 
   if (!stateValid) {
     return {
-      messages,
       code: null,
       errorMessage: null,
       denied: false,
@@ -178,7 +171,6 @@ StripeConnectCallbackPage.getInitialProps = async (
 
   if (error === 'access_denied') {
     return {
-      messages,
       code: null,
       errorMessage: errorDescription ?? null,
       denied: true,
@@ -190,7 +182,6 @@ StripeConnectCallbackPage.getInitialProps = async (
 
   if (error) {
     return {
-      messages,
       code: null,
       errorMessage: errorDescription ?? error,
       denied: false,
@@ -202,7 +193,6 @@ StripeConnectCallbackPage.getInitialProps = async (
 
   if (!code) {
     return {
-      messages,
       code: null,
       errorMessage: 'Missing authorization code',
       denied: false,
@@ -213,7 +203,6 @@ StripeConnectCallbackPage.getInitialProps = async (
   }
 
   return {
-    messages,
     code,
     errorMessage: null,
     denied: false,

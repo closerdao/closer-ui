@@ -94,7 +94,6 @@ interface Props {
   /** Projects named by ?projectId on a residence booking — they scope the dates. */
   residenceProjects?: Project[];
   error?: string;
-  messages?: any;
 }
 
 const SITE_URL = getSiteUrl();
