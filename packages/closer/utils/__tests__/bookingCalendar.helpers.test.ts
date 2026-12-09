@@ -415,9 +415,26 @@ describe('buildCalendarMatrix', () => {
     expect(matrix.unassigned).toEqual([]);
   });
 
-  it('leaves out stays of listings not shown', () => {
+  it('leaves a stay of an unknown listing unassigned', () => {
     const matrix = build([stay('x', 'elsewhere', [1])]);
     expect(idsByRow(matrix).flat(3)).toEqual([]);
+    expect(matrix.unassigned.map((b) => b.booking.id)).toEqual(['x']);
+  });
+
+  it('shows only the picked listing and its stays', () => {
+    const matrix = buildCalendarMatrix(
+      [rooms, dorm],
+      [
+        stay('room', 'rooms', [1]),
+        stay('bed', 'dorm', []),
+        stay('away', 'elsewhere', [1]),
+      ],
+      fortnight,
+      LISBON,
+      'rooms',
+    );
+    expect(matrix.groups.map((g) => g.listing._id)).toEqual(['rooms']);
+    expect(idsByRow(matrix)).toEqual([[[['room']], [], []]]);
     expect(matrix.unassigned).toEqual([]);
   });
 
@@ -454,32 +471,109 @@ describe('dailyOccupancy', () => {
     quantity: 2,
     beds: 1,
   };
-  const stay = (id: string, numbers: number[], start: string, end: string) => ({
+  const dorm = {
+    _id: 'dorm',
+    name: 'Dorm',
+    private: false,
+    quantity: 1,
+    beds: 4,
+  };
+  const studio = {
+    _id: 'studio',
+    name: 'Studio',
+    private: true,
+    quantity: 2,
+    beds: 1,
+    priceDuration: 'hour',
+  };
+  const stay = (
+    id: string,
+    numbers: number[],
+    start: string,
+    end: string,
+    listing = 'rooms',
+    adults?: number,
+  ) => ({
     id,
-    listing: 'rooms',
+    listing,
     roomOrBedNumbers: numbers,
+    adults,
     start: lisbon(start),
     end: lisbon(end),
   });
+  const occupancy = (bookings: ReturnType<typeof stay>[], listingId?: string) =>
+    dailyOccupancy(
+      buildCalendarMatrix(
+        [rooms, dorm, studio],
+        bookings,
+        fortnight,
+        LISBON,
+        listingId,
+      ),
+      4,
+    );
 
-  it('counts rows with a stay each day, not the unassigned ones', () => {
-    const matrix = buildCalendarMatrix(
-      [rooms],
-      [
+  it('counts rows with a stay each day', () => {
+    expect(
+      occupancy([
         stay('a', [1], '2026-12-07', '2026-12-09'),
         stay('b', [2], '2026-12-08', '2026-12-09'),
         stay('c', [2], '2026-12-08', '2026-12-10'),
-        stay('u', [], '2026-12-07', '2026-12-12'),
-      ],
-      fortnight,
-      LISBON,
-    );
-    expect(dailyOccupancy(matrix, 4)).toEqual([
-      { booked: 1, total: 2 },
-      { booked: 2, total: 2 },
-      { booked: 1, total: 2 },
-      { booked: 0, total: 2 },
+      ]),
+    ).toEqual([
+      { booked: 1, total: 6 },
+      { booked: 2, total: 6 },
+      { booked: 1, total: 6 },
+      { booked: 0, total: 6 },
     ]);
+  });
+
+  it('counts the places unassigned stays take', () => {
+    expect(
+      occupancy([
+        stay('room', [], '2026-12-07', '2026-12-08'),
+        stay('rooms', [5, 6], '2026-12-08', '2026-12-09'),
+        stay('party', [], '2026-12-09', '2026-12-10', 'dorm', 3),
+        stay('alone', [], '2026-12-10', '2026-12-11', 'dorm'),
+      ]),
+    ).toEqual([
+      { booked: 1, total: 6 },
+      { booked: 2, total: 6 },
+      { booked: 3, total: 6 },
+      { booked: 1, total: 6 },
+    ]);
+  });
+
+  it('caps each listing at its rooms or beds', () => {
+    expect(
+      occupancy([
+        stay('a', [1], '2026-12-07', '2026-12-08'),
+        stay('u', [], '2026-12-07', '2026-12-08'),
+        stay('v', [], '2026-12-07', '2026-12-08'),
+        stay('party', [], '2026-12-07', '2026-12-08', 'dorm', 9),
+      ])[0],
+    ).toEqual({ booked: 6, total: 6 });
+  });
+
+  it('counts only the picked listing', () => {
+    expect(
+      occupancy(
+        [
+          stay('a', [1], '2026-12-07', '2026-12-08'),
+          stay('party', [], '2026-12-07', '2026-12-08', 'dorm', 3),
+        ],
+        'dorm',
+      )[0],
+    ).toEqual({ booked: 3, total: 4 });
+  });
+
+  it('leaves out hourly listings and stays of unknown listings', () => {
+    expect(
+      occupancy([
+        stay('hour', [1], '2026-12-07', '2026-12-08', 'studio'),
+        stay('lost', [], '2026-12-07', '2026-12-08', 'elsewhere'),
+      ])[0],
+    ).toEqual({ booked: 0, total: 6 });
   });
 });
 

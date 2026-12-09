@@ -52,6 +52,9 @@ const paid = (
   end: `${end}T12:00:00Z`,
 });
 
+const originalMatchMedia = window.matchMedia;
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+
 const setDesktop = (desktop: boolean) => {
   window.matchMedia = jest.fn().mockImplementation((query: string) => ({
     matches: desktop,
@@ -66,7 +69,7 @@ const rowOf = (name: string) =>
 
 describe('BookingPeriodCalendar', () => {
   beforeEach(() => {
-    // Sunday 13 Dec in Lisbon, already Monday in Asia.
+    // Sunday 13 Dec in Lisbon.
     jest.useFakeTimers({
       now: new Date('2026-12-13T23:30:00Z'),
       advanceTimers: true,
@@ -77,6 +80,8 @@ describe('BookingPeriodCalendar', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    window.matchMedia = originalMatchMedia;
+    Element.prototype.scrollIntoView = originalScrollIntoView;
   });
 
   it('fetches the current two weeks once, then one period per click', async () => {
@@ -127,7 +132,6 @@ describe('BookingPeriodCalendar', () => {
   it('draws a stay as one bar over its nights in its room row', async () => {
     inRange().mockResolvedValue([
       paid('b1', 'u1', '2026-12-08', '2026-12-11', [2]),
-      paid('b2', 'u1', '2026-12-08', '2026-12-09', [1], 'not-listed'),
     ]);
     renderWithNextIntl(<BookingPeriodCalendar listings={listings} />);
 
@@ -181,11 +185,36 @@ describe('BookingPeriodCalendar', () => {
     );
   });
 
+  it('lists a stay of an unknown listing under Unassigned unless a listing is picked', async () => {
+    inRange().mockResolvedValue([
+      paid('b1', 'u1', '2026-12-08', '2026-12-09', [1], 'not-listed'),
+    ]);
+    renderWithNextIntl(<BookingPeriodCalendar listings={listings} />);
+
+    const bar = await screen.findByRole('link', {
+      name: 'Ana, Unassigned, Paid',
+    });
+    expect(bar).toHaveAttribute('href', '/stay/b1');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Accommodation' }), {
+      target: { value: 'l1' },
+    });
+    expect(screen.queryByRole('link', { name: /Ana/ })).toBeNull();
+  });
+
   it('marks the village today, not the browser one', async () => {
+    // Monday 13 Jul in Lisbon (UTC+1), still Sunday 12 Jul in UTC.
+    jest.setSystemTime(new Date('2026-07-12T23:30:00Z'));
     inRange().mockResolvedValue([]);
     renderWithNextIntl(<BookingPeriodCalendar listings={listings} />);
 
     await screen.findByText('No bookings');
+    expect(inRange()).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        startBefore: '2026-07-26T22:59:59.999Z',
+        endAfter: '2026-07-12T23:00:00.000Z',
+      }),
+    );
     const today = screen
       .getAllByRole('columnheader')
       .find((th) => th.getAttribute('aria-current') === 'date');
@@ -286,11 +315,14 @@ describe('BookingPeriodCalendar', () => {
       expect(within(unassigned).getByRole('link')).toHaveTextContent(
         'Garden room · Ana',
       );
+      expect(
+        within(unassigned).getByText('8 December – 9 December'),
+      ).toBeInTheDocument();
 
       const day = screen
         .getByRole('heading', { name: 'Tuesday 8 December' })
         .closest('li')!;
-      expect(within(day).getByText('4 of 5 free')).toBeInTheDocument();
+      expect(within(day).getByText('3 of 5 free')).toBeInTheDocument();
       expect(within(day).getByRole('link')).toHaveTextContent(
         'Garden room 2 · Ana',
       );

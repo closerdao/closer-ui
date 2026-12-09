@@ -17,7 +17,7 @@ export type DayKey = string;
 
 export type CalendarPeriod = { start: DayKey; end: DayKey };
 
-export const CALENDAR_BOOKING_STATUSES = [
+const CALENDAR_BOOKING_STATUSES = [
   'paid',
   'checked-in',
   'checked-out',
@@ -33,7 +33,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysBetween = (from: DayKey, to: DayKey) =>
   Math.round((fromKey(to).getTime() - fromKey(from).getTime()) / DAY_MS);
 
-export const addDays = (key: DayKey, days: number): DayKey => {
+const addDays = (key: DayKey, days: number): DayKey => {
   const date = fromKey(key);
   date.setUTCDate(date.getUTCDate() + days);
   return toKey(date);
@@ -49,7 +49,7 @@ export const toDayKey = (
 const midnight = (key: DayKey, timeZone: string | undefined) =>
   (timeZone ? dayjs.tz(key, timeZone) : dayjs(key)).toDate();
 
-export const dayOfWeek = (key: DayKey) => fromKey(key).getUTCDay();
+const dayOfWeek = (key: DayKey) => fromKey(key).getUTCDay();
 
 export const isWeekend = (key: DayKey) => [0, 6].includes(dayOfWeek(key));
 
@@ -124,7 +124,7 @@ export type CalendarUnit = { number: number; room: number; bed?: number };
 
 export type UnitListing = Pick<
   Listing,
-  '_id' | 'name' | 'private' | 'quantity' | 'beds'
+  '_id' | 'name' | 'private' | 'quantity' | 'beds' | 'priceDuration'
 >;
 
 export type CalendarStay = {
@@ -133,6 +133,7 @@ export type CalendarStay = {
   start: Date | string;
   end: Date | string;
   roomOrBedNumbers?: (number | null)[] | null;
+  adults?: number | null;
 };
 
 // A stay's nights inside the period, as day columns from `offset`.
@@ -228,7 +229,7 @@ export const packLanes = <T extends { id: string }>(
   return lanes;
 };
 
-// Rows per room or bed; a stay with no number matching a row is unassigned, never placed by guess.
+// Rows per room or bed; a stay with no number matching a row, or of an unknown listing, is unassigned, never placed by guess.
 export const buildCalendarMatrix = <
   T extends CalendarStay,
   L extends UnitListing,
@@ -237,8 +238,12 @@ export const buildCalendarMatrix = <
   bookings: T[],
   period: CalendarPeriod,
   timeZone: string | undefined,
+  listingId = '',
 ): CalendarMatrix<T, L> => {
-  const groups = listings.map((listing) => ({
+  const shown = listingId
+    ? listings.filter((listing) => listing._id === listingId)
+    : listings;
+  const groups = shown.map((listing) => ({
     listing,
     units: listingUnits(listing),
     bars: new Map<number, CalendarBar<T>[]>(),
@@ -249,7 +254,11 @@ export const buildCalendarMatrix = <
   bookings.forEach((booking) => {
     const group = groupsById.get(booking.listing);
     const bar = clipToPeriod(booking, period, timeZone);
-    if (!group || !bar) return;
+    if (!bar) return;
+    if (!group) {
+      if (!listingId) unassigned.push(bar);
+      return;
+    }
     const numbers = new Set(
       (booking.roomOrBedNumbers ?? []).filter(
         (n): n is number =>
@@ -295,21 +304,47 @@ export const laneCells = <T>(
   return cells;
 };
 
-const covers = <T>(lanes: CalendarBar<T>[][], day: number) =>
-  lanes.some((lane) =>
-    lane.some((bar) => bar.offset <= day && day < bar.offset + bar.span),
-  );
+const coversDay = <T>(bar: CalendarBar<T>, day: number) =>
+  bar.offset <= day && day < bar.offset + bar.span;
 
-// Rooms or beds with a stay on each day, of all the rows; unassigned stays hold no row so count in neither.
-export const dailyOccupancy = <T, L>(
+const covers = <T>(lanes: CalendarBar<T>[][], day: number) =>
+  lanes.some((lane) => lane.some((bar) => coversDay(bar, day)));
+
+// The rooms or beds a stay with no row takes, as the API counts them.
+const placesTaken = (stay: CalendarStay, listing: UnitListing) =>
+  stay.roomOrBedNumbers?.length ||
+  (listing.private ? 1 : Number(stay.adults) || 1);
+
+// Rooms or beds taken each day per listing, unassigned stays included, capped at its rows; hourly listings have no numbered beds so count in neither.
+export const dailyOccupancy = <T extends CalendarStay, L extends UnitListing>(
   matrix: CalendarMatrix<T, L>,
   dayCount: number,
 ): DayOccupancy[] => {
-  const rows = matrix.groups.flatMap((g) => g.rows);
-  return Array.from({ length: dayCount }, (_, day) => ({
-    booked: rows.filter((row) => covers(row.lanes, day)).length,
-    total: rows.length,
-  }));
+  const counted = matrix.groups
+    .filter(({ listing }) => listing.priceDuration !== 'hour')
+    .map(({ listing, rows }) => ({
+      listing,
+      rows,
+      unassigned: matrix.unassigned.filter(
+        (bar) => bar.booking.listing === listing._id,
+      ),
+    }));
+  return Array.from({ length: dayCount }, (_, day) =>
+    counted.reduce(
+      (sum, { listing, rows, unassigned }) => {
+        const booked =
+          rows.filter((row) => covers(row.lanes, day)).length +
+          unassigned
+            .filter((bar) => coversDay(bar, day))
+            .reduce((n, bar) => n + placesTaken(bar.booking, listing), 0);
+        return {
+          booked: sum.booked + Math.min(booked, rows.length),
+          total: sum.total + rows.length,
+        };
+      },
+      { booked: 0, total: 0 },
+    ),
+  );
 };
 
 export const occupancyLevel = ({
@@ -326,7 +361,7 @@ export const dayEntries = <T, L>(matrix: CalendarMatrix<T, L>, day: number) =>
     rows.flatMap(({ unit, lanes }) =>
       lanes.flatMap((lane) =>
         lane
-          .filter((bar) => bar.offset <= day && day < bar.offset + bar.span)
+          .filter((bar) => coversDay(bar, day))
           .map((bar) => ({ listing, unit, booking: bar.booking })),
       ),
     ),

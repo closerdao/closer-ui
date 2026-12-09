@@ -64,6 +64,7 @@ const BookingPeriodCalendar = ({
         start: booking.start,
         end: booking.end,
         roomOrBedNumbers: booking.roomOrBedNumbers,
+        adults: booking.adults,
         status: booking.status,
         guestName:
           guest?.screenname ||
@@ -72,10 +73,11 @@ const BookingPeriodCalendar = ({
       };
     });
     return buildCalendarMatrix(
-      listingId ? shown.filter((l) => l._id === listingId) : shown,
+      shown,
       calendarBookings,
       period,
       TIME_ZONE,
+      listingId,
     );
   }, [isReady, listings, listingId, users, bookings, period, t, TIME_ZONE]);
   const occupancy = useMemo(
@@ -199,6 +201,7 @@ const BookingPeriodCalendar = ({
             days={days}
             occupancy={occupancy}
             today={today}
+            timeZone={TIME_ZONE}
           />
         )}
 

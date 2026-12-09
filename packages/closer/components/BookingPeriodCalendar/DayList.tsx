@@ -7,6 +7,7 @@ import {
   DayOccupancy,
   UnitListing,
   dayEntries,
+  toDayKey,
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
 import { CalendarBooking, StatusDot, unitLabel } from './shared';
@@ -28,7 +29,12 @@ const StayLink = ({
   >
     <StatusDot status={booking.status} />
     <span className="min-w-0 truncate">
-      <strong>{unit}</strong> · {booking.guestName}
+      {unit && (
+        <>
+          <strong>{unit}</strong> ·{' '}
+        </>
+      )}
+      {booking.guestName}
     </span>
   </a>
 );
@@ -38,16 +44,20 @@ const DayList = ({
   days,
   occupancy,
   today,
+  timeZone,
 }: {
   matrix: CalendarMatrix<CalendarBooking, UnitListing>;
   days: DayKey[];
   occupancy: DayOccupancy[];
   today: DayKey;
+  timeZone: string | undefined;
 }) => {
   const t = useTranslations();
   const listingsById = new Map(
     matrix.groups.map((g) => [g.listing._id, g.listing]),
   );
+  const dateOf = (date: Date | string) =>
+    dayjs(toDayKey(date, timeZone)).format('D MMMM');
 
   return (
     <div className="flex flex-col gap-3">
@@ -69,6 +79,9 @@ const DayList = ({
                   booking={booking}
                   unit={listingsById.get(booking.listing)?.name ?? ''}
                 />
+                <p className="pl-4 text-xs text-gray-600">
+                  {dateOf(booking.start)} – {dateOf(booking.end)}
+                </p>
               </li>
             ))}
           </ul>

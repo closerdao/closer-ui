@@ -164,7 +164,12 @@ const RoomMatrix = ({
               labelOf={(booking) =>
                 stayLabel(
                   booking,
-                  `${listingsById.get(booking.listing)?.name ?? ''} · ${t('booking_calendar_unassigned')}`,
+                  [
+                    listingsById.get(booking.listing)?.name,
+                    t('booking_calendar_unassigned'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
                   t,
                 )
               }
