@@ -17,6 +17,7 @@ import {
   resolveDonationStablecoinAddress,
   transferDonationStablecoin,
 } from '../../utils/donationStablecoinTransfer';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { priceFormat } from '../../utils/helpers';
 import {
   confirmTicketCard,
@@ -114,8 +115,7 @@ const TicketPaymentStep = ({
   );
 
   const total = quote?.total;
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
   // Names the chain this build actually settles on — 'Celo Sepolia' in dev.
   const chain = getBlockchainNetworkName(config as any);
 

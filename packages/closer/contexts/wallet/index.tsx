@@ -5,6 +5,7 @@ import {
   useState,
 } from 'react';
 
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { WalletDispatchContext, WalletStateContext } from './hooks';
 
 export const WalletState = WalletStateContext;
@@ -67,7 +68,7 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
     );
   }
 
-  if (process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET !== 'true') {
+  if (!isFeatureEnvEnabled('web3Wallet')) {
     return <DefaultProvider>{children}</DefaultProvider>;
   }
 

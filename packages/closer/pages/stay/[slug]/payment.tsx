@@ -54,6 +54,7 @@ import {
 } from '../../../utils/booking.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchListing } from '../../../utils/listings';
 import {
   formatPageTitle,
@@ -115,8 +116,7 @@ function StayPaymentInner({
   const stripe = useStripe();
   const elements = useElements();
 
-  const isWeb3BookingEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3BookingEnabled = isFeatureEnvEnabled('web3Booking');
   const canPayWithCrypto = isWeb3BookingEnabled;
   const cryptoChain = getBlockchainNetworkName();
   const cryptoStablecoin = getStablecoinSymbol();
@@ -572,8 +572,7 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
 
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
-  const isBookingEnabled =
-    !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
