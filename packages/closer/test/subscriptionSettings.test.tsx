@@ -335,12 +335,12 @@ describe('SubscriptionSettings', () => {
   });
 
   describe('while a renewal payment is being retried', () => {
-    const retryingSubscriber = (status: string) => ({
+    const retryingSubscriber = (status: 'past_due' | 'unpaid') => ({
       ...activeSubscriber,
       subscription: { ...activeSubscriber.subscription, status },
     });
 
-    it.each(['past_due', 'unpaid'])(
+    it.each(['past_due', 'unpaid'] as const)(
       'shows the notice and opens the portal from Update card (%s)',
       async (status) => {
         setUser(retryingSubscriber(status));
@@ -365,7 +365,7 @@ describe('SubscriptionSettings', () => {
       },
     );
 
-    it('shows the notice once the membership no longer reads as active', async () => {
+    it('shows the notice alone once the membership no longer reads as active', async () => {
       setUser({
         email: 'ada@example.com',
         subscription: {
@@ -380,8 +380,8 @@ describe('SubscriptionSettings', () => {
         await screen.findByText(/last payment did not go through/i),
       ).toBeTruthy();
       expect(
-        screen.getByText(/you do not have a membership yet/i),
-      ).toBeTruthy();
+        screen.queryByText(/you do not have a membership yet/i),
+      ).toBeNull();
       expect(screen.getByRole('button', { name: /update card/i })).toBeTruthy();
     });
 

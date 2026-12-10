@@ -22,6 +22,7 @@ const SubscriptionSettings = () => {
   const t = useTranslations();
   const { user } = useAuth();
   const [portalError, setPortalError] = useState<string | null>(null);
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
   const subscriptionsConfig = getCachedConfig(
     'subscriptions',
@@ -66,10 +67,13 @@ const SubscriptionSettings = () => {
 
   const updateCard = async () => {
     setPortalError(null);
+    setIsOpeningPortal(true);
     try {
       await openCustomerPortal();
     } catch (error: unknown) {
       setPortalError(parseMessageFromError(error));
+    } finally {
+      setIsOpeningPortal(false);
     }
   };
 
@@ -85,16 +89,24 @@ const SubscriptionSettings = () => {
         {t('subscriptions_settings_payment_retry_body')}
       </p>
       {portalError ? <ErrorMessage error={portalError} /> : null}
-      <Button size="small" isFullWidth={false} onClick={updateCard}>
+      <Button
+        size="small"
+        isFullWidth={false}
+        isLoading={isOpeningPortal}
+        onClick={updateCard}
+      >
         {t('subscriptions_settings_update_card_button')}
       </Button>
     </div>
   ) : null;
 
+  if (!hasActiveSubscription && isPaymentRetrying) {
+    return paymentRetryNotice;
+  }
+
   if (!hasActiveSubscription) {
     return (
       <div className="flex flex-col gap-4">
-        {paymentRetryNotice}
         <p>{t('subscriptions_settings_no_membership')}</p>
         <LinkButton href="/subscriptions" isFullWidth={false} size="small">
           {t('subscriptions_settings_view_plans_button')}
