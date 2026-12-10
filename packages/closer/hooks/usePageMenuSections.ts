@@ -15,7 +15,7 @@ import {
  * Menu sections derived from page metadata. The underlying `/page` request is
  * shared app-wide, so mounting this in several menus stays a single API call.
  */
-export const usePageMenuSections = (): PageMenuSection[] => {
+export const usePageMenuSections = (enabled = true): PageMenuSection[] => {
   const t = useTranslations();
   const router = useRouter();
   const [sections, setSections] = useState<PageMenuSection[]>([]);
@@ -23,6 +23,7 @@ export const usePageMenuSections = (): PageMenuSection[] => {
   tRef.current = t;
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     void fetchMenuPages().then((pages) => {
       if (cancelled) return;
@@ -35,7 +36,7 @@ export const usePageMenuSections = (): PageMenuSection[] => {
     return () => {
       cancelled = true;
     };
-  }, [router.locale]);
+  }, [router.locale, enabled]);
 
   return sections;
 };

@@ -31,7 +31,9 @@ const Navigation = () => {
   const configLoaded = config._configLoaded !== false;
 
   const { isAuthenticated, user } = useAuth();
-  const pageMenuSections = usePageMenuSections();
+  const pageMenuSections = usePageMenuSections(
+    Boolean(APP_NAME?.toLowerCase().includes('earthbound')),
+  );
 
   const [navOpen, setNavOpen] = useState(false);
   const [isBookingEnabled, setIsBookingEnabled] = useState(false);
@@ -426,7 +428,7 @@ const Navigation = () => {
               )}
               <div className="ml-4 pr-4 flex-shrink-0">
                 <Menu isOpen={navOpen} toggleNav={toggleNav}>
-                  {configLoaded ? (
+                  {!navOpen ? null : configLoaded ? (
                     isAuthenticated ? (
                       <MemberMenu {...memberMenuFeatureFlags} />
                     ) : (
