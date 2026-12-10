@@ -25,6 +25,7 @@ import {
   getBookedNights,
   getBookedSpaceSlots,
   getDateRange,
+  getDepartingBookingsFilter,
   getDuration,
 } from '../../utils/dashboard.helpers';
 import { ListingFilter, useListings } from '../../utils/listings';
@@ -49,6 +50,7 @@ const allListingsFilter: ListingFilter = {
 };
 
 const now = Date.now();
+const DAY_AS_MS = 24 * 60 * 60 * 1000;
 
 const buildBookingFilter = (
   statuses: readonly StayStatus[],
@@ -81,9 +83,7 @@ const DashboardBookings = ({ timeFrame, fromDate, toDate }: Props) => {
   const [start, setStart] = useState<Date | null>(null);
   const [end, setEnd] = useState<Date | null>(null);
 
-  const dayAsMs = 24 * 60 * 60 * 1000;
-  const threeDaysAgo = new Date(now - 3 * dayAsMs);
-  const inSevenDays = new Date(now + 7 * dayAsMs);
+  const inSevenDays = new Date(now + 7 * DAY_AS_MS);
 
   const arrivingFilter = {
     where: {
@@ -94,14 +94,7 @@ const DashboardBookings = ({ timeFrame, fromDate, toDate }: Props) => {
     limit: MAX_BOOKINGS_TO_FETCH,
   };
 
-  const departingFilter = {
-    where: {
-      status: { $in: [...paidStatuses, 'checked-in', 'checked-out'] },
-      start: { $gte: now },
-      end: { $gte: threeDaysAgo },
-    },
-    limit: MAX_BOOKINGS_TO_FETCH,
-  };
+  const departingFilter = getDepartingBookingsFilter(now);
 
   const bookings = platform.booking.find(bookingFilter);
   const settlingBookings = platform.booking.find(settlingFilter);

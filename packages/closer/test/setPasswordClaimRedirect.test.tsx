@@ -35,6 +35,9 @@ const submitWith = (claimedVillages: string[]) => {
   return push;
 };
 
+const completeRegistration = () =>
+  (useAuth as jest.Mock).mock.results.at(-1)?.value.completeRegistration;
+
 describe('finishing an invited signup', () => {
   it('lands the new owner on the village they claimed', () => {
     expect(submitWith(['v1'])).toHaveBeenCalledWith('/villages/v1');
@@ -42,6 +45,17 @@ describe('finishing an invited signup', () => {
 
   it('goes home when the signup claimed nothing', () => {
     expect(submitWith([])).toHaveBeenCalledWith('/');
+  });
+
+  it('sends the human-check token with the signup', () => {
+    submitWith([]);
+    expect(completeRegistration()).toHaveBeenCalledWith(
+      signupToken,
+      expect.objectContaining({
+        turnstileToken: 'unconfigured-client-bypass',
+      }),
+      expect.any(Function),
+    );
   });
 
   it('shows the invited address', () => {

@@ -8,8 +8,10 @@ import { Map as ImmutableMap, List } from 'immutable';
 import { blockchainConfig } from '../config_blockchain';
 import {
   GNOSIS_SAFE_ADDRESS,
+  MAX_BOOKINGS_TO_FETCH,
   OCCUPYING_BOOKING_STATUSES,
   STRIPE_AMOUNT_MULTIPLIER,
+  paidStatuses,
 } from '../constants';
 import {
   ListingByType,
@@ -24,6 +26,18 @@ const { BLOCKCHAIN_DAO_TOKEN } = blockchainConfig;
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
+
+const THREE_DAYS_AS_MS = 3 * 24 * 60 * 60 * 1000;
+
+// Stays that have started and end no earlier than three days before `now`.
+export const getDepartingBookingsFilter = (now: number) => ({
+  where: {
+    status: { $in: [...paidStatuses, 'checked-in', 'checked-out'] },
+    start: { $lte: new Date(now) },
+    end: { $gte: new Date(now - THREE_DAYS_AS_MS) },
+  },
+  limit: MAX_BOOKINGS_TO_FETCH,
+});
 
 // An unset `general.timeZone` arrives as '', which dayjs refuses or reads as the server's zone.
 const zoneOf = (timeZone: string) =>
