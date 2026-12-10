@@ -13,7 +13,7 @@ import {
 } from '../../utils/cachedConfig.helpers';
 import { getCreditPricePerUnit } from '../../utils/credits.helpers';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import InvestRewards from '../Invest/InvestRewards';
 
 interface Props {
@@ -35,8 +35,9 @@ const CustomFundraiserRewards: React.FC<Props> = () => {
     ...liveFundraiserConfig,
   } as FundraisingConfig;
 
-  const isFundraiserEnabled =
-    isFeatureEnvEnabled('fundraiser') && Boolean(fundraisingConfig?.enabled);
+  const isFundraiserEnabled = isFeatureEnabled('fundraiser', {
+    fundraiser: fundraisingConfig,
+  });
 
   const { getTotalCostWithoutWallet } = useBuyTokens();
   const [tokenPrice, setTokenPrice] = useState<number>(0);

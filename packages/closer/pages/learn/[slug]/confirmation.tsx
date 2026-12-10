@@ -8,19 +8,23 @@ import ProgressBar from '../../../components/ui/ProgressBar';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
+import config from '../../../configCached';
 import { PRODUCT_SALE_STEPS } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
 import { Lesson } from '../../../types/lesson';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { fetchLesson } from '../../../utils/lessons';
 import PageNotAllowed from '../../401';
+import PageNotFound from '../../not-found';
 
 interface Props {
   error?: string;
   lesson: Lesson | null;
+  learningHubConfig: { enabled: boolean } | null;
 }
 
-const LearnConfirmation = ({ error }: Props) => {
+const LearnConfirmation = ({ error, learningHubConfig }: Props) => {
   const t = useTranslations();
   const router = useRouter();
   const { slug } = router.query;
@@ -36,6 +40,10 @@ const LearnConfirmation = ({ error }: Props) => {
   const goBack = () => {
     router.push(`/learn/${slug}`);
   };
+
+  if (!isFeatureEnabled('learningHub', { learningHub: learningHubConfig })) {
+    return <PageNotFound />;
+  }
 
   if (!isAuthenticated) {
     return <PageNotAllowed />;
@@ -69,18 +77,21 @@ const LearnConfirmation = ({ error }: Props) => {
 
 LearnConfirmation.getInitialProps = async (context: NextPageContext) => {
   const { query } = context;
+  const learningHubConfig = config.learningHub || null;
 
   try {
     const lesson = await fetchLesson(String(query.slug)).catch(() => undefined);
     return {
       error: null,
       lesson,
+      learningHubConfig,
     };
   } catch (err) {
     console.log(err);
     return {
       error: parseMessageFromError(err),
       lesson: null,
+      learningHubConfig,
     };
   }
 };

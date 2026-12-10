@@ -16,7 +16,7 @@ import { BookingConfig } from '../../types';
 import { friendEmailsError } from '../../utils/bookingUtils';
 import { loadOwnBookings } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 
 interface Props {
   bookingConfig: BookingConfig | null;
@@ -72,8 +72,9 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
     loadData();
   }, [user?._id]);
 
-  const isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingConfig,
+  });
 
   const isMember = user?.roles.includes('member');
 

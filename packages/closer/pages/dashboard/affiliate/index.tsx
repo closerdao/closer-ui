@@ -15,14 +15,11 @@ import Spinner from '../../../components/ui/Spinner';
 
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import process from 'process';
 
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
 import PageNotAllowed from '../../../pages/401';
-import { BookingConfig } from '../../../types/api';
 import { removeAffiliate as removeAffiliateUser } from '../../../utils/affiliates';
-import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import {
   fetchAffiliateCharges,
   recordAffiliatePayout,
@@ -33,16 +30,11 @@ import { loadMetricCount } from '../../../utils/dashboardMetrics';
 import { loadUserCount } from '../../../utils/users';
 
 const AffiliateDashboardPage = () => {
-  const bookingConfig = getCachedConfig('booking') as BookingConfig | null;
   const formatEurAmount = (amount: number) =>
     formatIsoFiatAmount(amount || 0, 'EUR');
   const t = useTranslations();
   const { user } = useAuth();
   const { platform }: any = usePlatform();
-
-  const _isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 
   const [data, setData] = useState<any>(null);
   const [payoutAmount, setPayoutAmount] = useState(0);

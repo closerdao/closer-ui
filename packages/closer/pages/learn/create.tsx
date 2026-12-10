@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import config from '../../configCached';
 import models from '../../models';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { lessonEditModelBackend } from '../../utils/lessons';
 import PageNotFound from '../not-found';
 
@@ -18,7 +19,9 @@ interface Props {
 const CreateLessonPage = ({ learningHubConfig }: Props) => {
   const t = useTranslations();
   const router = useRouter();
-  const isLearningHubEnabled = learningHubConfig && learningHubConfig?.enabled;
+  const isLearningHubEnabled = isFeatureEnabled('learningHub', {
+    learningHub: learningHubConfig,
+  });
 
   if (!isLearningHubEnabled) {
     return <PageNotFound />;

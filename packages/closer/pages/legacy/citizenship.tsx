@@ -43,7 +43,7 @@ import { twitterUrlToHandle } from '../../utils/app.helpers';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { linkedMetricFields, logMetric } from '../../utils/metrics';
 import { getSiteUrl } from '../../utils/siteUrl';
 import {
@@ -304,7 +304,7 @@ const CitizenshipPage = ({
     },
   ];
 
-  if (!isFeatureEnvEnabled('citizenship')) {
+  if (!isFeatureEnabled('citizenship', config)) {
     return <PageNotFound error="" />;
   }
 

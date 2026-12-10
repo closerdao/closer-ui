@@ -26,7 +26,10 @@ import { CitizenshipConfig } from '../../types/api';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { submitCitizenApplication } from '../../utils/citizenship';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import {
+  isFeatureEnabled,
+  isFeatureEnvEnabled,
+} from '../../utils/featureRegistry';
 import { reportIssue } from '../../utils/reporting.utils';
 import PageNotFound from '../not-found';
 
@@ -54,7 +57,9 @@ const ValidationCitizenPage: NextPage = () => {
 
   const hasFinancedApplication = openFinanceApplications.length > 0;
 
-  const isCitizenshipEnabled = Boolean(citizenshipConfig?.enabled);
+  const isCitizenshipEnabled = isFeatureEnabled('citizenship', {
+    citizenship: citizenshipConfig,
+  });
   const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const [apiError, setApiError] = useState<string | null>(null);
@@ -201,15 +206,6 @@ const ValidationCitizenPage: NextPage = () => {
       'Issue with authentication on citizenship/validation',
       'N/A',
     ).catch((err) => console.error('Failed to report issue:', err));
-    return <PageNotFound error="" />;
-  }
-
-  if (!isFeatureEnvEnabled('citizenship')) {
-    reportIssue(
-      'NEXT_PUBLIC_FEATURE_CITIZENSHIP not true in prod on citizenship/validation',
-      user?.email,
-    ).catch((err) => console.error('Failed to report issue:', err));
-
     return <PageNotFound error="" />;
   }
 

@@ -19,6 +19,7 @@ import useRBAC from '../../../../hooks/useRBAC';
 import { GeneralConfig } from '../../../../types';
 import { Lesson } from '../../../../types/lesson';
 import { parseMessageFromError } from '../../../../utils/common';
+import { isFeatureEnabled } from '../../../../utils/featureRegistry';
 import { capitalizeFirstLetter } from '../../../../utils/learn.helpers';
 import { LessonFilter, useLessons } from '../../../../utils/lessons';
 import {
@@ -39,7 +40,9 @@ const LearnCategoryPage = ({ generalConfig, learningHubConfig }: Props) => {
   const router = useRouter();
   const category = router.query.slug;
 
-  const isLearningHubEnabled = learningHubConfig && learningHubConfig?.enabled;
+  const isLearningHubEnabled = isFeatureEnabled('learningHub', {
+    learningHub: learningHubConfig,
+  });
 
   const defaultConfig = useConfig();
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);

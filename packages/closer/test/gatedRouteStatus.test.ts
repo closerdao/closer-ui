@@ -31,6 +31,7 @@ const ENV_KEYS = [
   'NEXT_PUBLIC_FEATURE_TOKEN_SALE',
   'NEXT_PUBLIC_FEATURE_AFFILIATE',
   'NEXT_PUBLIC_FEATURE_BOOKING',
+  'NEXT_PUBLIC_FEATURE_VOLUNTEERING',
 ];
 const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 
@@ -49,7 +50,6 @@ describe.each([
     TokenSaleBeforeYouBeginPage,
     'NEXT_PUBLIC_FEATURE_TOKEN_SALE',
   ],
-  ['/affiliate', AffiliateLandingPage, 'NEXT_PUBLIC_FEATURE_AFFILIATE'],
 ])('%s', (_route, page, flag) => {
   it('is a 404 while its feature flag is off', async () => {
     delete process.env[flag];
@@ -62,15 +62,36 @@ describe.each([
   });
 });
 
-describe('/volunteer/apply', () => {
-  it('is a 404 while volunteering is off', async () => {
-    mockConfig.volunteering = { enabled: false };
-    expect(await statusOf(VolunteerApplicationPage as GatedPage)).toBe(404);
+describe.each([
+  [
+    '/affiliate',
+    AffiliateLandingPage,
+    'affiliate',
+    'NEXT_PUBLIC_FEATURE_AFFILIATE',
+  ],
+  [
+    '/volunteer/apply',
+    VolunteerApplicationPage,
+    'volunteering',
+    'NEXT_PUBLIC_FEATURE_VOLUNTEERING',
+  ],
+])('%s', (_route, page, slug, flag) => {
+  it('is a 404 while its config switch is off', async () => {
+    process.env[flag] = 'true';
+    mockConfig[slug] = { enabled: false };
+    expect(await statusOf(page as GatedPage)).toBe(404);
   });
 
-  it('keeps 200 when volunteering is on', async () => {
-    mockConfig.volunteering = { enabled: true };
-    expect(await statusOf(VolunteerApplicationPage as GatedPage)).toBe(200);
+  it('is a 404 while its feature flag is off', async () => {
+    delete process.env[flag];
+    mockConfig[slug] = { enabled: true };
+    expect(await statusOf(page as GatedPage)).toBe(404);
+  });
+
+  it('keeps 200 when both are on', async () => {
+    process.env[flag] = 'true';
+    mockConfig[slug] = { enabled: true };
+    expect(await statusOf(page as GatedPage)).toBe(200);
   });
 });
 

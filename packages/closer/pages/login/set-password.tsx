@@ -4,12 +4,17 @@ import { useRouter } from 'next/router';
 
 import { useState } from 'react';
 
+import TurnstileWidget from '../../components/TurnstileWidget';
 import { Button, ErrorMessage, Input } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
+import {
+  createTurnstileHandlers,
+  isTurnstileSubmitEnabled,
+} from '../../utils/turnstile.helpers';
 
 const SetPasswordScreen = () => {
   const t = useTranslations();
@@ -19,6 +24,9 @@ const SetPasswordScreen = () => {
   const [password, setPassword] = useState('');
   const [screenname, setName] = useState('');
   const [actionCompleted, setActionCompleted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const isInviteSignup =
+    !router.query.reset_token && !!router.query.signup_token;
   let tokenContent: {
     screenname?: string;
     email?: string;
@@ -71,6 +79,7 @@ const SetPasswordScreen = () => {
                     {
                       password,
                       screenname,
+                      turnstileToken,
                     },
                     // An invited village owner lands on the village they
                     // just claimed rather than the homepage.
@@ -121,7 +130,19 @@ const SetPasswordScreen = () => {
                 </div>
               </div>
               {error && <ErrorMessage error={error} />}
-              <Button>{t('login_set_password_registration')}</Button>
+              {isInviteSignup && (
+                <TurnstileWidget
+                  action="signup"
+                  {...createTurnstileHandlers(setTurnstileToken)}
+                />
+              )}
+              <Button
+                isEnabled={
+                  !isInviteSignup || isTurnstileSubmitEnabled(turnstileToken)
+                }
+              >
+                {t('login_set_password_registration')}
+              </Button>
             </form>
           ) : (
             <div className="card">

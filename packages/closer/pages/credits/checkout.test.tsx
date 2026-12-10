@@ -247,6 +247,23 @@ describe('credit checkout', () => {
     expect(screen.getByText(/Inc\. VAT .*16\.83.*\(23%\)/)).toBeInTheDocument();
   });
 
+  it('is not found while the credit switch is off, whatever the fundraiser says', () => {
+    cachedConfigs.credit = { enabled: false };
+    cachedConfigs.fundraiser = { enabled: true };
+
+    renderWithNextIntl(<CheckoutPage />);
+
+    expect(screen.queryByLabelText('Number of credits')).toBeNull();
+  });
+
+  it('is not found while the credits env flag is off', () => {
+    process.env.NEXT_PUBLIC_FEATURE_CARROTS = 'false';
+
+    renderWithNextIntl(<CheckoutPage />);
+
+    expect(screen.queryByLabelText('Number of credits')).toBeNull();
+  });
+
   it('is not found when the village does not sell credits', () => {
     cachedConfigs.credit = { enabled: false };
     cachedConfigs.fundraiser = { enabled: false };

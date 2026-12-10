@@ -4,6 +4,7 @@ export interface ThemeFont {
   googleFamily: string;
   stack: string[];
   serif?: boolean;
+  selfHosted?: { dir: string; weights: string[] };
 }
 
 export interface ThemeColorField {
@@ -65,6 +66,13 @@ export declare function resolveFontStack(fontId?: string): string[] | null;
 export declare function getGoogleFontsUrl(
   theming?: ThemingConfigValue | null,
 ): string | null;
+export declare function getSelfHostedFontFaces(
+  theming?: ThemingConfigValue | null,
+): string | null;
+export declare function getSelfHostedFontPaths(): string[];
+export declare function getSelfHostedFontPreloads(
+  theming?: ThemingConfigValue | null,
+): string[];
 export declare const THEME_DEFAULTS: Required<
   Pick<
     ThemingConfigValue,

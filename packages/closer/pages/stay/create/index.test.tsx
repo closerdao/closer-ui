@@ -117,7 +117,9 @@ const ticketOptions = [
 const renderPage = (props: Record<string, unknown> = {}) =>
   renderWithNextIntl(
     <StayCreatePage
-      bookingSettings={{ minDuration: 1, memberMinDuration: 1 } as any}
+      bookingSettings={
+        { enabled: true, minDuration: 1, memberMinDuration: 1 } as any
+      }
       generalConfig={null}
       volunteerConfig={null}
       calendarBlockingEvents={[blockingEvent]}
@@ -207,7 +209,9 @@ describe('/stay/create team bookings', () => {
     mockIsAuthLoading = false;
     rerender(
       <StayCreatePage
-        bookingSettings={{ minDuration: 1, memberMinDuration: 1 } as any}
+        bookingSettings={
+          { enabled: true, minDuration: 1, memberMinDuration: 1 } as any
+        }
         generalConfig={null}
         volunteerConfig={null}
         calendarBlockingEvents={[blockingEvent]}
@@ -431,7 +435,11 @@ describe('/stay/create hourly listings', () => {
   it('books a focused hourly listing for the hours picked, without food', async () => {
     const user = userEvent.setup();
     renderPage({
-      bookingSettings: { minDuration: 1, foodOptionEnabled: true },
+      bookingSettings: {
+        enabled: true,
+        minDuration: 1,
+        foodOptionEnabled: true,
+      },
       defaultGuestFoodOptionId: 'food-1',
     });
 

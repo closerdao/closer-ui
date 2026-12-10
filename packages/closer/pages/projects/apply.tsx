@@ -20,6 +20,7 @@ import { GeneralConfig, Project, VolunteerConfig } from '../../types';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { fetchProjects } from '../../utils/community';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   default as PageNotAllowed,
   default as PageNotFound,
@@ -38,7 +39,9 @@ const ProjectApplicationPage = ({ error, projects }: Props) => {
   const PLATFORM_NAME = generalConfig?.platformName || '';
   const t = useTranslations();
 
-  const isVolunteerEnabled = volunteerConfig?.enabled;
+  const isVolunteerEnabled = isFeatureEnabled('volunteering', {
+    volunteering: volunteerConfig,
+  });
 
   const router = useRouter();
   const { isLoading, isAuthenticated } = useAuth();
@@ -53,7 +56,8 @@ const ProjectApplicationPage = ({ error, projects }: Props) => {
     router.push('/projects');
   };
 
-  if (!isVolunteerEnabled) {
+  // The null check narrows the config type for the form below; isFeatureEnabled cannot.
+  if (!isVolunteerEnabled || !volunteerConfig) {
     return <PageNotFound />;
   }
 

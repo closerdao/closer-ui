@@ -27,7 +27,6 @@ const noFeatures: DashboardFeatures = {
   isAffiliateEnabled: false,
   isGovernanceEnabled: false,
   isApplicationsEnabled: false,
-  isFundraiserEnabled: false,
   isLearningHubEnabled: false,
   isPaymentEnabled: false,
 };

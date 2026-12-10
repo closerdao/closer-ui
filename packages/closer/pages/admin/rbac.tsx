@@ -14,8 +14,6 @@ import rbacDefaultConfig, {
 } from '../../constants/rbac';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
-import { BookingConfig } from '../../types/api';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const RBACPage = () => {
@@ -23,9 +21,6 @@ const RBACPage = () => {
   const { platform } = usePlatform() as { platform: any };
   const { user } = useAuth();
   const [config, setConfig] = useState<RBACConfig>(rbacDefaultConfig);
-  const [bookingConfig, setBookingConfig] = useState<BookingConfig | null>(
-    null,
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -36,9 +31,6 @@ const RBACPage = () => {
         return;
       }
       // Read what getOne returns: findOne lags until the store re-renders.
-      const bookingDoc = await platform.config
-        .getOne('booking', { force: true })
-        .catch(() => null);
       const rbacDoc = await platform.config
         .getOne('rbac', { force: true })
         .catch(() => null);
@@ -50,9 +42,6 @@ const RBACPage = () => {
           ...(rbacValue ? [rbacValue] : []),
         ]) as RBACConfig,
       );
-      const bookingValue =
-        bookingDoc?.results?.get?.('value')?.toJS?.() ?? null;
-      setBookingConfig(bookingValue);
     })();
     return () => {
       cancelled = true;
@@ -109,8 +98,6 @@ const RBACPage = () => {
   ]);
   const [isSaving, setIsSaving] = useState(false);
   const [hasConfigUpdated, setHasConfigUpdated] = useState(false);
-  const _isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   // Only admin can access this page
   if (!user || !user.roles.includes('admin')) {

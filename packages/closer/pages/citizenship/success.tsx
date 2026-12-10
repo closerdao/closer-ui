@@ -17,7 +17,7 @@ import { GeneralConfig } from '../../types';
 import { AccountingEntitiesConfig, CitizenshipConfig } from '../../types/api';
 import { resolveAccountingEntityForProduct } from '../../utils/accountingEntityResolve';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import PageNotFound from '../not-found';
@@ -30,7 +30,9 @@ const SuccessCitizenPage: NextPage = () => {
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
   const t = useTranslations();
 
-  const isCitizenshipEnabled = Boolean(citizenshipConfig?.enabled);
+  const isCitizenshipEnabled = isFeatureEnabled('citizenship', {
+    citizenship: citizenshipConfig,
+  });
   const citizenTelegramGroupUrl =
     citizenshipConfig?.citizenTelegramGroupUrl?.trim() || '';
 
@@ -90,10 +92,6 @@ const SuccessCitizenPage: NextPage = () => {
   };
 
   if (!isCitizenshipEnabled) {
-    return <PageNotFound error="" />;
-  }
-
-  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 

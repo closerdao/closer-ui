@@ -19,8 +19,12 @@ jest.mock('../components/BookingActionsDropdown', () => ({
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { _id: 'host', roles: ['space-host'] } }),
 }));
+const mockBookingConfig = { enabled: true };
 jest.mock('../hooks/useConfig', () => ({
-  useConfig: () => ({ TIME_ZONE: 'Europe/Lisbon' }),
+  useConfig: () => ({
+    TIME_ZONE: 'Europe/Lisbon',
+    booking: mockBookingConfig,
+  }),
 }));
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
@@ -32,9 +36,20 @@ describe('booking calendar page', () => {
   });
 
   afterEach(() => {
+    mockBookingConfig.enabled = true;
     if (featureFlag === undefined)
       delete process.env.NEXT_PUBLIC_FEATURE_BOOKING;
     else process.env.NEXT_PUBLIC_FEATURE_BOOKING = featureFlag;
+  });
+
+  it('is not found while booking is switched off in config', async () => {
+    mockBookingConfig.enabled = false;
+    trpcMock.listing.list.query.mockResolvedValue([]);
+    trpcMock.booking.inRange.query.mockResolvedValue([]);
+    renderWithNextIntl(<BookingsCalendarPage />);
+
+    expect(screen.queryByText('No bookings')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Status' })).toBeNull();
   });
 
   it('shows the error, not "No bookings", when listings cannot be read', async () => {

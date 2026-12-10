@@ -7,8 +7,9 @@ import { LogOut, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
+import { useConfig } from '../hooks/useConfig';
 import { cdn } from '../utils/cdn';
-import { isFeatureEnvEnabled } from '../utils/featureRegistry';
+import { isFeatureEnabled } from '../utils/featureRegistry';
 import CreditsBalance from './CreditsBalance';
 import SubscriptionBadge from './SubscriptionBadge';
 import UserAvatarPlaceholder from './UserAvatarPlaceholder';
@@ -32,7 +33,9 @@ const Profile = ({ isMenu = false, isDemo, onLogout }: ProfileProps) => {
     }
   }, [isAuthenticated, user]);
 
-  const isCreditsEnabled = isFeatureEnvEnabled('credits');
+  const config = useConfig();
+  const isCreditsEnabled = isFeatureEnabled('credits', config);
+  const isReferralEnabled = isFeatureEnabled('referral', config);
 
   return (
     <div className="w-full ">
@@ -68,7 +71,7 @@ const Profile = ({ isMenu = false, isDemo, onLogout }: ProfileProps) => {
               {isCreditsEnabled && (
                 <CreditsBalance className="text-md" isDemo={isDemo} />
               )}
-              {isFeatureEnvEnabled('referral') && (
+              {isReferralEnabled && (
                 <Link
                   href="/settings/referrals"
                   className="text-xs text-accent hover:underline"

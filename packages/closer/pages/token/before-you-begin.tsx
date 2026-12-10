@@ -22,7 +22,10 @@ import { useConfig } from '../../hooks/useConfig';
 import { useSalePaidRedirect } from '../../hooks/useSalePaidRedirect';
 import { GeneralConfig } from '../../types';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import {
+  isFeatureEnabled,
+  isFeatureEnvEnabled,
+} from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { initSale } from '../../utils/sales';
@@ -47,7 +50,7 @@ const TokenSaleBeforeYouBeginPage = ({ generalConfig }: Props) => {
 
   const { tokens } = router.query;
 
-  const isFinanceTokenEnabled = isFeatureEnvEnabled('citizenship');
+  const isFinanceTokenEnabled = isFeatureEnabled('citizenship', defaultConfig);
 
   const [tokensToBuy, setTokensToBuy] = useState<number>(
     tokens !== undefined

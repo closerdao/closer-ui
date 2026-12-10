@@ -14,16 +14,17 @@ import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const CreditsPage = () => {
   const t = useTranslations();
-  const { APP_NAME } = useConfig();
+  const config = useConfig();
+  const { APP_NAME } = config;
   const { platform }: any = usePlatform();
   const router = useRouter();
 
-  const isCreditsEnabled = isFeatureEnvEnabled('credits');
+  const isCreditsEnabled = isFeatureEnabled('credits', config);
 
   // The balance is otherwise only fetched by the nav widget, so a member
   // landing here straight from checkout saw their old number.

@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/auth';
 import { useConfig } from '../../hooks/useConfig';
 import { fetchConfig } from '../../utils/configs';
 import { fetchReferralCredits } from '../../utils/credits';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { getNextMonthName } from '../../utils/helpers';
 import { fetchUserCount } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -171,6 +172,10 @@ const ReferralsPage = () => {
       }
     }
   }, [copyToClipboard, referralLink, t]);
+
+  if (!isFeatureEnabled('referral', config)) {
+    return <PageNotFound />;
+  }
 
   if (!isAuthenticated || !user) {
     return <PageNotFound error="Please log in to see this page." />;

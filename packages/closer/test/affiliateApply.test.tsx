@@ -18,6 +18,17 @@ jest.mock('../utils/metrics', () => ({
 
 jest.mock('../utils/trpc', () => require('./trpcMock').mockTrpcModule());
 
+jest.mock('../utils/cachedConfig.helpers', () => {
+  const actual = jest.requireActual('../utils/cachedConfig.helpers');
+  return {
+    ...actual,
+    getCachedConfig: (slug: string) =>
+      slug === 'affiliate'
+        ? { ...actual.getCachedConfig(slug), enabled: true }
+        : actual.getCachedConfig(slug),
+  };
+});
+
 const submitApplication = trpcMock.affiliate.submitApplication.mutate;
 
 const refetchUser = jest.fn();

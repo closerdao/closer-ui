@@ -16,6 +16,7 @@ import { estimateReadingTime, getCleanString } from '../../../utils/blog.utils';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { capitalizeFirstLetter } from '../../../utils/learn.helpers';
 import { fetchAuthors } from '../../../utils/users';
 
@@ -35,7 +36,7 @@ const Search = ({ articles, keyword, tags, authors }: Props) => {
   const blogConfig = getCachedConfig('blog') as BlogConfig | null;
   const t = useTranslations();
 
-  const isBlogEnabled = blogConfig?.enabled === true;
+  const isBlogEnabled = isFeatureEnabled('blog', { blog: blogConfig });
 
   if (!isBlogEnabled) {
     return <FeatureNotEnabled feature="blog" />;

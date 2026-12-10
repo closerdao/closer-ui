@@ -10,30 +10,30 @@ export interface DashboardLink {
 
 type TranslationFunction = (key: string) => string;
 
-interface DashboardLinksConfig {
-  isBookingEnabled?: boolean;
-  isLearningHubEnabled?: boolean;
-  isAffiliateEnabled?: boolean;
-  isTokenEnabled?: boolean;
-  isApplicationsEnabled?: boolean;
-  isCitizenshipEnabled?: boolean;
-  isCohousingEnabled?: boolean;
-  isEngagementEnabled?: boolean;
+export interface DashboardLinksConfig {
+  isBookingEnabled: boolean;
+  isLearningHubEnabled: boolean;
+  isAffiliateEnabled: boolean;
+  isTokenEnabled: boolean;
+  isApplicationsEnabled: boolean;
+  isCitizenshipEnabled: boolean;
+  isCohousingEnabled: boolean;
+  isEngagementEnabled: boolean;
 }
 
 export const getDashboardLinks = (
   t: TranslationFunction,
-  config: DashboardLinksConfig = {},
+  config: DashboardLinksConfig,
 ): DashboardLink[] => {
   const {
-    isBookingEnabled = false,
-    isLearningHubEnabled = true,
-    isAffiliateEnabled = process.env.NEXT_PUBLIC_FEATURE_AFFILIATE === 'true',
-    isTokenEnabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true',
-    isApplicationsEnabled = false,
-    isCitizenshipEnabled = false,
-    isCohousingEnabled = false,
-    isEngagementEnabled = false,
+    isBookingEnabled,
+    isLearningHubEnabled,
+    isAffiliateEnabled,
+    isTokenEnabled,
+    isApplicationsEnabled,
+    isCitizenshipEnabled,
+    isCohousingEnabled,
+    isEngagementEnabled,
   } = config;
 
   const baseLinks: DashboardLink[] = [

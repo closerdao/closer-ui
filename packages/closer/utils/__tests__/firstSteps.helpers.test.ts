@@ -12,7 +12,6 @@ import {
   getAdjacentFirstSteps,
   getFirstStepsProgress,
   getVisibleFirstSteps,
-  isFeatureLive,
   isFirstStepDone,
   mergeFirstStepsUserState,
   parseFirstStepsUserState,
@@ -57,32 +56,6 @@ describe('a fresh instance', () => {
   it('hides the booking-only step', () => {
     const visible = getVisibleFirstSteps(facts()).map((step) => step.id);
     expect(visible).not.toContain('stays');
-  });
-});
-
-describe('isFeatureLive — both gates must pass', () => {
-  it('is off when the env flag is missing, however the config reads', () => {
-    expect(isFeatureLive('booking', { booking: { enabled: true } })).toBe(
-      false,
-    );
-  });
-
-  it('is off when the env flag is set but the config is not enabled', () => {
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
-    expect(isFeatureLive('booking', { booking: { enabled: false } })).toBe(
-      false,
-    );
-    expect(isFeatureLive('booking', {})).toBe(false);
-  });
-
-  it('is on when both agree', () => {
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
-    expect(isFeatureLive('booking', { booking: { enabled: true } })).toBe(true);
-  });
-
-  it('needs only the config for a group with no env gate', () => {
-    expect(isFeatureLive('events', { events: { enabled: true } })).toBe(true);
-    expect(isFeatureLive('events', {})).toBe(false);
   });
 });
 

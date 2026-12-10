@@ -13,7 +13,7 @@ import { useAuth } from '../../contexts/auth';
 import { BookingConfig } from '../../types';
 import { upcomingBookingsList } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 interface Props {
@@ -27,8 +27,9 @@ const StayUpcomingBookingsPage = ({ bookingConfig }: Props) => {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
 
-  const isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingConfig,
+  });
 
   const list = user && upcomingBookingsList(user, bookingsToShowLimit);
 

@@ -53,7 +53,10 @@ import {
 } from '../../../utils/booking.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
-import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import {
+  isFeatureEnabled,
+  isFeatureEnvEnabled,
+} from '../../../utils/featureRegistry';
 import { fetchListing } from '../../../utils/listings';
 import {
   formatPageTitle,
@@ -571,7 +574,9 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
 
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
-  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingSettings,
+  });
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);

@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 export const WalletStateContext = createContext<any>(null);
 export const WalletDispatchContext = createContext<any>(null);
 
-const defaultWalletState = {
+export const defaultWalletState = {
   isWalletConnected: false,
   isConnecting: false,
   isWalletReady: false,

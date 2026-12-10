@@ -10,7 +10,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 
 export type SettingsTabId =
   | 'preferences'
@@ -27,10 +27,9 @@ export interface SettingsTab {
 }
 
 export const areSubscriptionsEnabled = () =>
-  Boolean(
-    (getCachedConfig('subscriptions') as { enabled?: boolean } | null)
-      ?.enabled && isFeatureEnvEnabled('subscriptions'),
-  );
+  isFeatureEnabled('subscriptions', {
+    subscriptions: getCachedConfig('subscriptions'),
+  });
 
 export const useSettingsTabs = (): SettingsTab[] => {
   const t = useTranslations() as (key: string) => string;
