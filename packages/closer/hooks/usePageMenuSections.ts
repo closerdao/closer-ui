@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { resolveBlockText } from '../utils/blockI18n';
+import { resolveBlockText } from '../utils/blockI18nText';
 import {
   type PageMenuSection,
   buildPageMenuSections,

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FC } from 'react';
 
 import { RiFacebookFill } from '@react-icons/all-files/ri/RiFacebookFill';
-import { useConfig } from 'closer';
+import { useConfig } from 'closer/hooks/useConfig';
 
 export const Footer: FC = () => {
   const { INSTAGRAM_URL, FACEBOOK_URL, TEAM_EMAIL } = useConfig() || {};

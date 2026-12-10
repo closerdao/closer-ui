@@ -1,12 +1,21 @@
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 
 import { FC, PropsWithChildren } from 'react';
 
 import { Footer } from '@/components/Footer/Footer';
-import PromptFixedBottom from 'closer/components/PromptFixedBottom';
+import Navigation from 'closer/components/Navigation';
 
-import { Navigation, Prompts, isFullScreenRoute } from 'closer';
 import { shouldHideFloatingPrompt } from 'closer/utils/floatingPrompt.helpers';
+import { isFullScreenRoute } from 'closer/utils/fullScreenRoutes';
+
+const PromptFixedBottom = dynamic(
+  () => import('closer/components/PromptFixedBottom'),
+  { ssr: false },
+);
+const Prompts = dynamic(() => import('closer/components/Prompts'), {
+  ssr: false,
+});
 
 const isDashboardRoute = (pathname: string) =>
   pathname === '/dashboard' || pathname.startsWith('/dashboard/');

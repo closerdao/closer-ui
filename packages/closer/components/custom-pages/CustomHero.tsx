@@ -6,7 +6,7 @@ import { isMobile } from 'react-device-detect';
 import { useTranslations } from 'next-intl';
 
 import type { SectionBackground } from '../../types/page';
-import { resolveBlockText } from '../../utils/blockI18n';
+import { resolveBlockText } from '../../utils/blockI18nText';
 import { isValidNextImageSrc } from '../../utils/nextImageSrc';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
 import YoutubeEmbed from '../YoutubeEmbed';

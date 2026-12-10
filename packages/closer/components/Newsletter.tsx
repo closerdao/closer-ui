@@ -5,7 +5,8 @@ import { FormEvent, forwardRef, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 
-import { useAuth, useConfig } from '..';
+import { useAuth } from '../contexts/auth';
+import { useConfig } from '../hooks/useConfig';
 import { clearInteractionSession } from '../utils/interactionSession';
 import { subscribe } from '../utils/newsletter';
 import {

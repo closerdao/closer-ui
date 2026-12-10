@@ -2,7 +2,8 @@ import Link from 'next/link';
 
 import { FC } from 'react';
 
-import { isFeatureEnabled, useConfig } from 'closer';
+import { useConfig } from 'closer/hooks/useConfig';
+import { isFeatureEnabled } from 'closer/utils/featureRegistry';
 import { useTranslations } from 'next-intl';
 
 export const Footer: FC = () => {
