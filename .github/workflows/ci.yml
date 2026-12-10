@@ -53,7 +53,7 @@ jobs:
           fi
 
   checks:
-    name: Format + lint + typecheck
+    name: Prettier + lint + typecheck
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
