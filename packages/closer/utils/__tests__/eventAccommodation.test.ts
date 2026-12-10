@@ -85,9 +85,7 @@ describe('getAccommodationPriceRange', () => {
   });
 
   it('adds no high season surcharge for a platform that never saved one', () => {
-    const { booking } = buildMergedConfig([
-      { slug: 'booking', value: { discountsWeekly: 0 } },
-    ]);
+    const { booking } = buildMergedConfig([{ slug: 'booking', value: {} }]);
 
     const { min, max } = getAccommodationPriceRange(
       booking,
