@@ -260,11 +260,15 @@ export const CohousingDashboardView = () => {
                 String(stats.total),
                 'cohousing_team_stat_queue_sub',
               ],
-              [
-                'cohousing_team_stat_quiz',
-                String(stats.inQuiz),
-                'cohousing_team_stat_quiz_sub',
-              ],
+              ...(isTdf
+                ? ([
+                    [
+                      'cohousing_team_stat_quiz',
+                      String(stats.inQuiz),
+                      'cohousing_team_stat_quiz_sub',
+                    ],
+                  ] as const)
+                : []),
               [
                 'cohousing_team_stat_build',
                 String(stats.inBuild),
