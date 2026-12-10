@@ -34,6 +34,7 @@ const nextConfig = {
   },
   experimental: {
     largePageDataBytes: 512 * 1024,
+    optimizePackageImports: ['closer'],
   },
   async redirects() {
     return [

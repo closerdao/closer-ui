@@ -30,6 +30,9 @@ const nextConfig = {
   async rewrites() {
     return posthogRewrites();
   },
+  experimental: {
+    optimizePackageImports: ['closer'],
+  },
   async redirects() {
     return [
       {

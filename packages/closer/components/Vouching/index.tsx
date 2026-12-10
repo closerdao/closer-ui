@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
-import { Modal } from '../..';
 import { User, Vouched } from '../../contexts/auth/types';
 import { usePlatform } from '../../contexts/platform';
 import { cdn } from '../../utils/cdn';
@@ -18,6 +17,7 @@ import {
 import { parseMessageFromError } from '../../utils/common';
 import { fetchGuestNights } from '../../utils/stays.api';
 import { loadUsers } from '../../utils/users';
+import Modal from '../Modal';
 import UserAvatarPlaceholder from '../UserAvatarPlaceholder';
 import { ErrorMessage, Information, Spinner, Textarea } from '../ui';
 import Button from '../ui/Button';

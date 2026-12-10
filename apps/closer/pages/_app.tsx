@@ -1,31 +1,33 @@
 import { AppProps } from 'next/app';
+import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Script from 'next/script';
 
 import { useEffect, useState } from 'react';
 
-import { ErrorBoundary, Layout } from '@/components';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Layout } from '@/components/Layout';
 
-import AcceptCookies from 'closer/components/AcceptCookies';
+const AcceptCookies = dynamic(() => import('closer/components/AcceptCookies'), {
+  ssr: false,
+});
+import LocaleMessagesNextIntlBridge from 'closer/components/LocaleMessagesNextIntlBridge';
+import { FaviconLinks } from 'closer/components/Metatags/FaviconLinks';
 import { PromptGetInTouchProvider } from 'closer/components/PromptGetInTouchContext';
+import { ThemeStyles } from 'closer/components/Theming/ThemeStyles';
 
-import {
-  AuthProvider,
-  ConfigProvider,
-  FaviconLinks,
-  LocaleMessagesNextIntlBridge,
-  PlatformProvider,
-  ThemeStyles,
-  useNavigationMetrics,
-} from 'closer';
 import configKeyed from 'closer/configCached';
 import { blockchainConfig } from 'closer/config_blockchain';
 import { REFERRAL_ID_LOCAL_STORAGE_KEY } from 'closer/constants';
+import { AuthProvider } from 'closer/contexts/auth';
+import { ConfigProvider } from 'closer/contexts/config';
 import { NewsletterProvider } from 'closer/contexts/newsletter';
+import { PlatformProvider } from 'closer/contexts/platform';
 import { PostHogProvider } from 'closer/contexts/posthog';
 import { PushNotificationProvider } from 'closer/contexts/push-notifications';
 import { WalletProvider } from 'closer/contexts/wallet';
+import { useNavigationMetrics } from 'closer/hooks/useNavigationMetrics';
 import {
   applyCurrencyLocaleFromGeneralConfig,
   mergeGeneralConfigWithDefaults,

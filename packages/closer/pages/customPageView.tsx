@@ -9,7 +9,7 @@ import { NextPage, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import type { PageDoc, PageSection } from '../types/page';
-import { resolveBlockText } from '../utils/blockI18n';
+import { resolveBlockText } from '../utils/blockI18nText';
 import { parseMessageFromError } from '../utils/common';
 import {
   localizePageForVisitor,

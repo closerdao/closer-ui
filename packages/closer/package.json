@@ -8,6 +8,9 @@
   ],
   "version": "0.1.0",
   "private": true,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "postinstall": "node scripts/ensureBuildConfigSnapshotExists.cjs",
     "build:locales": "node scripts/syncBuildLocales.cjs",
