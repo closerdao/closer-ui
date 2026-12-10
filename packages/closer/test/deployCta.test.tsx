@@ -216,19 +216,13 @@ describe('DeployCTA states', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  // Admins keep a pressable button in every state — live and suspended
-  // included — so they can always re-run procurement.
-  it('offers an admin a redeploy button on a live village', async () => {
+  it('offers an admin a redeploy button on a live village marked by hand', async () => {
     const deploy = jest
       .mocked(deployVillage)
       .mockResolvedValue({ village: village({ onboardingStatus: 'live' }) });
     renderWithNextIntl(
       <DeployCTA
-        village={village({
-          onboardingStatus: 'live',
-          managed: true,
-          appUrl: 'https://riverbank.closer.earth',
-        })}
+        village={village({ onboardingStatus: 'live' })}
         canDeploy
         isAdmin
       />,
@@ -238,7 +232,7 @@ describe('DeployCTA states', () => {
     await waitFor(() => expect(deploy).toHaveBeenCalledWith('v1'));
   });
 
-  it('offers an admin a redeploy button on a suspended village', () => {
+  it('offers an admin a redeploy button on a suspended village marked by hand', () => {
     renderWithNextIntl(
       <DeployCTA
         village={village({ onboardingStatus: 'suspended' })}
@@ -249,6 +243,24 @@ describe('DeployCTA states', () => {
 
     expect(screen.getByRole('button', { name: /redeploy/i })).toBeEnabled();
   });
+
+  it.each(['live', 'suspended'] as const)(
+    'offers no redeploy on a managed %s village, even to an admin',
+    (onboardingStatus) => {
+      renderWithNextIntl(
+        <DeployCTA
+          village={village({ onboardingStatus, managed: true })}
+          canDeploy
+          isAdmin
+        />,
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /redeploy/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/will deploy as/i)).not.toBeInTheDocument();
+    },
+  );
 
   it('keeps live and suspended read-only for non-admins', () => {
     renderWithNextIntl(

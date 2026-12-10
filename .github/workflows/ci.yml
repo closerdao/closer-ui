@@ -17,6 +17,41 @@ env:
   TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
 
 jobs:
+  main-in-develop:
+    name: main is in develop
+    # Promotions and develop itself; a change branched from main is the one case main may be ahead.
+    if: >-
+      (github.event_name == 'push' && github.ref_name == 'develop') ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main' && !startsWith(github.head_ref, 'hotfix/'))
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The default pull request ref is already merged with main, which would hide what the branch lacks.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # Promotion merge commits live only on main, so compare non-merge commits by patch-id against HEAD history (keeps cherry-picked hotfixes valid after promotion).
+      - name: Fail when main has changes this branch lacks
+        run: |
+          candidates=$(git rev-list --no-merges HEAD..origin/main)
+          if [ -z "$candidates" ]; then
+            exit 0
+          fi
+          head_ids=$(git log --no-merges --since="1 year ago" -p HEAD | git patch-id --stable | awk '{print $1}' | sort -u)
+          missing=""
+          for sha in $candidates; do
+            pid=$(git show "$sha" | git patch-id --stable | awk '{print $1}')
+            if [ -n "$pid" ] && ! printf '%s\n' "$head_ids" | grep -qx "$pid"; then
+              missing="${missing}$(git log -1 --oneline "$sha")"$'\n'
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "main has changes this branch lacks. Merge main into develop first:" >&2
+            printf '%s' "$missing" >&2
+            exit 1
+          fi
+
   checks:
     name: Prettier + lint + typecheck
     timeout-minutes: 10

@@ -459,3 +459,13 @@ export type AutoCancelExemptStay = Stay & {
     reason?: string;
   };
 };
+
+export type TokenCreditAwardStay = Stay & {
+  tokenCreditAwards: {
+    at: string;
+    amount: number;
+    currency: string;
+    nights: number;
+    reason: string;
+  }[];
+};

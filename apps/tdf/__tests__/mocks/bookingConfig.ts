@@ -30,7 +30,6 @@ export const bookingConfig = {
   foodPriceBasic: 12,
   foodPriceChef: 18,
   chatLink: '',
-  friendsBookingMaxGuests: 4,
 };
 
 export const bookingConfigWithFoodAndUtilityDisabled = {

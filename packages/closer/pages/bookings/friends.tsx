@@ -14,6 +14,7 @@ import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { BookingConfig } from '../../types';
+import { friendEmailsError } from '../../utils/bookingUtils';
 import { loadOwnBookings } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
 import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
@@ -29,8 +30,6 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
   const { platform }: any = usePlatform();
-
-  const friendsBookingMaxGuests = bookingConfig?.friendsBookingMaxGuests;
 
   const [emails, setEmails] = useState<string[]>(['']);
   const [error, setError] = useState<string | null>(null);
@@ -140,10 +139,7 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
   }
 
   const addEmail = () => {
-    const maxGuests = friendsBookingMaxGuests || 1;
-    if (emails.length < maxGuests) {
-      setEmails([...emails, '']);
-    }
+    setEmails([...emails, '']);
   };
 
   const removeEmail = (index: number) => {
@@ -161,8 +157,14 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
 
   const validateEmails = () => {
     const validEmails = emails.filter((email) => email.trim() !== '');
-    if (validEmails.length === 0) {
-      setError(t('friends_booking_emails_required'));
+    // Adults are chosen on the next page, starting at one per friend.
+    const errorKey = friendEmailsError(
+      validEmails,
+      validEmails.length,
+      user?.email,
+    );
+    if (errorKey) {
+      setError(t(errorKey));
       return false;
     }
 
@@ -194,7 +196,7 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
       router.push(
         `/stay/create?isFriendsBooking=true&friendEmails=${encodeURIComponent(
           emailParam,
-        )}`,
+        )}&adults=${validEmails.length}`,
       );
     } catch (err: any) {
       setError(err.message);
@@ -210,13 +212,9 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
           {t('friends_booking_title')}
         </Heading>
         <p className="text-gray-600">{t('friends_booking_subtitle')}</p>
-        {friendsBookingMaxGuests && (
-          <p className="text-sm text-gray-500 mt-2">
-            {t('friends_booking_max_guests_info', {
-              maxGuests: friendsBookingMaxGuests,
-            })}
-          </p>
-        )}
+        <p className="text-sm text-gray-500 mt-2">
+          {t('friends_booking_not_included')}
+        </p>
       </div>
 
       <Card className="p-6">
@@ -252,20 +250,11 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
           <div className="pt-2">
             <Button
               onClick={addEmail}
-              isEnabled={emails.length < (friendsBookingMaxGuests || 1)}
               className="text-accent border border-accent bg-transparent hover:bg-accent hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4 mr-2" />
               {t('friends_booking_add_another')}
             </Button>
-            {friendsBookingMaxGuests &&
-              emails.length >= friendsBookingMaxGuests && (
-                <p className="text-sm text-gray-500 mt-2">
-                  {t('friends_booking_max_guests_reached', {
-                    maxGuests: friendsBookingMaxGuests,
-                  })}
-                </p>
-              )}
           </div>
 
           {error && <ErrorMessage error={error} />}
