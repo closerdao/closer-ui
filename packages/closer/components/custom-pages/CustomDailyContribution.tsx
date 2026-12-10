@@ -7,7 +7,7 @@ import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { resolveVolunteerDailyRates } from '../../utils/dailyContribution.helpers';
 import { fetchFoodOptions } from '../../utils/food';
-import { priceFormat } from '../../utils/helpers';
+import { priceFormat } from '../../utils/priceFormat';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
 import { Heading } from '../ui';
 
