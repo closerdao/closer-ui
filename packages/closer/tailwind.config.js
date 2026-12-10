@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
 const theme = require('./theme');
 const { fontFamily } = require('tailwindcss/defaultTheme');
 

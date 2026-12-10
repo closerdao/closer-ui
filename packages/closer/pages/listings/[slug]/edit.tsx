@@ -85,7 +85,7 @@ const EditListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- slug drives reload
+    // slug drives reload
   }, [router.isReady, slug]);
 
   const transformListingBeforeSave = (data: Record<string, unknown>) => ({

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports */
 /**
  * The Tailwind theme, read fresh from the config snapshot on every evaluation.
  *

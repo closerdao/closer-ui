@@ -41,7 +41,6 @@ it('covers every app that ships a proxy.ts', () => {
 });
 
 it.each(appsWithProxy)('%s/proxy.ts uses the shared matcher literal', (app) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { config } = require(path.join(appsDir, app, 'proxy.ts'));
   expect(config.matcher).toEqual(MIDDLEWARE_MATCHER);
 });

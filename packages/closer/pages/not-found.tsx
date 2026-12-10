@@ -20,7 +20,6 @@ const PageNotFound = ({ error, back }: { error?: string; back?: string }) => {
     if ((!isAuthenticated || !user) && back) {
       router.push(`/login?back=${back}`);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
   return (

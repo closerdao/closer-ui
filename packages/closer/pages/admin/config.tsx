@@ -187,7 +187,7 @@ const ConfigPage = () => {
 
   useEffect(() => {
     loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load config once on mount to avoid GET /config loop
+    // load config once on mount to avoid GET /config loop
   }, []);
 
   useEffect(() => {

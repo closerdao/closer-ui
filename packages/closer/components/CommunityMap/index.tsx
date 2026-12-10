@@ -357,7 +357,6 @@ const CommunityMap = ({
     };
     // Viewport props are handled by the effects below; re-running this would
     // destroy and rebuild the whole map.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

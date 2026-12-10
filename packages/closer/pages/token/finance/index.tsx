@@ -188,7 +188,6 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?._id, isLoading, platform?.financeapplication]);
 
   const goBack = () => {

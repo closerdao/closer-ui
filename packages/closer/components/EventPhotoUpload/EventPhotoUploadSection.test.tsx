@@ -12,7 +12,6 @@ jest.mock('../EventPhoto', () => ({
 
 jest.mock('../../utils/events', () => ({ updateEventPhoto: jest.fn() }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
 const { updateEventPhoto } = require('../../utils/events');
 
 const PHOTO_ID = '507f1f77bcf86cd799439011';

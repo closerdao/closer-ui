@@ -40,7 +40,7 @@ const UpcomingEventsIntro = () => {
     if (platform) {
       checkEvents();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount; platform is unstable ref
+    // run once on mount; platform is unstable ref
   }, []);
 
   if (hasEvents === false || hasEvents === null) {

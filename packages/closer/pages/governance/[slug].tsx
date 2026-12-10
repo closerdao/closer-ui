@@ -396,7 +396,6 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       // tick tries again.
       console.error('Proposal refresh failed:', err);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProposal?.slug, platform?.proposal, user?._id]);
 
   // Poll the tally while voting is open, so votes cast by other members appear
