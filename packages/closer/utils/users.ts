@@ -233,7 +233,7 @@ export const fetchAuthors = async (ids: string[]): Promise<User[]> => {
   return queryUsers({ where: { _id: { $in: ids } } }).catch(throwApiError);
 };
 
-// Users by id, every id asked for.
+// Booking calendar guests by id.
 export const fetchUsersById = async (ids: string[]): Promise<User[]> => {
   return queryUsers({ where: { _id: { $in: ids } } }).catch(throwApiError);
 };
