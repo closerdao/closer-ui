@@ -58,6 +58,8 @@ export const useRBAC = () => {
   const [rbacLiveRevision, setRbacLiveRevision] = useState(0);
 
   useEffect(() => {
+    // Signed-out visitors use the config snapshot; live edits matter to members only.
+    if (!user) return;
     let cancelled = false;
     fetchLiveRbacOnce().then((live) => {
       if (!cancelled && live) {
@@ -70,7 +72,7 @@ export const useRBAC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user]);
 
   const config = useMemo(() => {
     let merged = deepMerge({}, rbacDefaultConfig);
