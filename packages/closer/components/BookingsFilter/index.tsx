@@ -32,6 +32,7 @@ import BookingsSearchBar from '../BookingsSearchBar';
 import Checkbox from '../ui/Checkbox';
 import ActiveFilterChips from './ActiveFilterChips';
 import DateRangeFilter from './DateRangeFilter';
+import StatusFilter from './StatusFilter';
 
 const loadTime = new Date();
 
@@ -104,14 +105,6 @@ const BookingsFilter = ({
         !filters.dateRange && {
           sort: sortForMode(filters.dateMode),
         }),
-    });
-
-  const toggleStatus = (status: string) =>
-    onChange({
-      ...filters,
-      statuses: filters.statuses.includes(status)
-        ? filters.statuses.filter((picked) => picked !== status)
-        : [...filters.statuses, status],
     });
 
   const toggleType = (type: HostBookingType) =>
@@ -238,54 +231,12 @@ const BookingsFilter = ({
           {showFilters && (
             <div className="absolute z-20 right-0 top-full mt-1 bg-white shadow-lg rounded-lg border border-gray-200 p-4 min-w-[280px]">
               <div className="space-y-4">
-                <fieldset aria-label={t('booking_card_status')}>
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-gray-700">
-                      {t('booking_card_status')}
-                    </span>
-                    <div className="flex gap-2 text-xs">
-                      <button
-                        type="button"
-                        className="text-gray-500 underline hover:text-gray-700"
-                        onClick={() =>
-                          onChange({
-                            ...filters,
-                            statuses: [...HOST_LIST_STATUS_OPTIONS],
-                          })
-                        }
-                      >
-                        {t('bookings_filter_status_all')}
-                      </button>
-                      <button
-                        type="button"
-                        className="text-gray-500 underline hover:text-gray-700"
-                        onClick={() =>
-                          onChange({
-                            ...filters,
-                            statuses: [...HOST_LIST_DEFAULT_STATUSES],
-                          })
-                        }
-                      >
-                        {t('bookings_filter_status_default')}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-x-3">
-                    {HOST_LIST_STATUS_OPTIONS.map((status) => (
-                      <Checkbox
-                        key={status}
-                        id={`bookings-status-${status}`}
-                        className="mb-0"
-                        isChecked={filters.statuses.includes(status)}
-                        onChange={() => toggleStatus(status)}
-                      >
-                        <span className="text-sm">
-                          {t(`bookings_filter_status_${status}`)}
-                        </span>
-                      </Checkbox>
-                    ))}
-                  </div>
-                </fieldset>
+                <StatusFilter
+                  options={HOST_LIST_STATUS_OPTIONS}
+                  defaults={HOST_LIST_DEFAULT_STATUSES}
+                  statuses={filters.statuses}
+                  onChange={(statuses) => onChange({ ...filters, statuses })}
+                />
 
                 <fieldset aria-label={t('booking_requests_type')}>
                   <span className="mb-1 block text-sm font-medium text-gray-700">
