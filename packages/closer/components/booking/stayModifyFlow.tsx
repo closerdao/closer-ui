@@ -15,7 +15,7 @@ import type {
 } from '../../types/stay';
 import {
   getBookingPaymentCheckoutPath,
-  getPropertyCalendarDay,
+  instantToPropertyDay,
 } from '../../utils/booking.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { priceFormat } from '../../utils/helpers';
@@ -70,8 +70,8 @@ const StayModifyFlow = ({
   const t = useTranslations();
   const router = useRouter();
 
-  const confirmedStart = getPropertyCalendarDay(timeZone, stay.start) || '';
-  const confirmedEnd = getPropertyCalendarDay(timeZone, stay.end) || '';
+  const confirmedStart = instantToPropertyDay(stay.start, timeZone) || '';
+  const confirmedEnd = instantToPropertyDay(stay.end, timeZone) || '';
 
   const [pending, setPending] = useState<PendingModification | null>(
     isLiveHold(stay.pendingModification) ? stay.pendingModification! : null,

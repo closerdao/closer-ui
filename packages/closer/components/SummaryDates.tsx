@@ -11,8 +11,8 @@ import {
   dateToPropertyTimeZone,
   getLocalTimeAvailability,
   getTimeOptions,
+  pickerDateToCalendarDay,
 } from '../utils/booking.helpers';
-import { formatDate } from '../utils/listings.helpers';
 import { buildStayCreateListingHref } from '../utils/stayRouting.helpers';
 import { checkStayListingAvailability } from '../utils/stays.api';
 import { IconHome } from './BookingIcons';
@@ -154,8 +154,10 @@ const SummaryDates = ({
         {
           start: (isHourlyBooking
             ? startDate
-            : formatDate(startDate)) as string,
-          end: (isHourlyBooking ? endDate : formatDate(endDate)) as string,
+            : pickerDateToCalendarDay(startDate)) as string,
+          end: (isHourlyBooking
+            ? endDate
+            : pickerDateToCalendarDay(endDate)) as string,
           adults: totalGuests,
           isFriendsBooking,
           ...(isTeamBooking && { isTeamBooking: true }),
