@@ -2,7 +2,12 @@ import Head from 'next/head';
 
 import { FC } from 'react';
 
-import { getGoogleFontsUrl, resolveFontStack } from '../../theming';
+import {
+  getGoogleFontsUrl,
+  getSelfHostedFontFaces,
+  getSelfHostedFontPreloads,
+  resolveFontStack,
+} from '../../theming';
 
 interface Props {
   /**
@@ -23,11 +28,13 @@ interface Props {
  */
 export const ThemeStyles: FC<Props> = ({ theming }) => {
   const fontsUrl = getGoogleFontsUrl(theming as any);
+  const fontFaces = getSelfHostedFontFaces(theming as any);
+  const preloads = getSelfHostedFontPreloads(theming as any);
   const headingStack = resolveFontStack(
     (theming as { fontFamilyHeading?: string })?.fontFamilyHeading,
   );
 
-  if (!fontsUrl) return null;
+  if (!fontsUrl && !fontFaces) return null;
 
   const headingCss = headingStack
     ? `h1,h2,h3,h4,h5,h6{font-family:${headingStack
@@ -37,13 +44,31 @@ export const ThemeStyles: FC<Props> = ({ theming }) => {
 
   return (
     <Head>
-      <link
-        key="theme-fonts-preconnect"
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossOrigin="anonymous"
-      />
-      <link key="theme-fonts" rel="stylesheet" href={fontsUrl} />
+      {preloads.map((href) => (
+        <link
+          key={`theme-font-preload-${href}`}
+          rel="preload"
+          href={href}
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      ))}
+      {fontFaces && (
+        <style
+          key="theme-font-faces"
+          dangerouslySetInnerHTML={{ __html: fontFaces }}
+        />
+      )}
+      {fontsUrl && (
+        <link
+          key="theme-fonts-preconnect"
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+      )}
+      {fontsUrl && <link key="theme-fonts" rel="stylesheet" href={fontsUrl} />}
       {headingCss && (
         <style
           key="theme-heading-font"

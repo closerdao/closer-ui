@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import {
   SYSTEM_COLORS,
   THEME_COLOR_TOKENS,
@@ -11,6 +14,9 @@ import {
   contrastRatio,
   fontSlotConfigKey,
   getGoogleFontsUrl,
+  getSelfHostedFontFaces,
+  getSelfHostedFontPaths,
+  getSelfHostedFontPreloads,
   getThemingFromSnapshot,
   isHexColor,
   resolveFontStack,
@@ -229,6 +235,61 @@ describe('getGoogleFontsUrl', () => {
       fontFamilyHeading: 'lora',
     }) as string;
     expect(url.match(/family=/g)).toHaveLength(2);
+  });
+});
+
+describe('self-hosted fonts', () => {
+  it('serves a self-hosted font from the app, not Google', () => {
+    const theming = {
+      fontFamilyBody: 'barlow',
+      [fontSlotConfigKey('serif')]: 'playfair-display',
+    };
+    expect(getGoogleFontsUrl(theming)).toBeNull();
+    const faces = getSelfHostedFontFaces(theming) as string;
+    expect(faces).not.toContain('googleapis');
+    expect(faces).toContain(
+      "font-family:'Barlow';font-style:normal;font-weight:900;font-display:swap;src:url(/fonts/Barlow/Barlow-900-latin.woff2)",
+    );
+    expect(faces).toContain(
+      'src:url(/fonts/PlayfairDisplay/PlayfairDisplay-400-900-latin-ext.woff2)',
+    );
+  });
+
+  it('still asks Google for the fonts it does not host', () => {
+    const theming = { fontFamilyBody: 'barlow', fontFamilyHeading: 'lora' };
+    const url = getGoogleFontsUrl(theming) as string;
+    expect(url.match(/family=/g)).toHaveLength(1);
+    expect(url).toContain('Lora');
+    expect(getSelfHostedFontFaces({ fontFamilyBody: 'inter' })).toBeNull();
+  });
+
+  it('preloads the latin body and heading weights only', () => {
+    expect(getSelfHostedFontPreloads({ fontFamilyBody: 'barlow' })).toEqual([
+      '/fonts/Barlow/Barlow-400-latin.woff2',
+      '/fonts/Barlow/Barlow-700-latin.woff2',
+    ]);
+    expect(
+      getSelfHostedFontPreloads({
+        fontFamilyBody: 'inter',
+        fontFamilyHeading: 'playfair-display',
+      }),
+    ).toEqual(['/fonts/PlayfairDisplay/PlayfairDisplay-400-900-latin.woff2']);
+    expect(getSelfHostedFontPreloads({})).toEqual([]);
+  });
+
+  it('ships every self-hosted file in every app', () => {
+    const appsDir = path.join(__dirname, '../../../apps');
+    const missing = fs
+      .readdirSync(appsDir)
+      .filter((app) => fs.existsSync(path.join(appsDir, app, 'public')))
+      .flatMap((app) =>
+        getSelfHostedFontPaths()
+          .filter(
+            (file) => !fs.existsSync(path.join(appsDir, app, 'public', file)),
+          )
+          .map((file) => `${app}${file}`),
+      );
+    expect(missing).toEqual([]);
   });
 });
 

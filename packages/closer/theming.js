@@ -125,11 +125,21 @@ function readableOn(color, background, target = 4.5) {
  * Fonts an admin can choose. Every one is on Google Fonts, which is what
  * `ThemeStyles` loads them from — a font that is not here has no stylesheet to
  * request, so the stack would silently fall through to the system default.
- * `stack` is what lands in the compiled Tailwind `fontFamily`.
+ * `stack` is what lands in the compiled Tailwind `fontFamily`. A font with
+ * `selfHosted` is served from every app's `public/fonts/<dir>` instead.
  */
 const THEME_FONTS = [
   { id: 'inter', label: 'Inter', googleFamily: 'Inter', stack: ['Inter'] },
-  { id: 'barlow', label: 'Barlow', googleFamily: 'Barlow', stack: ['Barlow'] },
+  {
+    id: 'barlow',
+    label: 'Barlow',
+    googleFamily: 'Barlow',
+    stack: ['Barlow'],
+    selfHosted: {
+      dir: 'Barlow',
+      weights: ['300', '400', '500', '600', '700', '800', '900'],
+    },
+  },
   {
     id: 'raleway',
     label: 'Raleway',
@@ -179,6 +189,7 @@ const THEME_FONTS = [
     googleFamily: 'Playfair Display',
     stack: ['Playfair Display'],
     serif: true,
+    selfHosted: { dir: 'PlayfairDisplay', weights: ['400 900'] },
   },
   {
     id: 'lora',
@@ -230,20 +241,22 @@ function resolveFontStack(fontId) {
   return [...font.stack, ...(font.serif ? SERIF_FALLBACKS : SANS_FALLBACKS)];
 }
 
-/**
- * The Google Fonts stylesheet URL covering every configured font, or null when
- * nothing is configured. Weights span 300–800 so the existing `font-black`
- * headings still have a face to use.
- */
-function getGoogleFontsUrl(theming) {
+/** Every font the config picks, in body, heading, slot order (may repeat). */
+function configuredFonts(theming) {
   const value = theming || {};
-  const families = [
+  return [
     value.fontFamilyBody,
     value.fontFamilyHeading,
     ...THEME_FONT_SLOTS.map((slot) => value[fontSlotConfigKey(slot)]),
   ]
     .map((id) => findFont(id))
-    .filter(Boolean)
+    .filter(Boolean);
+}
+
+/** Google Fonts stylesheet URL for the configured fonts that are not self-hosted, or null. */
+function getGoogleFontsUrl(theming) {
+  const families = configuredFonts(theming)
+    .filter((font) => !font.selfHosted)
     .map((font) => font.googleFamily);
   const unique = [...new Set(families)];
   if (unique.length === 0) return null;
@@ -255,6 +268,75 @@ function getGoogleFontsUrl(theming) {
     )
     .join('&');
   return `https://fonts.googleapis.com/css2?${params}&display=swap`;
+}
+
+/** Google's unicode ranges for the two subsets each self-hosted face ships in. */
+const FONT_SUBSETS = {
+  latin:
+    'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+  'latin-ext':
+    'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF',
+};
+
+function selfHostedFontPath(font, weight, subset) {
+  const { dir } = font.selfHosted;
+  return `/fonts/${dir}/${dir}-${weight.replace(' ', '-')}-${subset}.woff2`;
+}
+
+/** Every file a self-hosted font needs, so each app can be checked for it. */
+function getSelfHostedFontPaths() {
+  return THEME_FONTS.filter((font) => font.selfHosted).flatMap((font) =>
+    font.selfHosted.weights.flatMap((weight) =>
+      Object.keys(FONT_SUBSETS).map((subset) =>
+        selfHostedFontPath(font, weight, subset),
+      ),
+    ),
+  );
+}
+
+function uniqueSelfHosted(theming) {
+  return [...new Set(configuredFonts(theming))].filter(
+    (font) => font.selfHosted,
+  );
+}
+
+/** `@font-face` rules for the configured self-hosted fonts, or null when there are none. */
+function getSelfHostedFontFaces(theming) {
+  const rules = uniqueSelfHosted(theming).flatMap((font) =>
+    font.selfHosted.weights.flatMap((weight) =>
+      Object.entries(FONT_SUBSETS).map(
+        ([subset, range]) =>
+          `@font-face{font-family:'${font.stack[0]}';font-style:normal;font-weight:${weight};font-display:swap;src:url(${selfHostedFontPath(font, weight, subset)}) format('woff2');unicode-range:${range};}`,
+      ),
+    ),
+  );
+  return rules.length ? rules.join('') : null;
+}
+
+function faceWeightFor(font, weight) {
+  return font.selfHosted.weights.find((entry) => {
+    const [min, max = min] = entry.split(' ').map(Number);
+    return weight >= min && weight <= max;
+  });
+}
+
+/** Latin files to preload for first paint: body text (400) and headings (700). */
+function getSelfHostedFontPreloads(theming) {
+  const value = theming || {};
+  const body = findFont(value.fontFamilyBody);
+  const heading = findFont(value.fontFamilyHeading) || body;
+  const wanted = [
+    [body, 400],
+    [heading, 700],
+  ];
+  const paths = wanted
+    .filter(([font]) => font && font.selfHosted)
+    .map(([font, weight]) => {
+      const face = faceWeightFor(font, weight);
+      return face && selfHostedFontPath(font, face, 'latin');
+    })
+    .filter(Boolean);
+  return [...new Set(paths)];
 }
 
 /* ------------------------------------------------------- colour → tokens */
@@ -626,6 +708,9 @@ module.exports = {
   contrastOn,
   contrastRatio,
   getGoogleFontsUrl,
+  getSelfHostedFontFaces,
+  getSelfHostedFontPaths,
+  getSelfHostedFontPreloads,
   getThemingFromSnapshot,
   isHexColor,
   mix,
