@@ -3,7 +3,9 @@ import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 
+import type { ExpenseReceiptData } from '../../types/expense';
 import { getAccessToken } from '../../utils/authStorage';
+import { buildToconlineExpenseData } from '../../utils/expenseTracking.helpers';
 import { createToconlineExpense } from '../../utils/incomeTracking';
 import { Button } from '../ui';
 import Heading from '../ui/Heading';
@@ -24,31 +26,6 @@ const expenseFormSchema = z.object({
   category: z.string().min(1, 'Category is required'),
   description: z.string().min(1, 'Description is required'),
 });
-
-interface ReceiptData {
-  supplier_business_name: string;
-  supplier_address_detail?: string;
-  supplier_country?: string;
-  document_date: string;
-  tax_exemption_reason_id?: string;
-  description?: string;
-  category?: string;
-  comment?: string;
-  currency_iso_code?: string;
-  items: {
-    description: string;
-    item_total: number;
-    vat_rate_id?: number;
-    vat_percentage: number;
-  }[];
-  vat_summary: {
-    vat_percentage: number;
-    description: string;
-    total_with_vat: number;
-    tax_code: string;
-  }[];
-  receipt_total: number;
-}
 
 interface ExpenseDialogProps {
   uniqueEntities: string[];
@@ -71,8 +48,10 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
   const [file, setFile] = useState<File | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [parsedData, setParsedData] = useState<ReceiptData | null>(null);
-  const [editableData, setEditableData] = useState<ReceiptData | null>(null);
+  const [parsedData, setParsedData] = useState<ExpenseReceiptData | null>(null);
+  const [editableData, setEditableData] = useState<ExpenseReceiptData | null>(
+    null,
+  );
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [expenseData, setExpenseData] = useState<any>(null);
   const [hasLoggedExpense, setHasLoggedExpense] = useState(false);
@@ -100,38 +79,7 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
       const errors = validateReceiptData(editableData);
       setValidationErrors(errors);
 
-      const toconlineFormattedData = {
-        document_type: 'FC',
-        ...(editableData?.tax_exemption_reason_id && {
-          tax_exemption_reason_id: editableData.tax_exemption_reason_id,
-        }),
-        ...(currency && { currency_iso_code: currency }),
-        supplier_business_name: editableData.supplier_business_name,
-        ...(editableData?.supplier_address_detail && {
-          supplier_address_detail: editableData.supplier_address_detail,
-        }),
-        ...(editableData?.supplier_country && {
-          supplier_country: editableData.supplier_country,
-        }),
-        document_date: editableData.document_date,
-        lines: editableData.vat_summary.map((summary) => ({
-          description: summary?.description || '',
-          quantity: 1,
-          unit_price: Number(summary?.total_with_vat),
-          tax_percentage: Number(summary?.vat_percentage),
-          tax_code:
-            summary?.tax_code ||
-            (summary?.vat_percentage === 0
-              ? 'ISE'
-              : summary?.vat_percentage === 6
-                ? 'RED'
-                : summary?.vat_percentage === 13
-                  ? 'INT'
-                  : 'NOR'),
-        })),
-      };
-
-      setExpenseData(toconlineFormattedData);
+      setExpenseData(buildToconlineExpenseData(editableData, currency));
     }
   }, [editableData, description, category, comment, currency]);
 
@@ -369,7 +317,7 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
         try {
           const parsed = data.structuredData;
 
-          const formattedData: ReceiptData = {
+          const formattedData: ExpenseReceiptData = {
             supplier_business_name: parsed.supplier_business_name || '',
             document_date: parsed.document_date || '',
             ...(parsed.supplier_address_detail && {
@@ -377,6 +325,13 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
             }),
             ...(parsed.supplier_country && {
               supplier_country: parsed.supplier_country,
+            }),
+            ...(parsed.supplier_tax_registration_number && {
+              supplier_tax_registration_number:
+                parsed.supplier_tax_registration_number,
+            }),
+            ...(parsed.external_reference && {
+              external_reference: parsed.external_reference,
             }),
             ...(parsed.tax_exemption_reason_id && {
               tax_exemption_reason_id: parsed.tax_exemption_reason_id,
@@ -446,6 +401,24 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
       setEditableData({
         ...editableData,
         supplier_business_name: value,
+      });
+    }
+  };
+
+  const handleSupplierTaxNumberChange = (value: string) => {
+    if (editableData) {
+      setEditableData({
+        ...editableData,
+        supplier_tax_registration_number: value,
+      });
+    }
+  };
+
+  const handleExternalReferenceChange = (value: string) => {
+    if (editableData) {
+      setEditableData({
+        ...editableData,
+        external_reference: value,
       });
     }
   };
@@ -648,6 +621,8 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
                 hasLoggedExpense={hasLoggedExpense}
                 uploadedDocumentUrl={uploadedDocumentUrl}
                 onSupplierChange={handleSupplierChange}
+                onSupplierTaxNumberChange={handleSupplierTaxNumberChange}
+                onExternalReferenceChange={handleExternalReferenceChange}
                 onDocumentDateChange={handleDocumentDateChange}
                 onReceiptTotalChange={handleReceiptTotalChange}
                 onTaxExemptionReasonChange={handleTaxExemptionReasonChange}
