@@ -3,6 +3,7 @@ import React from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import type { ExpenseReceiptData } from '../../types/expense';
 import { Button, Card } from '../ui';
 import Heading from '../ui/Heading';
 import Input from '../ui/Input';
@@ -14,33 +15,8 @@ import {
   SelectValue,
 } from '../ui/select';
 
-interface ReceiptData {
-  supplier_business_name: string;
-  supplier_address_detail?: string;
-  supplier_country?: string;
-  document_date: string;
-  tax_exemption_reason_id?: string;
-  description?: string;
-  category?: string;
-  comment?: string;
-  currency_iso_code?: string;
-  items: {
-    description: string;
-    item_total: number;
-    vat_rate_id?: number;
-    vat_percentage: number;
-  }[];
-  vat_summary: {
-    vat_percentage: number;
-    description: string;
-    total_with_vat: number;
-    tax_code: string;
-  }[];
-  receipt_total: number;
-}
-
 interface ExtractedDataFormProps {
-  editableData: ReceiptData | null;
+  editableData: ExpenseReceiptData | null;
   description: string;
   category: string;
   comment: string;
@@ -53,6 +29,8 @@ interface ExtractedDataFormProps {
   hasLoggedExpense: boolean;
   uploadedDocumentUrl: string | null;
   onSupplierChange: (value: string) => void;
+  onSupplierTaxNumberChange: (value: string) => void;
+  onExternalReferenceChange: (value: string) => void;
   onDocumentDateChange: (value: string) => void;
   onReceiptTotalChange: (value: number) => void;
   onTaxExemptionReasonChange: (value: string) => void;
@@ -85,6 +63,8 @@ const ExtractedDataForm: React.FC<ExtractedDataFormProps> = ({
   hasLoggedExpense,
   uploadedDocumentUrl,
   onSupplierChange,
+  onSupplierTaxNumberChange,
+  onExternalReferenceChange,
   onDocumentDateChange,
   onReceiptTotalChange,
   onTaxExemptionReasonChange,
@@ -148,6 +128,30 @@ const ExtractedDataForm: React.FC<ExtractedDataFormProps> = ({
               {fieldErrors.document_date}
             </div>
           )}
+        </div>
+
+        <div>
+          <div className="text-sm text-gray-500 mb-1">
+            {t('expense_tracking_supplier_tax_number')}
+          </div>
+          <Input
+            type="text"
+            value={editableData?.supplier_tax_registration_number || ''}
+            onChange={(e: any) => onSupplierTaxNumberChange(e.target.value)}
+            className="py-2 px-2"
+          />
+        </div>
+
+        <div>
+          <div className="text-sm text-gray-500 mb-1">
+            {t('expense_tracking_supplier_invoice_number')}
+          </div>
+          <Input
+            type="text"
+            value={editableData?.external_reference || ''}
+            onChange={(e: any) => onExternalReferenceChange(e.target.value)}
+            className="py-2 px-2"
+          />
         </div>
 
         <div className="sm:col-span-2 sm:max-w-xs">
