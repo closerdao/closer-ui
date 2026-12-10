@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import dayjs from 'dayjs';
+import { fromJS } from 'immutable';
 import { useTranslations } from 'next-intl';
 
 import { BOOKINGS_PER_PAGE, MAX_LISTINGS_TO_FETCH } from '../constants';
@@ -25,6 +26,7 @@ import {
 import {
   BookingListQuery,
   bookingListFilter,
+  fetchAllBookings,
   findBookingListTotal,
   loadBookingList,
 } from '../utils/bookings';
@@ -173,9 +175,11 @@ const Bookings = ({
 
   const handleExportCsv = useCallback(async () => {
     if (!loaded) return;
+    const allBookings = fromJS(await fetchAllBookings(query)) as any;
+    const exportUserIds = bookingUserIds(allBookings.toJS());
     // The store's state only updates on the next render, so names come from the load's result.
-    const loadedUsers = userIds.length
-      ? (await loadUsersByIds(platform, userIds))?.results?.toJS?.()
+    const loadedUsers = exportUserIds.length
+      ? (await loadUsersByIds(platform, exportUserIds))?.results?.toJS?.()
       : [];
     const exportUsers = new Map<string, CardUser>(
       (loadedUsers ?? []).map((user: CardUser) => [user._id, user]),
@@ -195,7 +199,7 @@ const Bookings = ({
       { label: 'Total', key: 'total' },
       { label: 'Questionnaire', key: 'questionnaire' },
     ];
-    const data = loaded
+    const data = allBookings
       .map((booking: any) => {
         const user =
           exportUsers.get(booking.get('createdBy')) ??
@@ -246,7 +250,7 @@ const Bookings = ({
     link.download = `bookings-${dayjs().format('YYYY-MM-DD.HH:mm')}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
-  }, [loaded, userIds, usersById, platform, bookingConfig]);
+  }, [loaded, query, usersById, platform, bookingConfig]);
 
   const isEmpty = !bookings || bookings.count() === 0;
 
