@@ -1,4 +1,5 @@
 import { Listing } from '../../types';
+import { buildMergedConfig } from '../config.utils';
 import {
   AccommodationBooking,
   doesBookingCoverEvent,
@@ -81,6 +82,20 @@ describe('getAccommodationPriceRange', () => {
 
     expect(min).toBe(45);
     expect(max).toBe(270);
+  });
+
+  it('adds no high season surcharge for a platform that never saved one', () => {
+    const { booking } = buildMergedConfig([{ slug: 'booking', value: {} }]);
+
+    const { min, max } = getAccommodationPriceRange(
+      booking,
+      listings,
+      2,
+      '2026-07-10T14:00:00.000Z',
+    );
+
+    expect(min).toBe(30);
+    expect(max).toBe(180);
   });
 
   it('discounts both ends of the range by the same duration discount', () => {

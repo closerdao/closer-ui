@@ -121,6 +121,9 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
             </p>
           ) : weeklyPrice ? (
             <p className="text-xs text-gray-600">
+              <span className="text-gray-400">
+                {t('listing_preview_from')}{' '}
+              </span>
               <span className="font-semibold text-gray-900">
                 {priceFormat(weeklyPrice, listing.getIn(['fiatPrice', 'cur']))}
               </span>
