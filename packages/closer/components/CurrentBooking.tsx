@@ -152,11 +152,12 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
             const isHourly = listing?.get('priceDuration') === 'hour';
             const listingName = listing?.get('name') || t('no_listing_type');
 
-            const [userId, ...guests] = getBookingStayingIds({
-              createdBy: b.get('createdBy'),
-              guests: b.get('guests'),
-              isFriendsBooking: b.get('isFriendsBooking'),
-            });
+            const [userId = b.get('createdBy'), ...guests] =
+              getBookingStayingIds({
+                createdBy: b.get('createdBy'),
+                guests: b.get('guests'),
+                isFriendsBooking: b.get('isFriendsBooking'),
+              });
             const guest = users?.find((u) => u._id?.toString() === userId);
 
             const rentalFiat = b.get('rentalFiat');
