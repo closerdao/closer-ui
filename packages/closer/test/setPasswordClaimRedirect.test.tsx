@@ -58,6 +58,19 @@ describe('finishing an invited signup', () => {
     );
   });
 
+  it('leaves a password reset submittable', () => {
+    (useRouter as jest.Mock).mockReturnValue({
+      query: { reset_token: 'reset' },
+    });
+    (useAuth as jest.Mock).mockReturnValue({
+      isAuthenticated: false,
+      error: null,
+    });
+    renderWithNextIntl(<SetPasswordScreen />);
+
+    expect(screen.getByRole('button')).toBeEnabled();
+  });
+
   it('shows the invited address', () => {
     submitWith([]);
     expect(screen.getByText('ada@riverbank.pt')).toBeInTheDocument();

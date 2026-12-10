@@ -29,7 +29,6 @@ dayjs.extend(timezone);
 
 const THREE_DAYS_AS_MS = 3 * 24 * 60 * 60 * 1000;
 
-// Stays that have started and end no earlier than three days before `now`.
 export const getDepartingBookingsFilter = (now: number) => ({
   where: {
     status: { $in: [...paidStatuses, 'checked-in', 'checked-out'] },
