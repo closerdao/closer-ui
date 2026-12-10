@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithNextIntl } from '../../test/utils';
 import CheckoutPage from './checkout';
 
-jest.mock('@stripe/stripe-js', () => ({
+jest.mock('@stripe/stripe-js/pure', () => ({
   loadStripe: jest.fn(() => Promise.resolve(null)),
 }));
 

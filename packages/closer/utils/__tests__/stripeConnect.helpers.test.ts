@@ -9,7 +9,7 @@ import {
   resolveStripeConnectBannerKind,
 } from '../stripeConnect.helpers';
 
-jest.mock('@stripe/stripe-js', () => ({
+jest.mock('@stripe/stripe-js/pure', () => ({
   loadStripe: jest.fn(() => Promise.resolve(null)),
 }));
 

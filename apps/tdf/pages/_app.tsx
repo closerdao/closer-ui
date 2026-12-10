@@ -91,7 +91,7 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
       {FACEBOOK_PIXEL_ID && (
         <Script
           id="fb-pixel"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
   !function(f,b,e,v,n,t,s)
