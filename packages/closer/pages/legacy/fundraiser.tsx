@@ -81,7 +81,8 @@ const FundraiserPage = ({
   const cachedFundraiserConfig = (getCachedConfig('fundraiser') ??
     {}) as FundraisingConfig;
   const liveFundraiserConfig = useConfig()?.fundraiser as
-    FundraisingConfig | undefined;
+    | FundraisingConfig
+    | undefined;
   const fundraisingConfig = {
     ...cachedFundraiserConfig,
     ...liveFundraiserConfig,

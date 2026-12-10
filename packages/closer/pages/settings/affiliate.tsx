@@ -13,7 +13,6 @@ import { Card, Heading, LinkButton, Spinner } from '../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../401';
 import { AMBASSADOR_REVENUE_SHARE_PERCENT } from '../../constants/village.constants';
 import { useAuth } from '../../contexts/auth';
 import { User } from '../../contexts/auth/types';
@@ -42,6 +41,7 @@ import {
   isVillageDeployed,
   resolveVillageStatus,
 } from '../../utils/village.utils';
+import PageNotAllowed from '../401';
 import PageNotFound from '../not-found';
 
 const sectionTitle =

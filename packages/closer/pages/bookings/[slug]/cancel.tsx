@@ -10,7 +10,6 @@ import FeatureNotEnabled from '../../../components/FeatureNotEnabled';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
@@ -25,6 +24,7 @@ import { loadBooking } from '../../../utils/bookings';
 import { parseMessageFromError } from '../../../utils/common';
 import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { calculateRefundTotal } from '../../../utils/helpers';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 interface Props extends BaseBookingParams {

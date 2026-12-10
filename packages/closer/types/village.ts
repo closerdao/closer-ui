@@ -11,10 +11,17 @@ export type LngLat = [number, number];
 export type LatLng = [number, number];
 
 export type VillageStatus =
-  'planning' | 'active' | 'paused' | 'completed' | 'cancelled';
+  | 'planning'
+  | 'active'
+  | 'paused'
+  | 'completed'
+  | 'cancelled';
 
 export type VillageVerificationBadge =
-  'unverified' | 'pending' | 'verified' | 'resonant';
+  | 'unverified'
+  | 'pending'
+  | 'verified'
+  | 'resonant';
 
 /**
  * One enum for the funnel and the deploy pipeline, in order. Closer moves a
@@ -48,7 +55,11 @@ export type VillageDeployPhase =
 
 /** The status filters on /villages; each one but `all` is an onboarding status. */
 export type VillageDeployFilter =
-  'all' | 'failed' | 'deploy_requested' | 'deploying' | 'live';
+  | 'all'
+  | 'failed'
+  | 'deploy_requested'
+  | 'deploying'
+  | 'live';
 
 export type DeployCTAState =
   | 'not_ready'

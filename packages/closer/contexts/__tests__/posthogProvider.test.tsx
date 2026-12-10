@@ -26,7 +26,8 @@ jest.mock('../../hooks/useConfig', () => ({
 }));
 
 let mockUser:
-  (Pick<User, '_id' | 'roles'> & Partial<Pick<User, 'email'>>) | null = null;
+  | (Pick<User, '_id' | 'roles'> & Partial<Pick<User, 'email'>>)
+  | null = null;
 let mockIsLoading = false;
 jest.mock('../auth', () => ({
   useAuth: () => ({ user: mockUser, isLoading: mockIsLoading }),

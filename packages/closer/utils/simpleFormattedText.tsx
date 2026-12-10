@@ -200,7 +200,8 @@ export const renderLinkedText = (
 };
 
 export type SimpleFormattedBlock =
-  { type: 'paragraph'; lines: string[] } | { type: 'list'; items: string[] };
+  | { type: 'paragraph'; lines: string[] }
+  | { type: 'list'; items: string[] };
 
 export const parseSimpleFormattedText = (
   text: string,

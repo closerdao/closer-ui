@@ -203,7 +203,8 @@ const OnboardingPage = () => {
       parseQuizScores(
         (
           user.settings as
-            { token_onboarding_quiz_scores?: unknown } | undefined
+            | { token_onboarding_quiz_scores?: unknown }
+            | undefined
         )?.token_onboarding_quiz_scores,
       ),
     );

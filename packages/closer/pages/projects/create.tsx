@@ -5,11 +5,11 @@ import { EditModelPageLayout } from '../../components/EditModel';
 
 import { useTranslations } from 'next-intl';
 
-import Page401 from '../401';
 import { userRolesCanManageProjects } from '../../constants/projectAccess';
 import { useAuth } from '../../contexts/auth';
 import { VolunteerConfig } from '../../types';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import Page401 from '../401';
 
 const CreateProject = () => {
   const volunteerConfig = getCachedConfig(

@@ -9,10 +9,10 @@ import { Bell, X } from 'lucide-react';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../401';
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { usePushNotifications } from '../../contexts/push-notifications';
+import PageNotAllowed from '../401';
 
 interface CommunityConfig {
   enabled: boolean;

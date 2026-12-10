@@ -38,7 +38,6 @@ import LocalizedFormat from 'dayjs/plugin/localizedFormat';
 import { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useConfig } from '../../..';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
@@ -115,12 +114,16 @@ import {
   updateStayOptions,
 } from '../../../utils/stays.api';
 import { fetchUser } from '../../../utils/users';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 dayjs.extend(LocalizedFormat);
 
 type HostDecision =
-  'approve' | 'reject' | 'approve-modification' | 'reject-modification';
+  | 'approve'
+  | 'reject'
+  | 'approve-modification'
+  | 'reject-modification';
 
 const HOST_DECISION_TITLE_KEYS: Record<HostDecision, string> = {
   approve: 'booking_confirm_button',
@@ -899,7 +902,8 @@ const StayBookingSummaryContent = ({
               eventCost={eventFiatWithCurrency}
               hostAdjustment={
                 (adjustment.host ?? undefined) as
-                  Price<CloserCurrencies> | undefined
+                  | Price<CloserCurrencies>
+                  | undefined
               }
               unstakedNights={
                 adjustment.unstakedNights

@@ -9,7 +9,6 @@ import { ArrowLeft, TriangleAlert } from 'lucide-react';
 import { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useConfig } from '../../../hooks/useConfig';
 import type { CloserCurrencies } from '../../../types/currency';
 import type {
@@ -20,6 +19,7 @@ import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent, fetchEventReport } from '../../../utils/events';
 import { priceFormat } from '../../../utils/helpers';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 const DonutChart = dynamic(

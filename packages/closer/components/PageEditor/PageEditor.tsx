@@ -900,7 +900,8 @@ const PageEditor = ({ initialPage, pages }: Props) => {
         });
         if (!mountedRef.current || pageRef.current._id !== id) return;
         const results = toPlain(body.results) as
-          Record<string, unknown> | undefined;
+          | Record<string, unknown>
+          | undefined;
         if (results && typeof results === 'object' && results._id) {
           applyServerPage(results);
         } else {
@@ -975,7 +976,8 @@ const PageEditor = ({ initialPage, pages }: Props) => {
       const body = await publishPage(id, { localize: false, locales: [] });
       if (!mountedRef.current || pageRef.current._id !== id) return;
       const results = toPlain(body.results) as
-        Record<string, unknown> | undefined;
+        | Record<string, unknown>
+        | undefined;
       if (results && typeof results === 'object' && results._id) {
         applyServerPage(results);
       }
@@ -1011,7 +1013,8 @@ const PageEditor = ({ initialPage, pages }: Props) => {
         const body = await editPage(id, trimmed);
         if (!mountedRef.current || pageRef.current._id !== id) return;
         const results = toPlain(body.results) as
-          Record<string, unknown> | undefined;
+          | Record<string, unknown>
+          | undefined;
         if (!results || typeof results !== 'object' || !results._id) {
           setPromptError(t('pages_editor_prompt_edit_error'));
           return;
@@ -1284,7 +1287,8 @@ const PageEditor = ({ initialPage, pages }: Props) => {
             } else {
               const genAction = await generatePage(submit.prompt);
               const generated = toPlain(genAction?.results) as
-                Record<string, unknown> | undefined;
+                | Record<string, unknown>
+                | undefined;
               if (!generated || typeof generated !== 'object') {
                 setNewPageError(t('pages_editor_new_page_create_error'));
                 return;

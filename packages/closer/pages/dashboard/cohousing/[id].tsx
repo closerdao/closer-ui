@@ -6,8 +6,8 @@ import { CohousingDashboardView } from '../../../components/cohousing/cohousingD
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useAuth } from '../../../contexts/auth';
+import PageNotAllowed from '../../401';
 
 const isCohousingAdminRole = (roles: string[] | undefined) =>
   Boolean(

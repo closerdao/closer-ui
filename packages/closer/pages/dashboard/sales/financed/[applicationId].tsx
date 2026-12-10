@@ -11,7 +11,6 @@ import { Badge } from '../../../../components/ui/badge';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../../401';
 import { useAuth } from '../../../../contexts/auth';
 import { usePlatform } from '../../../../contexts/platform';
 import useRBAC from '../../../../hooks/useRBAC';
@@ -55,6 +54,7 @@ import {
   FinanceDistributionRequest,
   distributeFinanced,
 } from '../../../../utils/token.api';
+import PageNotAllowed from '../../../401';
 
 // Old Monerium charges store the value as text; a bare charge id has none.
 const chargeAmount = (charge: any): number | null => {

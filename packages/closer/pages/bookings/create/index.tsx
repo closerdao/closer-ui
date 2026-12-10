@@ -6,12 +6,12 @@ import FeatureNotEnabled from '../../../components/FeatureNotEnabled';
 
 import { NextPageContext } from 'next';
 
-import PageNotAllowed from '../../401';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { BookingConfig } from '../../../types';
 import { parseMessageFromError } from '../../../utils/common';
 import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import PageNotAllowed from '../../401';
 import '../../../utils/helpers';
 
 interface Props {

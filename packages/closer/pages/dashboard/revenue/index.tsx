@@ -16,7 +16,6 @@ import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 import process from 'process';
 
-import PageNotAllowed from '../../401';
 import { DEFAULT_CURRENCY } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
@@ -39,6 +38,7 @@ import {
 } from '../../../utils/expenseTracking.helpers';
 import { fetchIncomeEntries } from '../../../utils/incomeTracking';
 import { getStartAndEndDate } from '../../../utils/performance.utils';
+import PageNotAllowed from '../../401';
 
 const ENTRIES_PER_PAGE = 50;
 const CHARGE_DOWNLOAD_LIMIT = 3000;

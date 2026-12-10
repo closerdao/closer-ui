@@ -142,7 +142,10 @@ export const generateBookingFilter = ({
 };
 
 export type ApplicationStatus =
-  'open' | 'conversation' | 'approved' | 'rejected';
+  | 'open'
+  | 'conversation'
+  | 'approved'
+  | 'rejected';
 
 export const generateApplicationFilter = ({
   fromDate,

@@ -82,7 +82,8 @@ const DashboardPagesIndex = ({ pages }: Props) => {
       } else {
         const genAction = await generatePage(submit.prompt);
         const generated = toPlain(genAction?.results) as
-          Record<string, unknown> | undefined;
+          | Record<string, unknown>
+          | undefined;
         if (!generated || typeof generated !== 'object') {
           setNewPageError(t('pages_editor_new_page_create_error'));
           return;

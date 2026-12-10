@@ -6,8 +6,8 @@ import { EditModelPageLayout } from '../../components/EditModel';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import Page401 from '../401';
 import { useAuth } from '../../contexts/auth';
+import Page401 from '../401';
 
 const CreateRole = () => {
   const t = useTranslations();

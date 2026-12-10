@@ -91,7 +91,9 @@ const CreateListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
               tokenCur: getBookingTokenCurrency(
                 web3Config as { bookingToken?: string } | null | undefined,
                 bookingConfig as
-                  { utilityTokenCur?: string } | null | undefined,
+                  | { utilityTokenCur?: string }
+                  | null
+                  | undefined,
               ),
             }}
             onSave={() => router.push('/listings')}

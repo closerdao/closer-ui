@@ -285,8 +285,7 @@ Response (200 OK):
 "consentVersion": "1.0"
 },
 "message": "Federation consent updated. Your passport is now visible to other Closer communities."
-}
- 24. Data Sync Protocol
+}  24. Data Sync Protocol
 When users opt-in, their credentials and activity sync from their home server to the federation hub, making them available across all communities.
 24.1 Sync Events
 Event
@@ -351,8 +350,7 @@ Stay Completed
 • Credentials are additive: Credentials from multiple servers are merged, not overwritten
 • Timestamps win: For conflicting data, most recent timestamp takes precedence
 • User can reset: User can trigger full re-sync from home server at any time
-• Revocations propagate: When a credential is revoked, revocation syncs immediately
- 25. Integration with Existing Models
+• Revocations propagate: When a credential is revoked, revocation syncs immediately  25. Integration with Existing Models
 The passport system integrates with the existing LandProject and ProjectApi models to enable cross-community benefits.
 25.1 LandProject Integration
 // Extended land-project.js fields for passport integration
@@ -462,8 +460,7 @@ presence: true,
 reputation: true
 }
 }
-}
- 26. Benefit Application Logic
+}  26. Benefit Application Logic
 When a user with a passport books at a community, the system automatically evaluates and applies the best available benefits.
 26.1 Benefit Evaluation Algorithm
 async function evaluatePassportBenefits(passport, landProject) {
@@ -526,8 +523,7 @@ return 0;
 • Best discount applied to booking total
 • Onboarding steps marked as skipped based on credentials
 • Booking confirmation shows applied benefits and their source
-• Post-booking: stay syncs back to federation as presence history
- 27. Privacy & Security Model
+• Post-booking: stay syncs back to federation as presence history  27. Privacy & Security Model
 27.1 Email Hashing
 // Hash function for email addresses
 const crypto = require('crypto');
@@ -582,8 +578,7 @@ X-Request-Signature: {HMAC-SHA256(request_body + timestamp, webhook_secret)}
 // 1. Server is registered in ProjectApi collection
 // 2. API key matches
 // 3. Signature is valid
-// 4. Timestamp within 5 minutes (prevents replay attacks)
- 28. Federation Node Architecture
+// 4. Timestamp within 5 minutes (prevents replay attacks)  28. Federation Node Architecture
 While api.closer.earth serves as the initial coordination node, the architecture supports multiple federation nodes for resilience and decentralization.
 28.1 Node Types
 Node Type
@@ -635,8 +630,7 @@ Any Closer deployment can evolve into a federation node by implementing the fede
 • GET /api/v4/federation/servers — List registered community servers
 • POST /api/v4/federation/register — Register a new community server
 • Passport data storage with proper indexing on emailHash
-• Webhook delivery system for outbound sync events
- 29. UI Components
+• Webhook delivery system for outbound sync events  29. UI Components
 29.1 Closer Login Button
 // React component for Closer Login
 import { useState } from 'react';
@@ -756,8 +750,7 @@ return (
     </div>
 
 );
-}
- 30. Implementation Roadmap
+}  30. Implementation Roadmap
 Phase
 Deliverables
 Q1 2026

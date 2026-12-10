@@ -16,7 +16,6 @@ import { Button } from '../../../components/ui';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import {
   userRolesCanAccessExpenseDashboard,
   userRolesCanCreateExpense,
@@ -43,6 +42,7 @@ import {
   parseExpenseTrackingDateBy,
   sortCombinedExpenseEntriesByDateAddedDesc,
 } from '../../../utils/expenseTracking.helpers';
+import PageNotAllowed from '../../401';
 
 const EXPENSES_PER_PAGE = 50;
 

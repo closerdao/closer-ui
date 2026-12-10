@@ -109,7 +109,8 @@ type Action =
     }
   | {
       type:
-        typeof constants.GET_COUNT_SUCCESS | typeof constants.GET_SUM_SUCCESS;
+        | typeof constants.GET_COUNT_SUCCESS
+        | typeof constants.GET_SUM_SUCCESS;
       model: string;
       filterKey: string;
       results: unknown;

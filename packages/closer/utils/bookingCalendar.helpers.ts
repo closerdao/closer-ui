@@ -406,7 +406,8 @@ export const listingGroups = <T, L extends { _id: string }>(
     .filter((group) => !hideEmpty || group.booked > 0);
 
 export type DayListRow<T, L> =
-  { day: number; entries: DayEntry<T, L>[] } | { from: number; to: number };
+  | { day: number; entries: DayEntry<T, L>[] }
+  | { from: number; to: number };
 
 // Days in order, each run of days with no stay folded into one row unless the day is in `shown`.
 export const dayListRows = <T, L>(

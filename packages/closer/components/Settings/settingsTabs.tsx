@@ -13,7 +13,11 @@ import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 
 export type SettingsTabId =
-  'preferences' | 'account' | 'subscription' | 'notifications' | 'privacy';
+  | 'preferences'
+  | 'account'
+  | 'subscription'
+  | 'notifications'
+  | 'privacy';
 
 export interface SettingsTab {
   id: SettingsTabId;

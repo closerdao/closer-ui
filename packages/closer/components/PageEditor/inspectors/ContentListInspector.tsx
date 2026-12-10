@@ -6,7 +6,12 @@ import PageEditorCheckbox from '../PageEditorCheckbox';
 import type { BlockInspectorFormProps } from './types';
 
 export type ContentFieldType =
-  'text' | 'textarea' | 'url' | 'number' | 'checkbox' | 'select';
+  | 'text'
+  | 'textarea'
+  | 'url'
+  | 'number'
+  | 'checkbox'
+  | 'select';
 
 export interface ContentFieldDef {
   key: string;
