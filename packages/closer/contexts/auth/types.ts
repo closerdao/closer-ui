@@ -110,6 +110,7 @@ export type User = {
     paidAt?: Date;
     validUntil?: Date;
     cancelledAt?: Date;
+    status?: 'past_due' | 'unpaid';
     priceId: string;
     subscriptionId?: string;
     monthlyPrice: { val: number; cur: string };

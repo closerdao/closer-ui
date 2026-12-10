@@ -334,6 +334,85 @@ describe('SubscriptionSettings', () => {
     });
   });
 
+  describe('while a renewal payment is being retried', () => {
+    const retryingSubscriber = (status: string) => ({
+      ...activeSubscriber,
+      subscription: { ...activeSubscriber.subscription, status },
+    });
+
+    it.each(['past_due', 'unpaid'])(
+      'shows the notice and opens the portal from Update card (%s)',
+      async (status) => {
+        setUser(retryingSubscriber(status));
+        customerPortal.mockResolvedValue({
+          sessionUrl: 'https://billing.stripe.com/session',
+        });
+        renderWithNextIntl(<SubscriptionSettings />);
+
+        expect(
+          await screen.findByText(/last payment did not go through/i),
+        ).toBeTruthy();
+        await userEvent.click(
+          screen.getByRole('button', { name: /update card/i }),
+        );
+
+        await waitFor(() => {
+          expect(customerPortal).toHaveBeenCalled();
+        });
+        expect(routerPush()).toHaveBeenCalledWith(
+          'https://billing.stripe.com/session',
+        );
+      },
+    );
+
+    it('shows the notice once the membership no longer reads as active', async () => {
+      setUser({
+        email: 'ada@example.com',
+        subscription: {
+          ...activeSubscriber.subscription,
+          validUntil: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+          status: 'past_due',
+        },
+      });
+      renderWithNextIntl(<SubscriptionSettings />);
+
+      expect(
+        await screen.findByText(/last payment did not go through/i),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(/you do not have a membership yet/i),
+      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: /update card/i })).toBeTruthy();
+    });
+
+    it('shows a portal failure without leaving the page', async () => {
+      setUser(retryingSubscriber('past_due'));
+      customerPortal.mockRejectedValue(
+        trpcFailure('INTERNAL_SERVER_ERROR', 500, 'Portal unavailable'),
+      );
+      renderWithNextIntl(<SubscriptionSettings />);
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: /update card/i }),
+      );
+
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(screen.getByText(/portal unavailable/i)).toBeTruthy();
+      expect(routerPush()).not.toHaveBeenCalled();
+    });
+
+    it('shows no notice without a status', async () => {
+      setUser(activeSubscriber);
+      renderWithNextIntl(<SubscriptionSettings />);
+
+      expect(
+        await screen.findByRole('button', { name: /^change plan$/i }),
+      ).toBeTruthy();
+      expect(screen.queryByText(/last payment did not go through/i)).toBeNull();
+      expect(screen.queryByRole('button', { name: /update card/i })).toBeNull();
+    });
+  });
+
   it('falls back to the Stripe portal when the backend has no endpoint yet', async () => {
     setUser(activeSubscriber);
     expectFailureLogs();
