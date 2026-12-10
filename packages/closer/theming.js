@@ -253,11 +253,7 @@ function configuredFonts(theming) {
     .filter(Boolean);
 }
 
-/**
- * The Google Fonts stylesheet URL covering every configured font that is not
- * self-hosted, or null when there is none. Weights span 300–800 so the existing `font-black`
- * headings still have a face to use.
- */
+/** Google Fonts stylesheet URL for the configured fonts that are not self-hosted, or null. */
 function getGoogleFontsUrl(theming) {
   const families = configuredFonts(theming)
     .filter((font) => !font.selfHosted)
