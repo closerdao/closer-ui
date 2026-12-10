@@ -1,9 +1,8 @@
 import React from 'react';
 
-import {
-  QuizPanel,
-  UnitPanel,
-} from '../components/cohousing/cohousingStepPanels';
+import { CohousingParticipantView } from '../components/cohousing/cohousingParticipantView';
+import { UnitPanel } from '../components/cohousing/cohousingStepPanels';
+import { CohousingVerticalTimeline } from '../components/cohousing/cohousingTimeline';
 import CustomPressHighlights from '../components/custom-pages/CustomPressHighlights';
 import CustomTeamDepartments from '../components/custom-pages/CustomTeamDepartments';
 import CustomTeamMembers from '../components/custom-pages/CustomTeamMembers';
@@ -11,6 +10,7 @@ import CustomTeamMembers from '../components/custom-pages/CustomTeamMembers';
 import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
+import { getCohousingFlow } from '../constants/cohousingFlow';
 import { ConfigProvider } from '../contexts/config';
 import messagesBase from '../locales/base-en.json';
 import messagesTdf from '../locales/tdf/en.json';
@@ -36,16 +36,68 @@ const renderAs = (appName: 'tdf' | 'my-village', ui: React.ReactElement) =>
     </ConfigProvider>,
   );
 
+const timelineProps = {
+  mode: null,
+  onMode: jest.fn(),
+  onAdvance: jest.fn(),
+  onStepSubmit: jest.fn(),
+  currentStepSubmitted: false,
+  quizDraftStorageKey: 'k',
+};
+
+const stepLabels = (container: HTMLElement) =>
+  (container.textContent?.match(/STEP \d\d/g) ?? []).map((s) => s.slice(5));
+
 describe('co-housing flow on a village vs TDF', () => {
-  it('shows the TDF quiz on TDF and a plain step submit on a village', () => {
-    const props = { draftStorageKey: 'k', onSubmit: jest.fn() };
-    renderAs('tdf', <QuizPanel {...props} />);
+  it('keeps the quiz step on TDF and skips it on a village', () => {
+    expect(getCohousingFlow(true).steps.map((s) => s.n)).toContain(2);
+    const village = getCohousingFlow(false);
+    expect(village.steps.some((s) => s.panel === 'quiz')).toBe(false);
+    expect(village.steps).toHaveLength(13);
+    expect(village.nextStep(1)).toBe(3);
+    expect(village.stepPosition(3)).toBe(2);
+    expect(village.stepPosition(14)).toBe(13);
+  });
+
+  it('shows the TDF quiz on TDF and no quiz step on a village', () => {
+    const tdf = renderAs(
+      'tdf',
+      <CohousingVerticalTimeline {...timelineProps} currentStep={2} />,
+    );
+    expect(screen.getByText('Co-housing quiz')).toBeTruthy();
+    expect(stepLabels(tdf.container)).toHaveLength(14);
     expect(screen.getByText(/TDF co-housing neighborhoods/)).toBeTruthy();
     cleanup();
 
-    const village = renderAs('my-village', <QuizPanel {...props} />);
-    expect(village.queryByText(/TDF/)).toBeNull();
-    expect(village.getByRole('button', { name: 'Submit step' })).toBeTruthy();
+    const village = renderAs(
+      'my-village',
+      <CohousingVerticalTimeline {...timelineProps} currentStep={1} />,
+    );
+    expect(village.queryByText(/quiz/i)).toBeNull();
+    expect(stepLabels(village.container)).toEqual(
+      Array.from({ length: 13 }, (_, i) => String(i + 1).padStart(2, '0')),
+    );
+  });
+
+  it('moves a village application stored on step 2 on to the co-signer step', () => {
+    const view = renderAs(
+      'my-village',
+      <CohousingParticipantView
+        application={
+          {
+            _id: 'a1',
+            status: 'active',
+            currentStep: 2,
+          } as CohousingApplication
+        }
+        onPersist={jest.fn()}
+      />,
+    );
+    expect(view.queryByText(/quiz/i)).toBeNull();
+    const active = view.getByText('You are here').closest('div.flex-1');
+    expect(active?.textContent).toContain('STEP 02');
+    expect(active?.textContent).toContain('Add a co-signer');
+    expect(view.container.textContent).toContain('/ 13');
   });
 
   it('lists TDF units on TDF only', () => {

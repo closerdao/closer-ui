@@ -3,11 +3,12 @@ import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
-  COHOUSING_PHASES,
   COHOUSING_STEP_BY_N,
   type CohousingPhaseDef,
   type CohousingStepDef,
+  getCohousingFlow,
 } from '../../constants/cohousingFlow';
+import { useIsTdfApp } from '../../hooks/useConfig';
 import { FlowBadge } from './cohousingFlowUi';
 import {
   CitizenPanel,
@@ -16,14 +17,15 @@ import {
   DesignLockPanel,
   FinancingPanel,
   KeysPanel,
-  QuizPanel,
   StagePanel,
   TeamWaitingInline,
   UnitPanel,
 } from './cohousingStepPanels';
+import { CohousingTdfQuiz } from './cohousingTdfQuiz';
 
 const TimelineStepBlock = ({
   step,
+  position,
   state,
   mode,
   onMode,
@@ -36,6 +38,7 @@ const TimelineStepBlock = ({
   readOnly,
 }: {
   step: CohousingStepDef;
+  position: number;
   state: 'done' | 'active' | 'locked';
   mode: string | null;
   onMode: (m: string) => void;
@@ -83,7 +86,7 @@ const TimelineStepBlock = ({
             <div className="flex flex-wrap gap-2 items-center mb-1.5">
               <span className="font-sans tabular-nums text-[11px] font-bold text-gray-500">
                 {t('cohousing_flow_step_label', {
-                  n: String(step.n).padStart(2, '0'),
+                  n: String(position).padStart(2, '0'),
                 })}
               </span>
               {isActive && (
@@ -152,7 +155,7 @@ const TimelineStepBlock = ({
             ) : (
               <>
                 {step.panel === 'quiz' && !currentStepSubmitted && (
-                  <QuizPanel
+                  <CohousingTdfQuiz
                     draftStorageKey={quizDraftStorageKey}
                     initialAnswers={quizInitialAnswers}
                     onSubmit={onStepSubmit}
@@ -264,11 +267,11 @@ export const CohousingVerticalTimeline = ({
   readOnly?: boolean;
 }) => {
   const t = useTranslations();
+  const flow = getCohousingFlow(useIsTdfApp());
   const stepRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   const cap = maxStepInclusive ?? 14;
-  const progressDen =
-    maxStepInclusive != null ? Math.max(maxStepInclusive - 1, 1) : 13;
+  const progressDen = Math.max(flow.stepPosition(cap) - 1, 1);
   const cursor = Math.min(currentStep, cap);
   const pastCap = maxStepInclusive != null && currentStep > maxStepInclusive;
 
@@ -302,11 +305,11 @@ export const CohousingVerticalTimeline = ({
       <div
         className="absolute left-[31px] top-10 w-0.5 bg-accent transition-[height] duration-1000 ease-out"
         style={{
-          height: `${Math.max(0, ((Math.min(currentStep, cap) - 1) / progressDen) * 100)}%`,
+          height: `${Math.max(0, ((flow.stepPosition(cursor) - 1) / progressDen) * 100)}%`,
         }}
       />
 
-      {COHOUSING_PHASES.map((ph) => {
+      {flow.phases.map((ph) => {
         const stepsForPhase = ph.steps.filter(
           (sn) => maxStepInclusive == null || sn <= maxStepInclusive,
         );
@@ -328,6 +331,7 @@ export const CohousingVerticalTimeline = ({
                 >
                   <TimelineStepBlock
                     step={s}
+                    position={flow.stepPosition(sn)}
                     state={state}
                     mode={mode}
                     onMode={onMode}
@@ -369,5 +373,3 @@ export const CohousingVerticalTimeline = ({
     </div>
   );
 };
-
-export { COHOUSING_STEP_BY_N };
