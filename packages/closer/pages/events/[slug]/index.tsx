@@ -16,8 +16,11 @@ import MyEventTickets from '../../../components/MyEventTickets';
 import Photo from '../../../components/Photo';
 import SignupModal from '../../../components/SignupModal';
 import UserAvatarPlaceholder from '../../../components/UserAvatarPlaceholder';
-import { Button, Card, ErrorMessage, LinkButton } from '../../../components/ui';
+import Button from '../../../components/ui/Button';
+import Card from '../../../components/ui/Card';
+import ErrorMessage from '../../../components/ui/ErrorMessage';
 import Heading from '../../../components/ui/Heading';
+import LinkButton from '../../../components/ui/LinkButton';
 
 import dayjs from 'dayjs';
 import { convert } from 'html-to-text';
@@ -50,9 +53,10 @@ import {
   getEventNights,
   isFreeEvent,
 } from '../../../utils/events.helpers';
-import { prependHttp, priceFormat } from '../../../utils/helpers';
 import { fetchListings } from '../../../utils/listings';
 import { linkedMetricFields, logMetric } from '../../../utils/metrics';
+import { prependHttp } from '../../../utils/prependHttp';
+import { priceFormat } from '../../../utils/priceFormat';
 import { getSiteUrl } from '../../../utils/siteUrl';
 import { useEventTickets } from '../../../utils/tickets';
 import { fetchUser, loadUsers } from '../../../utils/users';

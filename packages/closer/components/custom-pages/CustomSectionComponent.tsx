@@ -5,6 +5,7 @@ import React from 'react';
 import { isDynamicBlockType } from '../../constants/dynamicBlockTypes';
 import { useEmailGate } from '../../hooks/useEmailGate';
 import type { SectionBackground } from '../../types/page';
+import CustomHero from './CustomHero';
 import { getSectionBackgroundClass } from './sectionBackground';
 
 const CustomBarChart = dynamic(() => import('./CustomBarChart'));
@@ -45,7 +46,6 @@ const CustomFundraiserPromo = dynamic(() => import('./CustomFundraiserPromo'));
 const CustomFundraiserRewards = dynamic(
   () => import('./CustomFundraiserRewards'),
 );
-const CustomHero = dynamic(() => import('./CustomHero'));
 const CustomListing = dynamic(() => import('./CustomListing'));
 const CustomListingsPreviews = dynamic(
   () => import('./CustomListingsPreviews'),
@@ -178,7 +178,8 @@ const CustomSectionComponent: React.FC<{
   type: string;
   data: any;
   embedded?: boolean;
-}> = ({ type, data, embedded }) => {
+  isFirstSection?: boolean;
+}> = ({ type, data, embedded, isFirstSection }) => {
   const { isReady, isUnlocked } = useEmailGate();
   const Component = componentRegistry[type];
   if (!Component) return null;
@@ -205,6 +206,7 @@ const CustomSectionComponent: React.FC<{
       content={content}
       embedded={embedded}
       background={background}
+      isFirstSection={isFirstSection}
     />
   );
   if (bgClass && !usesInternalBackground) {
