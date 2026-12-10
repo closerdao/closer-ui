@@ -12,7 +12,7 @@ Next.js monorepo (`pnpm`, `turbo`, Node 24) powering the Closer village web apps
 
 - Run fast, package-scoped checks locally; let CI run full builds and suites:
   - Typecheck: `pnpm --filter <pkg> typecheck` (run `pnpm --filter closer build:locales build:config` first if schemas or locales changed)
-  - Lint: `pnpm --filter <pkg> lint`
+  - Lint and format: `pnpm lint` and `pnpm format` (oxlint and oxfmt, repo-wide)
   - Targeted tests: `pnpm --filter <pkg> test -- <path/to/file.test.ts>`
 - Pre-commit runs `pnpm lint-staged`. Never commit with `--no-verify`.
 

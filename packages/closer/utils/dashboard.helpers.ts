@@ -410,39 +410,38 @@ export const getBookingsWithRoomInfo = (
   timeZone: string,
 ) => {
   const bookingsWithRoomInfo: any[] = [];
-  bookings &&
-    bookings.forEach((booking: any) => {
-      if (!booking || typeof booking.get !== 'function') return;
+  bookings?.forEach((booking: any) => {
+    if (!booking || typeof booking.get !== 'function') return;
 
-      const listing = listings?.find(
-        (listing: any) => listing?.get('_id') === booking.get('listing'),
-      );
+    const listing = listings?.find(
+      (listing: any) => listing?.get('_id') === booking.get('listing'),
+    );
 
-      const roomOrBedNumbers = booking.get('roomOrBedNumbers');
-      if (roomOrBedNumbers && roomOrBedNumbers.map) {
-        roomOrBedNumbers.map((roomOrBedNumber: any) => {
-          const doesCheckoutToday = dayjs().isSame(
-            dayjs(dateToPropertyTimeZone(timeZone, booking.get('end'))),
-            'day',
-          );
-          bookingsWithRoomInfo.push({
-            room: listing?.get('name') + ' ' + roomOrBedNumber,
-            doesCheckoutToday,
-            period:
-              !listing?.get('priceDuration') ||
-              listing?.get('priceDuration') !== 'hour'
-                ? 'night'
-                : dayjs(
-                    dateToPropertyTimeZone(timeZone, booking.get('start')),
-                  ).format('HH:mm') +
-                  ' - ' +
-                  dayjs(
-                    dateToPropertyTimeZone(timeZone, booking.get('end')),
-                  ).format('HH:mm'),
-          });
+    const roomOrBedNumbers = booking.get('roomOrBedNumbers');
+    if (roomOrBedNumbers && roomOrBedNumbers.map) {
+      roomOrBedNumbers.map((roomOrBedNumber: any) => {
+        const doesCheckoutToday = dayjs().isSame(
+          dayjs(dateToPropertyTimeZone(timeZone, booking.get('end'))),
+          'day',
+        );
+        bookingsWithRoomInfo.push({
+          room: listing?.get('name') + ' ' + roomOrBedNumber,
+          doesCheckoutToday,
+          period:
+            !listing?.get('priceDuration') ||
+            listing?.get('priceDuration') !== 'hour'
+              ? 'night'
+              : dayjs(
+                  dateToPropertyTimeZone(timeZone, booking.get('start')),
+                ).format('HH:mm') +
+                ' - ' +
+                dayjs(
+                  dateToPropertyTimeZone(timeZone, booking.get('end')),
+                ).format('HH:mm'),
         });
-      }
-    });
+      });
+    }
+  });
   return bookingsWithRoomInfo;
 };
 

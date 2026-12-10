@@ -60,6 +60,7 @@ const Login = () => {
   // Safely use newsletter context
   let setHideFooterNewsletter: ((hide: boolean) => void) | undefined;
   try {
+    // oxlint-disable-next-line react/rules-of-hooks -- the try only catches the missing-provider throw; the hook always runs.
     const newsletterContext = useNewsletter();
     setHideFooterNewsletter = newsletterContext.setHideFooterNewsletter;
   } catch (error) {

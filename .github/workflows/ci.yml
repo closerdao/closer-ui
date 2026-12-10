@@ -53,7 +53,7 @@ jobs:
           fi
 
   checks:
-    name: Prettier + lint + typecheck
+    name: Format + lint + typecheck
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -86,16 +86,8 @@ jobs:
             node-modules-${{ runner.os }}-node24-
       - run: pnpm install --frozen-lockfile --prefer-offline
 
-      # prettier is not a turbo task, so it gets its own file cache: unchanged
-      # files are skipped on the next run.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .prettier-cache
-          key: prettier-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            prettier-${{ runner.os }}-
-      - run: pnpm prettier --check . --cache --cache-location .prettier-cache
-      - run: pnpm turbo run lint
+      - run: pnpm format:check
+      - run: pnpm lint
       # typecheck needs the generated locales/config snapshot; no API is
       # reachable from CI, so allow the committed snapshot.
       - run: pnpm typecheck

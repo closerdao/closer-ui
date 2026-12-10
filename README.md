@@ -10,7 +10,6 @@ This repository is created with a monorepo pattern and is built with a Turborepo
 ### Packages:
 
 - `closer`: Closer Next.js application
-- `eslint-config-custom`: `eslint` configurations shared across all projects
 - `tsconfig`: `tsconfig.json`s used throughout the monorepo
 
 ### Run locally

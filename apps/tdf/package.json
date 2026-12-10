@@ -8,7 +8,6 @@
     "build": "next build",
     "postbuild": "node ../../packages/closer/scripts/deleteClientSourceMaps.cjs",
     "start": "next start",
-    "lint": "eslint pages components",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch"
@@ -48,8 +47,6 @@
     "@types/react-dom": "catalog:",
     "autoprefixer": "catalog:",
     "dotenv": "^16.0.3",
-    "eslint": "catalog:",
-    "eslint-config-custom": "workspace:*",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "next-router-mock": "^0.9.3",

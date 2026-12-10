@@ -44,7 +44,7 @@ jest.mock('next/image', () => ({
   default: (props: any) => {
     // `fill` and `priority` are next/image's own props, not img attributes.
     const { fill, priority, ...imgProps } = props;
-    return <img {...imgProps} />;
+    return <img alt="" {...imgProps} />;
   },
 }));
 

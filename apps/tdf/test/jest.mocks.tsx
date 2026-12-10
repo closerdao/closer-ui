@@ -46,6 +46,6 @@ jest.mock('next/image', () => ({
   __esModule: true,
   default: (props: any) => {
     const { priority, fill, ...imgProps } = props;
-    return <img {...imgProps} />;
+    return <img alt="" {...imgProps} />;
   },
 }));
