@@ -16,7 +16,6 @@ import dayjs from 'dayjs';
 import { Check, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import Page401 from '../../401';
 import { useAuth } from '../../../contexts/auth';
 import { Village } from '../../../types/village';
 import { getVillage } from '../../../utils/village.utils';
@@ -29,6 +28,7 @@ import {
   villageAnswerChanges,
   villageAnswerDrafts,
 } from '../../../utils/villageQuestions';
+import Page401 from '../../401';
 import PageNotFound from '../../not-found';
 
 /**

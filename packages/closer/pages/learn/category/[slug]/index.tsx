@@ -11,7 +11,6 @@ import { Spinner } from '../../../../components/ui';
 import Heading from '../../../../components/ui/Heading';
 
 import { Record } from 'immutable';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../../configCached';
@@ -165,7 +164,7 @@ const LearnCategoryPage = ({ generalConfig, learningHubConfig }: Props) => {
   );
 };
 
-LearnCategoryPage.getInitialProps = async (context: NextPageContext) => {
+LearnCategoryPage.getInitialProps = async () => {
   try {
     const generalConfig = config.general || null;
     const learningHubConfig = config.learningHub || null;

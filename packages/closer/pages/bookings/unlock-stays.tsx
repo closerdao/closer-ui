@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { Button, Card } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -151,7 +150,7 @@ const UnlockStaysPage = ({ subscriptionsConfig, bookingConfig }: Props) => {
   );
 };
 
-UnlockStaysPage.getInitialProps = async (context: NextPageContext) => {
+UnlockStaysPage.getInitialProps = async () => {
   try {
     const subscriptionsConfig = config.subscriptions;
     const bookingConfig = config.booking;

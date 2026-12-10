@@ -119,7 +119,6 @@ jest.mock('../../../hooks/useSweatToken', () => ({
 }));
 // No wallet: the season must lay out off the cached balances alone.
 jest.mock('../../../contexts/wallet', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const react = require('react');
   return {
     WalletState: react.createContext({
@@ -141,7 +140,6 @@ const submitApplication = trpcMock.residency.submitApplication.mutate;
 
 // The room calendar, kept apart from the apply call.
 jest.mock('../../../utils/stays.api', () => ({
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   ...jest.requireActual('../../../utils/stays.api'),
   checkStayListingAvailability: jest.fn(),
 }));

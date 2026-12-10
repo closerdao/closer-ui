@@ -216,7 +216,7 @@ export const useCitizenQuests = (): CitizenQuestsState => {
           Number(hasStayedRes?.totalNights ?? nights?.totalNights) || 0,
         );
         setTotalCitizens(Number(citizensCountRes) || 0);
-      } catch (error) {}
+      } catch {}
     })();
   }, [ownsRequiredTokens, isMember, user?._id]);
 

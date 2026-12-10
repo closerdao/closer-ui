@@ -79,7 +79,6 @@ async function uploadToCDN(
     // Upload to CDN using the same endpoint and structure as UploadPhoto component
     const uploadResponse = await fetch(photoUploadUrl(), {
       method: 'POST',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       body: multipartData as any,
       headers,
     });

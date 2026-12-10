@@ -5,7 +5,6 @@ import { useRouter } from 'next/router';
 
 import { Heading } from 'closer';
 import { ArrowLeft, ExternalLink, Instagram, Youtube } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface ArtistWork {
@@ -339,10 +338,10 @@ const ArtistPage = () => {
   );
 };
 
-ArtistPage.getInitialProps = async (context: NextPageContext) => {
+ArtistPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

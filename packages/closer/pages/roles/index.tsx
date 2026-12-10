@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import PageError from '../../components/PageError';
 import { Button, Heading, LinkButton } from '../../components/ui';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
@@ -245,7 +244,7 @@ const RolesPage = ({ roles, error }: Props) => {
   );
 };
 
-RolesPage.getInitialProps = async (context: NextPageContext) => {
+RolesPage.getInitialProps = async () => {
   try {
     const roles = (await fetchRoles().catch(() => [])) || [];
 

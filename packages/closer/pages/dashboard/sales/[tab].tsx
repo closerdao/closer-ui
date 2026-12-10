@@ -11,7 +11,6 @@ import Heading from '../../../components/ui/Heading';
 
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
 import useRBAC from '../../../hooks/useRBAC';
@@ -38,6 +37,7 @@ import {
   isSalesHubTab,
   salesHubTabPath,
 } from '../../../utils/salesHub';
+import PageNotAllowed from '../../401';
 
 const SALES_PER_PAGE = 20;
 const FINANCED_PER_PAGE = 20;

@@ -69,7 +69,7 @@ export function getSaleProductTitle(sale: Sale, category: string): string {
   if (isTokenProductSale(sale)) {
     return sale.name?.trim() || category;
   }
-  const meta = sale.meta;
+  const _meta = sale.meta;
   const chargeMeta = sale.charge?.meta;
   if (chargeMeta?.productType) {
     return String(chargeMeta.productType);

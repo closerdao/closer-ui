@@ -59,7 +59,8 @@ export interface PageGroup {
 }
 
 type DragSubject =
-  { kind: 'page'; id: string } | { kind: 'section'; section: string };
+  | { kind: 'page'; id: string }
+  | { kind: 'section'; section: string };
 
 interface Props {
   pages: PageListItem[];

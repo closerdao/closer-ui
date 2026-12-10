@@ -11,7 +11,6 @@ import { useConfig } from 'closer/hooks/useConfig';
 import { useFaqs } from 'closer/hooks/useFaqs';
 import { twitterUrlToHandle } from 'closer/utils/app.helpers';
 import { parseMessageFromError } from 'closer/utils/common';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface Props {
@@ -101,7 +100,7 @@ const ResourcesPage = ({ generalConfig, error }: Props) => {
   );
 };
 
-ResourcesPage.getInitialProps = async (context: NextPageContext) => {
+ResourcesPage.getInitialProps = async () => {
   try {
     const generalConfig = getCachedConfig('general');
 

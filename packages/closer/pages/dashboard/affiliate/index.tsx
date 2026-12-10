@@ -40,7 +40,7 @@ const AffiliateDashboardPage = () => {
   const { user } = useAuth();
   const { platform }: any = usePlatform();
 
-  const isBookingEnabled =
+  const _isBookingEnabled =
     bookingConfig?.enabled &&
     process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 

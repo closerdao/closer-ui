@@ -61,7 +61,7 @@ export const useListings = (
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey stands for filter
+    // filterKey stands for filter
   }, [platform, filterKey]);
 
   return trpcRead?.key === filterKey ? trpcRead.list : undefined;

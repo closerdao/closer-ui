@@ -143,7 +143,7 @@ const ThemingPage = () => {
 
   useEffect(() => {
     Promise.resolve(platform.config.get()).catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load config once on mount, matching /dashboard/admin/config
+    // load config once on mount, matching /dashboard/admin/config
   }, []);
 
   /**

@@ -101,7 +101,7 @@ const FaviconUpload: FC<FaviconUploadProps> = ({
         setLoading(false);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable for the lifetime of this handler
+    // t is stable for the lifetime of this handler
     [onChange, clearLocalPreview],
   );
 

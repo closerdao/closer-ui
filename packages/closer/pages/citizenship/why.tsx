@@ -83,7 +83,7 @@ const CitizenWhyPage: NextPage = () => {
             ? { screenname: referrer.screenname, photo: referrer.photo }
             : null,
         );
-      } catch (err) {
+      } catch {
         // A dangling referredBy id just means there is no name to show.
         setExistingReferrer(null);
       }

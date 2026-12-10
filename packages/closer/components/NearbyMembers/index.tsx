@@ -20,7 +20,11 @@ interface NearbyMembersProps {
 }
 
 type NearbyStatus =
-  'loading' | 'needs-location' | 'empty' | 'ready' | 'unavailable';
+  | 'loading'
+  | 'needs-location'
+  | 'empty'
+  | 'ready'
+  | 'unavailable';
 
 const NearbyMembers = ({ limit = 8 }: NearbyMembersProps) => {
   const t = useTranslations();

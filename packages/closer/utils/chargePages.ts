@@ -10,7 +10,6 @@ export const fetchAllCharges = async (
 ): Promise<Charge[]> => {
   const rows: Charge[] = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    // eslint-disable-next-line no-await-in-loop
     const res = await listCharges(where, {
       limit: CHARGE_PAGE_SIZE,
       page,

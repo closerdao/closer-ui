@@ -1,7 +1,6 @@
 import { trpcMock } from '../../test/trpcMock';
 import {
   VillageQuestion,
-  VillageQuestionsError,
   countAnsweredVillageQuestions,
   getVillageQuestions,
   normalizeVillageQuestions,

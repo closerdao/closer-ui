@@ -8,7 +8,6 @@ import EditModel, { EditModelPageLayout } from '../../../components/EditModel';
 import Heading from '../../../components/ui/Heading';
 import Spinner from '../../../components/ui/Spinner';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
@@ -85,7 +84,7 @@ const EditListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- slug drives reload
+    // slug drives reload
   }, [router.isReady, slug]);
 
   const transformListingBeforeSave = (data: Record<string, unknown>) => ({
@@ -168,7 +167,7 @@ const EditListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
   );
 };
 
-EditListing.getInitialProps = async (context: NextPageContext) => {
+EditListing.getInitialProps = async () => {
   try {
     return {
       bookingConfig: config.booking,

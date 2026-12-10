@@ -5,7 +5,6 @@ import AdminLayout from '../../components/Dashboard/AdminLayout';
 import ListingListPreview from '../../components/ListingListPreview';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -32,7 +31,7 @@ const Listings = ({ bookingConfig }: Props) => {
   const { platform }: any = usePlatform();
   const { user } = useAuth();
 
-  const isBookingEnabled =
+  const _isBookingEnabled =
     bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const isTeamMember =
@@ -117,7 +116,7 @@ const Listings = ({ bookingConfig }: Props) => {
   );
 };
 
-Listings.getInitialProps = async (context: NextPageContext) => {
+Listings.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
     return {

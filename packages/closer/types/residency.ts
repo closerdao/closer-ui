@@ -341,7 +341,9 @@ export interface ResidencyProgram {
  * than gating anything, and nothing is charged or clawed back on the way out.
  */
 export type ResidencyAgreementStatus =
-  'pending' | 'countersigned' | 'cancelled';
+  | 'pending'
+  | 'countersigned'
+  | 'cancelled';
 
 /**
  * A signed agreement as the server stores it — the submission back, plus what

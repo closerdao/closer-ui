@@ -241,7 +241,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
       point: tokenPoint,
     });
 
-    const { success, errorCode, userMessage } = await approveCeur(costWei);
+    const { success, userMessage } = await approveCeur(costWei);
     if (success) {
       setIsApproved(true);
       void logMetric({
@@ -408,7 +408,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     }
   };
 
-  const handleEditAmount = () => {
+  const _handleEditAmount = () => {
     if (!saleIdTrimmed) return;
     router.push(
       `/token/before-you-begin?saleId=${encodeURIComponent(saleIdTrimmed)}`,

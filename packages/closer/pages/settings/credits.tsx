@@ -10,7 +10,6 @@ import Profile from '../../components/Profile';
 import { Card } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../../contexts/platform';
@@ -121,10 +120,10 @@ const CreditsPage = () => {
   );
 };
 
-CreditsPage.getInitialProps = async (context: NextPageContext) => {
+CreditsPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

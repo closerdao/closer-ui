@@ -23,7 +23,6 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface AirdropConfig {
@@ -426,7 +425,7 @@ const AirdropPage = ({ airdropConfig, volunteerConfig }: Props) => {
   );
 };
 
-AirdropPage.getInitialProps = async (context: NextPageContext) => {
+AirdropPage.getInitialProps = async () => {
   try {
     return {
       airdropConfig: getCachedConfig('airdrop'),
@@ -434,7 +433,7 @@ AirdropPage.getInitialProps = async (context: NextPageContext) => {
         'volunteering',
       ) as VolunteerConfig | null,
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       airdropConfig: null,
       volunteerConfig: null,

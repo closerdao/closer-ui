@@ -56,8 +56,7 @@ A single user can hold passports from multiple trust networks. The Closer wallet
 • At check-in, system evaluates all valid passports against space agreements
 • Best available rate/benefit is applied automatically
 • User can manually select preferred passport if desired
-• Spaces see aggregated reputation across all networks
- 11. Network-Space Agreement System
+• Spaces see aggregated reputation across all networks  11. Network-Space Agreement System
 Agreements between trust networks and physical spaces form the economic backbone of Closer. These are formalized contracts that define terms of exchange.
 11.1 Agreement Types
 Type
@@ -131,8 +130,7 @@ For Space Receiving Agreement
 • Can accept, reject, or counter-propose modified terms
 • If space governance requires, proposal goes to citizen vote
 • Upon space approval, agreement activates
-• Optional: deploy terms as smart contract on Celo
- 12. Cross-Community Revenue Flows
+• Optional: deploy terms as smart contract on Celo  12. Cross-Community Revenue Flows
 Closer v4 enables automated revenue sharing between communities through referral bridges and settlement systems.
 12.1 Referral Revenue Model
 When Space A refers a booking to Space B, the following flow occurs:
@@ -161,8 +159,7 @@ Each space dashboard displays:
 • Net position with each partner space
 • Historical trends and projections
 • Top referring partners ranked by value
-• Conversion rates by referral source
- 13. AI Community Agent Specification
+• Conversion rates by referral source  13. AI Community Agent Specification
 The AI agent serves as the conversational interface and institutional memory for each community. It is powered by Claude and customized per deployment.
 13.1 Agent Architecture
 ┌─────────────────────────────────────────────────────────────────┐
@@ -243,8 +240,7 @@ Privacy Boundaries
 • Only aggregated, anonymized patterns stored in collective memory
 • Users can opt out of contributing to collective memory
 • Stewards can review and curate collective memory contents
-• GDPR-compliant data handling with right to deletion
- 14. Application Marketplace
+• GDPR-compliant data handling with right to deletion  14. Application Marketplace
 Each community has access to an App Store where they can enable applications suited to their local context. Communities govern which apps run in their environment.
 14.1 Application Categories
 Category
@@ -307,8 +303,7 @@ External developers can build applications for the Closer ecosystem:
 • App submission and security review process
 • Revenue sharing model (70% developer / 30% platform)
 • App analytics and usage dashboards
-• Documentation and SDK access
- 15. Governance System Deep Dive
+• Documentation and SDK access  15. Governance System Deep Dive
 15.1 Proposal Types
 Type
 Scope
@@ -356,8 +351,7 @@ Decisions affecting the entire Closer network require coordination across commun
 • Each community gets one vote regardless of size (prevents large community dominance)
 • Council of elected representatives from each community handles routine decisions
 • Emergency procedures for critical security issues
-• Treasury allocation decided by combined community voting power
- 16. Booking & Event System
+• Treasury allocation decided by combined community voting power  16. Booking & Event System
 16.1 Accommodation Types
 Type
 Description
@@ -404,8 +398,7 @@ Integration with external booking platforms:
 • Booking.com: Availability push, reservation pull
 • Google Calendar: Manual blocking sync
 • iCal feeds: Universal calendar export
-• Channel manager integration for properties on multiple platforms
- 17. Onboarding Flows
+• Channel manager integration for properties on multiple platforms  17. Onboarding Flows
 17.1 New Space Onboarding
 • Space submits application via Closer website
 • Closer team reviews for alignment with regenerative values
@@ -434,8 +427,7 @@ Integration with external booking platforms:
 • Optional: purchases tokens to become space citizen
 • Receives passport credentials upon network approval
 • Can book stays, attend events, participate in governance
-• Builds reputation through Proof of Presence and contributions
- 18. API Specification
+• Builds reputation through Proof of Presence and contributions  18. API Specification
 18.1 Core Endpoints
 Endpoint
 Method
@@ -485,8 +477,7 @@ Real-time event notifications for integrations:
 • member.joined / member.left / member.role_changed
 • payment.received / payment.refunded
 • proposal.created / proposal.passed / proposal.rejected
-• agreement.proposed / agreement.activated / agreement.expired
- 19. Security & Privacy
+• agreement.proposed / agreement.activated / agreement.expired  19. Security & Privacy
 19.1 Data Protection
 • GDPR compliant data handling and storage
 • Data residency in EU (Portugal/Germany data centers)
@@ -506,8 +497,7 @@ Real-time event notifications for integrations:
 • Selective disclosure: prove membership without revealing identity
 • Encrypted storage for sensitive user data
 • Decentralized identity with user-controlled keys
-• Right to be forgotten with complete data deletion
- 20. Appendices
+• Right to be forgotten with complete data deletion  20. Appendices
 Appendix A: Glossary
 Term
 Definition

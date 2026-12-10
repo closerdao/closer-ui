@@ -293,9 +293,8 @@ describe('SalesListDashboard', () => {
         },
       ]),
     );
-    distributionBatches.mockImplementation(
-      ({ saleIds }: { saleIds: string }) =>
-        saleIds === SALE_ID ? firstStatuses.promise : secondStatuses.promise,
+    distributionBatches.mockImplementation(({ saleIds }: { saleIds: string }) =>
+      saleIds === SALE_ID ? firstStatuses.promise : secondStatuses.promise,
     );
 
     const view = renderDashboard(['admin']);

@@ -277,7 +277,6 @@ const QuestEditor = ({
   // Once they have seen the errors, keep them honest as they fix things.
   useEffect(() => {
     if (hasSubmitted) setErrors(validate());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, rankedAwards, eachAction, participation, hasSubmitted]);
 
   const errorFor = (name: string) => (hasSubmitted ? errors[name] || '' : '');

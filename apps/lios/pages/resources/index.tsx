@@ -9,7 +9,6 @@ import { formatPageTitle, resolvePlatformName } from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
 import { useFaqs } from 'closer/hooks/useFaqs';
 import { parseMessageFromError } from 'closer/utils/common';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface Props {
@@ -78,7 +77,7 @@ const ResourcesPage = ({ generalConfig }: Props) => {
   );
 };
 
-ResourcesPage.getInitialProps = async (context: NextPageContext) => {
+ResourcesPage.getInitialProps = async () => {
   try {
     const generalConfig = getCachedConfig('general');
 

@@ -26,7 +26,6 @@ import {
   Vote,
   Wallet,
 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const TOPICS = [
@@ -1028,10 +1027,10 @@ const LearnMorePage = () => {
   );
 };
 
-LearnMorePage.getInitialProps = async (context: NextPageContext) => {
+LearnMorePage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err) {
+  } catch {
     return {};
   }
 };

@@ -16,7 +16,6 @@ import { Button, Spinner } from '../../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
 import {
@@ -65,6 +64,7 @@ import {
   startLeadConversation,
   syncLeads,
 } from '../../../utils/leads.utils';
+import PageNotAllowed from '../../401';
 
 /** The template the "tell us more" step sends: the API picks the link. */
 const NEXT_STEP_TEMPLATE = 'lead_next_step';

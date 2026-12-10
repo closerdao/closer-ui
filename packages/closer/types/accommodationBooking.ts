@@ -8,4 +8,7 @@ export type OnChainAccommodationBooking = {
 };
 
 export type AccommodationBookingCoverage =
-  'none' | 'complete' | 'prefix' | 'conflict';
+  | 'none'
+  | 'complete'
+  | 'prefix'
+  | 'conflict';

@@ -18,7 +18,6 @@ import {
   isVillageDeployed,
   pickFeaturedVillages,
 } from 'closer/utils/village.utils';
-import { NextPageContext } from 'next';
 
 interface Props {
   generalConfig: GeneralConfig | null;
@@ -903,7 +902,7 @@ const HomePage = ({}: Props) => {
   );
 };
 
-HomePage.getInitialProps = async (context: NextPageContext) => {
+HomePage.getInitialProps = async () => {
   try {
     const generalConfig = getCachedConfig('general');
 

@@ -101,7 +101,7 @@ export const usePosts = (platform: Platform, filter: PostFilter | null) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey stands for filter
+    // filterKey stands for filter
   }, [platform?.post, filterKey]);
 
   const reload = async () => {

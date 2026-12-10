@@ -6,7 +6,6 @@ import { useState } from 'react';
 import Bookings from '../../components/Bookings';
 import FeatureNotEnabled from '../../components/FeatureNotEnabled';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -71,7 +70,7 @@ const StayUpcomingBookingsPage = ({ bookingConfig }: Props) => {
   );
 };
 
-StayUpcomingBookingsPage.getInitialProps = async (context: NextPageContext) => {
+StayUpcomingBookingsPage.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking as BookingConfig;
     return { bookingConfig };

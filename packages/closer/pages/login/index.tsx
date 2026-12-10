@@ -17,7 +17,6 @@ import { Card, ErrorMessage, Heading, Input } from '../../components/ui';
 import Button from '../../components/ui/Button';
 
 import { Sparkle } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 import { event as gaEvent } from 'nextjs-google-analytics';
 
@@ -60,9 +59,10 @@ const Login = () => {
   // Safely use newsletter context
   let setHideFooterNewsletter: ((hide: boolean) => void) | undefined;
   try {
+    // oxlint-disable-next-line react/rules-of-hooks -- the try only catches the missing-provider throw; the hook always runs.
     const newsletterContext = useNewsletter();
     setHideFooterNewsletter = newsletterContext.setHideFooterNewsletter;
-  } catch (error) {
+  } catch {
     // Context not available during SSR, that's okay
     setHideFooterNewsletter = undefined;
   }
@@ -436,10 +436,10 @@ const Login = () => {
   );
 };
 
-Login.getInitialProps = async (context: NextPageContext) => {
+Login.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

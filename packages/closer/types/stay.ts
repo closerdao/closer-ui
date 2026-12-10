@@ -168,10 +168,16 @@ export type StayModificationRefund = {
 };
 
 export type PendingModificationStatus =
-  'pending-payment' | 'pending-approval' | 'settling' | 'expired';
+  | 'pending-payment'
+  | 'pending-approval'
+  | 'settling'
+  | 'expired';
 
 export type PendingModificationType =
-  'dates' | 'upgrade' | 'guests' | 'shorten';
+  | 'dates'
+  | 'upgrade'
+  | 'guests'
+  | 'shorten';
 
 /** One priced stretch of the proposed stay. `dates` is the token stake plan's
  * `[year, dayOfYear]` shape, so the stake helpers read a quote like a plan. */
@@ -248,7 +254,8 @@ export type StayCreateQuery = Partial<
 >;
 
 export type StayCreateBackParam =
-  { carried: true } | { carried: false; reason: string };
+  | { carried: true }
+  | { carried: false; reason: string };
 
 export type Stay = {
   _id: string;

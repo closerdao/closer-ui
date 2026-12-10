@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Heading } from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
 import { twitterUrlToHandle } from 'closer/utils/app.helpers';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const RoadmapPage = () => {
@@ -334,10 +333,10 @@ const RoadmapPage = () => {
   );
 };
 
-RoadmapPage.getInitialProps = async (context: NextPageContext) => {
+RoadmapPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

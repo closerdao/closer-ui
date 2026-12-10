@@ -8,7 +8,7 @@ export const formatMessage = (message: any) => {
     let stringifiedMessage: string;
     try {
       stringifiedMessage = parseMessageFromError(message);
-    } catch (error) {
+    } catch {
       stringifiedMessage = 'Error parsing message';
     }
 

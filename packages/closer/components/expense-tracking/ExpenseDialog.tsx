@@ -424,7 +424,7 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
           }
           const errors = validateReceiptData(formattedData);
           setValidationErrors(errors);
-        } catch (e) {
+        } catch {
           setParsedData(null);
           setValidationErrors([
             'Invalid structured data format received from AI',

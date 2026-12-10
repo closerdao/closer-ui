@@ -778,7 +778,10 @@ export async function fetchVillageEvents(
  * displayed: the strongest standing first.
  */
 export type VillageConnectionRole =
-  'ambassador' | 'manager' | 'creator' | 'referrer';
+  | 'ambassador'
+  | 'manager'
+  | 'creator'
+  | 'referrer';
 
 export type VillageConnection = {
   village: Village;

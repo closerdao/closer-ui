@@ -38,7 +38,6 @@ import LocalizedFormat from 'dayjs/plugin/localizedFormat';
 import { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useConfig } from '../../..';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
@@ -115,12 +114,16 @@ import {
   updateStayOptions,
 } from '../../../utils/stays.api';
 import { fetchUser } from '../../../utils/users';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 dayjs.extend(LocalizedFormat);
 
 type HostDecision =
-  'approve' | 'reject' | 'approve-modification' | 'reject-modification';
+  | 'approve'
+  | 'reject'
+  | 'approve-modification'
+  | 'reject-modification';
 
 const HOST_DECISION_TITLE_KEYS: Record<HostDecision, string> = {
   approve: 'booking_confirm_button',
@@ -220,7 +223,7 @@ const StayBookingSummaryContent = ({
     [linkedCharges, bookingView?.charges],
   );
 
-  const latestStripePaymentIntentId = useMemo(() => {
+  const _latestStripePaymentIntentId = useMemo(() => {
     const rows = ledgerChargesForSummary
       .filter((c) => c.method === 'stripe' && c.meta?.stripePaymentIntentId)
       .sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf());
@@ -318,8 +321,8 @@ const StayBookingSummaryContent = ({
     canManageBooking,
   );
 
-  const checkInTime = bookingConfig?.checkinTime || 14;
-  const checkOutTime = bookingConfig?.checkoutTime || 11;
+  const _checkInTime = bookingConfig?.checkinTime || 14;
+  const _checkOutTime = bookingConfig?.checkoutTime || 11;
 
   const isNotPaid =
     status !== 'paid' &&
@@ -515,11 +518,11 @@ const StayBookingSummaryContent = ({
 
   const bv = bookingView as Record<string, unknown>;
 
-  const handleStayCheckIn = async () => {
+  const _handleStayCheckIn = async () => {
     await checkInStay(_id);
     await syncBookingFromServer();
   };
-  const handleStayCheckOut = async () => {
+  const _handleStayCheckOut = async () => {
     await checkOutStay(_id);
     await syncBookingFromServer();
   };
@@ -899,7 +902,8 @@ const StayBookingSummaryContent = ({
               eventCost={eventFiatWithCurrency}
               hostAdjustment={
                 (adjustment.host ?? undefined) as
-                  Price<CloserCurrencies> | undefined
+                  | Price<CloserCurrencies>
+                  | undefined
               }
               unstakedNights={
                 adjustment.unstakedNights
@@ -1190,7 +1194,7 @@ StayBookingSummaryPage.getInitialProps = async (context: NextPageContext) => {
         (await fetchUser(booking.createdBy, {
           token: getBearerToken(req as NextApiRequest),
         }));
-    } catch (error) {}
+    } catch {}
 
     return {
       booking,

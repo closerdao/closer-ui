@@ -164,7 +164,8 @@ const FormField = ({
           )}
           {(
             ['text', 'email', 'phone', 'hidden', 'number', 'date'] as (
-              string | undefined
+              | string
+              | undefined
             )[]
           ).includes(type) && (
             <input

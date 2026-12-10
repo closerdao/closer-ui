@@ -6,7 +6,7 @@ import { TokenInterface } from '../../components/TokenInteraction';
 
 import { useConfig } from 'closer/hooks/useConfig';
 import { twitterUrlToHandle } from 'closer/utils/app.helpers';
-import { NextPage, NextPageContext } from 'next';
+import { NextPage } from 'next';
 import { useTranslations } from 'next-intl';
 
 const TokensPage: NextPage = () => {
@@ -57,7 +57,7 @@ const TokensPage: NextPage = () => {
   );
 };
 
-TokensPage.getInitialProps = async (context: NextPageContext) => {
+TokensPage.getInitialProps = async () => {
   try {
     return {};
   } catch (err) {

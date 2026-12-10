@@ -397,7 +397,8 @@ const sumPaidSalesForCategory = async (
   if (!Array.isArray(results)) return 0;
   return results.reduce((acc: number, sale: Record<string, unknown>) => {
     const chargeAmount = sale?.charge as
-      { amount?: { total?: { val?: number } } } | undefined;
+      | { amount?: { total?: { val?: number } } }
+      | undefined;
     const fromCharge = chargeAmount?.amount?.total?.val;
     const value =
       typeof fromCharge === 'number' && Number.isFinite(fromCharge)

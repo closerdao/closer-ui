@@ -37,7 +37,8 @@ type FunnelInput = InputOf<typeof trpc.booking.funnelCounts.query>;
 
 // The procedure behind a `Bookings` list.
 export type BookingListQuery =
-  { mine: MineInput } | { hostList: HostListInput };
+  | { mine: MineInput }
+  | { hostList: HostListInput };
 
 // Legacy sent an invalid date as JSON null, which closer-api cast to the epoch.
 export const iso = (date: Bound) => {

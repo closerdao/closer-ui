@@ -15,7 +15,6 @@ import { Page } from 'closer/types/customPages';
 import { parseMessageFromError } from 'closer/utils/common';
 import { fetchListings, loadListings } from 'closer/utils/listings';
 import { fetchHosts, loadUsers } from 'closer/utils/users';
-import { NextPageContext } from 'next';
 
 const getPage = ({}: {
   listings: Listing[] | null;
@@ -417,7 +416,7 @@ const EventsPage = ({ generalConfig, listings, hosts }: Props) => {
   );
 };
 
-EventsPage.getInitialProps = async (context: NextPageContext) => {
+EventsPage.getInitialProps = async () => {
   try {
     const [listings, hosts] = await Promise.all([
       fetchListings({ limit: 30 }).catch(() => undefined),

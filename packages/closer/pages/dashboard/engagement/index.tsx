@@ -12,7 +12,6 @@ import { LinkButton, Spinner } from '../../../components/ui';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
 import useRBAC from '../../../hooks/useRBAC';
@@ -41,6 +40,7 @@ import {
   rewardCreditsAwarded,
   userIsEngagementManager,
 } from '../../../utils/engagement.helpers';
+import PageNotAllowed from '../../401';
 
 const LIST_LIMIT = 50;
 

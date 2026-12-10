@@ -4,10 +4,8 @@ import { useEffect } from 'react';
 
 import Spinner from '../../../../components/ui/Spinner';
 
-import { NextPageContext } from 'next';
-
-import PageNotAllowed from '../../../401';
 import { useAuth } from '../../../../contexts/auth';
+import PageNotAllowed from '../../../401';
 
 const isCohousingAdminRole = (roles: string[] | undefined) =>
   Boolean(
@@ -41,7 +39,7 @@ const CohousingApplicationAdminRedirectPage = () => {
 
 export default CohousingApplicationAdminRedirectPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

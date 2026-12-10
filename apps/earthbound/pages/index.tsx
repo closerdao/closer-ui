@@ -18,7 +18,6 @@ import { parseMessageFromError } from 'closer/utils/common';
 import { fetchListings, loadListings } from 'closer/utils/listings';
 import { fetchPageRecordBySlug } from 'closer/utils/pages';
 import { fetchHosts, loadUsers } from 'closer/utils/users';
-import { NextPageContext } from 'next';
 
 const HOMEPAGE_SLUG = '/';
 
@@ -768,7 +767,7 @@ const HomePage = ({ generalConfig, listings, hosts, cmsPage }: Props) => {
   );
 };
 
-HomePage.getInitialProps = async (context: NextPageContext) => {
+HomePage.getInitialProps = async () => {
   try {
     const [listings, hosts, cmsPage] = await Promise.all([
       fetchListings({ limit: 30 }).catch(() => undefined),

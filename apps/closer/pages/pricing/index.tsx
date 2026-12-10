@@ -7,7 +7,6 @@ import { PromptGetInTouchContext } from 'closer/components/PromptGetInTouchConte
 
 import { GeneralConfig, getCachedConfig } from 'closer';
 import { parseMessageFromError } from 'closer/utils/common';
-import { NextPageContext } from 'next';
 
 interface Props {
   generalConfig: GeneralConfig | null;
@@ -360,7 +359,7 @@ const PricingPage = ({}: Props) => {
   );
 };
 
-PricingPage.getInitialProps = async (context: NextPageContext) => {
+PricingPage.getInitialProps = async () => {
   try {
     const generalConfig = getCachedConfig('general');
 

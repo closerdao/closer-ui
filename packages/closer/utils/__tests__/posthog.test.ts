@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 type MockedPostHogInstance = {
   init: jest.Mock;
   capture: jest.Mock;

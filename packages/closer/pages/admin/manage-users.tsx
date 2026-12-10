@@ -25,7 +25,7 @@ const ManageUsersPage = () => {
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('-created');
 
-  const isBookingEnabled =
+  const _isBookingEnabled =
     bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasUserManagementAccess = hasAccess('UserManagement');

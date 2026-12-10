@@ -136,7 +136,7 @@ export const useEvents = (filter: EventFilter): List<any> | undefined => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey stands for filter
+    // filterKey stands for filter
   }, [filterKey]);
 
   // Another filter's list is not this one's, as the store's find keys by filter.

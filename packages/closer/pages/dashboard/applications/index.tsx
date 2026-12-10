@@ -11,7 +11,6 @@ import { Button, LinkButton, Spinner } from '../../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useAuth } from '../../../contexts/auth';
 import { usePlatform } from '../../../contexts/platform';
 import { useConfig } from '../../../hooks/useConfig';
@@ -42,6 +41,7 @@ import {
   fetchVillagesByApplicationIds,
   getApplicationLinkHrefs,
 } from '../../../utils/villageApplication.utils';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 const LIST_LIMIT = 20;

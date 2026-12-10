@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { Button, ErrorMessage, Input } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
@@ -135,10 +134,10 @@ const SetPasswordScreen = () => {
   );
 };
 
-SetPasswordScreen.getInitialProps = async (context: NextPageContext) => {
+SetPasswordScreen.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

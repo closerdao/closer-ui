@@ -203,7 +203,8 @@ const OnboardingPage = () => {
       parseQuizScores(
         (
           user.settings as
-            { token_onboarding_quiz_scores?: unknown } | undefined
+            | { token_onboarding_quiz_scores?: unknown }
+            | undefined
         )?.token_onboarding_quiz_scores,
       ),
     );
@@ -214,7 +215,6 @@ const OnboardingPage = () => {
     setIsRestored(true);
     // Runs once the member is known. Later `refetchUser` calls keep the same id,
     // so a fresh user object cannot clobber a claim made in this session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?._id, quests]);
 
   const isWalletVerified = isWalletGatePassed(walletStatus);

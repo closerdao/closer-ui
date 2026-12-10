@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports */
 /**
  * Branding lives in the `theming` config, edited in /dashboard/theming — not in
  * this file. This exports a *builder*, which tailwind.config.js calls: module

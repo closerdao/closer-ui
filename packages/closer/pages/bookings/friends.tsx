@@ -7,7 +7,6 @@ import { Button, Card, ErrorMessage, Input } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
 import { Plus, Trash2 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -275,7 +274,7 @@ const FriendsBooking = ({ bookingConfig }: Props) => {
   );
 };
 
-FriendsBooking.getInitialProps = async (context: NextPageContext) => {
+FriendsBooking.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
 

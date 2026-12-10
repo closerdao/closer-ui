@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import EditModel, { EditModelPageLayout } from '../../components/EditModel';
 import FeatureNotEnabled from '../../components/FeatureNotEnabled';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -113,7 +112,7 @@ const CreateEvent = ({
   );
 };
 
-CreateEvent.getInitialProps = async (context: NextPageContext) => {
+CreateEvent.getInitialProps = async () => {
   try {
     const foodRes = await fetchFoodOptions().catch((err) => {
       console.error('Error fetching food:', err);
@@ -134,7 +133,7 @@ CreateEvent.getInitialProps = async (context: NextPageContext) => {
       paymentConfig,
       web3Config,
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       foodOptions: null,
       eventsConfig: null,

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
 const buildAppTheme = require('./styles/theme');
 module.exports = {
   content: [

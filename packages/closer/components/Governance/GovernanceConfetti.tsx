@@ -122,7 +122,6 @@ const GovernanceConfetti = ({
 
   const particles = useMemo(
     () => createParticles(particleCount, variant, origin),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [burstKey, particleCount, variant, origin?.x, origin?.y],
   );
 

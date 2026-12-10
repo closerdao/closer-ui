@@ -94,18 +94,6 @@
       ],
       "passThroughEnv": ["VERCEL_GIT_COMMIT_SHA"]
     },
-    "lint": {
-      "outputs": [],
-      "env": [
-        "NEXT_PUBLIC_APP_NAME",
-        "NEXT_PUBLIC_CDN_URL",
-        "NEXT_PUBLIC_DEFAULT_TIMEZONE",
-        "NEXT_PUBLIC_PLATFORM_URL",
-        "NEXT_PUBLIC_FEATURE_TOKEN_SALE",
-        "NEXT_PUBLIC_FEATURE_SUPPORT_US",
-        "GEMINI_API_KEY"
-      ]
-    },
     "dev": {
       "cache": false
     },

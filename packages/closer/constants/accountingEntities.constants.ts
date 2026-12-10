@@ -76,7 +76,9 @@ export const STRIPE_SELECTION_LOCKED_SLUGS = [
 ] as const;
 
 export type StripeSelectionLockReason =
-  'external' | 'expenses' | 'financed-tokens';
+  | 'external'
+  | 'expenses'
+  | 'financed-tokens';
 
 export function stripeSelectionLockReasons(
   products: string[],
