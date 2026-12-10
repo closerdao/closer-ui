@@ -52,3 +52,33 @@ describe('dashboard date helpers without a configured time zone', () => {
     expect(end.getTime()).toBeGreaterThan(start.getTime());
   });
 });
+
+describe('relative dashboard ranges', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("starts today at the property's day, not the browser's", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-03-10T23:00:00.000Z'));
+    const { start, end } = getDateRange({
+      timeFrame: 'today',
+      fromDate: '',
+      toDate: '',
+      timeZone: 'Pacific/Kiritimati',
+    });
+
+    expect(start.toISOString()).toBe('2026-03-10T10:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-03-11T09:59:59.999Z');
+  });
+
+  it('keeps a picked custom day as the browser shows it', () => {
+    const { start } = getDateRange({
+      timeFrame: 'custom',
+      fromDate: '2026-03-10',
+      toDate: '2026-03-12',
+      timeZone: 'UTC',
+    });
+
+    expect(start.toISOString()).toBe('2026-03-10T00:00:00.000Z');
+  });
+});
