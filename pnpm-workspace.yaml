@@ -68,5 +68,4 @@ allowBuilds:
   msw: false
   protobufjs: false
   sharp: true
-  unrs-resolver: true
   utf-8-validate: true

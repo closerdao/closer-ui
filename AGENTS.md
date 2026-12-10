@@ -14,7 +14,7 @@ Next.js monorepo (`pnpm`, `turbo`, Node 24) powering the Closer village web apps
   - Typecheck: `pnpm --filter <pkg> typecheck` (run `pnpm --filter closer build:locales build:config` first if schemas or locales changed)
   - Lint and format: `pnpm lint` and `pnpm format` (oxlint and oxfmt, repo-wide)
   - Targeted tests: `pnpm --filter <pkg> test -- <path/to/file.test.ts>`
-- Pre-commit runs `pnpm lint-staged`. Never commit with `--no-verify`.
+- Pre-commit (husky) runs `pnpm lint-staged`: oxlint then oxfmt on the staged files. Never commit with `--no-verify`.
 
 ## Locales & branding
 

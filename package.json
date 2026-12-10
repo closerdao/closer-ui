@@ -30,7 +30,10 @@
     "build:config": "node packages/closer/scripts/syncBuildConfig.cjs"
   },
   "lint-staged": {
-    "*": "oxfmt --no-error-on-unmatched-pattern"
+    "*": [
+      "oxlint --no-error-on-unmatched-pattern",
+      "oxfmt --no-error-on-unmatched-pattern"
+    ]
   },
   "devDependencies": {
     "@posthog/nextjs-config": "^1.14.0",
