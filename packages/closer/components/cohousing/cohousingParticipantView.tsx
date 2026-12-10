@@ -4,7 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { COHOUSING_STEP_BY_N } from '../../constants/cohousingFlow';
+import {
+  COHOUSING_STEP_BY_N,
+  type CohousingFlow,
+  getCohousingFlow,
+} from '../../constants/cohousingFlow';
+import { useIsTdfApp } from '../../hooks/useConfig';
 import type { CohousingApplication } from '../../types/cohousingApplication';
 import { getQuizAnswersFromApplication } from '../../utils/cohousingQuiz.helpers';
 import { buildClearParticipantStepPatch } from '../../utils/cohousingResetStep';
@@ -17,11 +22,14 @@ import { CohousingLandingHero } from './cohousingLandingHero';
 import { CohousingVerticalTimeline } from './cohousingTimeline';
 
 const clampStep = (n: number) => Math.min(Math.max(Math.floor(n), 1), 14);
-const getEffectiveStep = (application: CohousingApplication) => {
+const getEffectiveStep = (
+  application: CohousingApplication,
+  flow: CohousingFlow,
+) => {
   if (application.status === 'waitlist') {
     return 1;
   }
-  return clampStep(application.currentStep ?? 1);
+  return flow.resolveStep(clampStep(application.currentStep ?? 1));
 };
 
 const SHARED_FLOW_STEP_CAP = 3;
@@ -41,7 +49,8 @@ export const CohousingParticipantView = ({
   readOnly?: boolean;
 }) => {
   const t = useTranslations();
-  const step = getEffectiveStep(application);
+  const flow = getCohousingFlow(useIsTdfApp());
+  const step = getEffectiveStep(application, flow);
   const [started, setStarted] = useState(() => readOnly || step > 1);
   const [agreementOpen, setAgreementOpen] = useState(false);
   const [adminClearing, setAdminClearing] = useState(false);
@@ -74,8 +83,10 @@ export const CohousingParticipantView = ({
         : undefined;
   const quizInitialAnswers = getQuizAnswersFromApplication(application);
 
-  const stepCap = sharedLeadApplication ? SHARED_FLOW_STEP_CAP : 14;
-  const headerStepDisplay = Math.min(step, stepCap);
+  const stepCap = flow.stepPosition(
+    sharedLeadApplication ? SHARED_FLOW_STEP_CAP : 14,
+  );
+  const headerStepDisplay = Math.min(flow.stepPosition(step), stepCap);
 
   const handlePersist = useCallback(
     async (data: Record<string, unknown>) => {
@@ -93,9 +104,8 @@ export const CohousingParticipantView = ({
     if (readOnly) {
       return;
     }
-    const next = Math.min(step + 1, 14);
-    await handlePersist({ currentStep: next });
-  }, [handlePersist, readOnly, step]);
+    await handlePersist({ currentStep: flow.nextStep(step) });
+  }, [flow, handlePersist, readOnly, step]);
 
   const handleMode = useCallback(
     async (m: string) => {

@@ -12,10 +12,9 @@ import { formatIsoFiatAmount } from '../../utils/currencyFormat';
 import type { SearchUserHit } from '../../utils/searchUser';
 import Button from '../ui/Button';
 import { FlowDisclaimer } from './cohousingFlowUi';
-import { CohousingTdfQuiz } from './cohousingTdfQuiz';
 import { CohousingUserSearchInput } from './cohousingUserSearchInput';
 
-// Villages have no quiz or units configured: the participant confirms the step and the team advances it.
+// Villages have no units configured: the participant confirms the step and the team advances it.
 const SubmitStepButton = ({ onClick }: { onClick: () => void }) => {
   const t = useTranslations();
   return (
@@ -24,36 +23,6 @@ const SubmitStepButton = ({ onClick }: { onClick: () => void }) => {
         {t('cohousing_flow_submit_step')}
       </Button>
     </div>
-  );
-};
-
-export const QuizPanel = ({
-  draftStorageKey,
-  initialAnswers,
-  onSubmit,
-}: {
-  draftStorageKey: string;
-  initialAnswers?: Record<string, string>;
-  onSubmit: (payload: {
-    score: number;
-    passed: boolean;
-    answers: Record<string, string>;
-  }) => Promise<void>;
-}) => {
-  const isTdf = useIsTdfApp();
-  if (!isTdf) {
-    return (
-      <SubmitStepButton
-        onClick={() => void onSubmit({ score: 0, passed: false, answers: {} })}
-      />
-    );
-  }
-  return (
-    <CohousingTdfQuiz
-      draftStorageKey={draftStorageKey}
-      initialAnswers={initialAnswers}
-      onSubmit={onSubmit}
-    />
   );
 };
 

@@ -1,9 +1,10 @@
 import { useTranslations } from 'next-intl';
 
 import {
-  COHOUSING_PHASES,
   COHOUSING_STEP_BY_N,
+  getCohousingFlow,
 } from '../../constants/cohousingFlow';
+import { useIsTdfApp } from '../../hooks/useConfig';
 import Button from '../ui/Button';
 import Heading from '../ui/Heading';
 import { FlowBadge } from './cohousingFlowUi';
@@ -16,6 +17,7 @@ export const CohousingLandingHero = ({
   onReadAgreement: () => void;
 }) => {
   const t = useTranslations();
+  const flow = getCohousingFlow(useIsTdfApp());
 
   const stepSummaryLine = (n: number) => {
     const def = COHOUSING_STEP_BY_N[n];
@@ -76,7 +78,7 @@ export const CohousingLandingHero = ({
           {t('cohousing_flow_journey_title')}
         </Heading>
         <div className="space-y-5 text-sm text-gray-600 leading-relaxed">
-          {COHOUSING_PHASES.map((phase) => (
+          {flow.phases.map((phase) => (
             <div key={phase.id} className="border-l-2 border-accent/40 pl-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5">
                 {t('cohousing_flow_chapter', { num: phase.num })} —{' '}

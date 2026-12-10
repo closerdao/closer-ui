@@ -222,13 +222,37 @@ export const COHOUSING_STEPS: CohousingStepDef[] = [
 export const COHOUSING_STEP_BY_N: Record<number, CohousingStepDef> =
   Object.fromEntries(COHOUSING_STEPS.map((s) => [s.n, s]));
 
-export const COHOUSING_PHASE_BY_ID: Record<
-  CohousingPhaseId,
-  CohousingPhaseDef
-> = Object.fromEntries(COHOUSING_PHASES.map((p) => [p.id, p])) as Record<
-  CohousingPhaseId,
-  CohousingPhaseDef
->;
+export interface CohousingFlow {
+  steps: CohousingStepDef[];
+  phases: CohousingPhaseDef[];
+  resolveStep: (stored: number) => number;
+  nextStep: (n: number) => number;
+  stepPosition: (n: number) => number;
+}
+
+const buildCohousingFlow = (hasQuiz: boolean): CohousingFlow => {
+  const steps = COHOUSING_STEPS.filter((s) => hasQuiz || s.panel !== 'quiz');
+  const ns = steps.map((s) => s.n);
+  const last = ns[ns.length - 1];
+  const resolveStep = (stored: number) => ns.find((n) => n >= stored) ?? last;
+  return {
+    steps,
+    phases: COHOUSING_PHASES.map((p) => ({
+      ...p,
+      steps: p.steps.filter((n) => ns.includes(n)),
+    })),
+    resolveStep,
+    nextStep: (n) => ns.find((sn) => sn > n) ?? last,
+    stepPosition: (n) => ns.indexOf(resolveStep(n)) + 1,
+  };
+};
+
+const FLOW_WITH_QUIZ = buildCohousingFlow(true);
+const FLOW_WITHOUT_QUIZ = buildCohousingFlow(false);
+
+// Stored step numbers stay the same; a flow without a quiz skips step 2 and numbers its steps by position.
+export const getCohousingFlow = (hasQuiz: boolean) =>
+  hasQuiz ? FLOW_WITH_QUIZ : FLOW_WITHOUT_QUIZ;
 
 export interface CohousingUnitOption {
   ref: string;

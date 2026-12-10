@@ -5,7 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { COHOUSING_STEP_BY_N } from '../../constants/cohousingFlow';
+import {
+  COHOUSING_STEP_BY_N,
+  type CohousingFlow,
+  getCohousingFlow,
+} from '../../constants/cohousingFlow';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { useIsTdfApp } from '../../hooks/useConfig';
@@ -50,11 +54,11 @@ const getApplicantUserId = (app: CohousingApplication): string | undefined => {
   return undefined;
 };
 
-const getEffectiveStep = (app: CohousingApplication) => {
+const getEffectiveStep = (app: CohousingApplication, flow: CohousingFlow) => {
   if (app.status === 'waitlist') {
     return 1;
   }
-  return clampStep(app.currentStep ?? 1);
+  return flow.resolveStep(clampStep(app.currentStep ?? 1));
 };
 
 const labelForApp = (app: CohousingApplication, t: (k: string) => string) => {
@@ -100,6 +104,7 @@ export const CohousingDashboardView = () => {
   const { id: routeId } = router.query;
   const { user } = useAuth();
   const isTdf = useIsTdfApp();
+  const flow = getCohousingFlow(isTdf);
   const reservationByTier = isTdf ? COHOUSING_TIER_RESERVATION_EUR : undefined;
   const { platform } = usePlatform() as { platform: any };
 
@@ -221,7 +226,7 @@ export const CohousingDashboardView = () => {
     );
   }
 
-  const stepNum = selected ? getEffectiveStep(selected) : 1;
+  const stepNum = selected ? getEffectiveStep(selected, flow) : 1;
   const stepDef = COHOUSING_STEP_BY_N[stepNum];
   const flagged = selected?.flag?.raised;
   const awaitingParticipant = stepDef?.owner === 'participant';
@@ -321,7 +326,7 @@ export const CohousingDashboardView = () => {
             <div className="max-h-[600px] overflow-y-auto">
               {list.map((app) => {
                 const active = selectedId === app._id;
-                const sn = getEffectiveStep(app);
+                const sn = getEffectiveStep(app, flow);
                 return (
                   <button
                     key={app._id}
@@ -350,7 +355,7 @@ export const CohousingDashboardView = () => {
                       </div>
                       <div className="text-[11px] text-gray-500 mt-0.5">
                         {t('cohousing_team_step_short', {
-                          step: sn,
+                          step: flow.stepPosition(sn),
                           short: t(COHOUSING_STEP_BY_N[sn].shortKey),
                         })}
                       </div>
@@ -412,8 +417,10 @@ export const CohousingDashboardView = () => {
                       {t('cohousing_team_at_step')}
                     </span>
                     <div className="font-sans text-4xl font-black text-accent leading-none">
-                      {stepNum}
-                      <span className="text-gray-400 text-xl">/14</span>
+                      {flow.stepPosition(stepNum)}
+                      <span className="text-gray-400 text-xl">
+                        /{flow.steps.length}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -554,7 +561,8 @@ export const CohousingDashboardView = () => {
                   {t('cohousing_app_admin_step')}
                 </p>
                 <p className="text-sm text-gray-700 mb-2">
-                  {stepNum} · {stepDef ? t(stepDef.titleKey) : '—'}
+                  {flow.stepPosition(stepNum)} ·{' '}
+                  {stepDef ? t(stepDef.titleKey) : '—'}
                 </p>
                 <p className="text-sm text-gray-600 mb-3">
                   {awaitingParticipant
@@ -572,7 +580,7 @@ export const CohousingDashboardView = () => {
                   }
                   onClick={() =>
                     void patchSelected({
-                      currentStep: Math.min(stepNum + 1, 14),
+                      currentStep: flow.nextStep(stepNum),
                       stepHistory: [
                         ...(selected.stepHistory || []),
                         {
