@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 
 import EditModel, { EditModelPageLayout } from '../../components/EditModel';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -45,7 +44,7 @@ const CreateLessonPage = ({ learningHubConfig }: Props) => {
   );
 };
 
-CreateLessonPage.getInitialProps = async (context: NextPageContext) => {
+CreateLessonPage.getInitialProps = async () => {
   try {
     const learningHubConfig = config.learningHub || null;
     return {

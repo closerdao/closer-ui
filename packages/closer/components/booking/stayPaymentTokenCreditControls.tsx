@@ -393,7 +393,7 @@ export function StayPaymentTokenCreditControls({
         if (storedTx) {
           setIsVerifyingStake(true);
           try {
-            const stakeResult = await stakeStayTokens(
+            const _stakeResult = await stakeStayTokens(
               stayForStake._id,
               storedTx.transactionId,
             );
@@ -462,7 +462,7 @@ export function StayPaymentTokenCreditControls({
       const txHash = stakingResult.success.transactionId;
 
       setIsVerifyingStake(true);
-      const stakeResult = await stakeStayTokens(stayForStake._id, txHash);
+      const _stakeResult = await stakeStayTokens(stayForStake._id, txHash);
       clearPendingStayTokenStake(stayForStake._id);
       await onStaySynced();
       setTokenStakeSuccessNotice(t('stay_create_token_stake_success'));
@@ -493,7 +493,7 @@ export function StayPaymentTokenCreditControls({
         if (storedTx) {
           try {
             setIsVerifyingStake(true);
-            const stakeResult = await stakeStayTokens(
+            const _stakeResult = await stakeStayTokens(
               stayForStake._id,
               storedTx.transactionId,
             );

@@ -2,7 +2,6 @@ import Head from 'next/head';
 import Link from 'next/link';
 
 import { Heading } from 'closer';
-import { NextPageContext } from 'next';
 import { event } from 'nextjs-google-analytics';
 
 const ArtFaire = () => {
@@ -110,10 +109,10 @@ const ArtFaire = () => {
   );
 };
 
-ArtFaire.getInitialProps = async (context: NextPageContext) => {
+ArtFaire.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

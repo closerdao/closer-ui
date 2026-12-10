@@ -20,7 +20,6 @@ import {
   Waves,
   Wind,
 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const BIRD_SPECIES = [
@@ -937,10 +936,10 @@ const EcologyPage = () => {
   );
 };
 
-EcologyPage.getInitialProps = async (context: NextPageContext) => {
+EcologyPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

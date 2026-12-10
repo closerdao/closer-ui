@@ -15,7 +15,6 @@ import UpcomingEventsIntro from '../../components/UpcomingEventsIntro';
 import { LinkButton } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -398,7 +397,7 @@ const StayPage = ({
   );
 };
 
-StayPage.getInitialProps = async (context: NextPageContext) => {
+StayPage.getInitialProps = async () => {
   try {
     const opportunities = await fetchVolunteers().catch(() => undefined);
     const generalConfig = config.general;

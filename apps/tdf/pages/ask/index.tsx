@@ -1,6 +1,6 @@
 import Head from 'next/head';
 
-import { NextPage, NextPageContext } from 'next';
+import { NextPage } from 'next';
 import { useTranslations } from 'next-intl';
 
 const AskPage: NextPage = () => {
@@ -32,10 +32,10 @@ const AskPage: NextPage = () => {
   );
 };
 
-AskPage.getInitialProps = async (context: NextPageContext) => {
+AskPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

@@ -3,7 +3,6 @@ import Link from 'next/link';
 
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useConfig } from '../../hooks/useConfig';
@@ -193,7 +192,7 @@ const PhilosophyIndexPage = () => {
 
 export default PhilosophyIndexPage;
 
-PhilosophyIndexPage.getInitialProps = async (context: NextPageContext) => {
+PhilosophyIndexPage.getInitialProps = async () => {
   try {
     return {};
   } catch (err) {

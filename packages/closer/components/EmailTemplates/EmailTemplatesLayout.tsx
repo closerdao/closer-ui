@@ -17,12 +17,7 @@ interface Props {
   isBookingEnabled?: boolean;
 }
 
-const EmailTemplatesLayout = ({
-  templates,
-  children,
-  heading,
-  isBookingEnabled,
-}: Props) => {
+const EmailTemplatesLayout = ({ templates, children, heading }: Props) => {
   const t = useTranslations();
   const router = useRouter();
   const slug = router.query.slug as string | undefined;

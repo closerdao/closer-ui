@@ -62,7 +62,6 @@ const DateTimePicker = ({
   timeOptions,
   hourAvailability,
   timeZone,
-  isDashboard,
   startCollapsed = false,
   durationLabel,
   hideSelectionSummary = false,

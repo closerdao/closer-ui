@@ -23,7 +23,7 @@ export const useFaqs = (googleSheetId: string) => {
           );
           const faqsData = json.table.rows.slice(1);
           setFaqs(prepareFaqsData(faqsData));
-        } catch (error) {
+        } catch {
           setError('Error fetching FAQs');
         }
       })();

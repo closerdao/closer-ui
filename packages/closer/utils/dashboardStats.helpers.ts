@@ -268,7 +268,7 @@ export const fetchStatValue = async (query: StatQuery): Promise<number> => {
     if (query.kind !== 'metricSum' && query.model === 'booking')
       return await fetchBookingStat(query);
     return 0;
-  } catch (err) {
+  } catch {
     return 0;
   }
 };

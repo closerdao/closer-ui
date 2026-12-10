@@ -7,7 +7,7 @@ import { ProposalList } from '../../components/Governance';
 import WalletAndVoting from '../../components/Governance/WalletAndVoting';
 
 import { MessageCircle } from 'lucide-react';
-import { NextPage, NextPageContext } from 'next';
+import { NextPage } from 'next';
 import { useTranslations } from 'next-intl';
 
 const GovernancePage: NextPage = () => {
@@ -81,7 +81,7 @@ const GovernancePage: NextPage = () => {
 
 export default GovernancePage;
 
-GovernancePage.getInitialProps = async (context: NextPageContext) => {
+GovernancePage.getInitialProps = async () => {
   try {
     return {};
   } catch (err) {

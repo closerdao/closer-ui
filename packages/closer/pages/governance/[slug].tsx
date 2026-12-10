@@ -1805,7 +1805,7 @@ ProposalDetailPage.getInitialProps = async (context: NextPageContext) => {
         proposalCreator = await fetchUser(proposalCreatorId, {
           token: getBearerToken(req as NextApiRequest),
         });
-      } catch (err) {}
+      } catch {}
     }
 
     return {

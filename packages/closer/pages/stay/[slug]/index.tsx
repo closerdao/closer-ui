@@ -223,7 +223,7 @@ const StayBookingSummaryContent = ({
     [linkedCharges, bookingView?.charges],
   );
 
-  const latestStripePaymentIntentId = useMemo(() => {
+  const _latestStripePaymentIntentId = useMemo(() => {
     const rows = ledgerChargesForSummary
       .filter((c) => c.method === 'stripe' && c.meta?.stripePaymentIntentId)
       .sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf());
@@ -321,8 +321,8 @@ const StayBookingSummaryContent = ({
     canManageBooking,
   );
 
-  const checkInTime = bookingConfig?.checkinTime || 14;
-  const checkOutTime = bookingConfig?.checkoutTime || 11;
+  const _checkInTime = bookingConfig?.checkinTime || 14;
+  const _checkOutTime = bookingConfig?.checkoutTime || 11;
 
   const isNotPaid =
     status !== 'paid' &&
@@ -518,11 +518,11 @@ const StayBookingSummaryContent = ({
 
   const bv = bookingView as Record<string, unknown>;
 
-  const handleStayCheckIn = async () => {
+  const _handleStayCheckIn = async () => {
     await checkInStay(_id);
     await syncBookingFromServer();
   };
-  const handleStayCheckOut = async () => {
+  const _handleStayCheckOut = async () => {
     await checkOutStay(_id);
     await syncBookingFromServer();
   };
@@ -1194,7 +1194,7 @@ StayBookingSummaryPage.getInitialProps = async (context: NextPageContext) => {
         (await fetchUser(booking.createdBy, {
           token: getBearerToken(req as NextApiRequest),
         }));
-    } catch (error) {}
+    } catch {}
 
     return {
       booking,

@@ -3,7 +3,6 @@ import Link from 'next/link';
 
 import { Heading, Webinar } from 'closer';
 import { CalendarDays, CheckCircle2, ShieldCheck, Users } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const WebinarPage = () => {
@@ -168,7 +167,7 @@ const WebinarPage = () => {
 
 export default WebinarPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

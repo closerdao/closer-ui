@@ -12,7 +12,6 @@ import {
   Sprout,
   Users,
 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const RestaurantPage = () => {
@@ -337,10 +336,10 @@ const RestaurantPage = () => {
   );
 };
 
-RestaurantPage.getInitialProps = async (context: NextPageContext) => {
+RestaurantPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

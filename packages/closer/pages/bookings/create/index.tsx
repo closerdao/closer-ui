@@ -4,8 +4,6 @@ import { useEffect } from 'react';
 
 import FeatureNotEnabled from '../../../components/FeatureNotEnabled';
 
-import { NextPageContext } from 'next';
-
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { BookingConfig } from '../../../types';
@@ -45,7 +43,7 @@ const NewBooking = ({ bookingConfig }: Props) => {
   return null;
 };
 
-NewBooking.getInitialProps = async (context: NextPageContext) => {
+NewBooking.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
 

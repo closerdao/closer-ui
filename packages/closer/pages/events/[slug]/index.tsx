@@ -342,7 +342,7 @@ const EventPageContent = ({
     }
   };
 
-  const getDaysTo = (date: any) => {
+  const _getDaysTo = (date: any) => {
     if (date && date.isAfter(dayjs())) {
       return date.diff(dayjs(), 'day');
     } else {

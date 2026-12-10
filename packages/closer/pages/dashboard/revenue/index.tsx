@@ -51,7 +51,7 @@ const RevenuePage = () => {
   const router = useRouter();
   const { time_frame, from_date, to_date } = router.query;
 
-  const isBookingEnabled =
+  const _isBookingEnabled =
     bookingConfig?.enabled &&
     process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 

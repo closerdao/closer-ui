@@ -368,7 +368,7 @@ describe('fetchDashboardStat', () => {
       isAllTime,
     });
   };
-  const tokenSaleStat = rows.find((row) => row.builder === 'tokenSaleStat')!;
+  const _tokenSaleStat = rows.find((row) => row.builder === 'tokenSaleStat')!;
 
   it('asks metricDashboard.tokenSaleTotal', async () => {
     dashboard.tokenSaleTotal.query.mockResolvedValue(42);

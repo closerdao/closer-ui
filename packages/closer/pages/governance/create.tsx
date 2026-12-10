@@ -15,7 +15,7 @@ import {
   Users,
   Vote,
 } from 'lucide-react';
-import { NextPage, NextPageContext } from 'next';
+import { NextPage } from 'next';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -643,7 +643,7 @@ const CreateProposalPage: NextPage = () => {
 
 export default CreateProposalPage;
 
-CreateProposalPage.getInitialProps = async (context: NextPageContext) => {
+CreateProposalPage.getInitialProps = async () => {
   try {
     return {};
   } catch (err) {

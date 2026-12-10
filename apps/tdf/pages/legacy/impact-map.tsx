@@ -19,7 +19,6 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface ImpactItem {
@@ -677,10 +676,10 @@ const ImpactMapPage = () => {
   );
 };
 
-ImpactMapPage.getInitialProps = async (context: NextPageContext) => {
+ImpactMapPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

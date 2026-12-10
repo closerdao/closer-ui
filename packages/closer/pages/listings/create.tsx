@@ -6,7 +6,6 @@ import { useMemo } from 'react';
 import AdminLayout from '../../components/Dashboard/AdminLayout';
 import EditModel, { EditModelPageLayout } from '../../components/EditModel';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -105,7 +104,7 @@ const CreateListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
   );
 };
 
-CreateListing.getInitialProps = async (context: NextPageContext) => {
+CreateListing.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
     const paymentConfig = config.payment;

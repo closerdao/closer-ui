@@ -1,7 +1,6 @@
 import Head from 'next/head';
 
 import { Heading } from 'closer';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const Terms = () => {
@@ -151,10 +150,10 @@ const Terms = () => {
   );
 };
 
-Terms.getInitialProps = async (context: NextPageContext) => {
+Terms.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

@@ -123,7 +123,6 @@ const ChannelRow = ({
   userId,
   userPresence,
   subscribeStates,
-  onSubscribe,
   unreadCount,
   t,
 }: ChannelRowProps) => {

@@ -3,7 +3,6 @@ import Head from 'next/head';
 import AdminLayout from '../../../components/Dashboard/AdminLayout';
 import { CohousingDashboardView } from '../../../components/cohousing/cohousingDashboardView';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../../contexts/auth';
@@ -38,7 +37,7 @@ const CohousingDashboardPage = () => {
 
 export default CohousingDashboardPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

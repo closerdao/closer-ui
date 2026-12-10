@@ -8,7 +8,6 @@ import Progress from '../../components/ui/ProgressBar/Progress';
 
 import dayjs from 'dayjs';
 import { Copy, Share2 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
@@ -87,7 +86,7 @@ const ReferralsPage = () => {
       try {
         const res = await fetchConfig('referral');
         setReferralConfig(res?.data?.results?.value || null);
-      } catch (err) {
+      } catch {
         // Missing config falls back to the historical program defaults.
         setReferralConfig(null);
       }
@@ -357,10 +356,10 @@ const ReferralsPage = () => {
   );
 };
 
-ReferralsPage.getInitialProps = async (context: NextPageContext) => {
+ReferralsPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

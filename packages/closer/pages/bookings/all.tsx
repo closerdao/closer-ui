@@ -6,7 +6,6 @@ import AdminLayout from '../../components/Dashboard/AdminLayout';
 import FeatureNotEnabled from '../../components/FeatureNotEnabled';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -74,7 +73,7 @@ const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
   );
 };
 
-AllBookingsRequestsPage.getInitialProps = async (context: NextPageContext) => {
+AllBookingsRequestsPage.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
     return {

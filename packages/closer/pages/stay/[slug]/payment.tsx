@@ -33,7 +33,6 @@ import Heading from '../../../components/ui/Heading';
 import Spinner from '../../../components/ui/Spinner';
 
 import dayjs from 'dayjs';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../../configCached';
@@ -727,7 +726,7 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   );
 };
 
-StayPaymentPage.getInitialProps = async (context: NextPageContext) => {
+StayPaymentPage.getInitialProps = async () => {
   try {
     const bookingSettings = config.booking as BookingSettings;
     const generalConfig = (config.general || null) as GeneralConfig | null;

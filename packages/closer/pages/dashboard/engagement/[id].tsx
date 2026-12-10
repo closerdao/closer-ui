@@ -4,8 +4,6 @@ import { useEffect } from 'react';
 
 import AdminLayout from '../../../components/Dashboard/AdminLayout';
 
-import { NextPageContext } from 'next';
-
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
 import { parseMessageFromError } from '../../../utils/common';
@@ -32,9 +30,7 @@ const EngagementOpportunityRedirectPage = () => {
   );
 };
 
-EngagementOpportunityRedirectPage.getInitialProps = async (
-  context: NextPageContext,
-) => {
+EngagementOpportunityRedirectPage.getInitialProps = async () => {
   try {
     return {};
   } catch (error) {

@@ -6,7 +6,6 @@ import ApplicationList from '../../components/ApplicationList';
 import Tabs from '../../components/Tabs';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
@@ -119,10 +118,10 @@ const Applications = () => {
   );
 };
 
-Applications.getInitialProps = async (context: NextPageContext) => {
+Applications.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

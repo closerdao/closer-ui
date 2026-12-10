@@ -1,8 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
 
-import { NextPageContext } from 'next';
-
 import { useConfig } from '../hooks/useConfig';
 import { getSiteUrl } from '../utils/siteUrl';
 
@@ -605,7 +603,7 @@ const RoadmapPage = () => {
 
 export default RoadmapPage;
 
-RoadmapPage.getInitialProps = async (context: NextPageContext) => {
+RoadmapPage.getInitialProps = async () => {
   try {
     return {};
   } catch (err) {

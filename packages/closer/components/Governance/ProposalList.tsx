@@ -83,7 +83,7 @@ const ProposalList: React.FC<ProposalListProps> = ({ className }) => {
             loadUser(platform, userId);
           }
         });
-      } catch (error) {
+      } catch {
         // Silently handle error - users will show as anonymous
       }
     }

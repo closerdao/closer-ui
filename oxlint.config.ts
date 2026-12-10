@@ -9,6 +9,16 @@ export default defineConfig({
   rules: {
     'eslint/no-array-constructor': 'error',
     'eslint/no-unused-expressions': 'warn',
+    'eslint/no-unused-vars': [
+      'error',
+      {
+        argsIgnorePattern: '^_',
+        varsIgnorePattern: '^_',
+        caughtErrorsIgnorePattern: '^_',
+        destructuredArrayIgnorePattern: '^_',
+        ignoreRestSiblings: true,
+      },
+    ],
     'eslint/no-var': 'error',
     'eslint/prefer-const': 'error',
     'eslint/prefer-rest-params': 'error',

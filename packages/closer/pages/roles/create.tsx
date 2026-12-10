@@ -3,7 +3,6 @@ import Head from 'next/head';
 import CreateRoleView from '../../components/CreateRoleView';
 import { EditModelPageLayout } from '../../components/EditModel';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
@@ -31,10 +30,10 @@ const CreateRole = () => {
   );
 };
 
-CreateRole.getInitialProps = async (context: NextPageContext) => {
+CreateRole.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

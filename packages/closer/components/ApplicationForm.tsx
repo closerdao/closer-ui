@@ -39,7 +39,7 @@ const ApplicationForm = () => {
         ...(referredBy && { referredBy }),
       });
       setSubmitted(true);
-    } catch (err) {
+    } catch {
       alert('There was an error sending your application, please try again.');
     }
   };

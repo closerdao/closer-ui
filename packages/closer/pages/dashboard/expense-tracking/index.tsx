@@ -136,7 +136,7 @@ const ExpenseTrackingDashboardPage = () => {
           : filtered,
       );
       setTotalCombinedCount(filtered.length);
-    } catch (err) {
+    } catch {
       if (loadId !== latestLoadRef.current) return;
       setCombinedEntries([]);
       setTotalCombinedCount(0);

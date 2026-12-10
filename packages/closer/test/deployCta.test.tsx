@@ -384,7 +384,7 @@ describe('DeployCTA review form', () => {
   // The route reads projectManager.email before contact.email, so when the
   // village has one, the edit must land there for the review to win.
   it('writes the email to the project manager when that field is set', async () => {
-    const deploy = jest
+    const _deploy = jest
       .mocked(deployVillage)
       .mockResolvedValue({ village: deployed() });
     const save = jest.mocked(updateVillage).mockResolvedValue(village());
@@ -467,7 +467,7 @@ describe('DeployCTA deploy call', () => {
   // 202 + warning: recorded, but procurement never answered. Not a failure,
   // and not a clean hand-off either.
   it('says so when the request was recorded but procurement was unreachable', async () => {
-    const deploy = jest.mocked(deployVillage).mockResolvedValue({
+    const _deploy = jest.mocked(deployVillage).mockResolvedValue({
       village: village({ onboardingStatus: 'deploy_requested' }),
       warning: 'procurement_unreachable',
     });
@@ -484,7 +484,7 @@ describe('DeployCTA deploy call', () => {
   });
 
   it('surfaces the error text procurement sent on a 4xx', async () => {
-    const deploy = jest
+    const _deploy = jest
       .mocked(deployVillage)
       .mockRejectedValue(
         new DeployVillageError(
@@ -506,7 +506,7 @@ describe('DeployCTA deploy call', () => {
 
   // A bare 409 is the route's own double-press guard, not procurement's.
   it('explains a bare 409 in its own words', async () => {
-    const deploy = jest
+    const _deploy = jest
       .mocked(deployVillage)
       .mockRejectedValue(new DeployVillageError('Conflict', 409));
 
@@ -521,7 +521,7 @@ describe('DeployCTA deploy call', () => {
   });
 
   it('surfaces a 403 for a viewer the API refuses', async () => {
-    const deploy = jest
+    const _deploy = jest
       .mocked(deployVillage)
       .mockRejectedValue(
         new DeployVillageError('You may not deploy this village', 403),
@@ -712,7 +712,7 @@ describe('DeployCTA suspend / reactivate', () => {
   // A 202-with-warning is still a recorded request — handled like the deploy
   // path's own warning, not as an error.
   it('shows the network warning alongside the waiting note on a 202', async () => {
-    const suspend = jest.mocked(suspendVillage).mockResolvedValue({
+    const _suspend = jest.mocked(suspendVillage).mockResolvedValue({
       village: undefined,
       warning:
         'Procurement could not be reached. It will need to be confirmed manually.',
@@ -735,7 +735,7 @@ describe('DeployCTA suspend / reactivate', () => {
   });
 
   it('clears the waiting note once the refetched village carries the new status', async () => {
-    const suspend = jest
+    const _suspend = jest
       .mocked(suspendVillage)
       .mockResolvedValue({ village: undefined });
     const { rerender } = renderWithNextIntl(
@@ -762,7 +762,7 @@ describe('DeployCTA suspend / reactivate', () => {
   });
 
   it('shows a 4xx error verbatim', async () => {
-    const suspend = jest
+    const _suspend = jest
       .mocked(suspendVillage)
       .mockRejectedValue(
         new DeployVillageError(
@@ -965,7 +965,7 @@ describe('DeployCTA reset deploy', () => {
   });
 
   it('shows a 409 reset_deploy_not_allowed message verbatim', async () => {
-    const resetDeploy = jest
+    const _resetDeploy = jest
       .mocked(resetVillageDeploy)
       .mockRejectedValue(
         new DeployVillageError(
@@ -990,7 +990,7 @@ describe('DeployCTA reset deploy', () => {
   });
 
   it('shows a 403 message verbatim', async () => {
-    const resetDeploy = jest
+    const _resetDeploy = jest
       .mocked(resetVillageDeploy)
       .mockRejectedValue(
         new DeployVillageError('Must be admin to reset a village deploy.', 403),

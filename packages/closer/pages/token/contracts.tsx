@@ -3,7 +3,6 @@ import Head from 'next/head';
 import ContractInteraction from '../../components/Dashboard/ContractInteraction';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { parseMessageFromError } from '../../utils/common';
@@ -24,7 +23,7 @@ const ContractsPage = () => {
   );
 };
 
-ContractsPage.getInitialProps = async (context: NextPageContext) => {
+ContractsPage.getInitialProps = async () => {
   try {
     return {};
   } catch (error) {

@@ -281,7 +281,7 @@ const inspectBookingReceipt = async ({
         if (event.args.from?.toLowerCase() === account.toLowerCase()) {
           tdfSentFromWalletWei = tdfSentFromWalletWei.add(event.args.value);
         }
-      } catch (_) {}
+      } catch {}
     }
   }
 

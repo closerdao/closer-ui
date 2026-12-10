@@ -4,8 +4,6 @@ import { useEffect } from 'react';
 
 import Spinner from '../../../components/ui/Spinner';
 
-import { NextPageContext } from 'next';
-
 import { useAuth } from '../../../contexts/auth';
 import PageNotAllowed from '../../401';
 
@@ -40,7 +38,7 @@ const CohousingApplicationsRedirectPage = () => {
 
 export default CohousingApplicationsRedirectPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

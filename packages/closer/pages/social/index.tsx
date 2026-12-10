@@ -127,7 +127,7 @@ Social.getInitialProps = async (context: NextPageContext) => {
       bookingConfig,
       initialChannelSlug,
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       communityConfig: config.community,
       bookingConfig: config.booking,

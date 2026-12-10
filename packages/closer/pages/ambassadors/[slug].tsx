@@ -50,7 +50,7 @@ const AmbassadorProfilePage = () => {
         const connections = await fetchUserVillageConnections(user._id);
         if (cancelled) return;
         setVillages(connections.map((connection) => connection.village));
-      } catch (err) {
+      } catch {
         if (!cancelled) setError(t('ambassadors_profile_not_found'));
       } finally {
         if (!cancelled) setIsLoading(false);

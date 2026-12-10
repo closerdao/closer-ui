@@ -8,7 +8,6 @@ import FinancedApplyPaymentForm from '../../../../components/FinancedApplyPaymen
 import { Button, Card, Heading, Input } from '../../../../components/ui';
 import { Badge } from '../../../../components/ui/badge';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../../../contexts/auth';
@@ -775,9 +774,7 @@ const FinancedApplicationDetailPage = () => {
   );
 };
 
-FinancedApplicationDetailPage.getInitialProps = async (
-  context: NextPageContext,
-) => {
+FinancedApplicationDetailPage.getInitialProps = async () => {
   try {
     return {};
   } catch (error) {

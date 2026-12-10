@@ -8,7 +8,6 @@ import { CohousingParticipantView } from '../../../components/cohousing/cohousin
 import Heading from '../../../components/ui/Heading';
 import Spinner from '../../../components/ui/Spinner';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../../contexts/auth';
@@ -355,7 +354,7 @@ const CohousingApplicationDetailPage = () => {
 
 export default CohousingApplicationDetailPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

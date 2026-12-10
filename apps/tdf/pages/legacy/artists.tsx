@@ -4,7 +4,6 @@ import Link from 'next/link';
 
 import { Heading } from 'closer';
 import { ArrowRight } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface Artist {
@@ -160,10 +159,10 @@ const ArtistsPage = () => {
   );
 };
 
-ArtistsPage.getInitialProps = async (context: NextPageContext) => {
+ArtistsPage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };
