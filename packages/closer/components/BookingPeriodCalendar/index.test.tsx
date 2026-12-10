@@ -180,6 +180,7 @@ describe('BookingPeriodCalendar', () => {
     expect(within(tbodies[1]).getByRole('rowheader')).toHaveTextContent(
       'Unassigned',
     );
+    fireEvent.click(screen.getByRole('button', { name: /^Garden room/ }));
     ['Garden room 1', 'Garden room 2', 'Garden room 3'].forEach((room) =>
       expect(within(rowOf(room)).queryByRole('link')).toBeNull(),
     );
@@ -233,11 +234,9 @@ describe('BookingPeriodCalendar', () => {
     });
 
     expect(screen.queryByRole('link', { name: /Ana/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Garden room/ })).toBeNull();
     expect(
-      screen.queryByRole('rowheader', { name: 'Garden room 1' }),
-    ).toBeNull();
-    expect(
-      screen.getByRole('rowheader', { name: 'Bed 1' }),
+      screen.getByRole('button', { name: 'Dorm 0/2 booked' }),
     ).toBeInTheDocument();
     expect(inRange()).toHaveBeenCalledTimes(1);
   });
@@ -328,11 +327,32 @@ describe('BookingPeriodCalendar', () => {
       );
       expect(within(day).getByRole('link')).toHaveAttribute('href', '/stay/b1');
 
+      expect(
+        screen.getByRole('button', {
+          name: 'Monday 7 December · No bookings',
+        }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      const folded = screen.getByRole('button', {
+        name: '10 December – 20 December · No bookings',
+      });
+      expect(
+        screen.queryByRole('heading', { name: 'Thursday 10 December' }),
+      ).toBeNull();
+
+      fireEvent.click(folded);
       const checkout = screen
         .getByRole('heading', { name: 'Thursday 10 December' })
         .closest('li')!;
       expect(within(checkout).getByText('5 of 5 free')).toBeInTheDocument();
       expect(within(checkout).queryByRole('link')).toBeNull();
+      expect(
+        screen.getByRole('heading', { name: 'Sunday 20 December' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Monday 7 December · No bookings',
+        }),
+      ).toBeInTheDocument();
     });
 
     it('shows month occupancy and opens the list at a tapped day', async () => {
@@ -360,6 +380,243 @@ describe('BookingPeriodCalendar', () => {
       });
       await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
       expect(scrollIntoView.mock.contexts[0]).toBe(heading.closest('li'));
+    });
+  });
+
+  describe('with a full dorm and many empty listings', () => {
+    const GUESTS: Record<string, string> = {
+      g1: 'Maria Fernanda Oliveira',
+      g2: 'Jonathan Applebaum-Smythe',
+      g3: 'Ana',
+      g4: 'Kwame Mensah',
+      g5: 'Søren Kierkegaard',
+      g6: 'Li Wei',
+      g7: 'Priya Ramanathan',
+      g8: 'Oluwaseun Adeyemi',
+      g9: 'Zoë Hart',
+      g10: 'Tomás Ferreira',
+      g11: 'Pending Guest',
+    };
+    const dense = [
+      { _id: 'dorm', name: 'Big dorm', private: false, quantity: 3, beds: 3 },
+      ...Array.from({ length: 12 }, (_, i) => ({
+        _id: `cabin${i + 1}`,
+        name: `Cabin ${i + 1}`,
+        private: true,
+        quantity: 1,
+      })),
+    ] as unknown as Listing[];
+    // Bed numbers run room by room: bed 4 is room 2, bed 1.
+    const stays = [
+      ['g1', '2026-12-09', '2026-12-14', 1],
+      ['g2', '2026-12-10', '2026-12-13', 2],
+      ['g3', '2026-12-09', '2026-12-11', 3],
+      ['g4', '2026-12-11', '2026-12-14', 3],
+      ['g5', '2026-12-10', '2026-12-12', 4],
+      ['g6', '2026-12-09', '2026-12-13', 5],
+      ['g7', '2026-12-12', '2026-12-14', 6],
+      ['g8', '2026-12-09', '2026-12-10', 7],
+      ['g9', '2026-12-10', '2026-12-14', 8],
+      ['g10', '2026-12-11', '2026-12-13', 9],
+    ] as const;
+    const bookings = [
+      ...stays.map(([guest, start, end, bed], i) => ({
+        ...paid(`b${i + 1}`, guest, start, end, [bed], 'dorm'),
+        status: i % 3 === 0 ? 'checked-in' : 'paid',
+      })),
+      {
+        ...paid('p1', 'g11', '2026-12-10', '2026-12-12', [1], 'cabin1'),
+        status: 'pending',
+      },
+    ];
+    const bedLabel = (bed: number) =>
+      `Room ${Math.ceil(bed / 3)}, bed ${((bed - 1) % 3) + 1}`;
+
+    beforeEach(() => {
+      inRange().mockImplementation(async ({ statuses }) =>
+        bookings.filter((b) => statuses.includes(b.status)),
+      );
+      userList().mockImplementation(async ({ ids }: { ids: string[] }) =>
+        ids.map((id) => ({ _id: id, screenname: GUESTS[id] })),
+      );
+    });
+
+    it('shows every stay of the open dorm by bed and full guest name', async () => {
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+
+      const dorm = await screen.findByRole('button', {
+        name: 'Big dorm 9/9 booked',
+      });
+      expect(dorm).toHaveAttribute('aria-expanded', 'true');
+      stays.forEach(([guest, , , bed], i) => {
+        const status = i % 3 === 0 ? 'Checked in' : 'Paid';
+        const bar = screen.getByRole('link', {
+          name: `${GUESTS[guest]}, Big dorm · ${bedLabel(bed)}, ${status}`,
+        });
+        expect(bar).toHaveTextContent(GUESTS[guest]);
+        expect(rowOf(bedLabel(bed))).toContainElement(bar);
+      });
+      expect(screen.queryByText(/more/)).toBeNull();
+    });
+
+    it('starts empty listings collapsed and lets a host open one', async () => {
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+      await screen.findByRole('button', { name: 'Big dorm 9/9 booked' });
+
+      for (let i = 1; i <= 12; i++) {
+        expect(
+          screen.getByRole('button', { name: `Cabin ${i} 0/1 booked` }),
+        ).toHaveAttribute('aria-expanded', 'false');
+        expect(
+          screen.queryByRole('rowheader', { name: `Cabin ${i}` }),
+        ).toBeNull();
+      }
+
+      const cabin = screen.getByRole('button', { name: 'Cabin 2 0/1 booked' });
+      fireEvent.click(cabin);
+      expect(cabin).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByRole('rowheader', { name: 'Cabin 2' }),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps a toggled listing until the period changes', async () => {
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+      const dorm = () =>
+        screen.findByRole('button', { name: 'Big dorm 9/9 booked' });
+
+      fireEvent.click(await dorm());
+      expect(await dorm()).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('link', { name: /Maria/ })).toBeNull();
+
+      fireEvent.change(
+        screen.getByRole('combobox', { name: 'Accommodation' }),
+        { target: { value: 'dorm' } },
+      );
+      expect(await dorm()).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText('No bookings');
+      fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+      expect(await dorm()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('hides listings without stays on request', async () => {
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+      await screen.findByRole('button', { name: 'Big dorm 9/9 booked' });
+
+      const hide = screen.getByRole('button', { name: 'Hide empty' });
+      fireEvent.click(hide);
+      expect(hide).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.queryByRole('button', { name: /^Cabin/ })).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Big dorm 9/9 booked' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(hide);
+      expect(screen.getAllByRole('button', { name: /^Cabin/ })).toHaveLength(
+        12,
+      );
+    });
+
+    it('narrows to the picked statuses, counts included, and shows all on request', async () => {
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+      await screen.findByRole('button', { name: 'Big dorm 9/9 booked' });
+      expect(inRange()).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          statuses: ['paid', 'checked-in', 'checked-out'],
+        }),
+      );
+      expect(screen.queryByRole('link', { name: /Pending Guest/ })).toBeNull();
+
+      const toggle = screen.getByRole('button', { name: 'Status' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.click(screen.getByLabelText('Paid'));
+
+      expect(
+        await screen.findByRole('button', { name: 'Big dorm 4/9 booked' }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('link')).toHaveLength(4);
+      expect(screen.queryByRole('link', { name: /Paid$/ })).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'All' }));
+      expect(
+        await screen.findByRole('link', {
+          name: 'Pending Guest, Cabin 1, Pending',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Cabin 1 1/1 booked' }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      expect(inRange()).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          statuses: expect.arrayContaining(['pending', 'cancelled', 'draft']),
+        }),
+      );
+      expect(inRange().mock.lastCall[0].statuses).toHaveLength(13);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Default' }));
+      expect(
+        await screen.findByRole('button', { name: 'Big dorm 9/9 booked' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Pending Guest/ })).toBeNull();
+    });
+
+    it('reads nothing when no status is picked', async () => {
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+      await screen.findByRole('button', { name: 'Big dorm 9/9 booked' });
+      fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+      fireEvent.click(screen.getByLabelText('Paid'));
+      fireEvent.click(screen.getByLabelText('Checked in'));
+      await screen.findByText('No bookings');
+      const calls = inRange().mock.calls.length;
+
+      fireEvent.click(screen.getByLabelText('Checked out'));
+
+      await act(async () => {});
+      expect(screen.getByText('No bookings')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(inRange()).toHaveBeenCalledTimes(calls);
+    });
+
+    it('on a phone, folds the empty days around the stays and opens them on tap', async () => {
+      setDesktop(false);
+      renderWithNextIntl(<BookingPeriodCalendar listings={dense} />);
+
+      const before = await screen.findByRole('button', {
+        name: '7 December – 8 December · No bookings',
+      });
+      const after = screen.getByRole('button', {
+        name: '14 December – 20 December · No bookings',
+      });
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5);
+      const busiest = screen
+        .getByRole('heading', { name: 'Thursday 10 December' })
+        .closest('li')!;
+      expect(within(busiest).getByText('15 of 21 free')).toBeInTheDocument();
+      [
+        'Maria Fernanda Oliveira',
+        'Jonathan Applebaum-Smythe',
+        'Zoë Hart',
+      ].forEach((guest) =>
+        expect(
+          within(busiest).getByRole('link', { name: new RegExp(guest) }),
+        ).toBeInTheDocument(),
+      );
+      expect(within(busiest).getAllByRole('link')[0]).toHaveTextContent(
+        'Big dorm · Room 1, bed 1 · Maria Fernanda Oliveira',
+      );
+
+      fireEvent.click(after);
+      expect(
+        screen.getByRole('heading', { name: 'Monday 14 December' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Sunday 20 December' }),
+      ).toBeInTheDocument();
+      expect(before).toBeInTheDocument();
     });
   });
 });

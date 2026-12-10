@@ -1,4 +1,7 @@
+import { useState } from 'react';
+
 import dayjs from 'dayjs';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -8,6 +11,7 @@ import {
   UnitListing,
   isWeekend,
   laneCells,
+  listingGroups,
   packLanes,
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
@@ -39,7 +43,7 @@ const Bar = ({
       title={label}
       aria-label={label}
       className={cn(
-        'block truncate rounded px-1.5 py-1 text-xs font-medium text-white hover:brightness-110',
+        'block break-words rounded px-1.5 py-1 text-xs font-medium leading-tight text-white hover:brightness-110',
         statusColor(bar.booking.status),
         bar.continuesBefore && 'rounded-l-none',
         bar.continuesAfter && 'rounded-r-none',
@@ -70,7 +74,10 @@ const Lanes = ({
           <th
             scope="row"
             rowSpan={all.length}
-            className={cn(STICKY, 'truncate px-3 py-1 text-left font-normal')}
+            className={cn(
+              STICKY,
+              'break-words px-3 py-1 text-left font-normal',
+            )}
           >
             {header}
           </th>
@@ -99,13 +106,16 @@ const RoomMatrix = ({
   days,
   today,
   caption,
+  hideEmpty,
 }: {
   matrix: CalendarMatrix<CalendarBooking, UnitListing>;
   days: DayKey[];
   today: DayKey;
   caption: string;
+  hideEmpty: boolean;
 }) => {
   const t = useTranslations();
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const listingsById = new Map(
     matrix.groups.map((g) => [g.listing._id, g.listing]),
   );
@@ -177,31 +187,51 @@ const RoomMatrix = ({
           </tbody>
         )}
 
-        {matrix.groups.map(({ listing, rows }) => (
-          <tbody key={listing._id}>
-            <tr className="border-t border-gray-200 bg-gray-50">
-              <th
-                scope="rowgroup"
-                colSpan={days.length + 1}
-                className="px-3 py-1 text-left text-sm font-semibold"
-              >
-                <span className="sticky left-3">{listing.name}</span>
-              </th>
-            </tr>
-            {rows.map(({ unit, lanes }) => (
-              <Lanes
-                key={unit.number}
-                header={unitName(listing, unit, t)}
-                lanes={lanes}
-                days={days}
-                today={today}
-                labelOf={(booking) =>
-                  stayLabel(booking, unitLabel(listing, unit, t), t)
-                }
-              />
-            ))}
-          </tbody>
-        ))}
+        {listingGroups(matrix, toggled, hideEmpty).map(
+          ({ listing, rows, booked, total, isOpen }) => (
+            <tbody key={listing._id}>
+              <tr className="border-t border-gray-200 bg-gray-50">
+                <th
+                  scope="rowgroup"
+                  colSpan={days.length + 1}
+                  className="px-3 py-1 text-left text-sm font-semibold"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setToggled({ ...toggled, [listing._id]: !isOpen })
+                    }
+                    className="sticky left-3 flex items-center gap-1.5 font-semibold"
+                  >
+                    {isOpen ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
+                    {listing.name}
+                    <span className="font-normal text-gray-600">
+                      {t('booking_calendar_group_booked', { booked, total })}
+                    </span>
+                  </button>
+                </th>
+              </tr>
+              {isOpen &&
+                rows.map(({ unit, lanes }) => (
+                  <Lanes
+                    key={unit.number}
+                    header={unitName(listing, unit, t)}
+                    lanes={lanes}
+                    days={days}
+                    today={today}
+                    labelOf={(booking) =>
+                      stayLabel(booking, unitLabel(listing, unit, t), t)
+                    }
+                  />
+                ))}
+            </tbody>
+          ),
+        )}
       </table>
     </div>
   );

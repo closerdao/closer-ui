@@ -2,7 +2,11 @@ import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 
-import { MAX_BOOKINGS_TO_FETCH } from '../constants';
+import {
+  HOST_LIST_STATUS_OPTIONS,
+  MAX_BOOKINGS_TO_FETCH,
+  paidStatuses,
+} from '../constants';
 import type { Listing } from '../types/booking';
 import { getPropertyCalendarDay } from './booking.helpers';
 import type { BookingRangeFilter } from './bookings';
@@ -17,11 +21,15 @@ export type DayKey = string;
 
 export type CalendarPeriod = { start: DayKey; end: DayKey };
 
-const CALENDAR_BOOKING_STATUSES = [
+export const CALENDAR_STATUS_OPTIONS: readonly string[] = [
+  ...new Set([...paidStatuses, ...HOST_LIST_STATUS_OPTIONS]),
+];
+
+export const CALENDAR_DEFAULT_STATUSES: readonly string[] = [
   'paid',
   'checked-in',
   'checked-out',
-] as const;
+];
 
 // Monday.
 const WEEK_STARTS_ON = 1;
@@ -102,9 +110,10 @@ export const gridDays = (period: CalendarPeriod): (DayKey | null)[] => {
 export const bookingsInPeriodFilter = (
   period: CalendarPeriod,
   timeZone: string | undefined,
+  statuses: readonly string[],
 ): BookingRangeFilter => ({
   where: {
-    status: { $in: CALENDAR_BOOKING_STATUSES },
+    status: { $in: statuses },
     $and: [
       {
         start: {
@@ -355,8 +364,13 @@ export const occupancyLevel = ({
   return booked > 0 && booked * 2 >= total ? 'high' : 'low';
 };
 
+export type DayEntry<T, L> = { listing: L; unit: CalendarUnit; booking: T };
+
 // Each room or bed with a stay on the day, in row order.
-export const dayEntries = <T, L>(matrix: CalendarMatrix<T, L>, day: number) =>
+export const dayEntries = <T, L>(
+  matrix: CalendarMatrix<T, L>,
+  day: number,
+): DayEntry<T, L>[] =>
   matrix.groups.flatMap(({ listing, rows }) =>
     rows.flatMap(({ unit, lanes }) =>
       lanes.flatMap((lane) =>
@@ -366,3 +380,54 @@ export const dayEntries = <T, L>(matrix: CalendarMatrix<T, L>, day: number) =>
       ),
     ),
   );
+
+export type ListingGroup<T, L> = CalendarMatrix<T, L>['groups'][number] & {
+  booked: number;
+  total: number;
+  isOpen: boolean;
+};
+
+// Each listing with its rooms or beds holding a stay in the period; open when it has one, unless toggled.
+export const listingGroups = <T, L extends { _id: string }>(
+  matrix: CalendarMatrix<T, L>,
+  toggled: Record<string, boolean>,
+  hideEmpty: boolean,
+): ListingGroup<T, L>[] =>
+  matrix.groups
+    .map((group) => {
+      const booked = group.rows.filter((row) => row.lanes.length > 0).length;
+      return {
+        ...group,
+        booked,
+        total: group.rows.length,
+        isOpen: toggled[group.listing._id] ?? booked > 0,
+      };
+    })
+    .filter((group) => !hideEmpty || group.booked > 0);
+
+export type DayListRow<T, L> =
+  { day: number; entries: DayEntry<T, L>[] } | { from: number; to: number };
+
+// Days in order, each run of days with no stay folded into one row unless the day is in `shown`.
+export const dayListRows = <T, L>(
+  matrix: CalendarMatrix<T, L>,
+  occupancy: DayOccupancy[],
+  days: DayKey[],
+  shown: readonly DayKey[],
+): DayListRow<T, L>[] =>
+  days.reduce<DayListRow<T, L>[]>((rows, day, index) => {
+    const entries = dayEntries(matrix, index);
+    const last = rows[rows.length - 1];
+    if (
+      shown.includes(day) ||
+      entries.length > 0 ||
+      occupancy[index].booked > 0
+    ) {
+      rows.push({ day: index, entries });
+    } else if (last && 'from' in last) {
+      last.to = index;
+    } else {
+      rows.push({ from: index, to: index });
+    }
+    return rows;
+  }, []);

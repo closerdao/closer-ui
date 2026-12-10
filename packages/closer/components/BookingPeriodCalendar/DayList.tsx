@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
@@ -6,7 +8,7 @@ import {
   DayKey,
   DayOccupancy,
   UnitListing,
-  dayEntries,
+  dayListRows,
   toDayKey,
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
@@ -28,7 +30,7 @@ const StayLink = ({
     className="flex items-center gap-2 py-1 text-sm hover:underline"
   >
     <StatusDot status={booking.status} />
-    <span className="min-w-0 truncate">
+    <span className="min-w-0 break-words">
       {unit && (
         <>
           <strong>{unit}</strong> ·{' '}
@@ -44,15 +46,19 @@ const DayList = ({
   days,
   occupancy,
   today,
+  pickedDay,
   timeZone,
 }: {
   matrix: CalendarMatrix<CalendarBooking, UnitListing>;
   days: DayKey[];
   occupancy: DayOccupancy[];
   today: DayKey;
+  pickedDay?: DayKey;
   timeZone: string | undefined;
 }) => {
   const t = useTranslations();
+  const [opened, setOpened] = useState<DayKey[]>([]);
+  const shown = pickedDay ? [...opened, pickedDay] : opened;
   const listingsById = new Map(
     matrix.groups.map((g) => [g.listing._id, g.listing]),
   );
@@ -89,8 +95,34 @@ const DayList = ({
       )}
 
       <ol className="flex flex-col rounded-lg border border-gray-200 bg-white">
-        {days.map((day, index) => {
-          const { booked, total } = occupancy[index];
+        {dayListRows(matrix, occupancy, days, shown).map((row) => {
+          if ('from' in row) {
+            const from = days[row.from];
+            const to = days[row.to];
+            const range =
+              from === to
+                ? dayjs(from).format('dddd D MMMM')
+                : `${dayjs(from).format('D MMMM')} – ${dayjs(to).format('D MMMM')}`;
+            return (
+              <li
+                key={from}
+                className="border-b border-gray-100 last:border-b-0"
+              >
+                <button
+                  type="button"
+                  aria-expanded={false}
+                  onClick={() =>
+                    setOpened([...opened, ...days.slice(row.from, row.to + 1)])
+                  }
+                  className="w-full px-3 py-1.5 text-left text-xs text-gray-500 hover:bg-gray-50"
+                >
+                  {`${range} · ${t('no_bookings')}`}
+                </button>
+              </li>
+            );
+          }
+          const day = days[row.day];
+          const { booked, total } = occupancy[row.day];
           return (
             <li
               key={day}
@@ -113,7 +145,7 @@ const DayList = ({
                 </span>
               </div>
               <ul>
-                {dayEntries(matrix, index).map(({ listing, unit, booking }) => (
+                {row.entries.map(({ listing, unit, booking }) => (
                   <li key={`${listing._id}-${unit.number}-${booking.id}`}>
                     <StayLink
                       booking={booking}

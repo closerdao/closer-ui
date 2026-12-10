@@ -17,20 +17,24 @@ type PeriodRead = {
   error?: unknown;
 };
 
-// The period's bookings and their guests; a response for a period no longer on screen is dropped.
+// The period's bookings of the given statuses and their guests; a response for a read no longer on screen is dropped.
 export const useBookingsInPeriod = (
   period: CalendarPeriod,
   timeZone: string | undefined,
+  statuses: readonly string[],
 ) => {
-  const key = `${period.start}/${period.end}/${timeZone ?? ''}`;
+  const key = `${period.start}/${period.end}/${timeZone ?? ''}/${[...statuses].sort().join(',')}`;
   const [read, setRead] = useState<PeriodRead>();
 
   useEffect(() => {
     let cancelled = false;
     const load = async (): Promise<PeriodRead> => {
+      if (statuses.length === 0) return { key, bookings: [], users: [] };
       try {
         const bookings = (await trpc.booking.inRange
-          .query(toInRangeInput(bookingsInPeriodFilter(period, timeZone)))
+          .query(
+            toInRangeInput(bookingsInPeriodFilter(period, timeZone, statuses)),
+          )
           .catch(throwApiError)) as unknown as Booking[];
         const guestIds = [
           ...new Set(bookings.map((b) => b.createdBy).filter(Boolean)),

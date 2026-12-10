@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import dayjs from 'dayjs';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useBookingsInPeriod } from '../../hooks/useBookingsInPeriod';
@@ -9,6 +9,8 @@ import { useConfig } from '../../hooks/useConfig';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Listing } from '../../types';
 import {
+  CALENDAR_DEFAULT_STATUSES,
+  CALENDAR_STATUS_OPTIONS,
   CalendarMode,
   DayKey,
   buildCalendarMatrix,
@@ -20,11 +22,12 @@ import {
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
 import { parseMessageFromError } from '../../utils/common';
+import StatusFilter from '../BookingsFilter/StatusFilter';
 import { ErrorMessage, Spinner } from '../ui';
 import DayList, { dayElementId } from './DayList';
 import MonthPills from './MonthPills';
 import RoomMatrix from './RoomMatrix';
-import { CalendarBooking, STATUS_COLORS } from './shared';
+import { CalendarBooking, statusColor } from './shared';
 
 const BookingPeriodCalendar = ({
   listings,
@@ -40,7 +43,13 @@ const BookingPeriodCalendar = ({
   const [mode, setMode] = useState<CalendarMode>('fortnight');
   const [anchor, setAnchor] = useState<DayKey>(today);
   const [listingId, setListingId] = useState('');
+  const [statuses, setStatuses] = useState<readonly string[]>(
+    CALENDAR_DEFAULT_STATUSES,
+  );
+  const [showsStatuses, setShowsStatuses] = useState(false);
+  const [hideEmpty, setHideEmpty] = useState(false);
   const [scrollToDay, setScrollToDay] = useState<DayKey>();
+  const [pickedDay, setPickedDay] = useState<DayKey>();
   const period = useMemo(() => getPeriod(mode, anchor), [mode, anchor]);
   const days = useMemo(() => periodDays(period), [period]);
 
@@ -49,7 +58,7 @@ const BookingPeriodCalendar = ({
     users,
     error: bookingsError,
     isLoading,
-  } = useBookingsInPeriod(period, TIME_ZONE);
+  } = useBookingsInPeriod(period, TIME_ZONE, statuses);
   const error = listingsError ?? bookingsError;
   const isReady = Boolean(error) || (!isLoading && listings !== undefined);
 
@@ -102,10 +111,14 @@ const BookingPeriodCalendar = ({
       ? dayjs(period.start).format('MMMM YYYY')
       : `${dayjs(period.start).format('D MMM')} – ${dayjs(period.end).format('D MMM YYYY')}`;
 
+  // Toggled groups and opened days last until the period or the statuses change.
+  const viewKey = `${period.start}/${period.end}/${statuses.join(',')}`;
+
   const showDay = (day: DayKey) => {
     setMode('fortnight');
     setAnchor(day);
     setScrollToDay(day);
+    setPickedDay(day);
   };
 
   const modeButton = (value: CalendarMode, label: string) => (
@@ -175,7 +188,45 @@ const BookingPeriodCalendar = ({
             ))}
           </select>
         </div>
+        <button
+          type="button"
+          aria-expanded={showsStatuses}
+          aria-controls="booking-calendar-statuses"
+          onClick={() => setShowsStatuses(!showsStatuses)}
+          className="flex items-center gap-1 rounded-full border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+        >
+          {t('booking_card_status')}
+          <ChevronDown
+            className={cn('h-4 w-4', showsStatuses && 'rotate-180')}
+          />
+        </button>
+        {isDesktop && (
+          <button
+            type="button"
+            aria-pressed={hideEmpty}
+            onClick={() => setHideEmpty(!hideEmpty)}
+            className={cn(
+              'rounded-full border border-gray-300 px-3 py-1 text-sm',
+              hideEmpty ? 'bg-accent-light' : 'bg-white hover:bg-gray-50',
+            )}
+          >
+            {t('booking_calendar_hide_empty')}
+          </button>
+        )}
       </div>
+      {showsStatuses && (
+        <div
+          id="booking-calendar-statuses"
+          className="rounded-lg border border-gray-200 bg-white p-3"
+        >
+          <StatusFilter
+            options={CALENDAR_STATUS_OPTIONS}
+            defaults={CALENDAR_DEFAULT_STATUSES}
+            statuses={statuses}
+            onChange={setStatuses}
+          />
+        </div>
+      )}
 
       {error ? <ErrorMessage error={parseMessageFromError(error)} /> : null}
       {isEmpty && <p className="text-sm text-gray-500">{t('no_bookings')}</p>}
@@ -183,10 +234,12 @@ const BookingPeriodCalendar = ({
       <div className="relative" aria-busy={!isReady}>
         {isDesktop ? (
           <RoomMatrix
+            key={viewKey}
             matrix={matrix}
             days={days}
             today={today}
             caption={title}
+            hideEmpty={hideEmpty}
           />
         ) : mode === 'month' ? (
           <MonthPills
@@ -197,10 +250,12 @@ const BookingPeriodCalendar = ({
           />
         ) : (
           <DayList
+            key={viewKey}
             matrix={matrix}
             days={days}
             occupancy={occupancy}
             today={today}
+            pickedDay={pickedDay}
             timeZone={TIME_ZONE}
           />
         )}
@@ -213,9 +268,9 @@ const BookingPeriodCalendar = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-        {Object.entries(STATUS_COLORS).map(([status, color]) => (
+        {statuses.map((status) => (
           <div key={status} className="flex items-center gap-2">
-            <div className={cn('h-4 w-4 rounded', color)} />
+            <div className={cn('h-4 w-4 rounded', statusColor(status))} />
             <span>{t(`bookings_filter_status_${status}`)}</span>
           </div>
         ))}

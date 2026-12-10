@@ -1,25 +1,29 @@
 import { useTranslations } from 'next-intl';
 
+import { STATUS_COLOR } from '../../constants';
 import type {
   CalendarStay,
   CalendarUnit,
   UnitListing,
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
+import { BOOKING_STATUS_BADGE_SURFACE } from '../BookingStatusTag';
 
 export type CalendarBooking = CalendarStay & {
   status: string;
   guestName: string;
 };
 
-export const STATUS_COLORS: Record<string, string> = {
+const STATUS_COLORS: Record<string, string> = {
   paid: 'bg-green-500',
   'checked-in': 'bg-blue-500',
   'checked-out': 'bg-gray-400',
 };
 
 export const statusColor = (status: string) =>
-  STATUS_COLORS[status] || 'bg-gray-500';
+  STATUS_COLORS[status] ||
+  BOOKING_STATUS_BADGE_SURFACE[STATUS_COLOR[status]] ||
+  'bg-gray-500';
 
 type Translate = ReturnType<typeof useTranslations>;
 

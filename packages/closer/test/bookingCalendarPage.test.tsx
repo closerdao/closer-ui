@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 import BookingsCalendarPage from '../pages/bookings/calendar';
 import { trpcMock } from './trpcMock';
@@ -46,5 +46,27 @@ describe('booking calendar page', () => {
 
     expect(await screen.findByText(/Listings are down/)).toBeInTheDocument();
     expect(screen.queryByText('No bookings')).not.toBeInTheDocument();
+  });
+
+  it('reads the stays of the default statuses, and of every status on request', async () => {
+    trpcMock.listing.list.query.mockResolvedValue([
+      { _id: 'l1', name: 'Garden room', private: true, quantity: 1 },
+    ]);
+    trpcMock.booking.inRange.query.mockResolvedValue([]);
+    renderWithNextIntl(<BookingsCalendarPage />);
+
+    await screen.findByText('No bookings');
+    expect(trpcMock.booking.inRange.query).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        statuses: ['paid', 'checked-in', 'checked-out'],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    await screen.findByText('No bookings');
+    expect(
+      trpcMock.booking.inRange.query.mock.lastCall[0].statuses,
+    ).toHaveLength(13);
   });
 });

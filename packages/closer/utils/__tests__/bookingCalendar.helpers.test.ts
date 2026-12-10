@@ -1,4 +1,6 @@
 import {
+  CALENDAR_DEFAULT_STATUSES,
+  CALENDAR_STATUS_OPTIONS,
   CalendarBar,
   CalendarMode,
   bookingsInPeriodFilter,
@@ -6,9 +8,11 @@ import {
   clipToPeriod,
   dailyOccupancy,
   dayEntries,
+  dayListRows,
   getPeriod,
   gridDays,
   laneCells,
+  listingGroups,
   listingUnits,
   occupancyLevel,
   packLanes,
@@ -132,6 +136,7 @@ describe('bookingsInPeriodFilter', () => {
       const { where, limit } = bookingsInPeriodFilter(
         getPeriod(mode, anchor),
         LISBON,
+        CALENDAR_DEFAULT_STATUSES,
       );
       expect(where.status?.$in).toEqual(['paid', 'checked-in', 'checked-out']);
       const [startClause, endClause] = where.$and ?? [];
@@ -174,12 +179,39 @@ describe('bookingsInPeriodFilter', () => {
       const { where } = bookingsInPeriodFilter(
         getPeriod('month', anchor),
         timeZone,
+        CALENDAR_DEFAULT_STATUSES,
       );
       const [startClause, endClause] = where.$and ?? [];
       expect(endClause.end?.$gte).toEqual(new Date(from));
       expect(startClause.start?.$lte).toEqual(new Date(to));
     },
   );
+
+  it('asks for the picked statuses', () => {
+    const { where } = bookingsInPeriodFilter(
+      getPeriod('fortnight', '2026-12-09'),
+      LISBON,
+      ['pending', 'cancelled'],
+    );
+    expect(where.status?.$in).toEqual(['pending', 'cancelled']);
+  });
+});
+
+describe('calendar statuses', () => {
+  it('offers every booking status once, the defaults among them', () => {
+    expect(CALENDAR_STATUS_OPTIONS).toHaveLength(13);
+    expect(new Set(CALENDAR_STATUS_OPTIONS).size).toBe(13);
+    CALENDAR_DEFAULT_STATUSES.forEach((status) =>
+      expect(CALENDAR_STATUS_OPTIONS).toContain(status),
+    );
+  });
+
+  it.each(['en', 'pl', 'pt'])('have a %s label for every status', (locale) => {
+    const messages = require(`../../locales/base-${locale}.json`);
+    CALENDAR_STATUS_OPTIONS.forEach((status) =>
+      expect(messages[`bookings_filter_status_${status}`]).toBeTruthy(),
+    );
+  });
 });
 
 describe('listingUnits', () => {
@@ -628,5 +660,140 @@ describe('dayEntries', () => {
       [2, 'late'],
     ]);
     expect(dayEntries(matrix, 3)).toEqual([]);
+  });
+});
+
+describe('listingGroups', () => {
+  const fortnight = getPeriod('fortnight', '2026-12-09');
+  const rooms = {
+    _id: 'rooms',
+    name: 'Garden',
+    private: true,
+    quantity: 3,
+    beds: 1,
+  };
+  const dorm = {
+    _id: 'dorm',
+    name: 'Dorm',
+    private: false,
+    quantity: 2,
+    beds: 2,
+  };
+  const stay = (id: string, listing: string, numbers: number[]) => ({
+    id,
+    listing,
+    roomOrBedNumbers: numbers,
+    start: lisbon('2026-12-08'),
+    end: lisbon('2026-12-10'),
+  });
+  const matrix = buildCalendarMatrix(
+    [rooms, dorm],
+    [
+      stay('a', 'rooms', [1]),
+      stay('b', 'rooms', [1]),
+      stay('c', 'rooms', [3]),
+      stay('u', 'dorm', []),
+    ],
+    fortnight,
+    LISBON,
+  );
+  const summary = (groups: ReturnType<typeof listingGroups>) =>
+    groups.map(({ listing, booked, total, isOpen }) => [
+      listing._id,
+      booked,
+      total,
+      isOpen,
+    ]);
+
+  it('counts the rooms or beds with a stay, opening only listings that have one', () => {
+    expect(summary(listingGroups(matrix, {}, false))).toEqual([
+      ['rooms', 2, 3, true],
+      ['dorm', 0, 4, false],
+    ]);
+  });
+
+  it('keeps a toggled listing as toggled', () => {
+    expect(
+      summary(listingGroups(matrix, { rooms: false, dorm: true }, false)),
+    ).toEqual([
+      ['rooms', 2, 3, false],
+      ['dorm', 0, 4, true],
+    ]);
+  });
+
+  it('hides listings with no stay in a row when asked', () => {
+    expect(summary(listingGroups(matrix, { dorm: true }, true))).toEqual([
+      ['rooms', 2, 3, true],
+    ]);
+  });
+});
+
+describe('dayListRows', () => {
+  const period = { start: '2026-12-07', end: '2026-12-13' };
+  const days = periodDays(period);
+  const rooms = {
+    _id: 'rooms',
+    name: 'Garden',
+    private: true,
+    quantity: 2,
+    beds: 1,
+  };
+  const build = (
+    bookings: Parameters<typeof buildCalendarMatrix>[1],
+    shown: string[] = [],
+  ) => {
+    const matrix = buildCalendarMatrix([rooms], bookings, period, LISBON);
+    return dayListRows(
+      matrix,
+      dailyOccupancy(matrix, days.length),
+      days,
+      shown,
+    ).map((row) =>
+      'from' in row
+        ? [days[row.from], days[row.to]]
+        : [days[row.day], row.entries.map((e) => e.booking.id)],
+    );
+  };
+  const stay = (
+    id: string,
+    start: string,
+    end: string,
+    numbers: number[] = [1],
+  ) => ({
+    id,
+    listing: 'rooms',
+    roomOrBedNumbers: numbers,
+    start: lisbon(start),
+    end: lisbon(end),
+  });
+
+  it('folds each run of days with no stay into one row', () => {
+    expect(build([stay('a', '2026-12-09', '2026-12-11')])).toEqual([
+      ['2026-12-07', '2026-12-08'],
+      ['2026-12-09', ['a']],
+      ['2026-12-10', ['a']],
+      ['2026-12-11', '2026-12-13'],
+    ]);
+  });
+
+  it('folds the whole period when it has no stay', () => {
+    expect(build([])).toEqual([['2026-12-07', '2026-12-13']]);
+  });
+
+  it('keeps a day with only an unassigned stay unfolded', () => {
+    expect(build([stay('u', '2026-12-08', '2026-12-09', [])])).toEqual([
+      ['2026-12-07', '2026-12-07'],
+      ['2026-12-08', []],
+      ['2026-12-09', '2026-12-13'],
+    ]);
+  });
+
+  it('shows the asked days in full, splitting their run', () => {
+    expect(build([], ['2026-12-09', '2026-12-10'])).toEqual([
+      ['2026-12-07', '2026-12-08'],
+      ['2026-12-09', []],
+      ['2026-12-10', []],
+      ['2026-12-11', '2026-12-13'],
+    ]);
   });
 });
