@@ -77,7 +77,9 @@ const ticketOptions = [
 const renderPage = () =>
   renderWithNextIntl(
     <StayCreatePage
-      bookingSettings={{ minDuration: 1, memberMinDuration: 1 } as any}
+      bookingSettings={
+        { enabled: true, minDuration: 1, memberMinDuration: 1 } as any
+      }
       generalConfig={null}
       volunteerConfig={null}
       calendarBlockingEvents={[]}

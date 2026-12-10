@@ -19,7 +19,7 @@ import { useStayRouteId } from '../../../hooks/useStayRouteId';
 import { BookingSettings, GeneralConfig } from '../../../types/api';
 import { Stay } from '../../../types/stay';
 import { parseMessageFromError } from '../../../utils/common';
-import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import {
   formatPageTitle,
   resolvePlatformName,
@@ -46,7 +46,9 @@ const StayPendingPage = ({ bookingSettings, generalConfig, error }: Props) => {
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
-  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingSettings,
+  });
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [isLoading, setIsLoading] = useState(true);

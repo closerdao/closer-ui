@@ -47,6 +47,7 @@ import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchRole } from '../../../utils/community';
 import { formatIsoFiatAmount } from '../../../utils/currencyFormat';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
 import { fetchListings } from '../../../utils/listings';
 import {
@@ -274,7 +275,8 @@ const RoleResidencyPage = ({ role, listings, foodOptions, error }: Props) => {
 
   if (error) return <PageError error={error} />;
   if (!role) return <PageNotFound />;
-  if (rolesConfig && rolesConfig.enabled === false) return <PageNotFound />;
+  if (!isFeatureEnabled('roles', { roles: rolesConfig }))
+    return <PageNotFound />;
 
   const patchSelection = (patch: Partial<ResidencySelection>) =>
     setEdits((current) => ({ ...current, ...patch }));

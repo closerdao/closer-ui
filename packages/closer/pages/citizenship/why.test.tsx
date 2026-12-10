@@ -36,8 +36,9 @@ jest.mock('../../contexts/platform', () => ({
   usePlatform: () => ({ platform: {} }),
 }));
 
+const mockCitizenshipConfig = { enabled: true };
 jest.mock('../../utils/cachedConfig.helpers', () => ({
-  getCachedConfig: () => ({ enabled: true }),
+  getCachedConfig: () => mockCitizenshipConfig,
 }));
 
 jest.mock('../../utils/metrics', () => ({
@@ -68,6 +69,25 @@ beforeEach(() => {
 });
 
 describe('/citizenship/why', () => {
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = 'true';
+    mockCitizenshipConfig.enabled = true;
+  });
+
+  it('is not found while the citizenship env switch is off', async () => {
+    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = 'false';
+    renderWithNextIntl(<CitizenWhyPage />);
+
+    expect(screen.queryByLabelText(/why/i)).not.toBeInTheDocument();
+  });
+
+  it('is not found while the citizenship config switch is off', async () => {
+    mockCitizenshipConfig.enabled = false;
+    renderWithNextIntl(<CitizenWhyPage />);
+
+    expect(screen.queryByLabelText(/why/i)).not.toBeInTheDocument();
+  });
+
   it('posts nothing on load', async () => {
     await renderPage();
 

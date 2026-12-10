@@ -22,6 +22,7 @@ import { estimateReadingTime, getFirstSentence } from '../../utils/blog.utils';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { cdn } from '../../utils/cdn';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { getSiteUrl } from '../../utils/siteUrl';
 import { fetchAuthors } from '../../utils/users';
@@ -98,7 +99,7 @@ const Search = ({ articles, page, numArticles, authors }: Props) => {
     router.push(`/blog?page=${pageNumber}`);
   };
 
-  const isBlogEnabled = blogConfig?.enabled === true;
+  const isBlogEnabled = isFeatureEnabled('blog', { blog: blogConfig });
 
   if (!isBlogEnabled) {
     return <FeatureNotEnabled feature="blog" />;

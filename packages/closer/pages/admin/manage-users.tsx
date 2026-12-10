@@ -11,22 +11,15 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
 import useRBAC from '../../hooks/useRBAC';
-import { BookingConfig } from '../../types/api';
-import { getCachedConfig } from '../../utils/cachedConfig.helpers';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import PageNotFound from '../not-found';
 
 const ManageUsersPage = () => {
-  const bookingConfig = getCachedConfig('booking') as BookingConfig | null;
   const t = useTranslations();
   const { user } = useAuth();
   const { hasAccess } = useRBAC();
   const [where, setWhere] = useState({});
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('-created');
-
-  const _isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const hasUserManagementAccess = hasAccess('UserManagement');
 

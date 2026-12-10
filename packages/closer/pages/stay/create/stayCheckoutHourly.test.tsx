@@ -55,7 +55,7 @@ const renderCheckout = (priceDuration: 'hour' | 'night') => {
   return renderWithNextIntl(
     <WalletProvider>
       <StayCheckoutPage
-        bookingSettings={{ foodOptionEnabled: true } as any}
+        bookingSettings={{ enabled: true, foodOptionEnabled: true } as any}
         generalConfig={null}
         volunteerConfig={null}
         foodOptions={

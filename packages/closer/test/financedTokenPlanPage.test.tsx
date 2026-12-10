@@ -26,7 +26,9 @@ jest.mock('../contexts/auth', () => ({
   useAuth: () => ({ user: { _id: 'member-1', roles: [] }, isLoading: false }),
 }));
 
-jest.mock('../hooks/useConfig', () => ({ useConfig: () => ({}) }));
+jest.mock('../hooks/useConfig', () => ({
+  useConfig: () => ({ citizenship: { enabled: true } }),
+}));
 
 jest.mock('../utils/cachedConfig.helpers', () => ({
   getCachedConfig: jest.fn(() => null),

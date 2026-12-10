@@ -32,7 +32,7 @@ import { PageMetaOverride } from '../../types/page';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { parseMessageFromError } from '../../utils/common';
 import { fetchVolunteers } from '../../utils/community';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { ListingFilter, useListings } from '../../utils/listings';
 import { logMetric } from '../../utils/metrics';
 import { resolvePlatformName } from '../../utils/platformName';
@@ -101,8 +101,12 @@ const StayPage = ({
   const title = resolveBlockText(meta.title, t);
   const description = resolveBlockText(meta.description, t);
 
-  const isBookingEnabled =
-    bookingSettings?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingSettings,
+  });
+  const isVolunteeringEnabled = isFeatureEnabled('volunteering', {
+    volunteering: volunteerConfig,
+  });
 
   const isTeamMember = user?.roles.some((roles) =>
     ['space-host', 'steward', 'land-manager', 'team'].includes(roles),
@@ -327,10 +331,9 @@ const StayPage = ({
                 : t('buttons_apply_to_stay')}
             </Link>
           )}
-          {process.env.NEXT_PUBLIC_FEATURE_VOLUNTEERING &&
+          {isVolunteeringEnabled &&
             opportunities &&
-            opportunities?.length > 0 &&
-            volunteerConfig.enabled === true && (
+            opportunities?.length > 0 && (
               <Link
                 href="/volunteer"
                 className="text-xl px-8 py-3 text-accent italic underline"

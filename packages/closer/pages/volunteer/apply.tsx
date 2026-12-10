@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import config from '../../configCached';
 import { useAuth } from '../../contexts/auth';
 import { GeneralConfig, VolunteerConfig } from '../../types';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   default as PageNotAllowed,
   default as PageNotFound,
@@ -33,7 +34,9 @@ const VolunteerApplicationPage = ({
   const { isLoading, isAuthenticated } = useAuth();
 
   const PLATFORM_NAME = generalConfig?.platformName || '';
-  const isVolunteerEnabled = volunteerConfig?.enabled;
+  const isVolunteerEnabled = isFeatureEnabled('volunteering', {
+    volunteering: volunteerConfig,
+  });
 
   const {
     bookingType: bookingTypeQuery,
@@ -108,7 +111,7 @@ const VolunteerApplicationPage = ({
 VolunteerApplicationPage.getInitialProps = async ({ res }: NextPageContext) => {
   const volunteerConfig = (config.volunteering ||
     null) as VolunteerConfig | null;
-  if (res && !volunteerConfig?.enabled) res.statusCode = 404;
+  if (res && !isFeatureEnabled('volunteering', config)) res.statusCode = 404;
   return {
     volunteerConfig,
     generalConfig: (config.general || null) as GeneralConfig | null,

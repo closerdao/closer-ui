@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { useConfig } from '../../hooks/useConfig';
 import { resolveBlockText } from '../../utils/blockI18n';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
 import StaySearchBar from '../StaySearchBar';
 import { Heading } from '../ui';
@@ -42,7 +43,7 @@ const CustomStaySearch: React.FC<{
             {renderLinkedText(subtitle)}
           </p>
         ) : null}
-        {bookingSettings?.enabled ? (
+        {isFeatureEnabled('booking', config) ? (
           <StaySearchBar
             bookingSettings={bookingSettings}
             onSearch={(params) =>

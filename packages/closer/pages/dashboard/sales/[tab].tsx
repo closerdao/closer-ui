@@ -19,6 +19,7 @@ import {
   Subscriptions,
 } from '../../../types/subscriptions';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import {
   loadFinanceApplicationCount,
   loadFinanceApplications,
@@ -100,7 +101,9 @@ const SalesDashboardPage = () => {
   const { hasAccess } = useRBAC();
   const { platform }: { platform?: Record<string, any> } = usePlatform();
 
-  const isLearningHubEnabled = learningHubConfig?.enabled === true;
+  const isLearningHubEnabled = isFeatureEnabled('learningHub', {
+    learningHub: learningHubConfig,
+  });
 
   const visibleProductTabs = useMemo(
     () =>

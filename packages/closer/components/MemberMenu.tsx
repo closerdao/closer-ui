@@ -14,6 +14,7 @@ import useRBAC from '../hooks/useRBAC';
 import { NavigationLink } from '../types/nav';
 import { getCurrentUnitPrice } from '../utils/bondingCurve';
 import { fetchChannels } from '../utils/channels';
+import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import type { MemberMenuFeatureFlags } from '../utils/memberMenuFeatureFlags';
 import { toNavigationSections } from '../utils/pageMenu';
 import { countPosts } from '../utils/posts';
@@ -436,12 +437,12 @@ const MemberMenu = ({
             {
               label: t('menu_token_economics'),
               url: '/token',
-              enabled: process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true',
+              enabled: isFeatureEnvEnabled('tokenSale'),
             },
             {
               label: t('navigation_financed_tokens'),
               url: '/token/financed',
-              enabled: process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true',
+              enabled: isCitizenshipEnabled,
             },
           ],
         },
@@ -549,12 +550,12 @@ const MemberMenu = ({
           {
             label: t('navigation_learn_about_token'),
             url: '/token',
-            enabled: process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true',
+            enabled: isFeatureEnvEnabled('tokenSale'),
           },
           {
             label: t('navigation_financed_tokens'),
             url: '/token/financed',
-            enabled: process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true',
+            enabled: isCitizenshipEnabled,
           },
           {
             label: 'Become a Citizen',
@@ -825,10 +826,7 @@ const MemberMenu = ({
   ]);
 
   useEffect(() => {
-    if (
-      APP_NAME?.toLowerCase() === 'tdf' &&
-      process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true'
-    ) {
+    if (APP_NAME?.toLowerCase() === 'tdf' && isFeatureEnvEnabled('tokenSale')) {
       setIsLoadingTokenData(true);
       (async () => {
         try {
@@ -899,8 +897,7 @@ const MemberMenu = ({
     fetchSocialUnread();
   }, [user?._id]);
 
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
   return (
     <nav className="flex flex-col gap-4">
       <Profile isMenu={true} isDemo={false} onLogout={logout} />
@@ -992,7 +989,7 @@ const MemberMenu = ({
 
       {APP_NAME?.toLowerCase() === 'tdf' &&
         isWalletEnabled &&
-        process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE === 'true' && (
+        isFeatureEnvEnabled('tokenSale') && (
           <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
             <div className="p-3 bg-gradient-to-br from-accent/5 to-accent-light/5">
               <div className="flex items-center justify-between mb-2">
@@ -1030,9 +1027,9 @@ const MemberMenu = ({
           </div>
         )}
 
-      {APP_NAME?.toLowerCase() === 'tdf' &&
-        process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP === 'true' &&
-        user && <FinancedTokenMenuWidget />}
+      {APP_NAME?.toLowerCase() === 'tdf' && isCitizenshipEnabled && user && (
+        <FinancedTokenMenuWidget />
+      )}
 
       <ReportABug />
     </nav>

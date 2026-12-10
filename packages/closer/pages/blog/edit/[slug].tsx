@@ -18,6 +18,7 @@ import { deleteArticle, fetchArticle } from '../../../utils/articles';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import PageNotFound from '../../not-found';
 
 interface BlogConfig {
@@ -40,7 +41,7 @@ const Article = ({ article, error }: Props) => {
   const isAdmin = user?.roles.includes('admin');
   const isContentCreator = user?.roles.includes('content-creator');
 
-  const isBlogEnabled = blogConfig?.enabled === true;
+  const isBlogEnabled = isFeatureEnabled('blog', { blog: blogConfig });
 
   const photo = article && article?.photo;
 

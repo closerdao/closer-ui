@@ -85,7 +85,7 @@ import { fetchBooking } from '../../../utils/bookings';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchProjects, fetchVolunteer } from '../../../utils/community';
 import { fetchEvent } from '../../../utils/events';
-import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
 import { fetchListing } from '../../../utils/listings';
 import {
@@ -163,8 +163,9 @@ const StayBookingSummaryContent = ({
 
   const config = useConfig();
   const timeZone = generalConfig?.timeZone || config.DEFAULT_TIMEZONE;
-  const isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingConfig,
+  });
 
   const { isAuthenticated, user } = useAuth();
   const isSpaceHost = user?.roles.includes('space-host');

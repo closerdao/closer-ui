@@ -7,7 +7,7 @@ import { FundraisingConfig } from '../../types';
 import { twitterUrlToHandle } from '../../utils/app.helpers';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   fetchFundraisingBreakdown,
   findActiveMilestone,
@@ -54,8 +54,9 @@ const CustomFundraiserDonate: React.FC<Props> = ({ content }) => {
   } as FundraisingConfig;
   const config = useConfig();
 
-  const isFundraiserEnabled =
-    isFeatureEnvEnabled('fundraiser') && Boolean(fundraisingConfig?.enabled);
+  const isFundraiserEnabled = isFeatureEnabled('fundraiser', {
+    fundraiser: fundraisingConfig,
+  });
 
   const [fundraisingTotal, setFundraisingTotal] = useState<number>(0);
   const [donorCount, setDonorCount] = useState<number>(0);

@@ -23,6 +23,7 @@ import { SubscriptionPlan } from '../../../types/subscriptions';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import { fetchStoreCharges } from '../../../utils/charges';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { priceFormat } from '../../../utils/helpers';
 import { getVideoParams } from '../../../utils/learn.helpers';
 import { fetchLesson } from '../../../utils/lessons';
@@ -60,7 +61,9 @@ const LessonPage = ({
   const { asPath } = useRouter();
   const { user, refetchUser } = useAuth();
 
-  const isLearningHubEnabled = learningHubConfig && learningHubConfig?.enabled;
+  const isLearningHubEnabled = isFeatureEnabled('learningHub', {
+    learningHub: learningHubConfig,
+  });
   const [hasRefetchedUser, setHasRefetchedUser] = useState(false);
   const [hasBoughtCourse, setHasBoughtCourse] = useState(false);
 
@@ -399,10 +402,9 @@ LessonPage.getInitialProps = async (context: NextPageContext) => {
     const learningHubConfig = config.learningHub || null;
 
     return {
-      subscriptionsConfig:
-        subscriptionsConfig?.enabled === true
-          ? subscriptionsConfig
-          : { enabled: false, elements: [] },
+      subscriptionsConfig: isFeatureEnabled('subscriptions', config)
+        ? subscriptionsConfig
+        : { enabled: false, elements: [] },
       lesson: lesson || null,
       error: null,
       learningHubConfig,

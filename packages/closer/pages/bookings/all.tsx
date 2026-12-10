@@ -13,7 +13,7 @@ import { useAuth } from '../../contexts/auth';
 import { useHostBookingList } from '../../hooks/useHostBookingList';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   clearedFilters,
   hasNarrowingFilters,
@@ -26,8 +26,9 @@ interface Props {
 
 const AllBookingsRequestsPage = ({ bookingConfig }: Props) => {
   const t = useTranslations();
-  const isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingConfig,
+  });
 
   const { user } = useAuth();
 

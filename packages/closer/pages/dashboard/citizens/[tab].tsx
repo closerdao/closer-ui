@@ -47,7 +47,7 @@ import {
   CitizenFunnelInput,
   fetchCitizenFunnel,
 } from '../../../utils/citizenship';
-import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import {
   formatPageTitle,
   resolvePlatformName,
@@ -103,9 +103,8 @@ const CitizensFunnelPage = () => {
 
   const platformName = resolvePlatformName(generalConfig, defaultConfig);
   const isCitizenshipEnabled =
-    (defaultConfig?.citizenship?.enabled === true ||
-      citizenshipConfig?.enabled === true) &&
-    isFeatureEnvEnabled('citizenship');
+    isFeatureEnabled('citizenship', defaultConfig) ||
+    isFeatureEnabled('citizenship', { citizenship: citizenshipConfig });
 
   const tab = resolveCitizenFunnelTab(router.query.tab);
   const [stageFilter, setStageFilter] =

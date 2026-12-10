@@ -13,6 +13,7 @@ import { GeneralConfig, VolunteerConfig } from '../../types';
 import { PageMetaOverride } from '../../types/page';
 import { resolveBlockText } from '../../utils/blockI18n';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import {
   fetchPageMetaOverride,
@@ -31,8 +32,9 @@ const VolunteerOpportunitiesPage = ({ pageMeta }: Props) => {
   ) as VolunteerConfig | null;
   const t = useTranslations();
 
-  const isVolunteerEnabled =
-    volunteerConfig && volunteerConfig?.enabled === true;
+  const isVolunteerEnabled = isFeatureEnabled('volunteering', {
+    volunteering: volunteerConfig,
+  });
 
   const defaultConfig = useConfig();
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);

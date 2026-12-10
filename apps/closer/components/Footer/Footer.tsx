@@ -5,7 +5,7 @@ import { FC } from 'react';
 import { FaTelegram } from '@react-icons/all-files/fa/FaTelegram';
 import { RiFacebookFill } from '@react-icons/all-files/ri/RiFacebookFill';
 import { SiInstagram } from '@react-icons/all-files/si/SiInstagram';
-import { useConfig } from 'closer';
+import { isFeatureEnabled, useConfig } from 'closer';
 
 const DOCS_URL = 'https://closer.gitbook.io/documentation';
 const OASA_URL = 'https://oasa.earth';
@@ -38,12 +38,9 @@ const exploreLinks: FooterLink[] = [
   { label: 'OASA', href: OASA_URL, external: true },
 ];
 
-const companyLinks: FooterLink[] = [
+const getCompanyLinks = (isRolesEnabled: boolean): FooterLink[] => [
   { label: 'Invest', href: '/invest' },
-  // Roles is behind the same flag that gates it in the nav.
-  ...(process.env.NEXT_PUBLIC_FEATURE_ROLES === 'true'
-    ? [{ label: 'Work with us', href: '/roles' }]
-    : []),
+  ...(isRolesEnabled ? [{ label: 'Work with us', href: '/roles' }] : []),
   { label: 'Documentation', href: DOCS_URL, external: true },
   { label: 'Privacy Policy', href: '/privacy-policy' },
 ];
@@ -83,7 +80,9 @@ const FooterColumn: FC<{ title: string; links: FooterLink[] }> = ({
 );
 
 export const Footer: FC = () => {
-  const { INSTAGRAM_URL, FACEBOOK_URL, TEAM_EMAIL } = useConfig() || {};
+  const config = useConfig() || {};
+  const { INSTAGRAM_URL, FACEBOOK_URL, TEAM_EMAIL } = config;
+  const companyLinks = getCompanyLinks(isFeatureEnabled('roles', config));
 
   return (
     <footer className="w-full bg-accent-light text-foreground px-4 py-16">

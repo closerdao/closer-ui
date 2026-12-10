@@ -140,7 +140,7 @@ const renderPage = () => {
   return renderWithNextIntl(
     <WalletState.Provider value={walletState}>
       <WalletDispatch.Provider value={walletDispatch}>
-        <Page bookingSettings={{}} generalConfig={null} />
+        <Page bookingSettings={{ enabled: true }} generalConfig={null} />
       </WalletDispatch.Provider>
     </WalletState.Provider>,
   );

@@ -30,7 +30,7 @@ import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { fetchStoreCharges } from '../../utils/charges';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
 import { loadMetricCount } from '../../utils/dashboardMetrics';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { getStartAndEndDate } from '../../utils/performance.utils';
 import { loadUserCount, loadUsers } from '../../utils/users';
@@ -52,6 +52,9 @@ const AffiliatePage = () => {
   const affiliateConfig = getCachedConfig(
     'affiliate',
   ) as AffiliateConfig | null;
+  const isAffiliateEnabled = isFeatureEnabled('affiliate', {
+    affiliate: affiliateConfig,
+  });
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
   const defaultConfig = useConfig() || {};
   const teamEmail = generalConfig?.teamEmail || defaultConfig.TEAM_EMAIL || '';
@@ -322,7 +325,7 @@ const AffiliatePage = () => {
   };
 
   const loadData = async () => {
-    if (!platform || !isFeatureEnvEnabled('affiliate')) {
+    if (!platform || !isAffiliateEnabled) {
       return;
     }
 
@@ -342,7 +345,7 @@ const AffiliatePage = () => {
     }
   };
 
-  if (!isFeatureEnvEnabled('affiliate')) {
+  if (!isAffiliateEnabled) {
     return <PageNotFound />;
   }
 

@@ -63,27 +63,33 @@ describe('getCreditPricePerUnit', () => {
 });
 
 describe('isCreditPurchaseEnabled', () => {
+  const prevFlag = process.env.NEXT_PUBLIC_FEATURE_CARROTS;
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_FEATURE_CARROTS = 'true';
+  });
+
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_FEATURE_CARROTS = prevFlag;
+  });
+
   it('needs the build flag on', () => {
-    expect(
-      isCreditPurchaseEnabled({
-        creditConfig: { enabled: true },
-        isFeatureEnabled: false,
-      }),
-    ).toBe(false);
+    process.env.NEXT_PUBLIC_FEATURE_CARROTS = 'false';
+    expect(isCreditPurchaseEnabled({ creditConfig: { enabled: true } })).toBe(
+      false,
+    );
   });
 
   it('accepts either the credit config or a running fundraiser', () => {
     expect(
       isCreditPurchaseEnabled({
         creditConfig: { enabled: true },
-        isFeatureEnabled: true,
       }),
     ).toBe(true);
     expect(
       isCreditPurchaseEnabled({
         creditConfig: { enabled: false },
         fundraisingConfig: { enabled: true },
-        isFeatureEnabled: true,
       }),
     ).toBe(true);
   });
@@ -93,7 +99,6 @@ describe('isCreditPurchaseEnabled', () => {
       isCreditPurchaseEnabled({
         creditConfig: { enabled: false },
         fundraisingConfig: { enabled: false },
-        isFeatureEnabled: true,
       }),
     ).toBe(false);
   });

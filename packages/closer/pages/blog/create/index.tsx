@@ -8,6 +8,7 @@ import FeatureNotEnabled from '../../../components/FeatureNotEnabled';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../../contexts/auth';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import PageNotFound from '../../not-found';
 
 interface BlogConfig {
@@ -25,7 +26,7 @@ const Create = ({ blogConfig }: Props) => {
   const isAdmin = user?.roles.includes('admin');
   const isContentCreator = user?.roles.includes('content-creator');
 
-  const isBlogEnabled = blogConfig?.enabled === true;
+  const isBlogEnabled = isFeatureEnabled('blog', { blog: blogConfig });
 
   if (!isBlogEnabled) {
     return <FeatureNotEnabled feature="blog" />;

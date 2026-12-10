@@ -1,8 +1,12 @@
 import {
+  EnvGatedFeature,
+  EnvOnlyFeature,
   FEATURE_REGISTRY,
   Feature,
+  getFeatureEnvVar,
   isFeatureEnabled,
   isFeatureEnvEnabled,
+  isFeatureUnlockedByEnv,
 } from '../featureRegistry';
 
 const ENV_GATE_BY_FEATURE: Record<Feature, string | null> = {
@@ -22,6 +26,8 @@ const ENV_GATE_BY_FEATURE: Record<Feature, string | null> = {
   web3Booking: 'NEXT_PUBLIC_FEATURE_WEB3_BOOKING',
   federation: 'NEXT_PUBLIC_FEATURE_FEDERATION',
   signupSubscribe: 'NEXT_PUBLIC_FEATURE_SIGNUP_SUBSCRIBE',
+  residency: 'NEXT_PUBLIC_FEATURE_RESIDENCY',
+  localeSwitch: 'NEXT_PUBLIC_FEATURE_LOCALE_SWITCH',
   events: null,
   community: null,
   governance: null,
@@ -49,6 +55,8 @@ const CONFIG_SLUG_BY_FEATURE: Record<Feature, string | null> = {
   web3Booking: null,
   federation: null,
   signupSubscribe: null,
+  residency: null,
+  localeSwitch: null,
   events: 'events',
   community: 'community',
   governance: 'governance',
@@ -119,10 +127,18 @@ describe('FEATURE_REGISTRY', () => {
     );
   });
 
-  const envGatedCases = (
+  it('names the env var each env gate reads', () => {
+    for (const [feature, envGate] of Object.entries(ENV_GATE_BY_FEATURE)) {
+      if (!envGate) continue;
+      expect(getFeatureEnvVar(feature as EnvGatedFeature)).toBe(envGate);
+    }
+  });
+
+  const envOnlyCases = (
     Object.entries(ENV_GATE_BY_FEATURE).filter(
-      ([, envGate]) => envGate !== null,
-    ) as [Parameters<typeof isFeatureEnvEnabled>[0], string][]
+      ([feature, envGate]) =>
+        envGate !== null && CONFIG_SLUG_BY_FEATURE[feature as Feature] === null,
+    ) as [EnvOnlyFeature, string][]
   ).flatMap(([feature, envGate]) =>
     (['true', 'false', 'yes', undefined] as const).map((value) => ({
       feature,
@@ -132,7 +148,7 @@ describe('FEATURE_REGISTRY', () => {
     })),
   );
 
-  it.each(envGatedCases)(
+  it.each(envOnlyCases)(
     'isFeatureEnvEnabled($feature) with env $value -> $expected',
     ({ feature, envGate, value, expected }) => {
       if (value === undefined) delete process.env[envGate];
@@ -141,4 +157,20 @@ describe('FEATURE_REGISTRY', () => {
       expect(isFeatureEnvEnabled(feature)).toBe(expected);
     },
   );
+
+  it('refuses a two-switch feature at the type level', () => {
+    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
+    // @ts-expect-error booking has a config switch too; use isFeatureEnabled.
+    isFeatureEnvEnabled('booking');
+    // @ts-expect-error events has no env switch at all.
+    expect(() => isFeatureEnvEnabled('events')).toThrow();
+  });
+
+  it('isFeatureUnlockedByEnv reads only the env half', () => {
+    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
+    expect(isFeatureUnlockedByEnv('booking')).toBe(true);
+    process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'false';
+    expect(isFeatureUnlockedByEnv('booking')).toBe(false);
+    expect(isFeatureUnlockedByEnv('events')).toBe(true);
+  });
 });

@@ -44,11 +44,7 @@ import { getValidationSchema } from '../../constants/validation.constants';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { Config, SubscriptionPlan } from '../../types';
-import {
-  AccountingEntitiesConfig,
-  BookingConfig,
-  PaymentConfig,
-} from '../../types/api';
+import { AccountingEntitiesConfig, PaymentConfig } from '../../types/api';
 import { parseMessageFromError } from '../../utils/common';
 import {
   getArrayConfigsSchema,
@@ -59,7 +55,7 @@ import {
   makeConfigLabel,
   prepareConfigs,
 } from '../../utils/config.utils';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { triggerDeploy } from '../../utils/hubEndpoints';
 import { capitalizeFirstLetter } from '../../utils/learn.helpers';
 import { listConnectedAccounts } from '../../utils/stripeAccounts';
@@ -115,16 +111,6 @@ const ConfigPage = () => {
   // Locales are fixed at build time by next.config.js; the localization
   // config can only narrow that list, never add to it.
   const availableLocales: readonly string[] = router.locales ?? [];
-
-  const [bookingConfig, setBookingConfig] = useState<BookingConfig | null>(
-    null,
-  );
-
-  const isBookingAllowedByEnv = isFeatureEnvEnabled('booking');
-  const isBookingEnabled =
-    Boolean(bookingConfig?.enabled) && isBookingAllowedByEnv;
-
-  const isCoursesEnabled = isFeatureEnvEnabled('learningHub');
 
   const effectiveAllowedConfigs = getEffectiveAllowedConfigs();
 
@@ -182,6 +168,12 @@ const ConfigPage = () => {
   }>({});
 
   const arrayConfigsSchema = getArrayConfigsSchema(updatedConfigs);
+
+  const liveConfig = Object.fromEntries(
+    updatedConfigs.map((config) => [config.slug, config.value]),
+  );
+  const isBookingEnabled = isFeatureEnabled('booking', liveConfig);
+  const isCoursesEnabled = isFeatureEnabled('learningHub', liveConfig);
 
   const configFormSchema = getValidationSchema(arrayConfigsSchema);
 
@@ -414,7 +406,7 @@ const ConfigPage = () => {
         });
       }
 
-      const saved = await platform.config.getOne(configCategoryToSave, {
+      await platform.config.getOne(configCategoryToSave, {
         force: true,
       });
 
@@ -429,11 +421,6 @@ const ConfigPage = () => {
             : config,
         ),
       );
-
-      if (configCategoryToSave === 'booking') {
-        // The store has not re-rendered yet, so findOne would return the pre-save doc.
-        setBookingConfig(saved?.results?.get?.('value')?.toJS?.() ?? null);
-      }
 
       setHasConfigUpdated(false);
       setHasConfigUpdated(true);

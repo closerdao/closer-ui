@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/auth';
 import type { SubscriptionsConfig } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { formatIsoFiatAmount } from '../../utils/currencyFormat';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   getPaidSubscriptionPlans,
   normalizeSubscriptionBillingPeriod,
@@ -44,7 +45,12 @@ const CreditsSubscriptionOffers = ({ className }: Props) => {
     [subscriptionsConfig],
   );
 
-  if (!subscriptionsConfig?.enabled || plans.length === 0) {
+  if (
+    !isFeatureEnabled('subscriptions', {
+      subscriptions: subscriptionsConfig,
+    }) ||
+    plans.length === 0
+  ) {
     return null;
   }
 

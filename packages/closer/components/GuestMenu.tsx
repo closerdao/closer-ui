@@ -233,7 +233,7 @@ const GuestMenu = () => {
           {
             label: t('navigation_subscriptions'),
             url: '/subscriptions',
-            enabled: isFeatureEnabled('web3Wallet', configCached),
+            enabled: isFeatureEnabled('subscriptions', configCached),
             rbacPage: 'Subscriptions',
           },
         ],

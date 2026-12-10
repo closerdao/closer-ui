@@ -30,7 +30,7 @@ import {
   // Tier,
   SubscriptionsConfig,
 } from '../../types/subscriptions';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import {
   calculateSubscriptionPrice,
   getVatInfo,
@@ -68,8 +68,9 @@ const SubscriptionsSummaryPage: NextPage<Props> = ({
   const vatRateFromConfig = Number(paymentConfig?.vatRate);
   const vatRate = vatRateFromConfig || defaultVatRate;
 
-  const areSubscriptionsEnabled =
-    subscriptionsConfig?.enabled && isFeatureEnvEnabled('subscriptions');
+  const areSubscriptionsEnabled = isFeatureEnabled('subscriptions', {
+    subscriptions: subscriptionsConfig,
+  });
 
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
