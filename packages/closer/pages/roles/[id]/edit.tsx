@@ -8,9 +8,12 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../../contexts/auth';
 import { Role } from '../../../types/api';
+import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchRole } from '../../../utils/community';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import Page401 from '../../401';
+import PageNotFound from '../../not-found';
 
 interface Props {
   role: Role | null;
@@ -22,6 +25,8 @@ const EditRole = ({ role, error }: Props) => {
   const { user } = useAuth();
   const hasSpaceHostRole = user?.roles?.includes('space-host');
 
+  if (!isFeatureEnabled('roles', { roles: getCachedConfig('roles') }))
+    return <PageNotFound />;
   if (!hasSpaceHostRole) return <Page401 />;
 
   if (error) {

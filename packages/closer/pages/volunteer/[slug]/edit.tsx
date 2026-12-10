@@ -7,9 +7,12 @@ import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { Page401 } from '../../..';
+import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { VolunteerOpportunity } from '../../../types';
 import { fetchVolunteer } from '../../../utils/community';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
+import PageNotFound from '../../not-found';
 
 interface Props {
   volunteer: VolunteerOpportunity;
@@ -20,6 +23,7 @@ const EditVolunteerOportunity = ({ volunteer }: Props) => {
   const { user } = useAuth();
   const hasStewardRole = user?.roles?.includes('steward');
 
+  if (!isFeatureEnabled('volunteering', config)) return <PageNotFound />;
   if (!hasStewardRole) return <Page401 />;
   return (
     <>
@@ -38,6 +42,8 @@ const EditVolunteerOportunity = ({ volunteer }: Props) => {
 };
 
 EditVolunteerOportunity.getInitialProps = async (context: NextPageContext) => {
+  if (context.res && !isFeatureEnabled('volunteering', config))
+    context.res.statusCode = 404;
   try {
     const id = context.query.slug;
     const volunteer = await fetchVolunteer(String(id));
