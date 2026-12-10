@@ -1,0 +1,14 @@
+/* Tailwind plus the shared base, minus the Google Fonts @import and the widget styles. */
+@import '../../../packages/closer/public/css/base.css';
+@import '../../../packages/closer/public/css/card.css';
+@import '../../../packages/closer/public/css/custom.css';
+@tailwind utilities;
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading), serif;
+}

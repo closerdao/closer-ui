@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl';
 
 import { resolveBlockText } from '../../utils/blockI18n';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
-import { Heading, LinkButton } from '../ui';
+import Heading from '../ui/Heading';
+import LinkButton from '../ui/LinkButton';
 
 const CustomCTA: React.FC<{
   settings: {
