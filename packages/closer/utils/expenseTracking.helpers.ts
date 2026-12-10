@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 
 import {
+  ExpenseReceiptData,
   ExpenseTrackingChargeRow,
   ExpenseTrackingCombinedEntry,
   ExpenseTrackingToconlineLink,
@@ -351,5 +352,53 @@ export const parseExpenseTrackingCombinedEntriesPayload = (
   return {
     entries: sortCombinedExpenseEntriesByDateDesc(entries),
     total,
+  };
+};
+
+// The receipt parser's output is unchecked JSON, so an all-digit value can arrive as a number.
+const trimmedOrUndefined = (value?: string | number): string | undefined =>
+  (value == null ? '' : String(value).trim()) || undefined;
+
+export const buildToconlineExpenseData = (
+  receipt: ExpenseReceiptData,
+  currency: string,
+) => {
+  const supplierTaxNumber = trimmedOrUndefined(
+    receipt.supplier_tax_registration_number,
+  );
+  const externalReference = trimmedOrUndefined(receipt.external_reference);
+  return {
+    document_type: EXPENSE_TRACKING_TOCONLINE_DOCUMENT_TYPE,
+    ...(receipt.tax_exemption_reason_id && {
+      tax_exemption_reason_id: receipt.tax_exemption_reason_id,
+    }),
+    ...(currency && { currency_iso_code: currency }),
+    supplier_business_name: receipt.supplier_business_name,
+    ...(receipt.supplier_address_detail && {
+      supplier_address_detail: receipt.supplier_address_detail,
+    }),
+    ...(receipt.supplier_country && {
+      supplier_country: receipt.supplier_country,
+    }),
+    ...(supplierTaxNumber && {
+      supplier_tax_registration_number: supplierTaxNumber,
+    }),
+    ...(externalReference && { external_reference: externalReference }),
+    document_date: receipt.document_date,
+    lines: receipt.vat_summary.map((summary) => ({
+      description: summary?.description || '',
+      quantity: 1,
+      unit_price: Number(summary?.total_with_vat),
+      tax_percentage: Number(summary?.vat_percentage),
+      tax_code:
+        summary?.tax_code ||
+        (summary?.vat_percentage === 0
+          ? 'ISE'
+          : summary?.vat_percentage === 6
+            ? 'RED'
+            : summary?.vat_percentage === 13
+              ? 'INT'
+              : 'NOR'),
+    })),
   };
 };

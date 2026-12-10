@@ -1,5 +1,6 @@
 import { ExpenseTrackingCombinedEntry } from '../../types/expense';
 import {
+  buildToconlineExpenseData,
   filterCombinedEntriesToExpenseFcToconlineDocuments,
   filterCombinedEntriesToIncomeFrToconlineDocuments,
   getExpenseDocumentDate,
@@ -99,5 +100,67 @@ describe('expense vs revenue charge dates', () => {
         receiptOct10,
       ]).map((e) => (e.kind === 'charge' ? e.charge._id : '')),
     ).toEqual(['b', 'a']);
+  });
+});
+
+describe('buildToconlineExpenseData', () => {
+  const receipt = {
+    supplier_business_name: 'Mercearia Central',
+    document_date: '2026-11-02',
+    items: [{ description: 'Ovos', item_total: 3, vat_percentage: 6 }],
+    vat_summary: [
+      {
+        vat_percentage: 6,
+        description: 'Ovos',
+        total_with_vat: 3,
+        tax_code: 'RED',
+      },
+    ],
+    receipt_total: 3,
+  };
+
+  it('sends the supplier NIF and invoice number trimmed when filled', () => {
+    const payload = buildToconlineExpenseData(
+      {
+        ...receipt,
+        supplier_tax_registration_number: ' 123456789 ',
+        external_reference: ' FS 1A/12345 ',
+      },
+      'EUR',
+    );
+    expect(payload).toMatchObject({
+      document_type: 'FC',
+      currency_iso_code: 'EUR',
+      supplier_tax_registration_number: '123456789',
+      external_reference: 'FS 1A/12345',
+    });
+  });
+
+  it('sends a supplier NIF the parser returned as a number', () => {
+    const payload = buildToconlineExpenseData(
+      {
+        ...receipt,
+        supplier_tax_registration_number: 123456789 as unknown as string,
+      },
+      'EUR',
+    );
+    expect(payload.supplier_tax_registration_number).toBe('123456789');
+  });
+
+  it('omits the supplier NIF and invoice number when blank or missing', () => {
+    const blank = buildToconlineExpenseData(
+      {
+        ...receipt,
+        supplier_tax_registration_number: '   ',
+        external_reference: '',
+      },
+      'EUR',
+    );
+    const missing = buildToconlineExpenseData(receipt, 'EUR');
+    for (const payload of [blank, missing]) {
+      expect(payload).not.toHaveProperty('supplier_tax_registration_number');
+      expect(payload).not.toHaveProperty('external_reference');
+      expect(payload.supplier_business_name).toBe('Mercearia Central');
+    }
   });
 });

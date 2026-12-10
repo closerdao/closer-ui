@@ -32,6 +32,33 @@ export interface ExpenseTrackingChargeRow {
   };
 }
 
+export interface ExpenseReceiptData {
+  supplier_business_name: string;
+  supplier_address_detail?: string;
+  supplier_country?: string;
+  supplier_tax_registration_number?: string;
+  external_reference?: string;
+  document_date: string;
+  tax_exemption_reason_id?: string;
+  description?: string;
+  category?: string;
+  comment?: string;
+  currency_iso_code?: string;
+  items: {
+    description: string;
+    item_total: number;
+    vat_rate_id?: number;
+    vat_percentage: number;
+  }[];
+  vat_summary: {
+    vat_percentage: number;
+    description: string;
+    total_with_vat: number;
+    tax_code: string;
+  }[];
+  receipt_total: number;
+}
+
 export interface ToconlineDocumentLine {
   item_type?: string;
   item_id?: number;

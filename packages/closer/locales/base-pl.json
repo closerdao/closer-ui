@@ -1538,6 +1538,8 @@
   "expense_tracking_charge_id": "ID obciążenia",
   "expense_tracking_currency": "Waluta",
   "expense_tracking_select_entity": "Wybierz jednostkę",
+  "expense_tracking_supplier_tax_number": "Supplier NIF (tax number):",
+  "expense_tracking_supplier_invoice_number": "Supplier invoice number:",
   "expense_tracking_warning_toconline": "UWAGA: w Toconline zostanie utworzony dokument na podstawie powyższych danych. Ta operacja jest nieodwracalna. Przed kontynuacją dokładnie sprawdź dane z paragonu.",
   "expense_tracking_processing": "Przetwarzanie…",
   "expense_tracking_upload_to_toconline": "Prześlij do Toconline",
