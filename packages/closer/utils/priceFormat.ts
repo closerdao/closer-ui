@@ -15,7 +15,7 @@ type PriceObject = {
   cur?: string | null;
   get?: (key: string) => unknown;
 };
-export type PriceInput = number | string | PriceObject | null | undefined;
+type PriceInput = number | string | PriceObject | null | undefined;
 
 export const priceFormat = (
   price?: PriceInput,
