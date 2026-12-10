@@ -268,14 +268,36 @@ describe('loadOwnBookings', () => {
 });
 
 describe('fetchOnSiteUserIds', () => {
-  it('reads onSiteNow', async () => {
-    booking.onSiteNow.query.mockResolvedValue(['u1', 'u2']);
+  it('reads the paid stays spanning now', async () => {
+    booking.inRange.query.mockResolvedValue([]);
 
-    await expect(fetchOnSiteUserIds()).resolves.toEqual(['u1', 'u2']);
+    await fetchOnSiteUserIds();
+
+    const input = booking.inRange.query.mock.calls[0][0];
+    expect(input).toMatchObject({
+      statuses: ['paid', 'checked-in'],
+      limit: 500,
+      sortBy: '-created',
+    });
+    expect(input.startBefore).toBe(input.endAfter);
   });
 
-  it('answers none when onSiteNow fails', async () => {
-    booking.onSiteNow.query.mockRejectedValue(
+  it('names who stays: booker and co-guests, or a friends booking guests', async () => {
+    booking.inRange.query.mockResolvedValue([
+      { createdBy: 'u1', paidBy: 'u9', guests: ['u1', 'u2'] },
+      {
+        createdBy: 'u3',
+        paidBy: 'u3',
+        guests: ['u4', 'u2'],
+        isFriendsBooking: true,
+      },
+    ]);
+
+    await expect(fetchOnSiteUserIds()).resolves.toEqual(['u1', 'u2', 'u4']);
+  });
+
+  it('answers none when the read fails', async () => {
+    booking.inRange.query.mockRejectedValue(
       trpcError('UNAUTHORIZED', 401, 'Unauthorized'),
     );
 

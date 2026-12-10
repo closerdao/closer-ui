@@ -40,7 +40,16 @@ jest.mock(
       return (
         <div data-testid="card">
           {props.booking.get('_id')}:
-          {props.isLoadingUsers ? 'loading' : (props.userInfo?.name ?? 'none')}
+          {props.isLoadingUsers
+            ? 'loading'
+            : [
+                props.userInfo?.name ?? 'none',
+                ...props.guestInfo.map(
+                  (guest: any) =>
+                    `+${guest.name}${guest.diet ? `(${guest.diet})` : ''}`,
+                ),
+                ...(props.payerInfo ? [`paid:${props.payerInfo.name}`] : []),
+              ].join(' ')}
         </div>
       );
     },
@@ -191,16 +200,45 @@ describe('Bookings list', () => {
     ]);
 
     store.users[keyOf(['u1', 'u2', 'u3'])] = fromJS([
+      { _id: 'u1', screenname: 'Ada' },
       { _id: 'u2', screenname: 'Payer' },
       { _id: 'u3', screenname: 'Cy' },
     ]);
     show(queryA);
 
     expect(screen.getAllByTestId('card').map((c) => c.textContent)).toEqual([
-      'b1:Payer',
+      'b1:Ada +Cy paid:Payer',
       'b2:Cy',
     ]);
     expect(loadUsersByIds).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists a friends booking guests with their own diet, payer apart', () => {
+    loadBookings(queryA, [
+      {
+        _id: 'b1',
+        createdBy: 'u1',
+        guests: ['u3'],
+        isFriendsBooking: true,
+      },
+      {
+        _id: 'b2',
+        createdBy: 'u1',
+        paidBy: 'u3',
+        guests: ['u3'],
+        isFriendsBooking: true,
+      },
+    ]);
+    store.users[keyOf(['u1', 'u3'])] = fromJS([
+      { _id: 'u1', screenname: 'Ada', preferences: { diet: 'meat' } },
+      { _id: 'u3', screenname: 'Cy', preferences: { diet: 'vegan' } },
+    ]);
+    renderList(queryA);
+
+    expect(screen.getAllByTestId('card').map((c) => c.textContent)).toEqual([
+      'b1:Ada +Cy(vegan)',
+      'b2:Ada +Cy(vegan) paid:Cy',
+    ]);
   });
 
   it('shows the total from the list query', () => {

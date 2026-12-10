@@ -2,6 +2,7 @@ export type BookingCoGuestAccessFields = {
   createdBy?: string | null;
   paidBy?: string | null;
   guests?: unknown;
+  isFriendsBooking?: boolean | null;
 };
 
 const toIdList = (value: unknown): string[] => {
@@ -42,12 +43,44 @@ export const getBookingCoGuestIds = (
 ): string[] =>
   normalizeBookingGuests(getBookingGuestIds(booking.guests), booking.createdBy);
 
+// The people staying: a friends booking's guests, else its booker and co-guests.
+export const getBookingStayingIds = (
+  booking: BookingCoGuestAccessFields,
+): string[] => {
+  const coGuests = getBookingCoGuestIds(booking);
+  if (booking.isFriendsBooking || !booking.createdBy) return coGuests;
+  return [booking.createdBy, ...coGuests];
+};
+
+// Whoever paid, unless that is the booker already shown as the guest.
+export const getBookingPayerToShow = (
+  booking: BookingCoGuestAccessFields,
+): string | null => {
+  const { paidBy } = booking;
+  if (!paidBy) return null;
+  return booking.isFriendsBooking || paidBy !== booking.createdBy
+    ? paidBy
+    : null;
+};
+
+// Edit and cancel: the booker; hosts are checked by the caller.
 export const isBookingOwner = (
+  booking: BookingCoGuestAccessFields,
+  userId?: string | null,
+): boolean => Boolean(userId) && booking.createdBy === userId;
+
+export const canPayBooking = (
   booking: BookingCoGuestAccessFields,
   userId?: string | null,
 ): boolean => {
   if (!userId) return false;
-  return booking.createdBy === userId || booking.paidBy === userId;
+  if (isBookingOwner(booking, userId) || booking.paidBy === userId) {
+    return true;
+  }
+  return (
+    Boolean(booking.isFriendsBooking) &&
+    getBookingGuestIds(booking.guests).includes(userId)
+  );
 };
 
 export const isBookingCoGuest = (
@@ -64,7 +97,7 @@ export const canViewBookingAsGuest = (
   booking: BookingCoGuestAccessFields,
   userId?: string | null,
 ): boolean =>
-  isBookingOwner(booking, userId) || isBookingCoGuest(booking, userId);
+  canPayBooking(booking, userId) || isBookingCoGuest(booking, userId);
 
 export const canEditBookingCoGuests = (
   booking: BookingCoGuestAccessFields,

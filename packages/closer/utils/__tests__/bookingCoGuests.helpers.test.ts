@@ -3,8 +3,11 @@ import {
   bookingUserIds,
   buildCreateStayGuestsPayload,
   canEditBookingCoGuests,
+  canPayBooking,
   canViewBookingAsGuest,
   getBookingCoGuestIds,
+  getBookingPayerToShow,
+  getBookingStayingIds,
   getMaxBookingCoGuests,
   isBookingCoGuest,
   isBookingOwner,
@@ -67,20 +70,92 @@ describe('getBookingCoGuestIds', () => {
   });
 });
 
+const friendsBooking = {
+  createdBy: 'owner-1',
+  paidBy: 'friend-1',
+  guests: ['friend-1', 'friend-2'],
+  isFriendsBooking: true,
+};
+
+describe('getBookingStayingIds', () => {
+  it('lists the booker, then co-guests, on a booking for themselves', () => {
+    expect(getBookingStayingIds(booking)).toEqual([
+      'owner-1',
+      'guest-1',
+      'guest-2',
+    ]);
+  });
+
+  it('lists only the guests on a friends booking', () => {
+    expect(getBookingStayingIds(friendsBooking)).toEqual([
+      'friend-1',
+      'friend-2',
+    ]);
+    expect(
+      getBookingStayingIds({
+        createdBy: 'owner-1',
+        guests: ['owner-1'],
+        isFriendsBooking: true,
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe('getBookingPayerToShow', () => {
+  it('is blank when nobody is recorded as payer', () => {
+    expect(
+      getBookingPayerToShow({ ...friendsBooking, paidBy: null }),
+    ).toBeNull();
+  });
+
+  it('skips a booker who paid for their own stay', () => {
+    expect(
+      getBookingPayerToShow({ createdBy: 'owner-1', paidBy: 'owner-1' }),
+    ).toBeNull();
+    expect(getBookingPayerToShow(booking)).toBe('payer-1');
+  });
+
+  it('names the payer on a friends booking, booker or friend', () => {
+    expect(getBookingPayerToShow(friendsBooking)).toBe('friend-1');
+    expect(
+      getBookingPayerToShow({ ...friendsBooking, paidBy: 'owner-1' }),
+    ).toBe('owner-1');
+  });
+});
+
 describe('isBookingOwner', () => {
-  it('matches createdBy or paidBy', () => {
+  it('matches the booker only, not the payer', () => {
     expect(isBookingOwner(booking, 'owner-1')).toBe(true);
-    expect(isBookingOwner(booking, 'payer-1')).toBe(true);
+    expect(isBookingOwner(booking, 'payer-1')).toBe(false);
     expect(isBookingOwner(booking, 'guest-1')).toBe(false);
+    expect(isBookingOwner({ createdBy: null }, null)).toBe(false);
+  });
+});
+
+describe('canPayBooking', () => {
+  it('lets the booker and the payer pay', () => {
+    expect(canPayBooking(booking, 'owner-1')).toBe(true);
+    expect(canPayBooking(booking, 'payer-1')).toBe(true);
+  });
+
+  it('lets a friends booking guest pay, but not a co-guest', () => {
+    expect(canPayBooking(friendsBooking, 'friend-2')).toBe(true);
+    expect(canPayBooking(booking, 'guest-1')).toBe(false);
+    expect(canPayBooking(friendsBooking, 'stranger')).toBe(false);
+    expect(canPayBooking(friendsBooking, undefined)).toBe(false);
   });
 });
 
 describe('isBookingCoGuest', () => {
-  it('is true only for listed guests who are not owner or payer', () => {
+  it('is true only for listed guests who are not the booker', () => {
     expect(isBookingCoGuest(booking, 'guest-1')).toBe(true);
     expect(isBookingCoGuest(booking, 'owner-1')).toBe(false);
     expect(isBookingCoGuest(booking, 'payer-1')).toBe(false);
     expect(isBookingCoGuest(booking, 'stranger')).toBe(false);
+  });
+
+  it('treats a friend who paid as a guest, not the booker', () => {
+    expect(isBookingCoGuest(friendsBooking, 'friend-1')).toBe(true);
   });
 });
 
@@ -94,8 +169,9 @@ describe('canViewBookingAsGuest', () => {
 });
 
 describe('canEditBookingCoGuests', () => {
-  it('allows the owner, payer or a space host', () => {
+  it('allows the booker or a space host, not the payer', () => {
     expect(canEditBookingCoGuests(booking, 'owner-1')).toBe(true);
+    expect(canEditBookingCoGuests(booking, 'payer-1')).toBe(false);
     expect(canEditBookingCoGuests(booking, 'guest-1')).toBe(false);
     expect(canEditBookingCoGuests(booking, 'guest-1', true)).toBe(true);
   });
