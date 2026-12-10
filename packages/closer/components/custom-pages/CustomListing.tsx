@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { resolveFeatureVisualType } from '../../constants/featureBlockIcons';
 import { resolveBlockHtml, resolveBlockText } from '../../utils/blockI18n';
-import { priceFormat } from '../../utils/helpers';
+import { priceFormat } from '../../utils/priceFormat';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
 import UserAvatarPlaceholder from '../UserAvatarPlaceholder';
 import Button from '../ui/Button';

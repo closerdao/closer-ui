@@ -5,66 +5,99 @@ import React from 'react';
 import { isDynamicBlockType } from '../../constants/dynamicBlockTypes';
 import { useEmailGate } from '../../hooks/useEmailGate';
 import type { SectionBackground } from '../../types/page';
-import CustomBarChart from './CustomBarChart';
-import CustomCTA from './CustomCTA';
-import CustomCitizenProgressBar from './CustomCitizenProgressBar';
-import CustomCitizenshipStatus from './CustomCitizenshipStatus';
-import CustomCohousingApplication from './CustomCohousingApplication';
-import CustomCollapsibleFaq from './CustomCollapsibleFaq';
-import CustomDailyContribution from './CustomDailyContribution';
-import CustomDataTable from './CustomDataTable';
-import CustomDataroom from './CustomDataroom';
-import CustomDocuments from './CustomDocuments';
-import CustomEmailGate from './CustomEmailGate';
-import CustomEventsCalendar from './CustomEventsCalendar';
-import CustomFaqs from './CustomFaqs';
-import CustomFinancedTokensStart from './CustomFinancedTokensStart';
-import CustomFloatingBuyTokens from './CustomFloatingBuyTokens';
-import CustomFlowDiagram from './CustomFlowDiagram';
-import CustomFundraiserDonate from './CustomFundraiserDonate';
-import CustomFundraiserMilestones from './CustomFundraiserMilestones';
-import CustomFundraiserPromo from './CustomFundraiserPromo';
-import CustomFundraiserRewards from './CustomFundraiserRewards';
 import CustomHero from './CustomHero';
-import CustomListing from './CustomListing';
-import CustomListingsPreviews from './CustomListingsPreviews';
-import CustomMedia from './CustomMedia';
-import CustomPastEvents from './CustomPastEvents';
-import CustomPressContact from './CustomPressContact';
-import CustomPressHighlights from './CustomPressHighlights';
-import CustomPressPodcasts from './CustomPressPodcasts';
-import CustomPressPublications from './CustomPressPublications';
-import CustomPressStats from './CustomPressStats';
-import CustomPriceHistory from './CustomPriceHistory';
-import CustomProjectList from './CustomProjectList';
-import CustomPromoCard from './CustomPromoCard';
-import CustomReviews from './CustomReviews';
-import CustomRichText from './CustomRichText';
-import CustomStats from './CustomStats';
-import CustomStaySearch from './CustomStaySearch';
-import CustomSubscriptionPlans from './CustomSubscriptionPlans';
-import CustomSupplyGraph from './CustomSupplyGraph';
-import CustomTeamDepartments from './CustomTeamDepartments';
-import CustomTeamDirectory from './CustomTeamDirectory';
-import CustomTeamGovernance from './CustomTeamGovernance';
-import CustomTeamJoinCta from './CustomTeamJoinCta';
-import CustomTeamMembers from './CustomTeamMembers';
-import CustomTeamPartners from './CustomTeamPartners';
-import CustomTeamStructure from './CustomTeamStructure';
-import CustomTestimonials from './CustomTestimonials';
-import CustomTextBlock from './CustomTextBlock';
-import CustomTextCard from './CustomTextCard';
-import CustomTimeline from './CustomTimeline';
-import CustomTokenContractsPromo from './CustomTokenContractsPromo';
-import CustomTokenFinancePromo from './CustomTokenFinancePromo';
-import CustomTokenOnboardingPromo from './CustomTokenOnboardingPromo';
-import { CustomTokenBuyPromo } from './CustomTokenPagePromo';
-import CustomTokenStats from './CustomTokenStats';
-import CustomUpcomingEvents from './CustomUpcomingEvents';
-import CustomVideoEmbed from './CustomVideoEmbed';
-import CustomVolunteerCta from './CustomVolunteerCta';
-import CustomWebinar from './CustomWebinar';
 import { getSectionBackgroundClass } from './sectionBackground';
+
+const CustomBarChart = dynamic(() => import('./CustomBarChart'));
+const CustomCTA = dynamic(() => import('./CustomCTA'));
+const CustomCitizenProgressBar = dynamic(
+  () => import('./CustomCitizenProgressBar'),
+);
+const CustomCitizenshipStatus = dynamic(
+  () => import('./CustomCitizenshipStatus'),
+);
+const CustomCohousingApplication = dynamic(
+  () => import('./CustomCohousingApplication'),
+);
+const CustomCollapsibleFaq = dynamic(() => import('./CustomCollapsibleFaq'));
+const CustomDailyContribution = dynamic(
+  () => import('./CustomDailyContribution'),
+);
+const CustomDataTable = dynamic(() => import('./CustomDataTable'));
+const CustomDataroom = dynamic(() => import('./CustomDataroom'));
+const CustomDocuments = dynamic(() => import('./CustomDocuments'));
+const CustomEmailGate = dynamic(() => import('./CustomEmailGate'));
+const CustomEventsCalendar = dynamic(() => import('./CustomEventsCalendar'));
+const CustomFaqs = dynamic(() => import('./CustomFaqs'));
+const CustomFinancedTokensStart = dynamic(
+  () => import('./CustomFinancedTokensStart'),
+);
+const CustomFloatingBuyTokens = dynamic(
+  () => import('./CustomFloatingBuyTokens'),
+);
+const CustomFlowDiagram = dynamic(() => import('./CustomFlowDiagram'));
+const CustomFundraiserDonate = dynamic(
+  () => import('./CustomFundraiserDonate'),
+);
+const CustomFundraiserMilestones = dynamic(
+  () => import('./CustomFundraiserMilestones'),
+);
+const CustomFundraiserPromo = dynamic(() => import('./CustomFundraiserPromo'));
+const CustomFundraiserRewards = dynamic(
+  () => import('./CustomFundraiserRewards'),
+);
+const CustomListing = dynamic(() => import('./CustomListing'));
+const CustomListingsPreviews = dynamic(
+  () => import('./CustomListingsPreviews'),
+);
+const CustomMedia = dynamic(() => import('./CustomMedia'));
+const CustomPastEvents = dynamic(() => import('./CustomPastEvents'));
+const CustomPressContact = dynamic(() => import('./CustomPressContact'));
+const CustomPressHighlights = dynamic(() => import('./CustomPressHighlights'));
+const CustomPressPodcasts = dynamic(() => import('./CustomPressPodcasts'));
+const CustomPressPublications = dynamic(
+  () => import('./CustomPressPublications'),
+);
+const CustomPressStats = dynamic(() => import('./CustomPressStats'));
+const CustomPriceHistory = dynamic(() => import('./CustomPriceHistory'));
+const CustomProjectList = dynamic(() => import('./CustomProjectList'));
+const CustomPromoCard = dynamic(() => import('./CustomPromoCard'));
+const CustomReviews = dynamic(() => import('./CustomReviews'));
+const CustomRichText = dynamic(() => import('./CustomRichText'));
+const CustomStats = dynamic(() => import('./CustomStats'));
+const CustomStaySearch = dynamic(() => import('./CustomStaySearch'));
+const CustomSubscriptionPlans = dynamic(
+  () => import('./CustomSubscriptionPlans'),
+);
+const CustomSupplyGraph = dynamic(() => import('./CustomSupplyGraph'));
+const CustomTeamDepartments = dynamic(() => import('./CustomTeamDepartments'));
+const CustomTeamDirectory = dynamic(() => import('./CustomTeamDirectory'));
+const CustomTeamGovernance = dynamic(() => import('./CustomTeamGovernance'));
+const CustomTeamJoinCta = dynamic(() => import('./CustomTeamJoinCta'));
+const CustomTeamMembers = dynamic(() => import('./CustomTeamMembers'));
+const CustomTeamPartners = dynamic(() => import('./CustomTeamPartners'));
+const CustomTeamStructure = dynamic(() => import('./CustomTeamStructure'));
+const CustomTestimonials = dynamic(() => import('./CustomTestimonials'));
+const CustomTextBlock = dynamic(() => import('./CustomTextBlock'));
+const CustomTextCard = dynamic(() => import('./CustomTextCard'));
+const CustomTimeline = dynamic(() => import('./CustomTimeline'));
+const CustomTokenContractsPromo = dynamic(
+  () => import('./CustomTokenContractsPromo'),
+);
+const CustomTokenFinancePromo = dynamic(
+  () => import('./CustomTokenFinancePromo'),
+);
+const CustomTokenOnboardingPromo = dynamic(
+  () => import('./CustomTokenOnboardingPromo'),
+);
+const CustomTokenBuyPromo = dynamic(() =>
+  import('./CustomTokenPagePromo').then((m) => m.CustomTokenBuyPromo),
+);
+const CustomTokenStats = dynamic(() => import('./CustomTokenStats'));
+const CustomUpcomingEvents = dynamic(() => import('./CustomUpcomingEvents'));
+const CustomVideoEmbed = dynamic(() => import('./CustomVideoEmbed'));
+const CustomVolunteerCta = dynamic(() => import('./CustomVolunteerCta'));
+const CustomWebinar = dynamic(() => import('./CustomWebinar'));
 
 const CustomPhotoGallery = dynamic(() => import('./CustomPhotoGallery'), {
   ssr: false,
@@ -145,7 +178,8 @@ const CustomSectionComponent: React.FC<{
   type: string;
   data: any;
   embedded?: boolean;
-}> = ({ type, data, embedded }) => {
+  isFirstSection?: boolean;
+}> = ({ type, data, embedded, isFirstSection }) => {
   const { isReady, isUnlocked } = useEmailGate();
   const Component = componentRegistry[type];
   if (!Component) return null;
@@ -172,6 +206,7 @@ const CustomSectionComponent: React.FC<{
       content={content}
       embedded={embedded}
       background={background}
+      isFirstSection={isFirstSection}
     />
   );
   if (bgClass && !usesInternalBackground) {

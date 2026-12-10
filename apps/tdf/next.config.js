@@ -27,6 +27,8 @@ const nextConfig = {
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV,
   },
   skipTrailingSlashRedirect: true,
+  // Lets Server Components under app/ call next-intl's useTranslations; the Pages Router ignores it.
+  turbopack: { resolveAlias: { 'next-intl/config': './app/i18n.ts' } },
   async rewrites() {
     return posthogRewrites();
   },

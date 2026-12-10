@@ -71,10 +71,10 @@ describe('email gate blocks', () => {
     renderWithNextIntl(
       <CustomSectionComponent type="dataTable" data={gatedTable} embedded />,
     );
-    expect(screen.getByText('Secret numbers')).toBeInTheDocument();
+    expect(await screen.findByText('Secret numbers')).toBeInTheDocument();
   });
 
-  it('renders ungated blocks normally', () => {
+  it('renders ungated blocks normally', async () => {
     renderWithNextIntl(
       <CustomSectionComponent
         type="documents"
@@ -93,7 +93,7 @@ describe('email gate blocks', () => {
         }}
       />,
     );
-    expect(screen.getByText('Annual report')).toBeInTheDocument();
+    expect(await screen.findByText('Annual report')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/x.pdf');
   });
 });

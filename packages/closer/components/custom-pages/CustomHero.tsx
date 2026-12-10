@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 
@@ -8,7 +10,8 @@ import { resolveBlockText } from '../../utils/blockI18n';
 import { isValidNextImageSrc } from '../../utils/nextImageSrc';
 import { renderLinkedText } from '../../utils/simpleFormattedText';
 import YoutubeEmbed from '../YoutubeEmbed';
-import { Heading, LinkButton } from '../ui';
+import Heading from '../ui/Heading';
+import LinkButton from '../ui/LinkButton';
 import SafeCustomPageImage from './SafeCustomPageImage';
 import {
   getSectionBackgroundClass,
@@ -46,7 +49,8 @@ const CustomHero: React.FC<{
   };
   embedded?: boolean;
   background?: SectionBackground;
-}> = ({ content, settings, embedded, background }) => {
+  isFirstSection?: boolean;
+}> = ({ content, settings, embedded, background, isFirstSection }) => {
   const t = useTranslations();
   const getAlignment = (value: string): { outer: string; inner: string } => {
     switch (value) {
@@ -156,6 +160,9 @@ const CustomHero: React.FC<{
           alt={titleText}
           className="h-full w-full object-cover"
           fill
+          sizes="100vw"
+          preload={isFirstSection}
+          fetchPriority={isFirstSection ? 'high' : undefined}
         />
       );
     }
