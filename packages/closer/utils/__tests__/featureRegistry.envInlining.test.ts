@@ -1,17 +1,4 @@
-/**
- * Env-gated features vanished in the browser even though Vercel had
- * `NEXT_PUBLIC_FEATURE_BOOKING=true` and friends set.
- *
- * Next.js substitutes `NEXT_PUBLIC_*` vars with webpack's DefinePlugin, which
- * only rewrites literal member expressions; a computed read
- * (`process.env[name]`) survives into the bundle, where `process` is a polyfill
- * with `env = {}`. Jest runs in Node, where `process.env` is real, so behaviour
- * tests pass either way: these source-shape assertions are what guard the bug.
- *
- * Every feature env read lives in `utils/featureRegistry.ts`, so that file is
- * the one that has to keep the literal shape, and no other source may read a
- * feature flag except the few that deliberately stay literal.
- */
+// Next inlines only literal `process.env.NEXT_PUBLIC_…` reads, and Jest cannot tell, so these source checks guard it.
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
 
@@ -85,18 +72,38 @@ describe('featureRegistry — env reads survive bundling', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps the env-only check out of everything but the admin config groups', () => {
-    const importers = ['packages/closer', 'apps']
+  // The env half alone is only for screens that edit the config switch itself.
+  it.each([
+    [
+      'isFeatureUnlockedByEnv',
+      [
+        'packages/closer/constants/featureFlags.ts',
+        'packages/closer/utils/featureRegistry.ts',
+      ],
+    ],
+    [
+      'isConfigUnlockedByEnv',
+      [
+        'packages/closer/components/FirstSteps/steps/FeaturesStep.tsx',
+        'packages/closer/constants/featureFlags.ts',
+      ],
+    ],
+    [
+      'getEffectiveAllowedConfigs',
+      [
+        'packages/closer/constants/featureFlags.ts',
+        'packages/closer/pages/admin/config.tsx',
+      ],
+    ],
+  ])('only the admin config screens use %s', (name, allowed) => {
+    const users = ['packages/closer', 'apps']
       .flatMap((dir) => listSources(join(REPO_ROOT, dir)))
       .filter((path) =>
-        /\bisFeatureUnlockedByEnv\b/.test(readFileSync(path, 'utf8')),
+        new RegExp(`\\b${name}\\b`).test(readFileSync(path, 'utf8')),
       )
       .map((path) => relative(REPO_ROOT, path))
       .sort();
 
-    expect(importers).toEqual([
-      'packages/closer/constants/featureFlags.ts',
-      'packages/closer/utils/featureRegistry.ts',
-    ]);
+    expect(users).toEqual(allowed);
   });
 });

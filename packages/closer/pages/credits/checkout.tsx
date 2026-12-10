@@ -43,9 +43,9 @@ import {
   getCreditPurchaseLimits,
   getCreditPurchasePrice,
   getVolumeDiscounts,
-  isCreditPurchaseEnabled,
   parseCreditAmountFromQuery,
 } from '../../utils/credits.helpers';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { getVatInfo, priceFormat } from '../../utils/helpers';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
@@ -80,9 +80,8 @@ const CreditsCheckoutPage: NextPage = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const defaultConfig = useConfig();
 
-  const isCreditPaymentEnabled = isCreditPurchaseEnabled({
-    creditConfig,
-    fundraisingConfig,
+  const isCreditPaymentEnabled = isFeatureEnabled('credits', {
+    credit: creditConfig,
   });
   const isPaymentEnabled = snapshotPayment?.enabled || false;
   const routed = chargeAccountFromCache(paymentConfig, 'subscriptions');

@@ -102,9 +102,9 @@ const CitizensFunnelPage = () => {
   );
 
   const platformName = resolvePlatformName(generalConfig, defaultConfig);
-  const isCitizenshipEnabled =
-    isFeatureEnabled('citizenship', defaultConfig) ||
-    isFeatureEnabled('citizenship', { citizenship: citizenshipConfig });
+  const isCitizenshipEnabled = isFeatureEnabled('citizenship', {
+    citizenship: citizenshipConfig,
+  });
 
   const tab = resolveCitizenFunnelTab(router.query.tab);
   const [stageFilter, setStageFilter] =

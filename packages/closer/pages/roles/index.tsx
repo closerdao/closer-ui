@@ -14,7 +14,9 @@ import { GeneralConfig, Role } from '../../types/api';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { fetchRoles } from '../../utils/community';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
+import PageNotFound from '../not-found';
 
 interface Props {
   roles: Role[];
@@ -37,6 +39,10 @@ const RolesPage = ({ roles, error }: Props) => {
 
   // Check if user has permission to create roles
   const canCreateRole = hasAccess('RoleCreation');
+
+  if (!isFeatureEnabled('roles', { roles: getCachedConfig('roles') })) {
+    return <PageNotFound />;
+  }
 
   if (error) {
     return <PageError error={error} />;

@@ -133,14 +133,14 @@ const walletDispatch = {
   updateWalletBalance: () => undefined,
 };
 
-const renderPage = () => {
+const renderPage = (bookingSettings: object = { enabled: true }) => {
   const Page = StayPaymentPage as unknown as ComponentType<
     Record<string, unknown>
   >;
   return renderWithNextIntl(
     <WalletState.Provider value={walletState}>
       <WalletDispatch.Provider value={walletDispatch}>
-        <Page bookingSettings={{ enabled: true }} generalConfig={null} />
+        <Page bookingSettings={bookingSettings} generalConfig={null} />
       </WalletDispatch.Provider>
     </WalletState.Provider>,
   );
@@ -159,6 +159,16 @@ describe('/stay/[slug]/payment with a held change', () => {
       payment: villagePayment,
       'accounting-entities': { enabled: true, elements: [] },
     };
+  });
+
+  it('shows bookings as not enabled while the booking config switch is off', async () => {
+    mockedGetStay.mockResolvedValue(heldStay({ tokensDelta: 2 }));
+    renderPage({ enabled: false });
+
+    expect(
+      await screen.findByText('Bookings are not enabled on this platform.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pay now' })).toBeNull();
   });
 
   it('holds the card and wallet until the tokens for the change are staked', async () => {

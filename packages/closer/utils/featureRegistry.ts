@@ -86,10 +86,6 @@ export const FEATURE_REGISTRY = {
     envGate: () => process.env.NEXT_PUBLIC_FEATURE_RESIDENCY,
     envVar: 'NEXT_PUBLIC_FEATURE_RESIDENCY',
   },
-  localeSwitch: {
-    envGate: () => process.env.NEXT_PUBLIC_FEATURE_LOCALE_SWITCH,
-    envVar: 'NEXT_PUBLIC_FEATURE_LOCALE_SWITCH',
-  },
   events: { configSlug: 'events' },
   community: { configSlug: 'community' },
   governance: { configSlug: 'governance' },

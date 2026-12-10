@@ -8,7 +8,6 @@ import {
   getCreditPurchasePrice,
   getVolumeDiscountForAmount,
   getVolumeDiscounts,
-  isCreditPurchaseEnabled,
   parseCreditAmountFromQuery,
 } from '../credits.helpers';
 
@@ -59,48 +58,6 @@ describe('getCreditPricePerUnit', () => {
         { creditPricePerUnit: 0 },
       ),
     ).toBe(DEFAULT_CREDIT_PRICE_PER_UNIT);
-  });
-});
-
-describe('isCreditPurchaseEnabled', () => {
-  const prevFlag = process.env.NEXT_PUBLIC_FEATURE_CARROTS;
-
-  beforeEach(() => {
-    process.env.NEXT_PUBLIC_FEATURE_CARROTS = 'true';
-  });
-
-  afterAll(() => {
-    process.env.NEXT_PUBLIC_FEATURE_CARROTS = prevFlag;
-  });
-
-  it('needs the build flag on', () => {
-    process.env.NEXT_PUBLIC_FEATURE_CARROTS = 'false';
-    expect(isCreditPurchaseEnabled({ creditConfig: { enabled: true } })).toBe(
-      false,
-    );
-  });
-
-  it('accepts either the credit config or a running fundraiser', () => {
-    expect(
-      isCreditPurchaseEnabled({
-        creditConfig: { enabled: true },
-      }),
-    ).toBe(true);
-    expect(
-      isCreditPurchaseEnabled({
-        creditConfig: { enabled: false },
-        fundraisingConfig: { enabled: true },
-      }),
-    ).toBe(true);
-  });
-
-  it('is off when neither surface sells credits', () => {
-    expect(
-      isCreditPurchaseEnabled({
-        creditConfig: { enabled: false },
-        fundraisingConfig: { enabled: false },
-      }),
-    ).toBe(false);
   });
 });
 

@@ -1,4 +1,3 @@
-import { isConfigUnlockedByEnv } from '../constants/featureFlags';
 import {
   FIRST_STEPS,
   FIRST_STEPS_FEATURES,
@@ -8,6 +7,7 @@ import {
   isFirstStepId,
 } from '../constants/firstSteps';
 import { STANDARD_PAGE_IDS_PREFIX } from '../constants/standardPages';
+import { isFeatureEnabled } from './featureRegistry';
 import { PageListItem } from './standardPages';
 
 /**
@@ -49,16 +49,6 @@ export const emptyFirstStepsFacts = (): FirstStepsFacts => ({
 const hasText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0;
 
-/**
- * A feature is live only when both gates pass: the build-time env flag and the
- * saved `enabled` value. A group with no env flag is governed by `enabled`
- * alone. Absence is always off — never inferred as on.
- */
-export const isFeatureLive = (
-  slug: string,
-  config: FirstStepsFacts['config'],
-): boolean => isConfigUnlockedByEnv(slug) && config?.[slug]?.enabled === true;
-
 /** A page that exists only as a template still carries its `std:` id. */
 const isRealPage = (page: PageListItem): boolean =>
   Boolean(page?._id) && !String(page._id).startsWith(STANDARD_PAGE_IDS_PREFIX);
@@ -74,7 +64,7 @@ export const getVisibleFirstSteps = (
   FIRST_STEPS.filter(
     (step) =>
       !step.requiresFeature ||
-      isFeatureLive(step.requiresFeature, facts.config),
+      isFeatureEnabled(step.requiresFeature, facts.config),
   );
 
 export const isFirstStepDone = (

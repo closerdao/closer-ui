@@ -4,7 +4,6 @@ import type {
   CreditVolumeDiscount,
   FundraisingConfig,
 } from '../types/api';
-import { isFeatureEnabled } from './featureRegistry';
 
 /** Fallback price when neither config carries one. */
 export const DEFAULT_CREDIT_PRICE_PER_UNIT = 30;
@@ -48,26 +47,6 @@ export const getCreditPricePerUnit = (
 
   return DEFAULT_CREDIT_PRICE_PER_UNIT;
 };
-
-/**
- * Whether credits can be bought at all: the credits feature has to be on, and
- * `fundraiser.enabled` stands in for its config switch because that is what
- * gated the checkout before `config.credit` existed, and the campaign packages
- * still link to it.
- */
-export const isCreditPurchaseEnabled = ({
-  creditConfig,
-  fundraisingConfig,
-}: {
-  creditConfig?: CreditConfig | null;
-  fundraisingConfig?: FundraisingConfig | null;
-}): boolean =>
-  isFeatureEnabled('credits', {
-    credit: {
-      enabled:
-        creditConfig?.enabled === true || fundraisingConfig?.enabled === true,
-    },
-  });
 
 export const getCreditPurchaseLimits = (
   creditConfig?: CreditConfig | null,

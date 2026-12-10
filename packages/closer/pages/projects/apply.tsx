@@ -56,6 +56,7 @@ const ProjectApplicationPage = ({ error, projects }: Props) => {
     router.push('/projects');
   };
 
+  // The null check narrows the config type for the form below; isFeatureEnabled cannot.
   if (!isVolunteerEnabled || !volunteerConfig) {
     return <PageNotFound />;
   }
