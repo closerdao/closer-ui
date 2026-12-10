@@ -17,6 +17,7 @@ import {
   isStayCheckedIn,
   isStayCheckedOut,
 } from '../utils/booking.helpers';
+import { getBookingStayingIds } from '../utils/bookingCoGuests.helpers';
 import { matchesBookingSearchTerm } from '../utils/bookingSearch.helpers';
 import { loadBookingsInRange } from '../utils/bookings';
 import { cdn } from '../utils/cdn';
@@ -151,11 +152,13 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
             const isHourly = listing?.get('priceDuration') === 'hour';
             const listingName = listing?.get('name') || t('no_listing_type');
 
-            const userId = b.get('createdBy');
+            const [userId = b.get('createdBy'), ...guests] =
+              getBookingStayingIds({
+                createdBy: b.get('createdBy'),
+                guests: b.get('guests'),
+                isFriendsBooking: b.get('isFriendsBooking'),
+              });
             const guest = users?.find((u) => u._id?.toString() === userId);
-            const guests = b.get('guests')?.toJS
-              ? b.get('guests').toJS()
-              : b.get('guests') || [];
 
             const rentalFiat = b.get('rentalFiat');
             // const eventFiat = b.get('eventFiat');
@@ -370,8 +373,7 @@ const CurrentBooking = ({ leftAfter, arriveBefore, bookingConfig }: Props) => {
                   (user) => user._id.toString() === b.userId,
                 );
 
-                const guestInfos = (b.guests || [])
-                  .filter((guestId) => guestId && guestId !== b.userId)
+                const guestInfos = b.guests
                   .map((guestId) =>
                     users?.find((listed) => listed._id.toString() === guestId),
                   )

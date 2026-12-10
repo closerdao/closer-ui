@@ -19,6 +19,7 @@ import {
 import {
   bookingUserIds,
   getBookingCoGuestIds,
+  getBookingPayerToShow,
   isBookingCoGuest,
 } from '../utils/bookingCoGuests.helpers';
 import {
@@ -317,9 +318,15 @@ const Bookings = ({
                     t('no_listing_type'),
                   );
 
-                  const paidBy = booking.get('paidBy');
-                  const shownUserId = paidBy || booking.get('createdBy');
-                  const userToShow = usersById.get(shownUserId);
+                  const people = {
+                    createdBy: booking.get('createdBy'),
+                    paidBy: booking.get('paidBy'),
+                    guests: booking.get('guests'),
+                    isFriendsBooking: booking.get('isFriendsBooking'),
+                  };
+                  const booker = usersById.get(people.createdBy);
+                  const payerId = getBookingPayerToShow(people);
+                  const payer = payerId ? usersById.get(payerId) : undefined;
 
                   const currentEvent = platform.event.findOne(
                     booking.get('eventId'),
@@ -339,22 +346,17 @@ const Bookings = ({
                       `/volunteer/${currentVolunteer.get('slug')}`;
                   }
 
-                  const guests = getBookingCoGuestIds({
-                    createdBy: booking.get('createdBy'),
-                    guests: booking.get('guests'),
-                  }).map((id) => {
+                  const guests = getBookingCoGuestIds(people).map((id) => {
                     const guest = usersById.get(id);
-                    return { id, name: guest?.screenname, photo: guest?.photo };
+                    return {
+                      id,
+                      name: guest?.screenname,
+                      photo: guest?.photo,
+                      diet: guest?.preferences?.diet,
+                    };
                   });
 
-                  const isCoGuestView = isBookingCoGuest(
-                    {
-                      createdBy: booking.get('createdBy'),
-                      paidBy,
-                      guests: booking.get('guests'),
-                    },
-                    currentUserId,
-                  );
+                  const isCoGuestView = isBookingCoGuest(people, currentUserId);
 
                   const unitListing: UnitListing = {
                     name: listingName,
@@ -379,14 +381,23 @@ const Bookings = ({
                       listing={unitListing}
                       isHourly={isHourlyListing}
                       userInfo={
-                        userToShow && {
-                          name: userToShow.screenname,
-                          photo: userToShow.photo,
-                          diet: userToShow.preferences?.diet,
-                          email: userToShow.email,
+                        booker && {
+                          name: booker.screenname,
+                          photo: booker.photo,
+                          diet: booker.preferences?.diet,
+                          email: booker.email,
                         }
                       }
                       guestInfo={guests}
+                      payerInfo={
+                        payerId
+                          ? {
+                              id: payerId,
+                              name: payer?.screenname,
+                              photo: payer?.photo,
+                            }
+                          : undefined
+                      }
                       isLoadingUsers={isLoadingUsers}
                       isCoGuestView={isCoGuestView}
                       eventName={currentEvent && currentEvent.get('name')}

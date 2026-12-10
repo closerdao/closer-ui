@@ -22,6 +22,10 @@ import {
   isStayCheckedOut,
 } from '../../utils/booking.helpers';
 import {
+  canPayBooking,
+  isBookingOwner,
+} from '../../utils/bookingCoGuests.helpers';
+import {
   computeCreditsOwed,
   computeFiatOwedMoney,
   computeTokensOwed,
@@ -47,11 +51,15 @@ const sectionLabelClass =
 const previewSecondaryCn =
   '!normal-case tracking-normal rounded-lg enabled:!border-line enabled:!bg-neutral-light !text-foreground !min-h-8 hover:!scale-100 !border-2 !py-2 !text-xs';
 
+type CardPerson = { id: string; name?: string; photo?: string };
+type CardGuest = CardPerson & { diet?: string };
+
 interface Props {
   booking: any;
   listing: UnitListing;
   userInfo: any;
-  guestInfo?: { name?: string; photo?: string; id: string }[];
+  guestInfo?: CardGuest[];
+  payerInfo?: CardPerson;
   isLoadingUsers?: boolean;
   isCoGuestView?: boolean;
   eventName: string;
@@ -70,6 +78,7 @@ const BookingListPreview = ({
   listing,
   userInfo,
   guestInfo,
+  payerInfo,
   isLoadingUsers = false,
   isCoGuestView = false,
   eventName,
@@ -102,6 +111,7 @@ const BookingListPreview = ({
     adminBookingReason,
     roomOrBedNumbers,
     paidBy,
+    guests,
     isFriendsBooking,
     useTokens,
     paymentDelta,
@@ -130,8 +140,9 @@ const BookingListPreview = ({
   const isSpaceHost = user?.roles.includes('space-host');
   const isAdmin = Boolean(user?.roles.includes('admin'));
   const canManageBooking = Boolean(isSpaceHost || isAdmin);
-  const isOwnBooking =
-    createdBy === user?._id || bookingMapItem.get('paidBy') === user?._id;
+  const people = { createdBy, paidBy, guests, isFriendsBooking };
+  const isOwnBooking = isBookingOwner(people, user?._id);
+  const canPay = canPayBooking(people, user?._id);
 
   const fiatOwedMoney = computeFiatOwedMoney(raw as Stay);
   const oweds = {
@@ -193,6 +204,23 @@ const BookingListPreview = ({
   const eventVolunteerHref = link && detailParts.length > 0 ? link : undefined;
 
   const bookingDetailHref = `${bookingDetailHrefPrefix.replace(/\/$/, '')}/${_id}`;
+
+  const renderPerson = (person: CardPerson, diet?: string) => (
+    <div key={person.id}>
+      <UserInfoButton
+        variant="preview"
+        userInfo={{ name: person.name, photo: person.photo }}
+        createdBy={person.id}
+        isLoading={isLoadingUsers}
+        fallbackName={t('booking_unknown_guest')}
+      />
+      {canManageBooking && diet && (
+        <p className="pl-10 text-xs text-disabled">
+          {t('user_data_diet')} {String(diet)}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <BookingSurface
@@ -307,25 +335,24 @@ const BookingListPreview = ({
         </BookingSurface>
       )}
 
-      <UserInfoButton
-        variant="preview"
-        userInfo={userInfo}
-        createdBy={paidBy || createdBy}
-        isLoading={isLoadingUsers}
-        fallbackName={t('booking_unknown_guest')}
-      />
+      {!isFriendsBooking &&
+        renderPerson({ ...userInfo, id: createdBy }, userInfo?.diet)}
 
-      {guestInfo &&
-        guestInfo.map((guest) => (
-          <UserInfoButton
-            key={guest.id}
-            variant="preview"
-            userInfo={{ name: guest.name, photo: guest.photo }}
-            createdBy={guest.id}
-            isLoading={isLoadingUsers}
-            fallbackName={t('booking_unknown_guest')}
-          />
-        ))}
+      {guestInfo && guestInfo.map((guest) => renderPerson(guest, guest.diet))}
+
+      {isFriendsBooking && (
+        <div>
+          <p className={sectionLabelClass}>{t('booking_card_booked_by')}</p>
+          {renderPerson({ ...userInfo, id: createdBy })}
+        </div>
+      )}
+
+      {payerInfo && (
+        <div>
+          <p className={sectionLabelClass}>{t('booking_card_paid_by')}</p>
+          {renderPerson(payerInfo)}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
         <div>
@@ -399,29 +426,28 @@ const BookingListPreview = ({
           </LinkButton>
         )}
 
-        {isOwnBooking &&
-          (status === 'confirmed' || status === 'pending-payment') && (
-            <Link
-              href={getBookingPaymentCheckoutPath({
-                bookingId: _id,
-                status,
-                paymentDelta,
-                useTokens: Boolean(useTokens),
-                fiatOwed: oweds.fiatOwed,
-                tokensOwed: oweds.tokensOwed,
-                creditsOwed: oweds.creditsOwed,
-              })}
-              passHref
+        {canPay && (status === 'confirmed' || status === 'pending-payment') && (
+          <Link
+            href={getBookingPaymentCheckoutPath({
+              bookingId: _id,
+              status,
+              paymentDelta,
+              useTokens: Boolean(useTokens),
+              fiatOwed: oweds.fiatOwed,
+              tokensOwed: oweds.tokensOwed,
+              creditsOwed: oweds.creditsOwed,
+            })}
+            passHref
+          >
+            <Button
+              variant="primary"
+              size="small"
+              className="!normal-case tracking-normal rounded-lg hover:!scale-100 !text-xs !min-h-8"
             >
-              <Button
-                variant="primary"
-                size="small"
-                className="!normal-case tracking-normal rounded-lg hover:!scale-100 !text-xs !min-h-8"
-              >
-                {t('checkout_complete_payment')}
-              </Button>
-            </Link>
-          )}
+              {t('checkout_complete_payment')}
+            </Button>
+          </Link>
+        )}
 
         {isPaidBooking &&
           isSpaceHost &&
@@ -460,7 +486,9 @@ const BookingListPreview = ({
             _id={_id}
             status={status}
             createdBy={createdBy}
-            paidBy={bookingMapItem.get('paidBy')}
+            paidBy={paidBy}
+            guests={guests}
+            isFriendsBooking={isFriendsBooking}
             end={end}
             start={start}
             confirmBooking={() => setHostDecision('approve')}

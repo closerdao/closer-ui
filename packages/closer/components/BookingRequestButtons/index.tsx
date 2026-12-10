@@ -8,6 +8,10 @@ import { twMerge } from 'tailwind-merge';
 import { useAuth } from '../../contexts/auth';
 import { Booking } from '../../types';
 import { getBookingPaymentCheckoutPath } from '../../utils/booking.helpers';
+import {
+  canPayBooking,
+  isBookingOwner,
+} from '../../utils/bookingCoGuests.helpers';
 import { IconBanknote, IconCheckCircle, IconXCircle } from '../BookingIcons';
 import { Button } from '../ui';
 
@@ -21,6 +25,8 @@ interface Props {
   status: string;
   createdBy: string;
   paidBy?: string;
+  guests?: unknown;
+  isFriendsBooking?: boolean;
   confirmBooking: () => void;
   start: string | Date;
   end: string | Date;
@@ -42,6 +48,8 @@ const BookingRequestButtons = ({
   status,
   createdBy,
   paidBy,
+  guests,
+  isFriendsBooking,
   end,
   confirmBooking,
   rejectBooking,
@@ -60,7 +68,9 @@ const BookingRequestButtons = ({
   const { user } = useAuth();
   const isSpaceHost = user?.roles.includes('space-host');
 
-  const isOwnBooking = user?._id === createdBy || user?._id === paidBy;
+  const people = { createdBy, paidBy, guests, isFriendsBooking };
+  const isOwnBooking = isBookingOwner(people, user?._id);
+  const canPay = canPayBooking(people, user?._id);
 
   // A draft was never paid for, so the payment method is irrelevant — it is
   // deleted rather than cancelled, which the caller handles via onCancelDraft.
@@ -127,7 +137,7 @@ const BookingRequestButtons = ({
       {!hideCheckoutButton &&
         status === 'confirmed' &&
         user &&
-        isOwnBooking &&
+        canPay &&
         (openCheckout ? (
           <Button
             variant="secondary"
@@ -149,7 +159,7 @@ const BookingRequestButtons = ({
       {!hideCheckoutButton &&
         status === 'tokens-staked' &&
         user &&
-        isOwnBooking &&
+        canPay &&
         (openCheckout ? (
           <Button
             variant="secondary"
@@ -170,7 +180,7 @@ const BookingRequestButtons = ({
       {!hideCheckoutButton &&
         status === 'credits-paid' &&
         user &&
-        isOwnBooking &&
+        canPay &&
         (openCheckout ? (
           <Button
             variant="secondary"
@@ -191,7 +201,7 @@ const BookingRequestButtons = ({
       {!hideCheckoutButton &&
         status === 'pending-payment' &&
         user &&
-        isOwnBooking &&
+        canPay &&
         (openCheckout ? (
           <Button
             variant="secondary"
