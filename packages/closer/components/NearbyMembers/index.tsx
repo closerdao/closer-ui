@@ -11,6 +11,7 @@ import {
   captureBrowserUserLocation,
   hasUserLocation,
 } from '../../utils/userLocation';
+import { mergeUserSettings } from '../../utils/userSettings.helpers';
 import { type NearbyUser, fetchNearbyUsers, updateMe } from '../../utils/users';
 import ProfilePhoto from '../ProfilePhoto';
 import { Button, Spinner } from '../ui';
@@ -73,7 +74,7 @@ const NearbyMembers = ({ limit = 8 }: NearbyMembersProps) => {
       const location = await captureBrowserUserLocation();
       await updateMe({
         location,
-        settings: { nearby_members_enabled: true },
+        settings: mergeUserSettings(user, { nearby_members_enabled: true }),
       });
       await refetchUser();
       await loadNearby({ assumeLocation: true });

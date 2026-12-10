@@ -385,6 +385,20 @@ describe('events', () => {
       });
     });
 
+    it('leaves the attendees out of an update', async () => {
+      event.update.mutate.mockResolvedValue(fest);
+
+      await eventEditModelBackend().save!(
+        { name: 'Fest', attendees: ['u1'] },
+        'e1',
+      );
+
+      expect(event.update.mutate).toHaveBeenCalledWith({
+        idOrSlug: 'e1',
+        data: { name: 'Fest' },
+      });
+    });
+
     it('removes by id', async () => {
       event.remove.mutate.mockResolvedValue({ deleted: true });
 

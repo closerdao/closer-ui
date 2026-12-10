@@ -223,11 +223,15 @@ export const fetchEventReport = async (
 export const eventEditModelBackend = () => ({
   load: (id: string) =>
     trpc.event.get.query({ idOrSlug: id }).catch(throwApiError),
-  save: (payload: any, id?: string) =>
-    (id
-      ? trpc.event.update.mutate({ idOrSlug: id, data: payload })
-      : trpc.event.create.mutate(payload)
-    ).catch(throwApiError),
+  save: (payload: any, id?: string) => {
+    if (!id) return trpc.event.create.mutate(payload).catch(throwApiError);
+    // The form's loaded attendee list would overwrite RSVPs made since it opened.
+    const data = { ...payload };
+    delete data.attendees;
+    return trpc.event.update
+      .mutate({ idOrSlug: id, data })
+      .catch(throwApiError);
+  },
   remove: async (id: string) => {
     await trpc.event.remove.mutate({ id }).catch(throwApiError);
   },
