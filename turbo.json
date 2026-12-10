@@ -19,7 +19,8 @@
         "scripts/syncBuildLocales.cjs",
         "scripts/ensureBuildLocalesExist.cjs"
       ],
-      "outputs": ["generated/locales/**"]
+      "outputs": ["generated/locales/**"],
+      "env": ["NEXT_PUBLIC_APP_NAME"]
     },
     "build:config": {
       "cache": false,
