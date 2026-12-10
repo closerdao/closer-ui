@@ -16,7 +16,7 @@ import { useAuth } from '../../contexts/auth';
 import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { BookingListQuery, useBookingSearch } from '../../utils/bookings';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { exactBookingId } from '../../utils/hostBookingList';
 import PageNotFound from '../not-found';
 
@@ -28,8 +28,9 @@ interface Props {
 
 const BookingsRequests = ({ bookingConfig }: Props) => {
   const t = useTranslations();
-  const isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingConfig,
+  });
 
   const { user } = useAuth();
   const [page, setPage] = useState(1);

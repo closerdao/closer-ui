@@ -26,7 +26,7 @@ import {
   SubscriptionPlan,
 } from '../../../types/subscriptions';
 import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
-import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { financeApplicationIdFromCreateResponse } from '../../../utils/financeApplicationIdFromResponse';
 import { loadFinanceApplications } from '../../../utils/financeApplications';
 import { financeApplicationListFromGetAction } from '../../../utils/platformFinanceApplication';
@@ -76,8 +76,9 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
   const aprPercent = getFinancingAprPercent(tokenConfig);
   const minMonthlyPayment = getMinMonthlyPayment(tokenConfig);
 
-  const areSubscriptionsEnabled =
-    subscriptionsConfig?.enabled && isFeatureEnvEnabled('subscriptions');
+  const areSubscriptionsEnabled = isFeatureEnabled('subscriptions', {
+    subscriptions: subscriptionsConfig,
+  });
 
   const { isLoading, user } = useAuth();
   const { platform } = usePlatform();
@@ -298,7 +299,7 @@ const SubscriptionsCitizenApplyPage: NextPage = () => {
     }
   };
 
-  if (!isFeatureEnvEnabled('citizenship')) {
+  if (!isFeatureEnabled('citizenship', defaultConfig)) {
     return <PageNotFound error="" />;
   }
 

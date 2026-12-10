@@ -13,6 +13,8 @@
  * buttons, status labels — is translated.
  */
 
+import type { Feature } from '../utils/featureRegistry';
+
 export type FirstStepId =
   | 'identity'
   | 'theme'
@@ -50,10 +52,10 @@ export interface FirstStepDefinition {
    */
   required: boolean;
   /**
-   * Config slug that must be live-enabled for the step to appear at all.
+   * Feature that must be live for the step to appear at all.
    * Absent means the step is always shown.
    */
-  requiresFeature?: string;
+  requiresFeature?: Feature;
   fields?: FirstStepFieldGroup;
   deepLink?: FirstStepDeepLink;
 }

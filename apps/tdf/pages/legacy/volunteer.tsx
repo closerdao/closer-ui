@@ -11,6 +11,7 @@ import {
   PageNotFound,
   VolunteerConfig,
   getCachedConfig,
+  isFeatureEnabled,
 } from 'closer';
 import { formatPageTitle, resolvePlatformName } from 'closer';
 import { useConfig } from 'closer/hooks/useConfig';
@@ -105,7 +106,9 @@ const VolunteerOpportunitiesPage = ({ volunteerFoodPrice = null }: Props) => {
   const defaultConfig = useConfig();
 
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
-  const isVolunteerEnabled = volunteerConfig?.enabled === true;
+  const isVolunteerEnabled = isFeatureEnabled('volunteering', {
+    volunteering: volunteerConfig,
+  });
 
   if (!isVolunteerEnabled) {
     return <PageNotFound />;

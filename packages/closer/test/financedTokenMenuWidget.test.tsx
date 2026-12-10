@@ -35,7 +35,6 @@ const mockApplications = (applications: unknown[]) => {
 describe('FinancedTokenMenuWidget', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env.NEXT_PUBLIC_FEATURE_CITIZENSHIP = 'true';
     (useAuth as jest.Mock).mockReturnValue({ user: { _id: 'user-1' } });
   });
 

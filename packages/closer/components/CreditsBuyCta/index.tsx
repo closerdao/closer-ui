@@ -12,8 +12,8 @@ import {
   getCreditPackages,
   getCreditPricePerUnit,
   getCreditPurchaseLimits,
-  isCreditPurchaseEnabled,
 } from '../../utils/credits.helpers';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { priceFormat } from '../../utils/helpers';
 import { Card, Heading, LinkButton } from '../ui';
 
@@ -49,7 +49,7 @@ const CreditsBuyCta = ({ className }: Props) => {
     [creditConfig, pricePerUnit],
   );
 
-  if (!isCreditPurchaseEnabled({ creditConfig, fundraisingConfig })) {
+  if (!isFeatureEnabled('credits', { credit: creditConfig })) {
     return null;
   }
 

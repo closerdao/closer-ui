@@ -76,7 +76,7 @@ const renderCheckout = (query: Record<string, string>) => {
   return renderWithNextIntl(
     <WalletProvider>
       <StayCheckoutPage
-        bookingSettings={{} as any}
+        bookingSettings={{ enabled: true } as any}
         generalConfig={null}
         volunteerConfig={null}
         foodOptions={[]}
@@ -223,7 +223,7 @@ describe('/stay/create/[id] friends booking', () => {
       view.rerender(
         <WalletProvider>
           <StayCheckoutPage
-            bookingSettings={{} as any}
+            bookingSettings={{ enabled: true } as any}
             generalConfig={null}
             volunteerConfig={null}
             foodOptions={[]}

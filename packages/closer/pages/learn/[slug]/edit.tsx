@@ -11,6 +11,7 @@ import config from '../../../configCached';
 import models from '../../../models';
 import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { fetchLesson, lessonEditModelBackend } from '../../../utils/lessons';
 import PageNotFound from '../../not-found';
 
@@ -23,7 +24,9 @@ interface Props {
 const EditLessonPage = ({ lesson, error, learningHubConfig }: Props) => {
   const t = useTranslations();
   const router = useRouter();
-  const isLearningHubEnabled = learningHubConfig && learningHubConfig?.enabled;
+  const isLearningHubEnabled = isFeatureEnabled('learningHub', {
+    learningHub: learningHubConfig,
+  });
 
   if (!isLearningHubEnabled) {
     return <PageNotFound />;

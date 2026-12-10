@@ -13,7 +13,6 @@ import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { BookingConfig } from '../../types';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { ListingFilter, useListings } from '../../utils/listings';
 
 interface Props {
@@ -30,9 +29,6 @@ const Listings = ({ bookingConfig }: Props) => {
 
   const { platform }: any = usePlatform();
   const { user } = useAuth();
-
-  const _isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const isTeamMember =
     Boolean(user?.roles?.includes('admin')) ||

@@ -40,7 +40,7 @@ import {
   formatIsoFiatAmount,
   isIso4217Currency,
 } from '../../../utils/currencyFormat';
-import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import {
   getFinancedMonthlyAmountDue,
   getScheduleMonthAmountDue,
@@ -460,7 +460,7 @@ const FinancedTokenApplicationPage = () => {
     }
   };
 
-  if (!isFeatureEnvEnabled('citizenship')) {
+  if (!isFeatureEnabled('citizenship', defaultConfig)) {
     return <PageNotFound error="" />;
   }
 

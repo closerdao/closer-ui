@@ -1,4 +1,5 @@
 import { SubscriptionPlan, SubscriptionsConfig } from '../types/subscriptions';
+import { isFeatureEnabled } from './featureRegistry';
 
 export const normalizeSubscriptionBillingPeriod = (
   billingPeriod?: string | null,
@@ -169,8 +170,10 @@ export const resolveSubscriptionBadge = (
   subscriptionsConfig?: SubscriptionsConfig | null,
 ): ResolvedSubscriptionBadge | null => {
   if (
-    !subscriptionsConfig?.enabled ||
-    subscriptionsConfig.showBadges === false
+    !isFeatureEnabled('subscriptions', {
+      subscriptions: subscriptionsConfig,
+    }) ||
+    subscriptionsConfig?.showBadges === false
   ) {
     return null;
   }

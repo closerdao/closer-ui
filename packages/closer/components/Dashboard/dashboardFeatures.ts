@@ -12,7 +12,6 @@ export interface DashboardFeatures {
   isAffiliateEnabled: boolean;
   isGovernanceEnabled: boolean;
   isApplicationsEnabled: boolean;
-  isFundraiserEnabled: boolean;
   isLearningHubEnabled: boolean;
   isPaymentEnabled: boolean;
 }
@@ -29,8 +28,6 @@ export const resolveDashboardFeatures = (config: any): DashboardFeatures => ({
   isEventsEnabled: isFeatureEnabled('events', config),
   isGovernanceEnabled: isFeatureEnabled('governance', config),
   isApplicationsEnabled: isFeatureEnabled('applications', config),
-  // Unlike the registry's fundraiser, the dashboard has never env-gated it.
-  isFundraiserEnabled: config?.fundraiser?.enabled === true,
   isPaymentEnabled: isFeatureEnabled('payment', config),
 });
 

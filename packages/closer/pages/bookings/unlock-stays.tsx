@@ -13,7 +13,7 @@ import { DEFAULT_CURRENCY } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { SubscriptionPlan } from '../../types/subscriptions';
 import { parseMessageFromError } from '../../utils/common';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { getCurrencySymbol } from '../../utils/helpers';
 import { sanitizeSubscriptionPerkHtml } from '../../utils/sanitizeSubscriptionPerkHtml';
 import { parseSubscriptionPerks } from '../../utils/subscriptionPerks';
@@ -27,8 +27,9 @@ interface Props {
 
 const UnlockStaysPage = ({ subscriptionsConfig, bookingConfig }: Props) => {
   const t = useTranslations();
-  const isBookingEnabled =
-    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
+  const isBookingEnabled = isFeatureEnabled('booking', {
+    booking: bookingConfig,
+  });
 
   const subscriptionPlans = getPaidSubscriptionPlans(subscriptionsConfig);
   const allowedSubscriptionPlan = subscriptionPlans[0];
@@ -48,8 +49,7 @@ const UnlockStaysPage = ({ subscriptionsConfig, bookingConfig }: Props) => {
 
   if (
     !isBookingEnabled ||
-    !subscriptionsConfig ||
-    !subscriptionsConfig.enabled
+    !isFeatureEnabled('subscriptions', { subscriptions: subscriptionsConfig })
   ) {
     return <PageNotFound />;
   }

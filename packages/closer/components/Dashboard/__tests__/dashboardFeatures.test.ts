@@ -8,7 +8,6 @@ describe('resolveDashboardFeatures', () => {
 
   beforeEach(() => {
     process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
-    process.env.NEXT_PUBLIC_FEATURE_SUPPORT_US = 'false';
   });
 
   afterEach(() => {
@@ -26,17 +25,6 @@ describe('resolveDashboardFeatures', () => {
   it('handles a null config without throwing', () => {
     expect(() => resolveDashboardFeatures(null)).not.toThrow();
     expect(resolveDashboardFeatures(null).isBookingEnabled).toBe(false);
-  });
-
-  it('does not env-gate the fundraiser', () => {
-    expect(
-      resolveDashboardFeatures({ fundraiser: { enabled: true } })
-        .isFundraiserEnabled,
-    ).toBe(true);
-    expect(
-      resolveDashboardFeatures({ fundraiser: { enabled: 'yes' } })
-        .isFundraiserEnabled,
-    ).toBe(false);
   });
 });
 

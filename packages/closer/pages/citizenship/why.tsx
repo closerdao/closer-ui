@@ -26,7 +26,7 @@ import { CitizenApplication } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { cdn } from '../../utils/cdn';
 import { saveCitizenWhy } from '../../utils/citizenship';
-import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { fetchUser, patchMe } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -49,7 +49,9 @@ const CitizenWhyPage: NextPage = () => {
 
   const router = useRouter();
 
-  const isCitizenshipEnabled = Boolean(citizenshipConfig?.enabled);
+  const isCitizenshipEnabled = isFeatureEnabled('citizenship', {
+    citizenship: citizenshipConfig,
+  });
   const isMember = user?.roles?.includes('member');
 
   const citizenshipStatus = user?.citizenship?.status;
@@ -212,10 +214,6 @@ const CitizenWhyPage: NextPage = () => {
   }
 
   if (!user && !isLoading) {
-    return <PageNotFound error="" />;
-  }
-
-  if (!isFeatureEnvEnabled('citizenship')) {
     return <PageNotFound error="" />;
   }
 

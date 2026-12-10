@@ -29,6 +29,7 @@ import { estimateReadingTime } from '../../utils/blog.utils';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { cdn } from '../../utils/cdn';
 import { parseMessageFromError } from '../../utils/common';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { getSiteUrl } from '../../utils/siteUrl';
 import { fetchAuthor } from '../../utils/users';
 import PageNotFound from '../not-found';
@@ -57,7 +58,7 @@ const ArticlePage = ({ article, author, error, relatedArticles }: Props) => {
   const isAdmin = user && user?.roles.includes('admin');
   const isContentCreator = user && user?.roles.includes('content-creator');
 
-  const isBlogEnabled = blogConfig?.enabled === true;
+  const isBlogEnabled = isFeatureEnabled('blog', { blog: blogConfig });
 
   const fullImageUrl =
     article &&

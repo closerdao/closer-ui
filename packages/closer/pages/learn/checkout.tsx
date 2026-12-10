@@ -17,8 +17,10 @@ import { Lesson } from '../../types/lesson';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { mergePaymentValueWithBookingCurrencyFallback } from '../../utils/config.utils';
+import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { fetchLesson } from '../../utils/lessons';
 import PageNotAllowed from '../401';
+import PageNotFound from '../not-found';
 
 interface Props {
   error?: string;
@@ -43,6 +45,14 @@ const LearnCheckout = ({ error, lesson }: Props) => {
   const goBack = () => {
     router.push(`/learn/${lesson?._id}`);
   };
+
+  if (
+    !isFeatureEnabled('learningHub', {
+      learningHub: getCachedConfig('learningHub'),
+    })
+  ) {
+    return <PageNotFound />;
+  }
 
   if (!isAuthenticated) {
     return <PageNotAllowed />;

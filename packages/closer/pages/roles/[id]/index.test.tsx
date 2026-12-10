@@ -96,6 +96,8 @@ jest.mock('../../../utils/cachedConfig.helpers', () => ({
   },
 }));
 
+process.env.NEXT_PUBLIC_FEATURE_ROLES = 'true';
+
 /**
  * What the chain reports, per test. It defaults to values deliberately unlike
  * the cached ones so a disconnected render proves it ignored them; a connected

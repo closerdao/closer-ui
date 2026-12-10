@@ -14,19 +14,16 @@ import { Heading } from '../../../components/ui';
 
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
-import process from 'process';
 
 import { DEFAULT_CURRENCY } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
-import { BookingConfig } from '../../../types/api';
 import { OFF_PLATFORM_CHARGE_METHODS } from '../../../types/booking';
 import {
   RevenueCategorySums,
   RevenueHeadlineTotals,
 } from '../../../types/dashboard';
 import { ExpenseTrackingCombinedEntry } from '../../../types/expense';
-import { getCachedConfig } from '../../../utils/cachedConfig.helpers';
 import { countCharges, listCharges, sumCharges } from '../../../utils/charges';
 import { formatIsoFiatAmount } from '../../../utils/currencyFormat';
 import { parseStatResponse } from '../../../utils/dashboardStats.helpers';
@@ -36,6 +33,7 @@ import {
   parseExpenseTrackingCombinedEntriesPayload,
   sortCombinedExpenseEntriesByDateDesc,
 } from '../../../utils/expenseTracking.helpers';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchIncomeEntries } from '../../../utils/incomeTracking';
 import { getStartAndEndDate } from '../../../utils/performance.utils';
 import PageNotAllowed from '../../401';
@@ -44,16 +42,11 @@ const ENTRIES_PER_PAGE = 50;
 const CHARGE_DOWNLOAD_LIMIT = 3000;
 
 const RevenuePage = () => {
-  const bookingConfig = getCachedConfig('booking') as BookingConfig | null;
   const t = useTranslations();
   const { user } = useAuth();
   const { hasAccess } = useRBAC();
   const router = useRouter();
   const { time_frame, from_date, to_date } = router.query;
-
-  const _isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 
   /**
    * A federation hub has no hospitality, no token sale and no toconline ledger
@@ -61,8 +54,7 @@ const RevenuePage = () => {
    * villages running on it. Everything below the header is a different report,
    * so the operator queries never run here.
    */
-  const isFederationEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_FEDERATION === 'true';
+  const isFederationEnabled = isFeatureEnvEnabled('federation');
 
   const [timeFrame, setTimeFrame] = useState<string>(() =>
     typeof time_frame === 'string' ? time_frame : 'currentMonth',

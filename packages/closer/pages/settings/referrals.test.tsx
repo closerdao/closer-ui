@@ -17,8 +17,20 @@ jest.mock('../../contexts/auth', () => ({
   }),
 }));
 
+const mockConfig: Record<string, unknown> = {};
+jest.mock('../../hooks/useConfig', () => ({ useConfig: () => mockConfig }));
+
 describe('/settings/referrals', () => {
+  const flag = process.env.NEXT_PUBLIC_FEATURE_REFERRAL;
+
+  afterAll(() => {
+    if (flag === undefined) delete process.env.NEXT_PUBLIC_FEATURE_REFERRAL;
+    else process.env.NEXT_PUBLIC_FEATURE_REFERRAL = flag;
+  });
+
   beforeEach(() => {
+    process.env.NEXT_PUBLIC_FEATURE_REFERRAL = 'true';
+    mockConfig.referral = { enabled: true };
     trpcMock.config.get.query.mockResolvedValue({
       slug: 'referral',
       value: { tokensPerCitizenReferred: 50 },
@@ -28,6 +40,16 @@ describe('/settings/referrals', () => {
       Promise.resolve(filters.roles ? 3 : 9);
     trpcMock.user.count.query.mockImplementation(count);
     trpcMock.user.adminCount.query.mockImplementation(count);
+  });
+
+  it.each([
+    ['config', () => (mockConfig.referral = { enabled: false })],
+    ['env', () => (process.env.NEXT_PUBLIC_FEATURE_REFERRAL = 'false')],
+  ])('is not found while the referral %s switch is off', (_half, off) => {
+    off();
+    renderWithNextIntl(<ReferralsPage />);
+
+    expect(screen.queryByText('Citizens onboarded')).toBeNull();
   });
 
   it('shows how many citizens the member referred', async () => {

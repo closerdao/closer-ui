@@ -10,7 +10,7 @@ import { useAuth } from '../contexts/auth';
 import { useConfig } from '../hooks/useConfig';
 import { usePageMenuSections } from '../hooks/usePageMenuSections';
 import type { FundraisingMilestone } from '../types/api';
-import { isFeatureEnvEnabled } from '../utils/featureRegistry';
+import { isFeatureEnabled } from '../utils/featureRegistry';
 import { deriveMemberMenuFeatureFlags } from '../utils/memberMenuFeatureFlags';
 import { touchActivity } from '../utils/user';
 import ApiUrlWarning from './ApiUrlWarning';
@@ -57,11 +57,11 @@ const Navigation = () => {
   );
 
   useEffect(() => {
-    const bookingConfig = configCached.booking;
-    const learningHubConfig = configCached.learningHub;
     const eventsConfig = configCached.events;
-    if (bookingConfig?.enabled) setIsBookingEnabled(true);
-    if (learningHubConfig?.enabled) setIsLearningHubEnabled(true);
+    if (isFeatureEnabled('booking', configCached)) setIsBookingEnabled(true);
+    if (isFeatureEnabled('learningHub', configCached)) {
+      setIsLearningHubEnabled(true);
+    }
     if (eventsConfig?.enabled) setIsEventsEnabled(true);
   }, []);
 
@@ -75,17 +75,12 @@ const Navigation = () => {
   }, [config?.applications]);
 
   useEffect(() => {
-    if (
-      APP_NAME?.toLowerCase() !== 'tdf' ||
-      !isFeatureEnvEnabled('fundraiser')
-    ) {
-      return;
-    }
+    if (APP_NAME?.toLowerCase() !== 'tdf') return;
     const fr = {
       ...configCached.fundraiser,
       ...config?.fundraiser,
     };
-    if (fr?.enabled) {
+    if (isFeatureEnabled('fundraiser', { fundraiser: fr })) {
       setIsFundraiserEnabled(true);
       setFundraisingNavProps({
         milestones: fr.milestones ?? [],
