@@ -28,17 +28,14 @@ const PublishWallet = ({ onChange }: { onChange: Publish }) => {
   return null;
 };
 
-/**
- * Serves wallet context without the wallet libraries, and loads them only for a
- * stored wallet session or the first wallet action, so pages that never touch a
- * wallet do not download or run them.
- */
+/** Wallet context that loads the wallet libraries only for a stored session or a wallet action. */
 export const WalletProvider = ({ children }: PropsWithChildren) => {
   const [ReownProvider, setReownProvider] =
     useState<ComponentType<PropsWithChildren> | null>(null);
   const [state, setState] = useState<
     WalletStateValue | typeof defaultWalletState
   >(defaultWalletState);
+  const [isLoadingForAction, setIsLoadingForAction] = useState(false);
   const loadingRef = useRef<Promise<void> | null>(null);
   const dispatchRef = useRef<WalletActionsValue | null>(null);
 
@@ -54,13 +51,14 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
         !loadingRef.current &&
         process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true'
       ) {
-        loadingRef.current = import('./WalletProviderWithReown').then(
-          (mod) => setReownProvider(() => mod.WalletProviderWithReown),
-          (error) => {
+        loadingRef.current = import('./WalletProviderWithReown')
+          .then(({ WalletProviderWithReown }) =>
+            setReownProvider(() => WalletProviderWithReown),
+          )
+          .catch((error) => {
             loadingRef.current = null;
             throw error;
-          },
-        );
+          });
       }
       return loadingRef.current;
     };
@@ -69,10 +67,12 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
       if (dispatchRef.current) return dispatchRef.current;
       const loading = load();
       if (!loading) return null;
+      setIsLoadingForAction(true);
       try {
         await loading;
       } catch (error) {
         console.error('[WalletProvider] Failed to load the wallet:', error);
+        setIsLoadingForAction(false);
         return null;
       }
       return ready;
@@ -81,6 +81,8 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
     const publish: Publish = (nextState, dispatch) => {
       dispatchRef.current = dispatch;
       resolveReady(dispatch);
+      // Cleared together with the first real state, so isConnecting never flickers off in between.
+      setIsLoadingForAction(false);
       setState(nextState);
     };
 
@@ -117,8 +119,13 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
     [ReownProvider, wallet],
   );
 
+  const value = useMemo(
+    () => (isLoadingForAction ? { ...state, isConnecting: true } : state),
+    [state, isLoadingForAction],
+  );
+
   return (
-    <WalletStateContext.Provider value={state}>
+    <WalletStateContext.Provider value={value}>
       <WalletDispatchContext.Provider value={wallet.dispatch}>
         {walletTree}
         {children}
