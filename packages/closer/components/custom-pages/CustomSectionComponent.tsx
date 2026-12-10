@@ -178,7 +178,8 @@ const CustomSectionComponent: React.FC<{
   type: string;
   data: any;
   embedded?: boolean;
-}> = ({ type, data, embedded }) => {
+  isFirstSection?: boolean;
+}> = ({ type, data, embedded, isFirstSection }) => {
   const { isReady, isUnlocked } = useEmailGate();
   const Component = componentRegistry[type];
   if (!Component) return null;
@@ -205,6 +206,7 @@ const CustomSectionComponent: React.FC<{
       content={content}
       embedded={embedded}
       background={background}
+      isFirstSection={isFirstSection}
     />
   );
   if (bgClass && !usesInternalBackground) {

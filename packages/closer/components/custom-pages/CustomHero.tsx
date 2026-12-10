@@ -49,7 +49,8 @@ const CustomHero: React.FC<{
   };
   embedded?: boolean;
   background?: SectionBackground;
-}> = ({ content, settings, embedded, background }) => {
+  isFirstSection?: boolean;
+}> = ({ content, settings, embedded, background, isFirstSection }) => {
   const t = useTranslations();
   const getAlignment = (value: string): { outer: string; inner: string } => {
     switch (value) {
@@ -159,6 +160,8 @@ const CustomHero: React.FC<{
           alt={titleText}
           className="h-full w-full object-cover"
           fill
+          sizes="100vw"
+          preload={isFirstSection}
         />
       );
     }

@@ -126,6 +126,7 @@ export const CustomPageView = ({ page: rawPage, error, header }: Props) => {
             key={section._id ?? section._localId ?? `${section.type}-${index}`}
             type={section.type}
             data={section.data}
+            isFirstSection={index === 0}
           />
         ))}
       </main>

@@ -106,22 +106,6 @@ export const getTimeDetails = (eventTime: Dayjs) => {
 // Lives in its own module so blocks that only format a price stay free of this file's imports.
 export { priceFormat };
 
-export const prependHttp = (url: string, { https = true } = {}) => {
-  if (typeof url !== 'string') {
-    throw new TypeError(
-      `Expected \`url\` to be of type \`string\`, got \`${typeof url}\``,
-    );
-  }
-
-  url = url.trim();
-
-  if (/^\.*\/|^(?!localhost)\w+?:/.test(url)) {
-    return url;
-  }
-
-  return url.replace(/^(?!(?:\w+?:)?\/\/)/, https ? 'https://' : 'http://');
-};
-
 export const getSample = (field: SampleField) => {
   switch (field.type) {
     case 'text':

@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import React, { useState } from 'react';
 import Youtube from 'react-youtube-embed';
 
@@ -27,11 +29,14 @@ const EventPhoto = ({
       {event && event.recording && isAuthenticated ? (
         <Youtube id={event.recording} />
       ) : photoId && imageUrl && !imgError ? (
-        <div className="h-[400px] w-full bg-accent-light rounded-lg overflow-hidden">
-          <img
-            className="object-cover h-full w-full"
+        <div className="relative h-[400px] w-full bg-accent-light rounded-lg overflow-hidden">
+          <Image
+            className="object-cover"
             src={imageUrl}
             alt={event?.name ?? 'Event'}
+            fill
+            sizes="(max-width: 896px) 100vw, 896px"
+            preload
             onError={() => setImgError(true)}
           />
         </div>

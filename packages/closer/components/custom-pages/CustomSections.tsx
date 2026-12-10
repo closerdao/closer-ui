@@ -9,6 +9,7 @@ const CustomSections = ({ page }: { page: Page }) => {
           key={index}
           type={section.type}
           data={section.data}
+          isFirstSection={index === 0}
         />
       ))}
     </div>
