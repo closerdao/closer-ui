@@ -162,6 +162,7 @@ const CustomHero: React.FC<{
           fill
           sizes="100vw"
           preload={isFirstSection}
+          fetchPriority={isFirstSection ? 'high' : undefined}
         />
       );
     }

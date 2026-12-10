@@ -37,6 +37,7 @@ const EventPhoto = ({
             fill
             sizes="(max-width: 896px) 100vw, 896px"
             preload
+            fetchPriority="high"
             onError={() => setImgError(true)}
           />
         </div>

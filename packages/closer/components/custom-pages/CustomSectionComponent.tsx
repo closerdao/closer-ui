@@ -5,6 +5,7 @@ import React from 'react';
 import { isDynamicBlockType } from '../../constants/dynamicBlockTypes';
 import { useEmailGate } from '../../hooks/useEmailGate';
 import type { SectionBackground } from '../../types/page';
+import CustomHero from './CustomHero';
 import { getSectionBackgroundClass } from './sectionBackground';
 
 const CustomBarChart = dynamic(() => import('./CustomBarChart'));
@@ -45,7 +46,6 @@ const CustomFundraiserPromo = dynamic(() => import('./CustomFundraiserPromo'));
 const CustomFundraiserRewards = dynamic(
   () => import('./CustomFundraiserRewards'),
 );
-const CustomHero = dynamic(() => import('./CustomHero'));
 const CustomListing = dynamic(() => import('./CustomListing'));
 const CustomListingsPreviews = dynamic(
   () => import('./CustomListingsPreviews'),

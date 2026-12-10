@@ -27,7 +27,11 @@ describe('CustomHero', () => {
   it('preloads the image when it is the first section', () => {
     renderHero(true);
     expect(imageProps).toHaveBeenCalledWith(
-      expect.objectContaining({ preload: true, sizes: '100vw' }),
+      expect.objectContaining({
+        preload: true,
+        fetchPriority: 'high',
+        sizes: '100vw',
+      }),
     );
   });
 
