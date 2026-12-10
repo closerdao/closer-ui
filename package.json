@@ -29,12 +29,6 @@
     "dev:locales": "node packages/closer/scripts/watchLocales.cjs",
     "build:config": "node packages/closer/scripts/syncBuildConfig.cjs"
   },
-  "lint-staged": {
-    "*": [
-      "oxlint --no-error-on-unmatched-pattern",
-      "oxfmt --no-error-on-unmatched-pattern"
-    ]
-  },
   "devDependencies": {
     "@posthog/nextjs-config": "^1.14.0",
     "@types/node": "catalog:",
@@ -42,7 +36,6 @@
     "chokidar": "^4.0.3",
     "dotenv-cli": "^7.0.0",
     "husky": "^9",
-    "lint-staged": "^16",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "turbo": "^2.11.13"
