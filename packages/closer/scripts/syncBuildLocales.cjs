@@ -11,11 +11,15 @@ const APP_LOCALES = {
   tdf: ['en', 'pt'],
   earthbound: ['en'],
   closer: ['en'],
-  // No locales/village/ overlay directory exists on purpose: the merge with a
-  // missing overlay yields a pure-base, brand-neutral bundle shared by all
-  // villages.
   village: ['en'],
 };
+
+// A provisioned village builds with NEXT_PUBLIC_APP_NAME=<slug>; its optional overlay lives in locales/villages/<slug>/.
+function overlayDir(app, appName) {
+  if (app !== 'village') return path.join(LOCALES_ROOT, app);
+  if (!appName || !/^[a-z0-9-]+$/.test(appName)) return null;
+  return path.join(LOCALES_ROOT, 'villages', appName);
+}
 
 function readJson(filePath) {
   if (!fs.existsSync(filePath)) {
@@ -30,12 +34,15 @@ function readJson(filePath) {
   }
 }
 
-function mergeMessages(app, locale) {
-  const basePath = path.join(LOCALES_ROOT, `base-${locale}.json`);
-  const appPath = path.join(LOCALES_ROOT, app, `${locale}.json`);
-  const base = readJson(basePath);
-  const appMessages = readJson(appPath);
-  return { ...base, ...appMessages };
+function mergeMessages(
+  app,
+  locale,
+  appName = process.env.NEXT_PUBLIC_APP_NAME,
+) {
+  const base = readJson(path.join(LOCALES_ROOT, `base-${locale}.json`));
+  const dir = overlayDir(app, appName);
+  const overlay = dir ? readJson(path.join(dir, `${locale}.json`)) : {};
+  return { ...base, ...overlay };
 }
 
 function main() {
@@ -53,4 +60,6 @@ function main() {
   console.log(`[sync-build-locales] wrote ${written} bundles to ${OUT_ROOT}`);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { mergeMessages };
