@@ -54,6 +54,49 @@ export function getNextPaymentAmountForFinance(
   );
 }
 
+export type FinanceScheduleRowStatus = 'paid' | 'pending' | 'overdue';
+
+// Due dates are instants shown in the viewer's calendar, so a month is late from the local midnight after it.
+export function getFinanceScheduleRowStatus(
+  application: FinanceApplication,
+  row: FinanceScheduleRow,
+  today: Date = new Date(),
+): FinanceScheduleRowStatus {
+  if (row.status === 'paid') {
+    return 'paid';
+  }
+  const startOfToday = new Date(today);
+  startOfToday.setHours(0, 0, 0, 0);
+  return !isFinanceApplicationCancelled(application) &&
+    row.paymentDate &&
+    row.paymentDate < startOfToday
+    ? 'overdue'
+    : 'pending';
+}
+
+export function getFinanceOverdueSince(
+  application: FinanceApplication,
+  today: Date = new Date(),
+): Date | null {
+  const firstUnpaid = getFinanceScheduleRows(
+    application.paymentsScheduled,
+  ).find((row) => row.status !== 'paid' && row.paymentDate);
+  return firstUnpaid &&
+    getFinanceScheduleRowStatus(application, firstUnpaid, today) === 'overdue'
+    ? firstUnpaid.paymentDate
+    : null;
+}
+
+// The down payment is due on signing, not on the first month's date.
+export function isFinanceDepositDue(application: FinanceApplication): boolean {
+  if (isFinanceApplicationCancelled(application)) {
+    return false;
+  }
+  return typeof application.outstandingDownPayment === 'number'
+    ? application.outstandingDownPayment > 0
+    : application.status === 'pending-payment';
+}
+
 export type FinanceMenuHighlight =
   | { kind: 'deposit' }
   | { kind: 'overdue'; dueDate: Date }
@@ -66,25 +109,12 @@ export function getFinanceMenuHighlight(
   if (isFinanceApplicationCancelled(application)) {
     return { kind: 'none' };
   }
-  if (application.status === 'pending-payment') {
+  if (isFinanceDepositDue(application)) {
     return { kind: 'deposit' };
   }
-  const schedule = getFinanceScheduleRows(application.paymentsScheduled);
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const overduePending = schedule.filter(
-    (row) =>
-      row.status === 'pending' &&
-      row.paymentDate &&
-      !Number.isNaN(row.paymentDate.getTime()) &&
-      row.paymentDate < startOfToday,
-  );
-  if (overduePending.length > 0) {
-    const dueDate = overduePending.reduce((earliest, row) => {
-      const d = row.paymentDate!;
-      return d < earliest ? d : earliest;
-    }, overduePending[0].paymentDate!);
-    return { kind: 'overdue', dueDate };
+  const overdueSince = getFinanceOverdueSince(application);
+  if (overdueSince) {
+    return { kind: 'overdue', dueDate: overdueSince };
   }
   const next = getNextPaymentDueDateForFinance(application);
   if (next && !Number.isNaN(next.getTime())) {

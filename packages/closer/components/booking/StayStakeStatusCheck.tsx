@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../contexts/auth';
 import type { Stay } from '../../types/stay';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   clearPendingStayTokenStake,
   hasPendingStayTokenStake,
@@ -23,7 +24,7 @@ const canCheckStakeStatus = (
   stay: Stay,
   user: { _id?: string; walletAddress?: string } | null | undefined,
 ) =>
-  process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true' &&
+  isFeatureEnvEnabled('web3Booking') &&
   Boolean(user?.walletAddress) &&
   String(user?._id) === String(stay.createdBy) &&
   !isStayCheckoutDraft(stay) &&

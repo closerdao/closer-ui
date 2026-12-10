@@ -290,7 +290,7 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
       }
       setError(errorMessage);
       console.error(err);
-      return { result: null };
+      return { result: null, error: String(errorMessage) };
     }
   };
 

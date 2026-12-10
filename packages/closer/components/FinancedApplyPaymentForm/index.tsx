@@ -12,6 +12,7 @@ import {
   applyFinancePayment,
   clearFinancePaymentDraft,
   dropFinancePaymentDraftProof,
+  financePaymentMethodLabelKey,
   isAllowedFinancePaymentProofFile,
   isSpentFinancePaymentKey,
   loadFinancePaymentDraft,
@@ -216,12 +217,7 @@ const FinancedApplyPaymentForm = ({
           isDisabled={isSubmitting}
           options={FINANCE_PAYMENT_METHODS.map((value) => ({
             value,
-            label: t(
-              `token_sales_dashboard_financed_apply_payment_method_${value.replace(
-                '-',
-                '_',
-              )}`,
-            ),
+            label: t(financePaymentMethodLabelKey(value)),
           }))}
           onChange={(value: string) => setMethod(value as PaymentMethod)}
         />

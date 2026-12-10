@@ -54,13 +54,26 @@ const Divider = ({ label }: { label: string }) => (
   </div>
 );
 
+// What the API answers for an expired, malformed or mismatched invite token.
+const INVITE_REFUSED =
+  /^(jwt [a-z ]+|invalid (signature|token)|Invalid signup token provided!|This invite is for another email\.)$/;
+
 const SignupForm = () => {
   const t = useTranslations();
   const router = useRouter();
   const { platform } = usePlatform() as any;
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const { back, source, start, end, adults, useTokens, eventId, volunteerId } =
-    router.query || {};
+  const {
+    back,
+    source,
+    start,
+    end,
+    adults,
+    useTokens,
+    eventId,
+    volunteerId,
+    signup_token: signupToken,
+  } = router.query || {};
 
   const {
     isAuthenticated,
@@ -94,6 +107,7 @@ const SignupForm = () => {
   const [preferencesSuccess, setPreferencesSuccess] = useState(false);
   const [isEmailConsent, setIsEmailConsent] = useState(true);
   const [isSignupLoading, setIsSignupLoading] = useState(false);
+  const [isInviteTokenRefused, setIsInviteTokenRefused] = useState(false);
 
   const dateFormat = 'YYYY-MM-DD';
 
@@ -223,15 +237,30 @@ const SignupForm = () => {
 
       const referredBy = localStorage.getItem(REFERRAL_ID_LOCAL_STORAGE_KEY);
 
+      const input = {
+        ...application,
+        slug: slugify(application.screenname),
+        ...(referredBy && { referredBy }),
+        emailConsent: isEmailConsent,
+      };
+      const inviteToken =
+        typeof signupToken === 'string' && !isInviteTokenRefused
+          ? signupToken
+          : undefined;
       const res = await signup(
-        {
-          ...application,
-          slug: slugify(application.screenname),
-          ...(referredBy && { referredBy }),
-          emailConsent: isEmailConsent,
-        },
+        { ...input, ...(inviteToken && { signup_token: inviteToken }) },
         { turnstileToken },
       );
+      // The human-check token is spent, so the plain signup waits for the next submit.
+      if (
+        inviteToken &&
+        res.result === null &&
+        INVITE_REFUSED.test(res.error ?? '')
+      ) {
+        setIsInviteTokenRefused(true);
+        setLocalError(t('signup_form_invite_refused'));
+        return;
+      }
 
       if (res && res.result === 'signup') {
         localStorage.setItem('email', application.email);

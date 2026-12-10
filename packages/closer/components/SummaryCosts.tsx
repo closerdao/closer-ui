@@ -4,7 +4,6 @@ import dayjs from 'dayjs';
 import { ExternalLink } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { useConfig } from '../hooks/useConfig';
 import { CloserCurrencies, Price } from '../types';
 import { Charge } from '../types/booking';
 import {
@@ -115,7 +114,6 @@ const SummaryCosts = ({
   bookingChildren,
 }: Props) => {
   const t = useTranslations();
-  const { APP_NAME } = useConfig();
   const cr = compact ? 'mt-1.5' : 'mt-3';
   const descCls = compact
     ? 'mt-0.5 text-right text-[11px] leading-snug'
@@ -205,7 +203,6 @@ const SummaryCosts = ({
       priceFormat({
         val: creditsDueFromDelta.val,
         cur: 'credits',
-        app: APP_NAME,
       }),
     );
   }
@@ -262,7 +259,6 @@ const SummaryCosts = ({
               {priceFormat({
                 val: totalToken?.val ?? 0,
                 cur: 'credits',
-                app: APP_NAME,
               })}
             </span>
           )}
@@ -303,7 +299,6 @@ const SummaryCosts = ({
               {priceFormat({
                 val: creditsPrice || totalToken?.val,
                 cur: 'credits',
-                app: APP_NAME,
               })}
             </span>{' '}
             + <span>{priceFormat(displayTotalFiat)}</span>
@@ -731,7 +726,6 @@ const SummaryCosts = ({
                             {priceFormat({
                               val: updatedAccomodationTotal?.val,
                               cur: 'credits',
-                              app: APP_NAME,
                             })}
                           </div>
                         )}
@@ -775,7 +769,6 @@ const SummaryCosts = ({
                         {priceFormat({
                           val: creditsPrice || totalToken?.val,
                           cur: 'credits',
-                          app: APP_NAME,
                         })}
                       </span>{' '}
                       + <span>{priceFormat(displayTotalFiat)}</span>
@@ -823,7 +816,6 @@ const SummaryCosts = ({
                         {priceFormat({
                           val: totalToken.val,
                           cur: 'credits',
-                          app: APP_NAME,
                         })}
                       </span>
                     </>

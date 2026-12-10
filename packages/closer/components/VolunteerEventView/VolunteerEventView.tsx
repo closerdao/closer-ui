@@ -67,7 +67,8 @@ const VolunteerEventView: FC<Props> = ({ volunteer }) => {
               <UploadPhoto
                 model="volunteer"
                 id={volunteer._id}
-                onSave={(id) => setPhoto(id[0])}
+                multiple={false}
+                onSave={(id) => setPhoto(Array.isArray(id) ? id[0] : id)}
                 label={photo ? 'Change photo' : 'Add photo'}
               />
             </div>

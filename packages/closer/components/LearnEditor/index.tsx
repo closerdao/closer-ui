@@ -23,7 +23,7 @@ interface LearnOption {
 interface LearnEditorProps {
   value: LearnOption[];
   onChange: (value: LearnOption[]) => void;
-  required: boolean;
+  required?: boolean;
 }
 
 const LearnEditor = ({ value = [], onChange, required }: LearnEditorProps) => {

@@ -1,83 +1,67 @@
 import { screen } from '@testing-library/react';
 
 import { renderWithNextIntl } from '../test/utils';
-import type { PriceLock } from '../types/stay';
-import { getCachedConfig } from '../utils/cachedConfig.helpers';
+import type { PriceLock, StayVatLine } from '../types/stay';
 import StayVatSummary from './StayVatSummary';
-
-jest.mock('../utils/cachedConfig.helpers', () => ({
-  getCachedConfig: jest.fn(),
-}));
-
-const mockedGetCachedConfig = getCachedConfig as jest.Mock;
 
 const money = (val: number) => ({ val, cur: 'EUR' });
 
-const priceLock = (over: Partial<Record<string, number>> = {}): PriceLock =>
+const priceLock = (vat: number, vatBreakdown?: StayVatLine[]): PriceLock =>
   ({
     lines: {
-      accommodation: money(over.accommodation ?? 117),
+      accommodation: money(117),
       accommodationGross: money(117),
-      utility: money(over.utility ?? 0),
-      food: money(over.food ?? 0),
-      event: money(over.event ?? 0),
+      utility: money(0),
+      food: money(121),
+      event: money(0),
     },
-    subtotal: money(117),
-    vat: money(over.vat ?? 17),
-    platformFee: money(0),
-    affiliateFee: money(0),
-    total: money(117),
-    dailyRentalFiat: money(0),
-    dailyRentalToken: money(0),
-    appliedCredits: money(0),
-    appliedTokens: money(0),
+    subtotal: money(238),
+    vat: money(vat),
+    vatBreakdown,
+    total: money(238),
     currency: 'EUR',
-    lockedAt: '',
   }) as PriceLock;
 
-const mockConfigs = (vatByProductType?: Record<string, number>) => {
-  mockedGetCachedConfig.mockImplementation((slug: string) => {
-    if (slug === 'accounting-entities') {
-      return vatByProductType
-        ? { enabled: true, vatByProductType }
-        : { enabled: false };
-    }
-    if (slug === 'payment') return { vatRate: 0.23 };
-    return null;
-  });
-};
+const line = (
+  name: StayVatLine['line'],
+  rate: number,
+  val: number,
+): StayVatLine => ({ line: name, rate, amount: money(val) });
 
 describe('StayVatSummary', () => {
-  beforeEach(() => {
-    mockedGetCachedConfig.mockReset();
-  });
-
-  it('shows only the backend total when a single rate applies', () => {
-    mockConfigs();
-    renderWithNextIntl(<StayVatSummary priceLock={priceLock()} />);
+  it('shows the price lock total without a breakdown', () => {
+    renderWithNextIntl(<StayVatSummary priceLock={priceLock(17)} />);
 
     expect(screen.getByText('Including Tax (VAT)')).toBeInTheDocument();
     expect(screen.getByText(/17/)).toBeInTheDocument();
     expect(screen.queryByText(/Accommodation \(/)).not.toBeInTheDocument();
   });
 
-  it('itemizes per product when lines carry different rates', () => {
-    mockConfigs({ accommodations: 17, food: 21 });
+  it('itemizes the stored lines when they carry different rates', () => {
     renderWithNextIntl(
-      <StayVatSummary priceLock={priceLock({ food: 121, vat: 40 })} />,
+      <StayVatSummary
+        priceLock={priceLock(38, [
+          line('accommodation', 0.17, 17),
+          line('food', 0.21, 21),
+        ])}
+      />,
     );
 
-    expect(screen.getByText('Including Tax (VAT)')).toBeInTheDocument();
     expect(screen.getByText('Accommodation (17%)')).toBeInTheDocument();
     expect(screen.getByText('Food (21%)')).toBeInTheDocument();
-    // Total is the sum of the itemized parts: 17 + 21. Matched loosely since
-    // priceFormat's separators and decimals depend on the machine locale.
+    // Matched loosely since priceFormat's separators depend on the machine locale.
     expect(screen.getByText(/38/)).toBeInTheDocument();
   });
 
-  it('keeps a single row when every line shares one rate', () => {
-    mockConfigs({ accommodations: 23, food: 23 });
-    renderWithNextIntl(<StayVatSummary priceLock={priceLock({ food: 123 })} />);
+  it('keeps a single row when every stored line shares one rate', () => {
+    renderWithNextIntl(
+      <StayVatSummary
+        priceLock={priceLock(45, [
+          line('accommodation', 0.23, 22),
+          line('food', 0.23, 23),
+        ])}
+      />,
+    );
 
     expect(screen.queryByText(/Accommodation \(/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Food \(/)).not.toBeInTheDocument();

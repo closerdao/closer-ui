@@ -38,7 +38,7 @@ const makePlatform = (rows: any[] = []) => ({
     patch: jest.fn().mockResolvedValue({}),
     post: jest.fn().mockResolvedValue({}),
     // The real store resolves with a PUT_SUCCESS action rather than the
-    // response body, and never rejects — see contexts/platform/platform.js.
+    // response body, and never rejects — see contexts/platform/platform.tsx.
     put: jest.fn().mockResolvedValue({ type: 'PUT_SUCCESS' }),
   },
 });

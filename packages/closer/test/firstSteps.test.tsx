@@ -341,6 +341,26 @@ describe('the launch step', () => {
     ).toBeTruthy();
   });
 
+  it.each([['team'], ['admin']])('offers Deploy to %s', async (role) => {
+    setup({ step: 'launch', roles: [role] });
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Go live');
+
+    expect(screen.getByTestId('first-steps-deploy')).toBeTruthy();
+    expect(screen.queryByTestId('first-steps-deploy-team-only')).toBeNull();
+  });
+
+  it('offers no Deploy to a viewer without team or admin', async () => {
+    setup({ step: 'launch', roles: ['space-host'] });
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Go live');
+
+    expect(screen.queryByTestId('first-steps-deploy')).toBeNull();
+    expect(
+      screen.getByText('A team member or admin can deploy the site.'),
+    ).toBeTruthy();
+  });
+
   it('lists what is still outstanding', async () => {
     setup({ step: 'launch' });
     renderWithNextIntl(<FirstStepsPage />);
@@ -367,6 +387,41 @@ describe('the money step', () => {
     await waitFor(() => {
       const [cardPaymentOn] = screen.getAllByRole('radio', { name: 'True' });
       expect(cardPaymentOn).toBeChecked();
+    });
+  });
+});
+
+describe('the money step payment connection', () => {
+  it('shows a note instead of the payment connection, without reading its status', async () => {
+    setup({
+      step: 'money',
+      roles: ['space-host'],
+      config: { payment: { cardPayment: true } },
+    });
+    renderWithNextIntl(<FirstStepsPage />);
+    await screen.findByText('Take payments');
+
+    expect(
+      await screen.findByText(
+        'Only admins can view and manage the payment connection.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Connect Stripe account' }),
+    ).toBeNull();
+    expect(trpcMock.stripeConnect.status.query).not.toHaveBeenCalled();
+  });
+
+  it('leaves admins with the payment connection and its status', async () => {
+    setup({ step: 'money', config: { payment: { cardPayment: true } } });
+    renderWithNextIntl(<FirstStepsPage />);
+
+    expect(
+      await screen.findByRole('button', { name: 'Connect Stripe account' }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('first-steps-stripe-admin-only')).toBeNull();
+    await waitFor(() => {
+      expect(trpcMock.stripeConnect.status.query).toHaveBeenCalled();
     });
   });
 });

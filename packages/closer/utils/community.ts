@@ -140,7 +140,7 @@ export const registerForWebinar = async (
 export const updateModelPhoto = async (
   model: string,
   id: string,
-  photo: string | string[] | null,
+  photo: string | null,
 ): Promise<void> => {
   const request =
     model === 'project'

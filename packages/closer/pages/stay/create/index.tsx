@@ -48,7 +48,11 @@ import {
   userCanCreateTeamBooking,
 } from '../../../utils/booking.helpers';
 import { buildCreateStayGuestsPayload } from '../../../utils/bookingCoGuests.helpers';
-import { normalizeIsFriendsBooking } from '../../../utils/bookingUtils';
+import {
+  friendEmailsError,
+  friendEmailsToList,
+  normalizeIsFriendsBooking,
+} from '../../../utils/bookingUtils';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchProject } from '../../../utils/community';
@@ -351,6 +355,14 @@ const StayCreatePage = ({
   /** What the search bar currently holds — may be ahead of the last search. */
   const [pendingParams, setPendingParams] =
     useState<StaySearchBarParams | null>(null);
+
+  const friendsErrorKey = isFriendsBooking
+    ? friendEmailsError(
+        friendEmailsToList(friendEmails),
+        (pendingParams || activeParams)?.adults ?? initialAdults,
+        user?.email,
+      )
+    : null;
 
   const [searchDuration, setSearchDuration] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
@@ -680,6 +692,7 @@ const StayCreatePage = ({
       setSearchError(t('bookings_error_no_ticket_option'));
       return;
     }
+    if (friendsErrorKey) return;
     if (!isAuthenticated) {
       redirectToSignup(params);
       return;
@@ -725,6 +738,7 @@ const StayCreatePage = ({
   ) => {
     if (!activeParams || !dates) return;
     if (listing.available === false) return;
+    if (friendsErrorKey) return;
     if (!isAuthenticated) {
       redirectToSignup(activeParams);
       return;
@@ -950,6 +964,13 @@ const StayCreatePage = ({
             isFriendsBooking={isFriendsBooking}
             friendEmails={friendEmails}
           />
+          {friendsErrorKey && (
+            <ErrorMessage
+              error={t(friendsErrorKey, {
+                count: friendEmailsToList(friendEmails).length,
+              })}
+            />
+          )}
         </div>
 
         {isTicketOnlyStay &&

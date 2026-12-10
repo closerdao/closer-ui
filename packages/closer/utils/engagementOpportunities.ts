@@ -10,9 +10,6 @@ type ApproveInput = Parameters<
 type SampleEmailInput = Parameters<
   typeof trpc.engagementOpportunity.sampleEmail.mutate
 >[0];
-type HistoryInput = Parameters<
-  typeof trpc.engagementOpportunity.appendHistory.mutate
->[0];
 
 // The store's `where` presets; tRPC takes the same filter object.
 export type EngagementListFilter = {
@@ -81,17 +78,6 @@ export const fetchSampleEmail = async (
 ): Promise<unknown> => {
   const results = await trpc.engagementOpportunity.sampleEmail
     .mutate(data)
-    .catch(throwApiError);
-  return { results };
-};
-
-// No UI caller, kept for the store method.
-export const appendEngagementHistory = async (
-  id: string,
-  data: Omit<HistoryInput, 'id'> = {} as Omit<HistoryInput, 'id'>,
-): Promise<unknown> => {
-  const results = await trpc.engagementOpportunity.appendHistory
-    .mutate({ id, ...data } as HistoryInput)
     .catch(throwApiError);
   return { results };
 };

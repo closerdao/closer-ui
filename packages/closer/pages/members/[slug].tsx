@@ -1085,7 +1085,6 @@ const MemberPage = ({
                     </h4>
                     <EventsList
                       limit={MAX_ATTENDED_EVENTS_TO_SHOW}
-                      showPagination={false}
                       isStampView={true}
                       sort_by="-start"
                       where={pastEventsWhere}

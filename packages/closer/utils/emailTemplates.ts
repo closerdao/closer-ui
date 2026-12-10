@@ -1,18 +1,26 @@
+import type { NextApiRequest } from 'next';
+
 import type { EmailTemplate } from '../types/emailTemplate';
+import { clientFor } from './requestClient';
 import { throwApiError, trpc } from './trpc';
 
 export const fetchEmailTemplates = async (
   limit: number,
+  req?: NextApiRequest,
 ): Promise<EmailTemplate[]> => {
-  const results = await trpc.emailTemplate.list
-    .query({ limit })
+  const results = await clientFor(req)
+    .emailTemplate.list.query({ limit })
     .catch(throwApiError);
   return results as EmailTemplate[];
 };
 
 // The editor page treats a failed variables read as no variables.
-export const fetchEmailTemplateVariables = async (): Promise<string[]> => {
-  return trpc.emailTemplate.variables.query().catch(() => []);
+export const fetchEmailTemplateVariables = async (
+  req?: NextApiRequest,
+): Promise<string[]> => {
+  return clientFor(req)
+    .emailTemplate.variables.query()
+    .catch(() => []);
 };
 
 export const updateEmailTemplate = async (

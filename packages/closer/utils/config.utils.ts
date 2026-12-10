@@ -330,3 +330,7 @@ export const saveConfigSection = async (
 export const canEditPlatformConfig = (
   user?: { roles?: string[] } | null,
 ): boolean => Boolean(user?.roles?.includes('admin'));
+
+// Mirrors the roles the API's deploy.trigger accepts.
+export const canTriggerDeploy = (user?: { roles?: string[] } | null): boolean =>
+  Boolean(user?.roles?.some((role) => role === 'team' || role === 'admin'));

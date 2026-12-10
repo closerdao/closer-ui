@@ -33,6 +33,7 @@ import AutoCancelExemptStays from './AutoCancelExemptStays';
 import ChargedAwaitingSettlement from './ChargedAwaitingSettlement';
 import OccupancyByListing from './OccupancyByListing';
 import OccupancyCard from './OccupancyCard';
+import TokenCreditAwardStays from './TokenCreditAwardStays';
 
 const DonutChart = dynamic(() => import('../ui/Charts/DonutChart'), {
   ssr: false,
@@ -387,6 +388,7 @@ const DashboardBookings = ({ timeFrame, fromDate, toDate }: Props) => {
           )}
           <ChargedAwaitingSettlement />
           <AutoCancelExemptStays />
+          <TokenCreditAwardStays />
         </Card>
       </div>
     </section>

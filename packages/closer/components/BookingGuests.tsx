@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from 'react';
+
 import { useTranslations } from 'next-intl';
 
 import { IconUsers } from './BookingIcons';
@@ -10,10 +12,10 @@ interface Props {
   kids: number;
   infants: number;
   pets: number;
-  setAdults: (value: number) => void;
-  setKids: (value: number) => void;
-  setInfants: (value: number) => void;
-  setPets: (value: number) => void;
+  setAdults: Dispatch<SetStateAction<number>>;
+  setKids: Dispatch<SetStateAction<number>>;
+  setInfants: Dispatch<SetStateAction<number>>;
+  setPets: Dispatch<SetStateAction<number>>;
   doesNeedSeparateBeds?: boolean;
   setDoesNeedSeparateBeds?: (value: boolean) => void;
   shouldHideTitle?: boolean;
@@ -23,8 +25,6 @@ interface Props {
    */
   minAdults?: number;
   isPrivate?: boolean;
-  friendsBookingMaxGuests?: number;
-  isFriendsBooking?: boolean;
 }
 
 const BookingGuests = ({
@@ -41,8 +41,6 @@ const BookingGuests = ({
   shouldHideTitle,
   minAdults = 1,
   isPrivate = false,
-  friendsBookingMaxGuests,
-  isFriendsBooking,
 }: Props) => {
   const t = useTranslations();
   return (
@@ -55,18 +53,12 @@ const BookingGuests = ({
       )}
 
       <div className="mt-2">
-        {isFriendsBooking && (
-          <div className="bg-yellow-50 px-2 py-1.5 rounded-lg my-1">
-            Max guests for friends bookings: {friendsBookingMaxGuests}
-          </div>
-        )}
         <div className="flex space-between items-center">
           <p className="flex-1">{t('bookings_dates_step_guests_adults')}</p>
           <Counter
             value={adults}
             setFn={setAdults}
             minValue={Math.max(1, minAdults)}
-            maxValue={isFriendsBooking ? friendsBookingMaxGuests : undefined}
           />
         </div>
         <div className="flex space-between items-center mt-3">

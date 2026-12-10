@@ -8,6 +8,13 @@ import { renderWithNextIntl } from '../../test/utils';
 import type { BookingListQuery } from '../../utils/bookings';
 import BookingsFilter from './index';
 
+jest.mock('../../utils/events', () => {
+  const events = require('immutable').fromJS([
+    { _id: 'e1', name: 'Gathering' },
+  ]);
+  return { useEvents: () => events };
+});
+
 const ID = '6a1f00c2b3d4e5f60718293a';
 
 const Harness = ({ onQuery }: { onQuery: (q: BookingListQuery) => void }) => {
@@ -52,15 +59,15 @@ describe('BookingsFilter', () => {
         'paid',
         'tokens-staked',
         'credits-paid',
+        'pending-refund',
         'checked-in',
         'checked-out',
-        'pending-refund',
       ],
       limit: 36,
       sortBy: '-created',
       page: 1,
     });
-    expect(screen.getByText('Status: 9 of 13')).toBeInTheDocument();
+    expect(screen.getByText('Status: 7 of 11')).toBeInTheDocument();
   });
 
   it('shows a single clear button in the search box', () => {
@@ -87,8 +94,9 @@ describe('BookingsFilter', () => {
   it('looks up an exact booking id with every filter dropped', async () => {
     const { last, type, openFilters } = renderFilter();
     openFilters();
-    fireEvent.change(screen.getByLabelText(/type/i), {
-      target: { value: 'volunteer' },
+    fireEvent.click(screen.getByLabelText('Volunteering'));
+    fireEvent.change(screen.getByLabelText('Check-in'), {
+      target: { value: 'checked-in' },
     });
 
     type(ID);
@@ -104,8 +112,11 @@ describe('BookingsFilter', () => {
     const { openFilters } = renderFilter();
     openFilters();
 
-    const boxes = screen.getAllByRole('checkbox');
+    const boxes = within(
+      screen.getByRole('group', { name: 'Status' }),
+    ).getAllByRole('checkbox');
     expect(boxes).toHaveLength(HOST_LIST_STATUS_OPTIONS.length);
+    expect(screen.queryByLabelText('Checked-in')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Cancelled')).not.toBeChecked();
     expect(screen.getByLabelText('Pending payment')).toBeChecked();
   });
@@ -131,21 +142,81 @@ describe('BookingsFilter', () => {
     expect(screen.queryByText(/^Status:/)).not.toBeInTheDocument();
   });
 
+  it('sends several picked types', () => {
+    const { last, openFilters } = renderFilter();
+    openFilters();
+
+    fireEvent.click(screen.getByLabelText('Stay'));
+    fireEvent.click(screen.getByLabelText('Residency'));
+
+    expect(last().types).toEqual(['stay', 'residency']);
+    expect(last()).not.toHaveProperty('type');
+    expect(screen.getByText('Type: Stay, Residency')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Stay'));
+    expect(last().types).toEqual(['residency']);
+  });
+
+  it('offers the event picker while events are picked, dropping it after', () => {
+    const { last, openFilters } = renderFilter();
+    openFilters();
+    expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Event'));
+    fireEvent.change(screen.getByLabelText('Event name'), {
+      target: { value: 'e1' },
+    });
+    expect(last()).toMatchObject({ types: ['event'], eventId: 'e1' });
+    expect(screen.getByText('Event: Gathering')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Event'));
+    expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument();
+    expect(last()).not.toHaveProperty('eventId');
+  });
+
+  it('filters on check-in and shows it as a chip', () => {
+    const { last, openFilters } = renderFilter();
+    openFilters();
+
+    fireEvent.change(screen.getByLabelText('Check-in'), {
+      target: { value: 'not-checked-in' },
+    });
+    expect(last().presence).toBe('not-checked-in');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove filter Not checked in' }),
+    );
+    expect(last()).not.toHaveProperty('presence');
+    expect(screen.getByLabelText('Check-in')).toHaveValue('any');
+  });
+
   it('removes a filter from its chip and clears all from the link', () => {
     const { last, openFilters } = renderFilter();
     openFilters();
-    fireEvent.change(screen.getByLabelText(/type/i), {
-      target: { value: 'stay' },
-    });
-    expect(last().type).toBe('stay');
+    fireEvent.click(screen.getByLabelText('Stay'));
+    expect(last().types).toEqual(['stay']);
 
     fireEvent.click(
       screen.getByRole('button', { name: /remove filter type/i }),
     );
-    expect(last()).not.toHaveProperty('type');
+    expect(last()).not.toHaveProperty('types');
+
+    fireEvent.click(screen.getByLabelText('Volunteering'));
+    fireEvent.change(screen.getByLabelText('Check-in'), {
+      target: { value: 'checked-out' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /select dates/i }));
+    fireEvent.click(within(screen.getByRole('grid')).getByText('15'));
+    expect(last()).toHaveProperty('staying');
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(last()).not.toHaveProperty('statuses');
+    expect(last()).not.toHaveProperty('types');
+    expect(last()).not.toHaveProperty('presence');
+    expect(last()).not.toHaveProperty('staying');
+    expect(
+      screen.queryByRole('button', { name: 'Clear all' }),
+    ).not.toBeInTheDocument();
   });
 
   it('sorts with a direction', () => {
@@ -165,6 +236,21 @@ describe('BookingsFilter', () => {
 
     expect(last().sortBy).toBe('start');
     expect(last().endAfter).toEqual(expect.any(String));
+  });
+
+  it('sends a single staying day as calendar days', () => {
+    const { last } = renderFilter();
+    fireEvent.click(screen.getByRole('button', { name: /select dates/i }));
+
+    fireEvent.click(within(screen.getByRole('grid')).getByText('15'));
+
+    expect(last().staying).toEqual({
+      from: expect.stringMatching(/^\d{4}-\d{2}-15$/),
+      to: last().staying?.from,
+    });
+    expect(last()).not.toHaveProperty('startBefore');
+    expect(last()).not.toHaveProperty('endAfter');
+    expect(last().sortBy).toBe('start');
   });
 
   it('picks a single day and links the sort to the date mode', () => {

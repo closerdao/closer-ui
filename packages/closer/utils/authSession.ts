@@ -1,7 +1,7 @@
 import type { User } from '../contexts/auth/types';
 import { plainTrpc, throwApiError } from './trpcBase';
 
-// authRefresh.js imports this module, so it reaches the API without the trpc client's refresh link.
+// authRefresh.ts imports this module, so it reaches the API without the trpc client's refresh link.
 
 const LOGOUT_TIMEOUT_MS = 5000;
 

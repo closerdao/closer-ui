@@ -35,6 +35,7 @@ import {
 } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { mergePaymentValueWithBookingCurrencyFallback } from '../../utils/config.utils';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import {
   calculateSubscriptionPrice,
   getVatInfo,
@@ -74,7 +75,7 @@ const SubscriptionsCheckoutPage: NextPage = () => {
   const routed = chargeAccountFromCache(paymentConfig, 'subscriptions');
   const areSubscriptionsEnabled =
     subscriptionsConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_SUBSCRIPTIONS === 'true' &&
+    isFeatureEnvEnabled('subscriptions') &&
     areSubscriptionsConnectReady(paymentConfig, routed.accountId);
   const stripePromise = useMemo(
     () => createStripePromise(paymentConfig, routed.accountId),

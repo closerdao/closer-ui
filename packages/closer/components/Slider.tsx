@@ -7,7 +7,7 @@ import { twMerge } from 'tailwind-merge';
 
 interface Props {
   slides: any;
-  reverse: boolean;
+  reverse?: boolean;
   link?: string;
   isListing?: boolean;
   isListingPreview?: boolean;

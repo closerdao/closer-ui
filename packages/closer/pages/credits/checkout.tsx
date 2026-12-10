@@ -72,6 +72,8 @@ const CreditsCheckoutPage: NextPage = () => {
     bookingConfig,
   ) ?? snapshotPayment) as PaymentConfig | null;
   const generalConfig = getCachedConfig('general') as GeneralConfig | null;
+  const vatRate =
+    Number(paymentConfig?.vatRate) || Number(process.env.NEXT_PUBLIC_VAT_RATE);
 
   const t = useTranslations();
   const router = useRouter();
@@ -348,10 +350,10 @@ const CreditsCheckoutPage: NextPage = () => {
                 value={priceFormat(price.total, DEFAULT_CURRENCY)}
                 additionalInfo={`${t(
                   'bookings_checkout_step_total_description',
-                )} ${getVatInfo({
-                  val: price.total,
-                  cur: DEFAULT_CURRENCY,
-                })}`}
+                )} ${getVatInfo(
+                  { val: price.total, cur: DEFAULT_CURRENCY },
+                  vatRate,
+                )}`}
               />
             </Card>
           </div>

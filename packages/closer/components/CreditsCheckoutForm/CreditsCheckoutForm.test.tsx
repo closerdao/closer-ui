@@ -116,10 +116,13 @@ describe('credit procedures', () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it('shows an unanswered confirmation with the old 404 text', async () => {
+  it('shows why a payment that has not gone through was not confirmed', async () => {
     pay.mockResolvedValue(intent('succeeded'));
-    confirm.mockRejectedValue(trpcFailure('Page not found', 'NOT_FOUND', 404));
+    confirm.mockRejectedValue(
+      trpcFailure('This payment has not succeeded.', 'BAD_REQUEST', 400),
+    );
     await submit();
-    await screen.findByText('Request failed with status code 404');
+    await screen.findByText('This payment has not succeeded.');
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 });

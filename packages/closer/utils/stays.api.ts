@@ -34,6 +34,7 @@ import type {
   StayTokenStakePlan,
   StayTokenStakeSegment,
   StayTokenStakeSubmission,
+  TokenCreditAwardStay,
   UnstakedNights,
   UnstakedNightsDecision,
 } from '../types/stay';
@@ -1270,6 +1271,13 @@ export const getAutoCancelExemptStays = async (): Promise<
 > => {
   const stays = await trpc.stay.autoCancelExempt.query().catch(throwApiError);
   return stays as unknown as AutoCancelExemptStay[];
+};
+
+export const getTokenCreditAwardStays = async (): Promise<
+  TokenCreditAwardStay[]
+> => {
+  const stays = await trpc.stay.tokenCreditAwards.query().catch(throwApiError);
+  return stays as unknown as TokenCreditAwardStay[];
 };
 
 /** Stays Stripe charged whose paid Charge is not recorded yet: the settlement invariant, 0 when healthy. */

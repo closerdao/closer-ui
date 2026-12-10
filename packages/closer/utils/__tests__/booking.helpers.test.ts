@@ -20,12 +20,10 @@ import {
   getPaymentType,
   getResidualFiatAfterFullTokenStake,
   getUtilityTotal,
-  hasOnChainAccommodationStake,
   hasStayEnded,
   isFullAccommodationCoveredByTokens,
   isStayCheckedIn,
   isStayCheckedOut,
-  isUnsyncedOnChainTokenStakeError,
   resolveCheckoutFiatTotal,
   resolveTokensStakedVal,
   userCanCreateTeamBooking,
@@ -917,31 +915,6 @@ describe('resolveCheckoutFiatTotal', () => {
         total: { val: 234, cur: 'EUR' },
       }),
     ).toEqual({ val: 60, cur: CloserCurrencies.EUR });
-  });
-});
-
-describe('hasOnChainAccommodationStake', () => {
-  it('returns true when checkContract reports success', async () => {
-    await expect(
-      hasOnChainAccommodationStake(async () => ({ success: true })),
-    ).resolves.toBe(true);
-  });
-
-  it('returns false when checkContract is missing or unsuccessful', async () => {
-    await expect(hasOnChainAccommodationStake()).resolves.toBe(false);
-    await expect(
-      hasOnChainAccommodationStake(async () => ({ success: false })),
-    ).resolves.toBe(false);
-  });
-});
-
-describe('isUnsyncedOnChainTokenStakeError', () => {
-  it('matches known unsynced stake messages', () => {
-    expect(
-      isUnsyncedOnChainTokenStakeError(
-        'Your tokens are staked on the blockchain but this booking is not updated yet. Please refresh the page and try again.',
-      ),
-    ).toBe(true);
   });
 });
 

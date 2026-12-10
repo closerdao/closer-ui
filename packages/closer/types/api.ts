@@ -123,7 +123,6 @@ export type BookingSettings = {
   pickUpEnabled: boolean;
   foodOptionEnabled: boolean;
   utilityOptionEnabled: boolean;
-  friendsBookingMaxGuests?: number;
 };
 
 export interface Config {
@@ -280,7 +279,6 @@ export type BookingConfig = {
   foodPriceBasic: number;
   foodPriceChef: number;
   chatLink: string;
-  friendsBookingMaxGuests: number;
 };
 
 export type ConnectedStripeAccount = {

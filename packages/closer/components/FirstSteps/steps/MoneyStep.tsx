@@ -6,6 +6,7 @@ import { FirstStepDefinition } from '../../../constants/firstSteps';
 import { AccountingEntitiesConfig } from '../../../types/api';
 import PaymentConnectPanel from '../../StripeConnect/PaymentConnectPanel';
 import ConfigFields from '../ConfigFields';
+import { useFirstStepsReadOnly } from '../ReadOnlyContext';
 import SaveBar from '../SaveBar';
 
 const ENTITY_FIELDS = [
@@ -43,6 +44,8 @@ const MoneyStep: FC<MoneyStepProps> = ({
   isDirty,
 }) => {
   const t = useTranslations();
+  // Read-only here means a non-admin, and the payment connection is admin-only.
+  const isReadOnly = useFirstStepsReadOnly();
   const paymentKeys = step.fields?.keys ?? [];
   const cardIndex = paymentKeys.indexOf('cardPayment');
   const keysBeforeCard =
@@ -67,13 +70,22 @@ const MoneyStep: FC<MoneyStepProps> = ({
             <h3 className="text-xl font-bold">
               {t('first_steps_money_stripe_title')}
             </h3>
-            <PaymentConnectPanel
-              paymentConfig={paymentValue}
-              accountingEntities={accountingEntities}
-              returnTo="/first-steps"
-              refreshKey={connectRefreshKey}
-              onChanged={onConnectChanged}
-            />
+            {isReadOnly ? (
+              <p
+                className="text-sm"
+                data-testid="first-steps-stripe-admin-only"
+              >
+                {t('first_steps_money_stripe_admin_only')}
+              </p>
+            ) : (
+              <PaymentConnectPanel
+                paymentConfig={paymentValue}
+                accountingEntities={accountingEntities}
+                returnTo="/first-steps"
+                refreshKey={connectRefreshKey}
+                onChanged={onConnectChanged}
+              />
+            )}
           </div>
         ) : null}
         {keysAfterCard.length > 0 ? (

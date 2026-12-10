@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
 
-import { PlatformProvider, usePlatform } from '../platform';
+import { PlatformProvider, models, usePlatform } from '../platform';
 import * as constants from '../platformActions';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -92,5 +92,44 @@ describe('platform store `load`', () => {
     expect(
       result.current.toJS().user.byFilter['{"limit":10}'].error.message,
     ).toBe('platform.user: pass a tRPC load');
+  });
+
+  it('keeps a post from adding entries beside the models', async () => {
+    const { result } = renderPlatform();
+
+    await act(async () => {
+      await result.current.user.post({ screenname: 'Ada' });
+    });
+
+    expect(Object.keys(result.current.toJS()).sort()).toEqual(
+      [...models].sort(),
+    );
+  });
+
+  it('serves a repeat get, getOne and getCount from the cache', async () => {
+    const { result } = renderPlatform();
+    const load = jest.fn(() => Promise.resolve([ada]));
+    const loadOne = jest.fn(() => Promise.resolve(ada));
+    const loadCount = jest.fn(() => Promise.resolve(1));
+
+    const actions: any[] = [];
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        actions.push(await result.current.user.get({}, { load }));
+        actions.push(await result.current.user.getOne('u1', { load: loadOne }));
+        actions.push(
+          await result.current.user.getCount({}, { load: loadCount }),
+        );
+      });
+    }
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(loadOne).toHaveBeenCalledTimes(1);
+    expect(loadCount).toHaveBeenCalledTimes(1);
+    expect(actions.slice(3).map((action) => action.fromCache)).toEqual([
+      true,
+      true,
+      true,
+    ]);
   });
 });

@@ -25,7 +25,6 @@ describe('useBookingSmartContract', () => {
     (_, index) => [2026, index + 1] as [number, number],
   );
   const updateWalletBalance = jest.fn();
-  const refetchBookingDates = jest.fn();
   const sendTransaction = jest.fn();
   const onChainBooking = (year: number, dayOfYear: number, price: number) => ({
     status: 0,
@@ -56,9 +55,7 @@ describe('useBookingSmartContract', () => {
           },
         }}
       >
-        <WalletDispatch.Provider
-          value={{ updateWalletBalance, refetchBookingDates }}
-        >
+        <WalletDispatch.Provider value={{ updateWalletBalance }}>
           {children}
         </WalletDispatch.Provider>
       </WalletState.Provider>

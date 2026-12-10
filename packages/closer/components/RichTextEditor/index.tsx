@@ -36,6 +36,8 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   imageSize?: string;
+  // Accepted from FormField but never applied.
+  placeholder?: string;
 }
 
 const RichTextEditor = ({ value, onChange, imageSize = 'max-lg' }: Props) => {

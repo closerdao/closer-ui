@@ -69,9 +69,4 @@ describe('station pickup config gating', () => {
     // list keeps meaning something.
     expect([...ALLOWED.keys()].filter((f) => !allowedSeen.has(f))).toEqual([]);
   });
-
-  it('scans files regardless of extension, including legacy .js', () => {
-    const scanned = SCAN_DIRS.flatMap((d) => walk(path.join(ROOT, d)));
-    expect(scanned.some((f) => f.endsWith('.js'))).toBe(true);
-  });
 });

@@ -101,6 +101,7 @@ import { parseMessageFromError } from '../../../utils/common';
 import { getDietOptions, toSingleDiet } from '../../../utils/dietOptions';
 import { normalizeDiscountCode } from '../../../utils/discountCode';
 import { fetchEvent } from '../../../utils/events';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
 import { priceFormat } from '../../../utils/helpers';
 import { fetchListing } from '../../../utils/listings';
@@ -159,6 +160,7 @@ import {
   isCardPaymentReady,
 } from '../../../utils/stripeConnect.helpers';
 import { getStayEventTicketDiscount } from '../../../utils/tickets.helpers';
+import { resendEmailVerification } from '../../../utils/user';
 
 dayjs.extend(dayOfYear);
 
@@ -248,7 +250,7 @@ const StayCheckoutPage = ({
 }: Props) => {
   const router = useRouter();
   const t = useTranslations();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, refetchUser } = useAuth();
   const defaultConfig = useConfig();
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
 
@@ -257,14 +259,19 @@ const StayCheckoutPage = ({
   // Invite emails link here as /stay/create/<stayId>?isFriend=true.
   const isFriend = normalizeIsFriendsBooking(router.query.isFriend);
 
-  const isBookingEnabled =
-    !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [friendClaimDenied, setFriendClaimDenied] = useState(false);
+  const [friendClaim, setFriendClaim] = useState<
+    'denied' | 'unverified' | null
+  >(null);
+  const [verifyMail, setVerifyMail] = useState<'sending' | 'sent' | null>(null);
+  const [verifyMailError, setVerifyMailError] = useState<string | null>(null);
+  const [claimAttempt, setClaimAttempt] = useState(0);
+  const wasEmailVerified = useRef(user?.email_verified);
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'accommodations');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
@@ -286,7 +293,7 @@ const StayCheckoutPage = ({
     (async () => {
       setIsLoading(true);
       setPageError(null);
-      setFriendClaimDenied(false);
+      setFriendClaim(null);
       try {
         let next: Stay;
         if (isFriend) {
@@ -299,9 +306,14 @@ const StayCheckoutPage = ({
           } else {
             try {
               await claimStayAsFriend(stayId);
-            } catch {
-              // 403: this account's email is not on the invite list.
-              if (!cancelled) setFriendClaimDenied(true);
+            } catch (err) {
+              const status = (err as { response?: { status?: number } })
+                .response?.status;
+              // 412: email not confirmed yet; 403: not on the invite list.
+              if (status !== 412 && status !== 403) throw err;
+              if (!cancelled) {
+                setFriendClaim(status === 412 ? 'unverified' : 'denied');
+              }
               return;
             }
             next = await getStay(stayId);
@@ -328,7 +340,35 @@ const StayCheckoutPage = ({
     return () => {
       cancelled = true;
     };
-  }, [router.isReady, stayId, isFriend]);
+  }, [router.isReady, stayId, isFriend, claimAttempt]);
+
+  // Only the moment the session turns confirmed, so a still-refused claim cannot loop.
+  useEffect(() => {
+    const turnedVerified = !!user?.email_verified && !wasEmailVerified.current;
+    wasEmailVerified.current = user?.email_verified;
+    if (turnedVerified && friendClaim === 'unverified') {
+      setClaimAttempt((n) => n + 1);
+    }
+  }, [user?.email_verified, friendClaim]);
+
+  const handleResendVerifyMail = async () => {
+    if (!stayId) return;
+    setVerifyMail('sending');
+    setVerifyMailError(null);
+    try {
+      await resendEmailVerification(`/stay/create/${stayId}?isFriend=true`);
+      setVerifyMail('sent');
+    } catch (err) {
+      setVerifyMail(null);
+      const message = parseMessageFromError(err);
+      if (message === 'Your email is already verified.') {
+        await refetchUser();
+        setClaimAttempt((n) => n + 1);
+        return;
+      }
+      setVerifyMailError(message);
+    }
+  };
 
   if (error) return <PageError error={error} />;
   if (!isBookingEnabled) return <FeatureNotEnabled feature="booking" />;
@@ -365,7 +405,9 @@ const StayCheckoutPage = ({
             {t('stay_create_login_required_description')}
           </p>
           <Button
-            onClick={() => router.push('/login')}
+            onClick={() =>
+              router.push(`/login?back=${encodeURIComponent(router.asPath)}`)
+            }
             isFullWidth={false}
             className="min-h-[44px]"
           >
@@ -393,7 +435,44 @@ const StayCheckoutPage = ({
     );
   }
 
-  if (friendClaimDenied) {
+  if (friendClaim === 'unverified') {
+    return (
+      <>
+        {SeoHead}
+        <main
+          id="main-content"
+          className="w-full max-w-screen-sm mx-auto p-4 md:p-6 text-center"
+        >
+          <Heading level={1} className="text-2xl md:text-3xl">
+            {t('stay_friend_claim_verify_title')}
+          </Heading>
+          <p className="mt-3 mb-6 text-muted-foreground">
+            {t('stay_friend_claim_verify_description')}
+          </p>
+          {verifyMail === 'sent' ? (
+            <p role="status">{t('stay_friend_claim_verify_sent')}</p>
+          ) : (
+            <Button
+              onClick={() => void handleResendVerifyMail()}
+              isLoading={verifyMail === 'sending'}
+              isEnabled={verifyMail !== 'sending'}
+              isFullWidth={false}
+              className="min-h-[44px]"
+            >
+              {t('stay_friend_claim_verify_resend')}
+            </Button>
+          )}
+          {verifyMailError && (
+            <div className="mt-4">
+              <ErrorMessage error={verifyMailError} />
+            </div>
+          )}
+        </main>
+      </>
+    );
+  }
+
+  if (friendClaim === 'denied') {
     return (
       <>
         {SeoHead}
@@ -1024,7 +1103,7 @@ const StayCheckoutContent = ({
     !!bookingSettings?.foodOptionEnabled &&
     !shouldSkipFood;
 
-  const isWeb3Enabled = process.env.NEXT_PUBLIC_FEATURE_WEB3_BOOKING === 'true';
+  const isWeb3Enabled = isFeatureEnvEnabled('web3Booking');
   const showPaymentTabs = showStripeCardInput && isWeb3Enabled;
   const showCryptoPayCta =
     (showPaymentTabs && paymentTab === 'crypto') ||
@@ -1933,7 +2012,8 @@ const StayCheckoutContent = ({
     if (next) setCurrentStay(next);
   };
 
-  const isFriendsBookingOwner = !!currentStay.isFriendsBooking && !isFriend;
+  const isFriendsBookingOwner =
+    !!currentStay.isFriendsBooking && currentStay.createdBy === authUser?._id;
 
   const handleSendToFriends = async () => {
     setActionError(null);
@@ -2241,40 +2321,45 @@ const StayCheckoutContent = ({
             >
               {t('stay_create_preferences_section_title')}
             </Heading>
-            <p className="text-sm text-gray-600 mb-4">
-              {t('stay_create_preferences_section_intro')}
-            </p>
-            {preferencesError && (
-              <div className="mb-4">
-                <ErrorMessage error={preferencesError} />
-              </div>
-            )}
-            <Select
-              label={t('settings_dietary_preferences')}
-              value={toSingleDiet(userPreferences.diet)}
-              onChange={(value: string) => {
-                setUserPreferences((prev) => ({ ...prev, diet: value }));
-                void patchUserPreference('diet', value);
-              }}
-              options={dietOptions}
-              className="mb-4"
-            />
-            {APP_NAME && (
-              <Select
-                label={t('settings_shared_accommodation_preference')}
-                value={userPreferences.sharedAccomodation}
-                options={SHARED_ACCOMMODATION_PREFERENCES}
-                className="mb-4"
-                onChange={(value) => {
-                  setUserPreferences((prev) => ({
-                    ...prev,
-                    sharedAccomodation: value,
-                  }));
-                  void patchUserPreference('sharedAccomodation', value);
-                }}
-                isRequired
-                isDisabled={isSavingPreferences}
-              />
+            {/* The booker of a friends booking is not staying, so their profile is not asked about. */}
+            {!isFriendsBookingOwner && (
+              <>
+                <p className="text-sm text-gray-600 mb-4">
+                  {t('stay_create_preferences_section_intro')}
+                </p>
+                {preferencesError && (
+                  <div className="mb-4">
+                    <ErrorMessage error={preferencesError} />
+                  </div>
+                )}
+                <Select
+                  label={t('settings_dietary_preferences')}
+                  value={toSingleDiet(userPreferences.diet)}
+                  onChange={(value: string) => {
+                    setUserPreferences((prev) => ({ ...prev, diet: value }));
+                    void patchUserPreference('diet', value);
+                  }}
+                  options={dietOptions}
+                  className="mb-4"
+                />
+                {APP_NAME && (
+                  <Select
+                    label={t('settings_shared_accommodation_preference')}
+                    value={userPreferences.sharedAccomodation}
+                    options={SHARED_ACCOMMODATION_PREFERENCES}
+                    className="mb-4"
+                    onChange={(value) => {
+                      setUserPreferences((prev) => ({
+                        ...prev,
+                        sharedAccomodation: value,
+                      }));
+                      void patchUserPreference('sharedAccomodation', value);
+                    }}
+                    isRequired
+                    isDisabled={isSavingPreferences}
+                  />
+                )}
+              </>
             )}
             {/* The dietary/accommodation selects above patch the friend's own
                 user record, but host notes are a stay option they cannot
@@ -2893,36 +2978,33 @@ const StayCheckoutContent = ({
                   {isWeb3Enabled && tokenAccommodationVal > 0 && (
                     <>
                       {isWalletConnected ? (
-                        <div
+                        <Button
                           title={
                             isSameDayTokenBooking
                               ? t('stay_create_same_day_tokens_not_supported')
                               : undefined
                           }
+                          onClick={() => void handleApplyTokens()}
+                          size="small"
+                          isFullWidth={false}
+                          isEnabled={
+                            canUseTokenCreditUiActions &&
+                            tokenAmountToApply > 0 &&
+                            !isSameDayTokenBooking &&
+                            !isCreditsModalOpen &&
+                            !isPreparingTokenStake &&
+                            !isStaking &&
+                            !isVerifyingStake
+                          }
+                          isLoading={
+                            isPreparingTokenStake ||
+                            isStaking ||
+                            isVerifyingStake
+                          }
+                          className={`${compactPaymentButtonClass} self-start`}
                         >
-                          <Button
-                            onClick={() => void handleApplyTokens()}
-                            size="small"
-                            isFullWidth={false}
-                            isEnabled={
-                              canUseTokenCreditUiActions &&
-                              tokenAmountToApply > 0 &&
-                              !isSameDayTokenBooking &&
-                              !isCreditsModalOpen &&
-                              !isPreparingTokenStake &&
-                              !isStaking &&
-                              !isVerifyingStake
-                            }
-                            isLoading={
-                              isPreparingTokenStake ||
-                              isStaking ||
-                              isVerifyingStake
-                            }
-                            className={compactPaymentButtonClass}
-                          >
-                            {t('stay_create_apply_tdf_button')}
-                          </Button>
-                        </div>
+                          {t('stay_create_apply_tdf_button')}
+                        </Button>
                       ) : (
                         <button
                           type="button"
@@ -2935,28 +3017,18 @@ const StayCheckoutContent = ({
                     </>
                   )}
                   {!stayUsesTokens ? (
-                    <div
-                      className={
-                        applyCreditsDisabledExplanation
-                          ? 'w-full cursor-help'
-                          : 'w-full'
-                      }
-                      {...(applyCreditsDisabledExplanation
-                        ? { title: applyCreditsDisabledExplanation }
-                        : {})}
+                    <Button
+                      onClick={openCreditsConfirmationModal}
+                      title={applyCreditsDisabledExplanation || undefined}
+                      variant="secondary"
+                      size="small"
+                      isFullWidth={false}
+                      isEnabled={isApplyCreditsEnabled}
+                      isLoading={isApplyingCredits}
+                      className={`${compactPaymentButtonClass} self-start ${applyCreditsDisabledExplanation ? 'cursor-help' : ''}`}
                     >
-                      <Button
-                        onClick={openCreditsConfirmationModal}
-                        variant="secondary"
-                        size="small"
-                        isFullWidth={false}
-                        isEnabled={isApplyCreditsEnabled}
-                        isLoading={isApplyingCredits}
-                        className={compactPaymentButtonClass}
-                      >
-                        {t('stay_create_apply_credits_button')}
-                      </Button>
-                    </div>
+                      {t('stay_create_apply_credits_button')}
+                    </Button>
                   ) : (
                     canChangePaymentMethod && (
                       <button
@@ -2982,28 +3054,25 @@ const StayCheckoutContent = ({
                 needsTokenStakeCompletion && (
                   <>
                     {isWalletConnected ? (
-                      <div
+                      <Button
                         title={
                           isSameDayTokenBooking
                             ? t('stay_create_same_day_tokens_not_supported')
                             : undefined
                         }
+                        onClick={handleResumeTokenStake}
+                        size="small"
+                        isFullWidth={false}
+                        isEnabled={
+                          !isSameDayTokenBooking &&
+                          !isStaking &&
+                          !isVerifyingStake
+                        }
+                        isLoading={isStaking || isVerifyingStake}
+                        className={`${compactPaymentButtonClass} self-start`}
                       >
-                        <Button
-                          onClick={handleResumeTokenStake}
-                          size="small"
-                          isFullWidth={false}
-                          isEnabled={
-                            !isSameDayTokenBooking &&
-                            !isStaking &&
-                            !isVerifyingStake
-                          }
-                          isLoading={isStaking || isVerifyingStake}
-                          className={compactPaymentButtonClass}
-                        >
-                          {t('stay_create_complete_token_stake_button')}
-                        </Button>
-                      </div>
+                        {t('stay_create_complete_token_stake_button')}
+                      </Button>
                     ) : (
                       <button
                         type="button"

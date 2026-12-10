@@ -23,6 +23,7 @@ import {
 import { getBookingPaymentType } from '../../../utils/booking.helpers';
 import { loadBooking } from '../../../utils/bookings';
 import { parseMessageFromError } from '../../../utils/common';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { calculateRefundTotal } from '../../../utils/helpers';
 import PageNotFound from '../../not-found';
 
@@ -34,8 +35,7 @@ interface Props extends BaseBookingParams {
 const BookingCancelPage = ({ bookingConfig, error }: Props) => {
   const t = useTranslations();
   const isBookingEnabled =
-    bookingConfig?.enabled &&
-    process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+    bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   const router = useRouter();
   const bookingId = router.query.slug;

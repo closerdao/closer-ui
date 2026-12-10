@@ -5,11 +5,9 @@
     "**/*.ts",
     "**/*.tsx",
     "components/icons/CheckIcon.tsx",
-    "components/Resources/index.jsx",
     "../../apps/tdf/pages/quill.tsx",
     "components/CheckoutPayment.js",
     "hooks/useAuth.js",
-    "components/Pagination.js",
     "components/ListingCard.tsx",
     "components/LearnEditor/index.tsx",
     "types/*.d.ts"

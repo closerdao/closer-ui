@@ -20,6 +20,26 @@ export const FINANCE_PAYMENT_METHODS = [
   'other',
 ] as const;
 
+export type FinancePaymentMethod = (typeof FINANCE_PAYMENT_METHODS)[number];
+
+export const financePaymentMethodLabelKey = (method: FinancePaymentMethod) =>
+  `token_sales_dashboard_financed_apply_payment_method_${method.replace('-', '_')}`;
+
+// An admin's payment is stored as `manual`, with the method they picked in its meta.
+export const financeChargeMethodLabelKey = (charge: {
+  method?: string | null;
+  meta?: unknown;
+}): string | null => {
+  const picked = (charge.meta as { paymentMethod?: unknown } | undefined)
+    ?.paymentMethod;
+  if (FINANCE_PAYMENT_METHODS.some((method) => method === picked)) {
+    return financePaymentMethodLabelKey(picked as FinancePaymentMethod);
+  }
+  return charge.method === 'manual'
+    ? 'token_sales_dashboard_financed_charge_method_manual'
+    : null;
+};
+
 // `/upload/file` answers a URL on the files CDN; without a usable NEXT_PUBLIC_CDN_URL any https URL passes, the API checks it.
 const isUploadedProofUrl = (url: string) => {
   try {

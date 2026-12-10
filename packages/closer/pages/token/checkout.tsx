@@ -30,6 +30,7 @@ import { TokenSale } from '../../types/api';
 import { parseMessageFromError } from '../../utils/common';
 import { getReserveTokenDisplay } from '../../utils/config.utils';
 import { formatIntlNumberTwoDecimals } from '../../utils/currencyFormat';
+import { isFeatureEnvEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { confirmTokenSale } from '../../utils/sales';
@@ -95,8 +96,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
 
   useSalePaidRedirect();
 
-  const isWalletEnabled =
-    process.env.NEXT_PUBLIC_FEATURE_WEB3_WALLET === 'true';
+  const isWalletEnabled = isFeatureEnvEnabled('web3Wallet');
 
   const config = useConfig() || {};
   const reserveToken = getReserveTokenDisplay(config);
@@ -415,7 +415,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
     );
   };
 
-  if (process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (!isFeatureEnvEnabled('tokenSale')) {
     return <PageNotFound />;
   }
 
@@ -635,7 +635,7 @@ const TokenSaleCheckoutPage = ({ generalConfig }: Props) => {
 };
 
 TokenSaleCheckoutPage.getInitialProps = async ({ res }: NextPageContext) => {
-  if (res && process.env.NEXT_PUBLIC_FEATURE_TOKEN_SALE !== 'true') {
+  if (res && !isFeatureEnvEnabled('tokenSale')) {
     res.statusCode = 404;
   }
   return {};

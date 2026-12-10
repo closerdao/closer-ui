@@ -31,6 +31,7 @@ import { Stay } from '../../../types/stay';
 import { cdn } from '../../../utils/cdn';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
+import { isFeatureEnvEnabled } from '../../../utils/featureRegistry';
 import { fetchListing } from '../../../utils/listings';
 import {
   formatPageTitle,
@@ -62,8 +63,7 @@ const StayConfirmationPage = ({
   const PLATFORM_NAME = resolvePlatformName(generalConfig, defaultConfig);
   const { stayId, isNotFound, isResolving } = useStayRouteId();
 
-  const isBookingEnabled =
-    !!bookingSettings && process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
+  const isBookingEnabled = !!bookingSettings && isFeatureEnvEnabled('booking');
 
   const [stay, setStay] = useState<Stay | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
