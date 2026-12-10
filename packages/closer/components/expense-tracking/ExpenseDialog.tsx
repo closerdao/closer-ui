@@ -327,11 +327,12 @@ const ExpenseDialog: React.FC<ExpenseDialogProps> = ({
               supplier_country: parsed.supplier_country,
             }),
             ...(parsed.supplier_tax_registration_number && {
-              supplier_tax_registration_number:
+              supplier_tax_registration_number: String(
                 parsed.supplier_tax_registration_number,
+              ),
             }),
             ...(parsed.external_reference && {
-              external_reference: parsed.external_reference,
+              external_reference: String(parsed.external_reference),
             }),
             ...(parsed.tax_exemption_reason_id && {
               tax_exemption_reason_id: parsed.tax_exemption_reason_id,

@@ -346,7 +346,7 @@ export default async function handler(
         "supplier_business_name": "Supermercado do João", // MANDATORY field
         "supplier_address_detail": "Morada do fornecedor", // MANDATORY field for the address of the supplier, if unable to extract, fallback to "Morada do fornecedor"
         "supplier_country": "PT", // MANDATORY field for the country of the supplier, ISO 3166 country code, if unable to extract, fallback to "PT"
-        "supplier_tax_registration_number": "503504564", // OPTIONAL field: the SUPPLIER's (seller's) tax number (NIF / NIPC / VAT number) exactly as printed. NEVER the buyer's or customer's NIF (e.g. "NIF do cliente", "Contribuinte"). Omit if not printed.
+        "supplier_tax_registration_number": "123456789", // OPTIONAL field: the SUPPLIER's (seller's) tax number (NIF / NIPC / VAT number / "Contribuinte N.º") exactly as printed, usually next to the supplier's name and address. NEVER the buyer's or customer's NIF (e.g. "NIF do cliente", "NIF do adquirente"). Omit if not printed.
         "external_reference": "FS 1A/12345", // OPTIONAL field: the supplier's own invoice/receipt document number exactly as printed (e.g. "FT 2025/123", "FS A/456"). Omit if not printed.
         "document_date": "2025-01-01", // MANDATORY field document date in string format YYYY-MM-DD. When extracting date, make sure to mind the input format and understand recency. Example: 26-02-17 is actually February 16 2026 not 2016 (correct date: 2026-02-16). Assume that the year is the current year or less likely the previous year, no older.
         "tax_exemption_reason_id": "1", // MANDATORY field when any item has vat_percentage=0

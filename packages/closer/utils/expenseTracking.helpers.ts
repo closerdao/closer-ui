@@ -355,8 +355,9 @@ export const parseExpenseTrackingCombinedEntriesPayload = (
   };
 };
 
-const trimmedOrUndefined = (value?: string): string | undefined =>
-  value?.trim() || undefined;
+// The receipt parser's output is unchecked JSON, so an all-digit value can arrive as a number.
+const trimmedOrUndefined = (value?: string | number): string | undefined =>
+  (value == null ? '' : String(value).trim()) || undefined;
 
 export const buildToconlineExpenseData = (
   receipt: ExpenseReceiptData,

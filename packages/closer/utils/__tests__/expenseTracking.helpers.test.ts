@@ -123,7 +123,7 @@ describe('buildToconlineExpenseData', () => {
     const payload = buildToconlineExpenseData(
       {
         ...receipt,
-        supplier_tax_registration_number: ' 503504564 ',
+        supplier_tax_registration_number: ' 123456789 ',
         external_reference: ' FS 1A/12345 ',
       },
       'EUR',
@@ -131,9 +131,20 @@ describe('buildToconlineExpenseData', () => {
     expect(payload).toMatchObject({
       document_type: 'FC',
       currency_iso_code: 'EUR',
-      supplier_tax_registration_number: '503504564',
+      supplier_tax_registration_number: '123456789',
       external_reference: 'FS 1A/12345',
     });
+  });
+
+  it('sends a supplier NIF the parser returned as a number', () => {
+    const payload = buildToconlineExpenseData(
+      {
+        ...receipt,
+        supplier_tax_registration_number: 123456789 as unknown as string,
+      },
+      'EUR',
+    );
+    expect(payload.supplier_tax_registration_number).toBe('123456789');
   });
 
   it('omits the supplier NIF and invoice number when blank or missing', () => {

@@ -7,7 +7,7 @@ import ExtractedDataForm from './ExtractedDataForm';
 
 const receipt: ExpenseReceiptData = {
   supplier_business_name: 'Mercearia Central',
-  supplier_tax_registration_number: '503504564',
+  supplier_tax_registration_number: '123456789',
   external_reference: 'FS 1A/12345',
   document_date: '2026-11-02',
   items: [{ description: 'Ovos', item_total: 3, vat_percentage: 6 }],
@@ -69,7 +69,7 @@ describe('ExtractedDataForm supplier NIF and invoice number', () => {
     expect(screen.getByText('Supplier NIF (tax number):')).toBeInTheDocument();
     expect(screen.getByText('Supplier invoice number:')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByDisplayValue('503504564'), {
+    fireEvent.change(screen.getByDisplayValue('123456789'), {
       target: { value: '980000000' },
     });
     fireEvent.change(screen.getByDisplayValue('FS 1A/12345'), {
