@@ -3,7 +3,6 @@ import Link from 'next/link';
 
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useConfig } from '../../hooks/useConfig';
@@ -316,7 +315,7 @@ const CommonsExclosurePage = () => {
 
 export default CommonsExclosurePage;
 
-CommonsExclosurePage.getInitialProps = async (context: NextPageContext) => {
+CommonsExclosurePage.getInitialProps = async () => {
   try {
     return {};
   } catch (err) {

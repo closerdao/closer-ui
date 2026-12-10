@@ -95,7 +95,7 @@ export const useLessons = (filter: LessonFilter) => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey stands for filter
+    // filterKey stands for filter
   }, [filterKey]);
 
   return { ...trpcState, isLoading };

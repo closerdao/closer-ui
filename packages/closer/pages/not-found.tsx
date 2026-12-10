@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 
 import ErrorPage from '../components/ErrorPage';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
@@ -20,7 +19,6 @@ const PageNotFound = ({ error, back }: { error?: string; back?: string }) => {
     if ((!isAuthenticated || !user) && back) {
       router.push(`/login?back=${back}`);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
   return (
@@ -37,7 +35,7 @@ const PageNotFound = ({ error, back }: { error?: string; back?: string }) => {
   );
 };
 
-PageNotFound.getInitialProps = async (context: NextPageContext) => {
+PageNotFound.getInitialProps = async () => {
   return {};
 };
 

@@ -6,7 +6,6 @@ import TurnstileWidget from '../../components/TurnstileWidget';
 import { Button, ErrorMessage, Input } from '../../components/ui';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { requestPasswordReset as requestReset } from '../../utils/auth';
@@ -73,10 +72,10 @@ const ForgotPasswordScreen = () => {
   );
 };
 
-ForgotPasswordScreen.getInitialProps = async (context: NextPageContext) => {
+ForgotPasswordScreen.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

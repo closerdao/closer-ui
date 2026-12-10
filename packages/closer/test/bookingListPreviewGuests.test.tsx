@@ -7,9 +7,16 @@ import { fromJS } from 'immutable';
 
 import { renderWithNextIntl } from './utils';
 
+const host = { _id: 'host1', roles: ['space-host'] };
+let mockUser: { _id: string; roles: string[] } = host;
+
 jest.mock('../contexts/auth', () => ({
-  useAuth: () => ({ user: { _id: 'host1', roles: ['space-host'] } }),
+  useAuth: () => ({ user: mockUser }),
 }));
+
+beforeEach(() => {
+  mockUser = host;
+});
 
 jest.mock('../contexts/platform', () => ({
   usePlatform: () => ({ platform: { bookings: {} } }),
@@ -97,5 +104,88 @@ describe('booking card presence', () => {
     renderPreview();
 
     expect(screen.queryByText(/Checked (in|out) \d/)).not.toBeInTheDocument();
+  });
+});
+
+describe('booking card people', () => {
+  const friendsStay = (overrides: Record<string, unknown> = {}) =>
+    stay({
+      createdBy: 'booker1',
+      guests: ['friend1'],
+      isFriendsBooking: true,
+      adults: 1,
+      ...overrides,
+    });
+
+  it('shows the booker as the guest, with their diet, on their own stay', () => {
+    renderPreview({
+      booking: stay({ paidBy: 'payer1' }),
+      userInfo: { name: 'Ada', diet: 'vegan' },
+      guestInfo: [],
+    });
+
+    expect(screen.getByRole('link', { name: /Ada/ })).toHaveAttribute(
+      'href',
+      '/members/guest1',
+    );
+    expect(screen.getByText('Diet: vegan')).toBeInTheDocument();
+    expect(screen.queryByText('Booked by')).not.toBeInTheDocument();
+    expect(screen.queryByText('Paid by')).not.toBeInTheDocument();
+  });
+
+  it('shows a friends booking guest with their own diet, the booker apart', () => {
+    renderPreview({
+      booking: friendsStay(),
+      userInfo: { name: 'Ada', diet: 'meat' },
+      guestInfo: [{ id: 'friend1', name: 'Bo', diet: 'vegan' }],
+    });
+
+    expect(screen.getByText('Diet: vegan')).toBeInTheDocument();
+    expect(screen.queryByText('Diet: meat')).not.toBeInTheDocument();
+    expect(screen.getByText('Booked by').nextSibling).toHaveTextContent('Ada');
+    expect(screen.queryByText('Paid by')).not.toBeInTheDocument();
+  });
+
+  it('names the payer apart, only when one is given', () => {
+    renderPreview({
+      booking: friendsStay({ paidBy: 'friend1' }),
+      userInfo: { name: 'Ada' },
+      guestInfo: [{ id: 'friend1', name: 'Bo' }],
+      payerInfo: { id: 'friend1', name: 'Bo' },
+    });
+
+    const paidBy = screen.getByText('Paid by').nextSibling;
+    expect(paidBy).toHaveTextContent('Bo');
+    expect(paidBy?.firstChild).toHaveAttribute('href', '/members/friend1');
+  });
+
+  it('hides diets from guests looking at their own list', () => {
+    mockUser = { _id: 'guest1', roles: [] };
+    renderPreview({ userInfo: { name: 'Ada', diet: 'vegan' } });
+
+    expect(screen.queryByText('Diet: vegan')).not.toBeInTheDocument();
+  });
+});
+
+describe('booking card payment', () => {
+  const unpaid = (overrides: Record<string, unknown> = {}) =>
+    stay({ status: 'confirmed', createdBy: 'booker1', ...overrides });
+  const payButton = () =>
+    screen.queryByRole('button', { name: 'Complete payment' });
+
+  it('lets a friends booking guest pay', () => {
+    mockUser = { _id: 'friend1', roles: [] };
+    renderPreview({
+      booking: unpaid({ guests: ['friend1'], isFriendsBooking: true }),
+    });
+
+    expect(payButton()).toBeInTheDocument();
+  });
+
+  it('does not let a co-guest pay', () => {
+    mockUser = { _id: 'friend1', roles: [] };
+    renderPreview({ booking: unpaid({ guests: ['friend1'] }) });
+
+    expect(payButton()).not.toBeInTheDocument();
   });
 });

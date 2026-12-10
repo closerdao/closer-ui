@@ -124,7 +124,6 @@ const WalletPayButton = ({
     // The request is built once per currency/country: its amount and label are
     // pushed through `update` below, because rebuilding it would tear the
     // mounted button out of the DOM mid-payment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stripe, country, currency, payerEmail]);
 
   useEffect(() => {

@@ -3,7 +3,6 @@ import Head from 'next/head';
 import FeatureNotEnabled from '../../components/FeatureNotEnabled';
 import UserBookings from '../../components/UserBookings';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -47,7 +46,7 @@ const BookingsDirectory = ({ bookingConfig }: Props) => {
   );
 };
 
-BookingsDirectory.getInitialProps = async (context: NextPageContext) => {
+BookingsDirectory.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
     return {

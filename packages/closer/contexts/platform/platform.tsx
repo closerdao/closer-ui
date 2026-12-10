@@ -109,7 +109,8 @@ type Action =
     }
   | {
       type:
-        typeof constants.GET_COUNT_SUCCESS | typeof constants.GET_SUM_SUCCESS;
+        | typeof constants.GET_COUNT_SUCCESS
+        | typeof constants.GET_SUM_SUCCESS;
       model: string;
       filterKey: string;
       results: unknown;
@@ -267,7 +268,7 @@ const reducer = (state: PlatformState, action: Action): PlatformState => {
                     data.unshift(newItem),
                   );
                 }
-              } catch (e) {
+              } catch {
                 // Ignore parsing errors for invalid filter keys
               }
             }

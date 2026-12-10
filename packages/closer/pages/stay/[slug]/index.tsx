@@ -38,7 +38,6 @@ import LocalizedFormat from 'dayjs/plugin/localizedFormat';
 import { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useConfig } from '../../..';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
@@ -74,9 +73,12 @@ import {
 import { mergeBookingLedgerCharges } from '../../../utils/bookingChargesLedger.helpers';
 import {
   canEditBookingCoGuests,
+  canPayBooking,
   canViewBookingAsGuest,
   getBookingGuestIds,
+  getBookingPayerToShow,
   isBookingCoGuest,
+  isBookingOwner,
 } from '../../../utils/bookingCoGuests.helpers';
 import { isFriendEmail } from '../../../utils/bookingUtils';
 import { fetchBooking } from '../../../utils/bookings';
@@ -112,12 +114,16 @@ import {
   updateStayOptions,
 } from '../../../utils/stays.api';
 import { fetchUser } from '../../../utils/users';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 dayjs.extend(LocalizedFormat);
 
 type HostDecision =
-  'approve' | 'reject' | 'approve-modification' | 'reject-modification';
+  | 'approve'
+  | 'reject'
+  | 'approve-modification'
+  | 'reject-modification';
 
 const HOST_DECISION_TITLE_KEYS: Record<HostDecision, string> = {
   approve: 'booking_confirm_button',
@@ -217,7 +223,7 @@ const StayBookingSummaryContent = ({
     [linkedCharges, bookingView?.charges],
   );
 
-  const latestStripePaymentIntentId = useMemo(() => {
+  const _latestStripePaymentIntentId = useMemo(() => {
     const rows = ledgerChargesForSummary
       .filter((c) => c.method === 'stripe' && c.meta?.stripePaymentIntentId)
       .sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf());
@@ -269,16 +275,16 @@ const StayBookingSummaryContent = ({
     paymentType === PaymentType.PARTIAL_CREDITS ||
     paymentType === 'fiat';
 
-  const isBookingOwnerEditor =
-    user?._id === createdBy || user?._id === bookingView?.paidBy;
-  const isCoGuestViewer = isBookingCoGuest(
-    {
-      createdBy,
-      paidBy: bookingView?.paidBy,
-      guests: bookingView?.guests,
-    },
-    user?._id,
-  );
+  const people = {
+    createdBy,
+    paidBy: bookingView?.paidBy,
+    guests: bookingView?.guests,
+    isFriendsBooking: bookingView?.isFriendsBooking,
+  };
+  const isBookingOwnerEditor = isBookingOwner(people, user?._id);
+  const canPay = canPayBooking(people, user?._id);
+  const payerId = getBookingPayerToShow(people);
+  const isCoGuestViewer = isBookingCoGuest(people, user?._id);
   /*
    * A volunteer season's stay: its dates and room are the agreement's frozen
    * program, and `/stays/:id/extend`, `/upgrade`, `/guests` and `/shorten`
@@ -290,15 +296,7 @@ const StayBookingSummaryContent = ({
 
   const canEditCoGuests =
     !isResidencyStay &&
-    canEditBookingCoGuests(
-      {
-        createdBy,
-        paidBy: bookingView?.paidBy,
-        guests: bookingView?.guests,
-      },
-      user?._id,
-      canManageBooking,
-    );
+    canEditBookingCoGuests(people, user?._id, canManageBooking);
 
   const coGuestIds = useMemo(
     () => getBookingGuestIds(bookingView?.guests),
@@ -323,8 +321,8 @@ const StayBookingSummaryContent = ({
     canManageBooking,
   );
 
-  const checkInTime = bookingConfig?.checkinTime || 14;
-  const checkOutTime = bookingConfig?.checkoutTime || 11;
+  const _checkInTime = bookingConfig?.checkinTime || 14;
+  const _checkOutTime = bookingConfig?.checkoutTime || 11;
 
   const isNotPaid =
     status !== 'paid' &&
@@ -376,15 +374,13 @@ const StayBookingSummaryContent = ({
 
   useEffect(() => {
     const fetchPayerInfo = async () => {
-      if (!bookingView?.paidBy) {
+      if (!payerId) {
         setPayerInfo(null);
         return;
       }
 
       try {
-        const results: User & { name?: string } = await fetchUser(
-          bookingView.paidBy,
-        );
+        const results: User & { name?: string } = await fetchUser(payerId);
         setPayerInfo({
           name: results.screenname || results.name || '',
           photo: results.photo || '',
@@ -396,13 +392,13 @@ const StayBookingSummaryContent = ({
     };
 
     fetchPayerInfo();
-  }, [bookingView?.paidBy]);
+  }, [payerId]);
 
   const showPayNowChip =
     bookingView?.status !== 'pending' &&
     bookingView?.status !== 'cancelled' &&
     isNotPaid &&
-    isBookingOwnerEditor;
+    canPay;
 
   const fiatDue = useMemo(() => {
     const owed = computeFiatOwedMoney(bookingView as unknown as Stay);
@@ -522,11 +518,11 @@ const StayBookingSummaryContent = ({
 
   const bv = bookingView as Record<string, unknown>;
 
-  const handleStayCheckIn = async () => {
+  const _handleStayCheckIn = async () => {
     await checkInStay(_id);
     await syncBookingFromServer();
   };
-  const handleStayCheckOut = async () => {
+  const _handleStayCheckOut = async () => {
     await checkOutStay(_id);
     await syncBookingFromServer();
   };
@@ -680,7 +676,7 @@ const StayBookingSummaryContent = ({
                   amount: formatStayMoney(fiatDue.owed),
                 })}
               </p>
-              {isBookingOwnerEditor && (
+              {canPay && (
                 <Button
                   variant="inline"
                   size="small"
@@ -803,43 +799,15 @@ const StayBookingSummaryContent = ({
             <BookingSectionEyebrow>
               {t('bookings_dates_step_guests_title')}
             </BookingSectionEyebrow>
-            {(userInfo || payerInfo) && (
-              <div className="flex flex-col gap-1">
-                {bookingView?.paidBy &&
-                payerInfo &&
-                bookingView.paidBy !== createdBy ? (
-                  <>
-                    {userInfo && (
-                      <UserInfoButton
-                        variant="preview"
-                        userInfo={{
-                          ...userInfo,
-                          name:
-                            userInfo.name +
-                            (adults > 1 ? ` +${adults - 1}` : ''),
-                        }}
-                        createdBy={createdBy}
-                      />
-                    )}
-                    <UserInfoButton
-                      variant="preview"
-                      userInfo={payerInfo}
-                      createdBy={bookingView.paidBy}
-                    />
-                  </>
-                ) : (
-                  <UserInfoButton
-                    variant="preview"
-                    userInfo={{
-                      ...(payerInfo || userInfo)!,
-                      name:
-                        (payerInfo || userInfo)!.name +
-                        (adults > 1 ? ` +${adults - 1}` : ''),
-                    }}
-                    createdBy={payerInfo ? bookingView.paidBy || '' : createdBy}
-                  />
-                )}
-              </div>
+            {userInfo && !bookingView?.isFriendsBooking && (
+              <UserInfoButton
+                variant="preview"
+                userInfo={{
+                  ...userInfo,
+                  name: userInfo.name + (adults > 1 ? ` +${adults - 1}` : ''),
+                }}
+                createdBy={createdBy}
+              />
             )}
             <div className="mt-1 flex flex-col gap-1.5">
               {canEditCoGuests && (
@@ -862,6 +830,30 @@ const StayBookingSummaryContent = ({
                 onGuestsChange={handleCoGuestsChange}
               />
             </div>
+            {userInfo && bookingView?.isFriendsBooking && (
+              <div className="mt-1 flex flex-col gap-0.5">
+                <p className="text-xs text-disabled">
+                  {t('booking_card_booked_by')}
+                </p>
+                <UserInfoButton
+                  variant="preview"
+                  userInfo={userInfo}
+                  createdBy={createdBy}
+                />
+              </div>
+            )}
+            {payerId && payerInfo && (
+              <div className="mt-1 flex flex-col gap-0.5">
+                <p className="text-xs text-disabled">
+                  {t('booking_card_paid_by')}
+                </p>
+                <UserInfoButton
+                  variant="preview"
+                  userInfo={payerInfo}
+                  createdBy={payerId}
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-3">
@@ -910,7 +902,8 @@ const StayBookingSummaryContent = ({
               eventCost={eventFiatWithCurrency}
               hostAdjustment={
                 (adjustment.host ?? undefined) as
-                  Price<CloserCurrencies> | undefined
+                  | Price<CloserCurrencies>
+                  | undefined
               }
               unstakedNights={
                 adjustment.unstakedNights
@@ -936,7 +929,7 @@ const StayBookingSummaryContent = ({
               paymentDelta={bookingView?.paymentDelta}
               guestCostsLedger={!canManageBooking}
               onBookingCheckout={
-                status !== 'cancelled' && isBookingOwnerEditor
+                status !== 'cancelled' && canPay
                   ? openBookingCheckout
                   : undefined
               }
@@ -1008,14 +1001,14 @@ const StayBookingSummaryContent = ({
           />
         )}
 
-        {!(isCoGuestViewer && !canManageBooking) && (
+        {(!isCoGuestViewer || canManageBooking || canPay) && (
           <section className="flex flex-col gap-3">
             <BookingRequestButtons
               isFiatBooking={
                 !bookingView?.useCredits && !bookingView?.useTokens
               }
               openCheckout={
-                status !== 'cancelled' && isBookingOwnerEditor
+                status !== 'cancelled' && canPay
                   ? openBookingCheckout
                   : undefined
               }
@@ -1031,6 +1024,8 @@ const StayBookingSummaryContent = ({
               status={status}
               createdBy={createdBy}
               paidBy={bookingView?.paidBy}
+              guests={bookingView?.guests}
+              isFriendsBooking={bookingView?.isFriendsBooking}
               end={bookingEnd}
               start={bookingStart}
               confirmBooking={confirmBooking}
@@ -1199,7 +1194,7 @@ StayBookingSummaryPage.getInitialProps = async (context: NextPageContext) => {
         (await fetchUser(booking.createdBy, {
           token: getBearerToken(req as NextApiRequest),
         }));
-    } catch (error) {}
+    } catch {}
 
     return {
       booking,

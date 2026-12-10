@@ -109,7 +109,7 @@ const RBACPage = () => {
   ]);
   const [isSaving, setIsSaving] = useState(false);
   const [hasConfigUpdated, setHasConfigUpdated] = useState(false);
-  const isBookingEnabled =
+  const _isBookingEnabled =
     bookingConfig?.enabled && isFeatureEnvEnabled('booking');
 
   // Only admin can access this page

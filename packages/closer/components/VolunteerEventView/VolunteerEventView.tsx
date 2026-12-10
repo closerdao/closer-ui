@@ -21,13 +21,7 @@ interface Props {
 const VolunteerEventView: FC<Props> = ({ volunteer }) => {
   const t = useTranslations();
 
-  const {
-    name,
-    description,
-    photo: volunteerPhoto,
-    start: startDate,
-    end: endDate,
-  } = volunteer || {};
+  const { name, description, start: startDate, end: endDate } = volunteer || {};
 
   const { user, isAuthenticated } = useAuth();
   const [photo, setPhoto] = useState<string | null>(volunteer?.photo ?? null);

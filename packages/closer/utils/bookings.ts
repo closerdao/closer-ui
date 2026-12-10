@@ -4,6 +4,10 @@ import { UPCOMING_BOOKING_STATUSES } from '../constants';
 import { useDebounce } from '../hooks/useDebounce';
 import type { Booking, StakeConflictStay } from '../types/booking';
 import { CANCELLED_BOOKING_VISIBLE_DAYS } from './booking.helpers';
+import {
+  type BookingCoGuestAccessFields,
+  getBookingStayingIds,
+} from './bookingCoGuests.helpers';
 import type { StatQuery } from './dashboardStats.helpers';
 import { ACTIVE_BOOKING_STATUSES } from './events.helpers';
 import {
@@ -33,7 +37,8 @@ type FunnelInput = InputOf<typeof trpc.booking.funnelCounts.query>;
 
 // The procedure behind a `Bookings` list.
 export type BookingListQuery =
-  { mine: MineInput } | { hostList: HostListInput };
+  | { mine: MineInput }
+  | { hostList: HostListInput };
 
 // Legacy sent an invalid date as JSON null, which closer-api cast to the epoch.
 export const iso = (date: Bound) => {
@@ -183,9 +188,26 @@ export const loadOwnBookings = (
         .catch(throwApiError),
   });
 
-// The people of paid stays spanning now, createdBy then paidBy per booking; none when the read fails.
+const ON_SITE_STATUSES = ['paid', 'checked-in'] as const;
+const ON_SITE_LIMIT = 500;
+
+// The people staying on paid stays spanning now, once each; none when the read fails.
 export const fetchOnSiteUserIds = async (): Promise<string[]> => {
-  return trpc.booking.onSiteNow.query().catch(() => []);
+  const now = new Date().toISOString();
+  const bookings = await trpc.booking.inRange
+    .query({
+      statuses: [...ON_SITE_STATUSES],
+      startBefore: now,
+      endAfter: now,
+      limit: ON_SITE_LIMIT,
+      sortBy: '-created',
+    })
+    .catch(() => []);
+  return [
+    ...new Set(
+      (bookings as BookingCoGuestAccessFields[]).flatMap(getBookingStayingIds),
+    ),
+  ];
 };
 
 // The ticket modal's own active bookings ending on or after the event's start, which may already cover it.

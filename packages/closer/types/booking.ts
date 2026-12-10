@@ -104,7 +104,11 @@ export type Charge = {
   id: string;
   _id?: string;
   status:
-    'paid' | 'refunded' | 'pending-refund' | 'pending-payment' | 'canceled';
+    | 'paid'
+    | 'refunded'
+    | 'pending-refund'
+    | 'pending-payment'
+    | 'canceled';
   method:
     | 'stripe'
     | 'tokens'

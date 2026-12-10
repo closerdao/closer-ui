@@ -23,7 +23,9 @@ export type StoredDonationCrypto = {
 };
 
 export type StoredDonation =
-  StoredDonationBank | StoredDonationCard | StoredDonationCrypto;
+  | StoredDonationBank
+  | StoredDonationCard
+  | StoredDonationCrypto;
 
 const storageKey = (saleId: string) => `closer-donation-session-${saleId}`;
 

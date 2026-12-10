@@ -12,7 +12,6 @@ import { ArrowLeft } from 'lucide-react';
 import { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import config from '../../../configCached';
 import { TICKETS_PER_PAGE } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
@@ -21,6 +20,7 @@ import { getBearerToken } from '../../../utils/authHeaders.helpers';
 import { parseMessageFromError } from '../../../utils/common';
 import { fetchEvent } from '../../../utils/events';
 import { useEventTickets } from '../../../utils/tickets';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 interface EventsConfig {

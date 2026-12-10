@@ -15,7 +15,6 @@ import { Checkbox, Spinner } from '../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
-import Page401 from '../401';
 import { useAuth } from '../../contexts/auth';
 import { Lead } from '../../types/lead';
 import { CreateVillageInput, Village } from '../../types/village';
@@ -26,6 +25,7 @@ import {
   fetchApplication,
   leadToVillage,
 } from '../../utils/villageApplication.utils';
+import Page401 from '../401';
 
 const queryValue = (value: string | string[] | undefined) =>
   typeof value === 'string' && value ? value : undefined;

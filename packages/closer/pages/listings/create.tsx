@@ -6,7 +6,6 @@ import { useMemo } from 'react';
 import AdminLayout from '../../components/Dashboard/AdminLayout';
 import EditModel, { EditModelPageLayout } from '../../components/EditModel';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -91,7 +90,9 @@ const CreateListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
               tokenCur: getBookingTokenCurrency(
                 web3Config as { bookingToken?: string } | null | undefined,
                 bookingConfig as
-                  { utilityTokenCur?: string } | null | undefined,
+                  | { utilityTokenCur?: string }
+                  | null
+                  | undefined,
               ),
             }}
             onSave={() => router.push('/listings')}
@@ -103,7 +104,7 @@ const CreateListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
   );
 };
 
-CreateListing.getInitialProps = async (context: NextPageContext) => {
+CreateListing.getInitialProps = async () => {
   try {
     const bookingConfig = config.booking;
     const paymentConfig = config.payment;

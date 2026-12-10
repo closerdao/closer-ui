@@ -6,8 +6,8 @@ import Spinner from '../../components/ui/Spinner';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../401';
 import { useAuth } from '../../contexts/auth';
+import PageNotAllowed from '../401';
 
 const AgentChatPage = () => {
   const t = useTranslations();

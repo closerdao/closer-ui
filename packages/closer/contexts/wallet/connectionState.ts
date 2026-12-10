@@ -1,5 +1,9 @@
 export type WalletConnectionState =
-  'not_connected' | 'connecting' | 'wrong_network' | 'wrong_account' | 'ready';
+  | 'not_connected'
+  | 'connecting'
+  | 'wrong_network'
+  | 'wrong_account'
+  | 'ready';
 
 export const getWalletConnectionState = ({
   isConnecting,

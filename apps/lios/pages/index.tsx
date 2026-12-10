@@ -3,13 +3,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
-import { useEffect, useRef, useState } from 'react';
-import { isMobile } from 'react-device-detect';
+import { useEffect } from 'react';
 
 import Hosts from 'closer/components/Hosts';
 
 import {
-  BookingConfig,
   Card,
   GeneralConfig,
   Heading,
@@ -19,33 +17,20 @@ import {
   usePlatform,
 } from 'closer';
 import { resolvePlatformName } from 'closer';
-import { useFaqs } from 'closer/hooks/useFaqs';
 import { parseMessageFromError } from 'closer/utils/common';
 import { loadListings } from 'closer/utils/listings';
 import { loadUsers } from 'closer/utils/users';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 interface Props {
   generalConfig: GeneralConfig | null;
-  bookingSettings: BookingConfig | null;
 }
 
-const HomePage = ({ generalConfig, bookingSettings }: Props) => {
+const HomePage = ({ generalConfig }: Props) => {
   const t = useTranslations();
   const router = useRouter();
 
-  const { APP_NAME, FAQS_GOOGLE_SHEET_ID } = useConfig() || {};
-
-  const { faqs, error } = useFaqs(FAQS_GOOGLE_SHEET_ID);
-  const appName = APP_NAME && APP_NAME?.toLowerCase();
-
   const config = useConfig();
-  const discounts = {
-    daily: bookingSettings?.discountsDaily,
-    weekly: bookingSettings?.discountsWeekly,
-    monthly: bookingSettings?.discountsMonthly,
-  };
 
   const { TEAM_EMAIL } = config || {};
   const { platform }: any = usePlatform();
@@ -65,10 +50,6 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
       roles: { $in: ['space-host', 'steward', 'team'].filter((e) => e) },
     },
   };
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  const [isSmallScreen, setIsSmallScreen] = useState(false);
-  const [isAutoplaying, setIsAutoplaying] = useState(false);
 
   const loadData = async () => {
     await Promise.all([
@@ -80,25 +61,6 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
   useEffect(() => {
     loadData();
   }, [isTeamMember]);
-
-  useEffect(() => {
-    setIsSmallScreen(isMobile);
-
-    if (videoRef.current) {
-      videoRef.current
-        .play()
-        .then(() => {
-          console.log('can autoplay');
-          setIsAutoplaying(true);
-        })
-        .catch(() => {
-          console.log('cant autoplay');
-          setIsAutoplaying(false);
-        });
-    }
-  }, [videoRef.current]);
-
-  const listings = platform.listing.find(listingFilter);
 
   const hosts = platform.user.find(hostsFilter);
 
@@ -134,34 +96,6 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
             quality={90}
           />
         </div>
-        {/* <div className="min-w-[100vw] min-h-[110vh] w-[calc(100vh+100vh)] h-[calc(100vh+20vw)] absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%]">
-          {!isSmallScreen && (
-            <div className="h-[calc(100vh)]">
-              <div
-               
-              >
-              </div>
-              <video
-                ref={videoRef}
-                loop={true}
-                muted={true}
-                autoPlay={true}
-                playsInline={true}
-                className={`w-full h-full object-cover ${
-                  isAutoplaying ? 'visible' : 'hidden'
-                } `}
-              >
-                <source
-                  src="https://cdn.oasa.co/video/lios-small.mp4"
-                  type="video/mp4"
-                />
-              </video>
-            </div>
-          )}
-          {!isSmallScreen && (
-            <YoutubeEmbed isBackgroundVideo={true} embedId="8XrtA7R1aew" />
-          )}
-        </div> */}
         <div className="absolute left-0 top-0 w-full h-full bg-black/20 flex justify-center z-1000">
           <div className="w-full flex justify-center flex-col items-center ">
             <div className=" md:w-full md:max-w-6xl p-6 md:py-10 flex flex-col items-end gap-2 justify-end md:gap-10 h-full py-10">
@@ -633,37 +567,6 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
           <Hosts hosts={hosts} email={TEAM_EMAIL} />
         </section>
 
-        {/* Archived accommodation selector: */}
-        {/* <section className="w-[100vw] -mx-4 min-h-[600px] py-10  md:flex justify-center bg-[url(/images/lios-bg.jpg)] bg-cover bg-center">
-          <div className="flex flex-col gap-4 max-w-4xl px-4">
-            <Heading
-              level={2}
-              className="text-2xl mb-8 max-w-prose text-white "
-            >
-              {t('stay_chose_accommodation', appName)}
-            </Heading>
-            <div className="flex justify-center">
-              {listings && listings.count() > 0 && (
-                <div className="grid md:grid-cols-3 gap-x-12 md:gap-x-5 gap-y-8">
-                  {listings.map((listing: any, index: number) => {
-                    if (index <= 2) {
-                      return (
-                        <ListingListPreview
-                          discounts={discounts}
-                          isAdminPage={false}
-                          key={listing.get('_id')}
-                          listing={listing}
-                        />
-                      );
-                    }
-                  })}
-                </div>
-              )}
-              {listings?.count() === 0 && t('listing_no_listings_found')}
-            </div>
-          </div>
-        </section> */}
-
         <section className="w-[100vw] -mx-4 min-h-[600px] py-10 pb-20 md:flex justify-center bg-neutral">
           <div className="flex flex-col gap-6 max-w-4xl px-4">
             <Heading level={2} className="text-2xl mb-8 max-w-prose ">
@@ -843,12 +746,6 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
           </div>
         </section> */}
 
-        {/* <section className="min-h-[600px] h-[700px] overflow-scroll w-[100vw] -mx-4 px-4  pt-12 pb-20 flex justify-center bg-[url(/images/lios-faq.jpg)] bg-cover bg-center">
-          <div className="flex flex-col gap-8 items-center w-full sm:w-[600px] ">
-            <Faqs faqs={faqs} error={error} isExpanded />
-          </div>
-        </section> */}
-
         <section className=" w-[100vw] -mx-4 px-4  pt-20 flex justify-center">
           <div className="flex flex-col gap-8 items-center w-full sm:w-[600px] ">
             <Link
@@ -867,19 +764,16 @@ const HomePage = ({ generalConfig, bookingSettings }: Props) => {
   );
 };
 
-HomePage.getInitialProps = async (context: NextPageContext) => {
+HomePage.getInitialProps = async () => {
   try {
-    const bookingSettings = getCachedConfig('booking');
     const generalConfig = getCachedConfig('general');
 
     return {
       generalConfig,
-      bookingSettings,
     };
   } catch (err: unknown) {
     return {
       generalConfig: null,
-      bookingSettings: null,
       error: parseMessageFromError(err),
     };
   }

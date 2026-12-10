@@ -8,7 +8,7 @@ let mockUser: any = null;
 
 jest.mock('../../utils/cachedConfig.helpers', () => ({
   getCachedConfig: (slug: string) => cachedConfigs[slug] ?? null,
-  getSavedConfig: (slug: string) => null,
+  getSavedConfig: (_slug: string) => null,
 }));
 
 jest.mock('../../contexts/auth', () => ({

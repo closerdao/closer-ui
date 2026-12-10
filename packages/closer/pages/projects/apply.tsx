@@ -9,7 +9,6 @@ import VolunteerOrResidenceApplication from '../../components/VolunteerOrResiden
 import Heading from '../../components/ui/Heading';
 import ProgressBar from '../../components/ui/ProgressBar';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -100,7 +99,7 @@ const ProjectApplicationPage = ({ error, projects }: Props) => {
   );
 };
 
-ProjectApplicationPage.getInitialProps = async (context: NextPageContext) => {
+ProjectApplicationPage.getInitialProps = async () => {
   try {
     const allProjects = (await fetchProjects().catch(() => null)) || [];
     // Filter out projects with status 'done'

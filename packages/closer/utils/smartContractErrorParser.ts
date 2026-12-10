@@ -215,7 +215,10 @@ function extractRevertReason(raw: string): string {
 }
 
 export type TokenSaleErrorCode =
-  'MAX_SUPPLY' | 'INSUFFICIENT_BALANCE' | 'USER_REJECTED' | null;
+  | 'MAX_SUPPLY'
+  | 'INSUFFICIENT_BALANCE'
+  | 'USER_REJECTED'
+  | null;
 
 export interface TokenSaleErrorResult {
   errorCode: TokenSaleErrorCode;

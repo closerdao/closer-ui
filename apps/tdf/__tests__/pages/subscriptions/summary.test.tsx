@@ -8,7 +8,7 @@ import { generalConfig } from '../../mocks/generalConfig';
 import { subscriptionsConfig } from '../../mocks/subscriptions';
 
 describe('Subscriptions Summary', () => {
-  it('should have a proper title and "Edit" and "Checkout" buttons enabled', () => {
+  it('shows the summary heading', () => {
     renderWithProviders(
       <Summary
         subscriptionsConfig={subscriptionsConfig}
@@ -17,16 +17,8 @@ describe('Subscriptions Summary', () => {
       />,
     );
 
-    const title = screen.getByRole('heading', {
-      name: /Summary/i,
-    });
-
-    // const editButton = screen.getByRole('button', { name: /edit/i });
-    // const checkoutButton = screen.getByRole('button', { name: /checkout/i });
-    // expect(title).toBeInTheDocument();
-    // expect(editButton).toBeInTheDocument();
-    // expect(editButton).toBeEnabled();
-    // expect(checkoutButton).toBeInTheDocument();
-    // expect(checkoutButton).toBeEnabled();
+    expect(
+      screen.getByRole('heading', { name: /Summary/i }),
+    ).toBeInTheDocument();
   });
 });

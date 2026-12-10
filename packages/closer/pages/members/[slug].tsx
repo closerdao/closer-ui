@@ -116,12 +116,7 @@ const MemberPage = ({
     isCitizenshipEnabled || isFeatureEnabled('cohousing', featureConfig);
 
   const t = useTranslations();
-  const {
-    user: currentUser,
-    isAuthenticated,
-    refetchUser,
-    isLoading,
-  } = useAuth();
+  const { user: currentUser, isAuthenticated, refetchUser } = useAuth();
 
   const { platform }: any = usePlatform();
   const isMember = currentUser?.roles.includes('member');

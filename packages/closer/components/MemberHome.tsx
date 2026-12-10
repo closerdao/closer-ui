@@ -839,7 +839,7 @@ const MemberHome = ({ initialChannelSlug, bookingConfig }: MemberHomeProps) => {
             if (count > 0) {
               counts[ch._id] = count;
             }
-          } catch (err) {
+          } catch {
             // Silently ignore count errors for individual channels
           }
         }),

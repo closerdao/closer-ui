@@ -191,7 +191,9 @@ export const isPaidBeforeSettle = (
 
 export const hasLiveModificationPayment = (
   stay:
-    Partial<Pick<Stay, 'pendingModification' | 'createdBy'>> | null | undefined,
+    | Partial<Pick<Stay, 'pendingModification' | 'createdBy'>>
+    | null
+    | undefined,
 ): boolean => {
   const pending = stay?.pendingModification;
   return Boolean(
@@ -204,7 +206,9 @@ export const hasLiveModificationPayment = (
 /** A held change owing tokens whose stake the API has not verified yet; its card leg waits for it. */
 export const awaitsHeldStake = (
   stay:
-    Partial<Pick<Stay, 'pendingModification' | 'createdBy'>> | null | undefined,
+    | Partial<Pick<Stay, 'pendingModification' | 'createdBy'>>
+    | null
+    | undefined,
 ): boolean =>
   hasLiveModificationPayment(stay) &&
   Number(stay?.pendingModification?.quote?.tokensDelta) > 0 &&

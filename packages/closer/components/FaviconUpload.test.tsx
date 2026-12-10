@@ -13,9 +13,7 @@ jest.mock('../utils/faviconUpload', () => ({
   uploadFaviconImage: jest.fn(),
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { normalizeToSquarePng } = require('../utils/faviconImage');
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { uploadFaviconImage } = require('../utils/faviconUpload');
 
 const makeFile = (

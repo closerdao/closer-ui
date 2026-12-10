@@ -28,7 +28,6 @@ const SettingsPage = () => {
     if (path.replace(/\/$/, '') !== '/settings') return;
     const tab = LEGACY_HASH_ROUTES[hash] || 'preferences';
     void router.replace(`/settings/${tab}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, router.asPath]);
 
   return null;

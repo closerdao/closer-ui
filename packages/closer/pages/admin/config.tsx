@@ -187,7 +187,7 @@ const ConfigPage = () => {
 
   useEffect(() => {
     loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load config once on mount to avoid GET /config loop
+    // load config once on mount to avoid GET /config loop
   }, []);
 
   useEffect(() => {
@@ -305,7 +305,8 @@ const ConfigPage = () => {
         configCategory === 'subscriptions' &&
         !isCardPaymentReady(
           updatedConfigs.find((c) => c.slug === 'payment')?.value as
-            PaymentConfig | undefined,
+            | PaymentConfig
+            | undefined,
         )
       ) {
         setSelectedConfig('subscriptions');
@@ -1138,7 +1139,8 @@ const ConfigPage = () => {
                                 (c) => c.slug === 'payment',
                               )?.value;
                               const defaultVatRate = paymentVal?.vatRate as
-                                number | undefined;
+                                | number
+                                | undefined;
                               const vatMap =
                                 currentValue &&
                                 typeof currentValue === 'object' &&

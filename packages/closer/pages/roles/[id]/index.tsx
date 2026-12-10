@@ -270,7 +270,6 @@ const RoleResidencyPage = ({ role, listings, foodOptions, error }: Props) => {
       formatCurrency,
       formatDate,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, plan, params, user?.screenname, platformName]);
 
   if (error) return <PageError error={error} />;

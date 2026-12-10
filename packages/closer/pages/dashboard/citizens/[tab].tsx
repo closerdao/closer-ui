@@ -18,7 +18,6 @@ import { Spinner, TabNav, TabNavItem } from '../../../components/ui';
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { MAX_USERS_TO_FETCH } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
 import { useConfig } from '../../../hooks/useConfig';
@@ -54,6 +53,7 @@ import {
   resolvePlatformName,
 } from '../../../utils/platformName';
 import { fetchProposals } from '../../../utils/proposals';
+import PageNotAllowed from '../../401';
 import PageNotFound from '../../not-found';
 
 type FunnelRow = Awaited<ReturnType<typeof fetchCitizenFunnel>>['rows'][number];

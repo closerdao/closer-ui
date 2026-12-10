@@ -581,7 +581,6 @@ const StayCheckoutContent = ({
   userName,
   refetchStay,
   bookingSettings,
-  volunteerConfig,
   foodOptions,
   isFriend,
   cardPaymentReady,
@@ -3502,7 +3501,7 @@ const Row = ({ label, value, bold }: RowProps) => (
   </div>
 );
 
-StayCheckoutPage.getInitialProps = async (context: NextPageContext) => {
+StayCheckoutPage.getInitialProps = async (_context: NextPageContext) => {
   try {
     const foodRes = await fetchFoodOptions().catch(() => null);
     const bookingSettings = config.booking as BookingSettings;

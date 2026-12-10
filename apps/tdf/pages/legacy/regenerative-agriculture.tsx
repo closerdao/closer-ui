@@ -10,7 +10,6 @@ import {
   Sprout,
   TreeDeciduous,
 } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 const RegenerativeAgriculturePage = () => {
@@ -570,12 +569,10 @@ const RegenerativeAgriculturePage = () => {
   );
 };
 
-RegenerativeAgriculturePage.getInitialProps = async (
-  context: NextPageContext,
-) => {
+RegenerativeAgriculturePage.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

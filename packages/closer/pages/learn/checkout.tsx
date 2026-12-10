@@ -10,7 +10,6 @@ import ProgressBar from '../../components/ui/ProgressBar';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../401';
 import { PRODUCT_SALE_STEPS } from '../../constants';
 import { useAuth } from '../../contexts/auth';
 import { CloserCurrencies, PaymentConfig } from '../../types';
@@ -19,6 +18,7 @@ import { getCachedConfig } from '../../utils/cachedConfig.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import { mergePaymentValueWithBookingCurrencyFallback } from '../../utils/config.utils';
 import { fetchLesson } from '../../utils/lessons';
+import PageNotAllowed from '../401';
 
 interface Props {
   error?: string;

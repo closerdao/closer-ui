@@ -11,7 +11,6 @@ import { Card, Spinner } from '../../components/ui';
 
 import dayjs from 'dayjs';
 import { UserCheck } from 'lucide-react';
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import config from '../../configCached';
@@ -474,10 +473,10 @@ const CommunityPage = ({ bookingConfig }: Props) => {
   );
 };
 
-CommunityPage.getInitialProps = async (context: NextPageContext) => {
+CommunityPage.getInitialProps = async () => {
   try {
     return { bookingConfig: config.booking || null };
-  } catch (err: unknown) {
+  } catch {
     return { bookingConfig: config.booking };
   }
 };

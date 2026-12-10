@@ -16,7 +16,6 @@ import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 import process from 'process';
 
-import PageNotAllowed from '../../401';
 import { DEFAULT_CURRENCY } from '../../../constants';
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
@@ -39,6 +38,7 @@ import {
 } from '../../../utils/expenseTracking.helpers';
 import { fetchIncomeEntries } from '../../../utils/incomeTracking';
 import { getStartAndEndDate } from '../../../utils/performance.utils';
+import PageNotAllowed from '../../401';
 
 const ENTRIES_PER_PAGE = 50;
 const CHARGE_DOWNLOAD_LIMIT = 3000;
@@ -51,7 +51,7 @@ const RevenuePage = () => {
   const router = useRouter();
   const { time_frame, from_date, to_date } = router.query;
 
-  const isBookingEnabled =
+  const _isBookingEnabled =
     bookingConfig?.enabled &&
     process.env.NEXT_PUBLIC_FEATURE_BOOKING === 'true';
 

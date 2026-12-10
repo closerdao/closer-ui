@@ -70,7 +70,6 @@ const ConfigFields: FC<ConfigFieldsProps> = ({
           // A curated list naming a field the schema no longer has is a bug in
           // the list, not something a village should see a broken input for.
           if (process.env.NODE_ENV !== 'production') {
-            // eslint-disable-next-line no-console
             console.warn(
               `[first-steps] no renderable schema field ${slug}.${key}`,
             );

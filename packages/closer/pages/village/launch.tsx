@@ -19,7 +19,6 @@ import { ErrorMessage, Spinner } from '../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
-import Page401 from '../401';
 import { useAuth } from '../../contexts/auth';
 import { CreateVillageInput, LatLng, Village } from '../../types/village';
 import {
@@ -36,6 +35,7 @@ import {
   toLeafletCoords,
 } from '../../utils/village.utils';
 import { VillageFunnelFacts } from '../../utils/villageFunnel';
+import Page401 from '../401';
 
 const DESCRIPTION_MAX = 600;
 

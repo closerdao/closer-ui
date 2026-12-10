@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 
 import ErrorPage from '../components/ErrorPage';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
@@ -48,7 +47,7 @@ const PageNotAllowed = ({ error }: { error?: string }) => {
   );
 };
 
-PageNotAllowed.getInitialProps = async (context: NextPageContext) => {
+PageNotAllowed.getInitialProps = async () => {
   return {};
 };
 

@@ -35,7 +35,7 @@ Project stack:
 - When styling elements, adhere to existing style system colors defined in tailwind.config.ts
 - When adding flex-col elements, prefer setting gap, rather than setting individual Y margin
 - IMPORTANT: Never add any comments, except for very rare cases when they bring great value in explaining the piece of code
-- Use .prettierrc.cjs, .eslintrc.json, eslint.config.mjs for linting rules to avoid extra edits 
+- Use oxfmt.config.ts and oxlint.config.ts for formatting and linting rules to avoid extra edits
 - Anticipate possible typescript errors
 - IMPORTANT: we import reusable pages, components, and other logic from /packages/closer dir and use in each app dir
 - We add app specific logic and ui in respective app folders

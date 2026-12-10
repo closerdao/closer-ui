@@ -20,7 +20,8 @@ export interface NewPageData {
 }
 
 export type NewPageSubmit =
-  { mode: 'manual'; data: NewPageData } | { mode: 'prompt'; prompt: string };
+  | { mode: 'manual'; data: NewPageData }
+  | { mode: 'prompt'; prompt: string };
 
 export const buildNewPagePayload = (
   data: NewPageData,
@@ -163,7 +164,6 @@ const NewPageDialog = ({
       setLocalError(null);
       onClearSubmitError?.();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {

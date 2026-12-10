@@ -12,7 +12,6 @@ import TokenGraph from '../../components/TokenGraph';
 import Webinar from '../../components/Webinar';
 import { Button, Card, Heading } from '../../components/ui';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { MAX_LISTINGS_TO_FETCH } from '../../constants';
@@ -1124,7 +1123,7 @@ const PublicTokenSalePage = ({ listings, pageMeta }: Props) => {
   );
 };
 
-PublicTokenSalePage.getInitialProps = async (context: NextPageContext) => {
+PublicTokenSalePage.getInitialProps = async () => {
   try {
     const listings = await fetchListings({
       limit: MAX_LISTINGS_TO_FETCH,
@@ -1134,7 +1133,7 @@ PublicTokenSalePage.getInitialProps = async (context: NextPageContext) => {
       listings,
       pageMeta,
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       listings: [],
       pageMeta: null,

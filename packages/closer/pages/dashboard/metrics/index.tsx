@@ -11,7 +11,6 @@ import { Button, Heading, Input, Spinner } from '../../../components/ui';
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { userRolesCanAccessMetricsDashboard } from '../../../constants/metricsDashboardAccess';
 import { METRICS_DASHBOARD_CATEGORIES } from '../../../constants/metricsDashboardCategories';
 import { useAuth } from '../../../contexts/auth';
@@ -35,6 +34,7 @@ import {
   normalizeTokenFunnel,
   readMetricsApiMessage,
 } from '../../../utils/metricsDashboard.helpers';
+import PageNotAllowed from '../../401';
 
 type DatePreset = 'last7' | 'last30' | 'last90' | 'thisMonth' | 'custom';
 

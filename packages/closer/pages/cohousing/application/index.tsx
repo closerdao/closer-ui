@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 
 import Spinner from '../../../components/ui/Spinner';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../../../contexts/auth';
@@ -68,7 +67,7 @@ const CohousingApplicationIndexPage = () => {
           <p className="text-gray-700 mb-6">
             {t('cohousing_app_login_prompt')}
           </p>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load resets the sign-up state the login page reads */}
+          {/* a full page load resets the sign-up state the login page reads */}
           <a
             href={`/login?redirect=${encodeURIComponent('/cohousing/application')}`}
             className="text-accent font-medium underline"
@@ -135,7 +134,7 @@ const CohousingApplicationIndexPage = () => {
 
 export default CohousingApplicationIndexPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

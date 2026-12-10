@@ -56,7 +56,6 @@ interface Props {
 const SubscriptionsSummaryPage: NextPage<Props> = ({
   subscriptionsConfig,
   generalConfig,
-  error,
   paymentConfig,
 }) => {
   const t = useTranslations();

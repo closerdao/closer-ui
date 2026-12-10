@@ -1,8 +1,8 @@
 {
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": false,
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit",
-    "source.fixAll.prettier": "explicit"
-  },
-  "eslint.validate": ["javascript"],
-  "prettier.configPath": ".prettierrc.json"
+    "source.format.oxc": "always",
+    "source.fixAll.oxc": "always"
+  }
 }

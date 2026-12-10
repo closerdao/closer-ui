@@ -6,13 +6,12 @@ import ApplicationList from '../../components/ApplicationList';
 import Tabs from '../../components/Tabs';
 import Heading from '../../components/ui/Heading';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../401';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { loadApplicationCount } from '../../utils/applications';
+import PageNotAllowed from '../401';
 
 const openApplications = { where: { status: 'open' } };
 const approvedApplications = { where: { status: 'approved' } };
@@ -119,10 +118,10 @@ const Applications = () => {
   );
 };
 
-Applications.getInitialProps = async (context: NextPageContext) => {
+Applications.getInitialProps = async () => {
   try {
     return {};
-  } catch (err: unknown) {
+  } catch {
     return {};
   }
 };

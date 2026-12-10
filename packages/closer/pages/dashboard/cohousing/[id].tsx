@@ -3,11 +3,10 @@ import Head from 'next/head';
 import AdminLayout from '../../../components/Dashboard/AdminLayout';
 import { CohousingDashboardView } from '../../../components/cohousing/cohousingDashboardView';
 
-import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import PageNotAllowed from '../../401';
 import { useAuth } from '../../../contexts/auth';
+import PageNotAllowed from '../../401';
 
 const isCohousingAdminRole = (roles: string[] | undefined) =>
   Boolean(
@@ -38,7 +37,7 @@ const CohousingDashboardDetailPage = () => {
 
 export default CohousingDashboardDetailPage;
 
-export async function getStaticProps({ locale }: NextPageContext) {
+export async function getStaticProps() {
   return {
     props: {},
   };

@@ -163,7 +163,9 @@ const CloserEmailCollector = () => {
   };
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement /* Removed HTMLSelectElement here as it's handled separately */>,
+    e: React.ChangeEvent<
+      HTMLInputElement /* Removed HTMLSelectElement here as it's handled separately */
+    >,
   ) => {
     const { id, value } = e.target; // Use id instead of name for Input components
     // const fieldName = e.target.name || id; // name is not on Input, id is used for form data keys

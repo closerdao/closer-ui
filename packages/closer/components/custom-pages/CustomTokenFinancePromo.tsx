@@ -108,7 +108,6 @@ const CustomTokenFinancePromo = ({ content }: Props) => {
       clearTimeout(timer);
     };
     // getTotalCostWithoutWallet is re-created each render by useBuyTokens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokens]);
 
   const effectiveTotal =

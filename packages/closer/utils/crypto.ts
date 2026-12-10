@@ -56,7 +56,7 @@ export const verifyVoteSignature = (
 export const verifyAuthorSignature = (
   proposalDescription: string,
   authorSignature: string,
-  authorAddress: string,
+  _authorAddress: string,
 ): boolean => {
   // In a real implementation, this would:
   // 1. Hash the proposal description

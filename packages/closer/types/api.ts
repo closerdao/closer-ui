@@ -318,7 +318,11 @@ export type StripeConnectLiveStatus = {
 };
 
 export type StripeConnectBannerKind =
-  'pending' | 'active' | 'not_linked' | 'failed' | null;
+  | 'pending'
+  | 'active'
+  | 'not_linked'
+  | 'failed'
+  | null;
 
 export type TokenConfig = {
   enabled: boolean;
@@ -374,7 +378,10 @@ export type FundraisingMilestone = {
 };
 
 export type FundraisingPackageType =
-  'tokens' | 'loan' | 'credits' | 'subscribe';
+  | 'tokens'
+  | 'loan'
+  | 'credits'
+  | 'subscribe';
 
 export type FundraisingPackage = {
   type: FundraisingPackageType;
@@ -541,7 +548,11 @@ export type SaleBuyer = {
 };
 
 export type SaleStatus =
-  'pending-payment' | 'completed' | 'paid' | 'cancelled' | 'matched';
+  | 'pending-payment'
+  | 'completed'
+  | 'paid'
+  | 'cancelled'
+  | 'matched';
 
 export type Sale = {
   name: string;

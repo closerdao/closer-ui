@@ -254,7 +254,7 @@ const DashboardBookings = ({ timeFrame, fromDate, toDate }: Props) => {
         loadBookingsInRange(platform, arrivingFilter),
         loadBookingsInRange(platform, departingFilter),
       ]);
-    } catch (err) {
+    } catch {
     } finally {
       setIsLoading(false);
     }

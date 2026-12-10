@@ -7,11 +7,11 @@ import {
 import Button from '../ui/Button';
 import { FlowDisclaimer, FlowProgressBar } from './cohousingFlowUi';
 
-export interface TdfQuizSubmitPayload {
+export type TdfQuizSubmitPayload = {
   score: number;
   passed: boolean;
   answers: Record<string, string>;
-}
+};
 
 interface TdfQuizDraft {
   idx: number;
