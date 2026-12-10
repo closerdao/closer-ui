@@ -11,7 +11,7 @@ import EventTicketModal from './EventTicketModal';
 // never touch it, and the card path is driven through this mock.
 const confirmCardPayment = jest.fn();
 
-jest.mock('@stripe/stripe-js', () => ({
+jest.mock('@stripe/stripe-js/pure', () => ({
   loadStripe: jest.fn(() => Promise.resolve(null)),
 }));
 
