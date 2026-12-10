@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { STATUS_COLOR } from '../constants';
 
-const BOOKING_STATUS_BADGE_SURFACE: Record<string, string> = {
+export const BOOKING_STATUS_BADGE_SURFACE: Record<string, string> = {
   failure: 'bg-failure',
   pending: 'bg-pending',
   success: 'bg-success',
