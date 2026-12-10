@@ -389,15 +389,15 @@ export const configDescription: ConfigType[] = [
       },
       seasonsHighStart: {
         type: 'text',
-        default: 'April',
+        default: '',
       },
       seasonsHighEnd: {
         type: 'text',
-        default: 'November',
+        default: '',
       },
       seasonsHighModifier: {
         type: 'number',
-        default: 1.3,
+        default: 1,
       },
       offSeasonStart: {
         type: 'text',

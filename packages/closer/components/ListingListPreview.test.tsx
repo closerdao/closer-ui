@@ -20,6 +20,7 @@ describe('ListingListPreview', () => {
     renderListing({ fiatPrice: { val: 10, cur: 'USD' } });
 
     expect(screen.getByText(/\$70\.00/)).toBeInTheDocument();
+    expect(screen.getByText('from')).toBeInTheDocument();
     expect(screen.queryByText(/€/)).toBeNull();
   });
 
