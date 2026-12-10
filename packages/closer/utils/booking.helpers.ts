@@ -442,50 +442,6 @@ export const getUtilityTotal = ({
   return total;
 };
 
-// a better idea is recalculate booking price on backend, so that price calculation logic is in one place
-export const getAccommodationTotal = ({
-  listing,
-  useTokens,
-  useCredits,
-  adults,
-  durationInDaysOrHours,
-  discountRate,
-  volunteerId,
-  isTeamBooking,
-}: {
-  listing: Listing | undefined;
-  useTokens: boolean;
-  useCredits: boolean;
-  adults: number;
-  durationInDaysOrHours: number;
-  discountRate: number;
-  volunteerId: string | undefined;
-  isTeamBooking: boolean | undefined;
-}) => {
-  if (!listing || volunteerId || isTeamBooking) return 0;
-
-  let price: number | undefined =
-    useTokens || useCredits ? listing.tokenPrice?.val : listing.fiatPrice?.val;
-  if (listing.priceDuration === 'hour') {
-    price =
-      useTokens || useCredits
-        ? listing.tokenHourlyPrice?.val
-        : listing.fiatHourlyPrice?.val;
-    discountRate = 1;
-  }
-
-  const multiplier = listing.private ? 1 : adults;
-
-  const total = +(
-    (price || 0) *
-    multiplier *
-    durationInDaysOrHours *
-    discountRate
-  ).toFixed(2);
-
-  return total;
-};
-
 export const getPaymentDelta = (
   total: number,
   updatedFiatTotal: number,

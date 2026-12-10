@@ -260,6 +260,7 @@
   "listing_preview_per_monthly": "per month",
   "listing_preview_night": "night",
   "listing_preview_week": "week",
+  "listing_preview_from": "from",
   "listing_preview_hour": "hour",
   "listing_preview_book": "Select",
   "listing_not_available": "Listing is not available for selected dates",
