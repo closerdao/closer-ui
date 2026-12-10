@@ -12,6 +12,7 @@ import config from '../../configCached';
 import models from '../../models';
 import { getBookingTokenCurrency } from '../../utils/booking.helpers';
 import { listingEditModelBackend } from '../../utils/listings';
+import { getListingFiatCurrency } from '../../utils/listings.helpers';
 
 interface Props {
   bookingConfig: unknown;
@@ -30,11 +31,7 @@ const CreateListing = ({ bookingConfig, paymentConfig, web3Config }: Props) => {
     utilityFiatCur?: string;
   } | null;
 
-  const listingFiatCurrency =
-    payment?.fiatCur ??
-    payment?.utilityFiatCur ??
-    booking?.utilityFiatCur ??
-    'EUR';
+  const listingFiatCurrency = getListingFiatCurrency(payment, booking);
 
   const showTokenRentalPrices =
     (web3Config as { enabled?: boolean } | null | undefined)?.enabled === true;

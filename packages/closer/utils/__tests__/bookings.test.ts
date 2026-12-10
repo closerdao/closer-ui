@@ -6,6 +6,7 @@ import { trpcForMock, trpcMock } from '../../test/trpcMock';
 import {
   BookingListQuery,
   bookingListFilter,
+  fetchAllBookings,
   fetchAttendedEventBookings,
   fetchBooking,
   fetchBookingStat,
@@ -108,6 +109,25 @@ const query: BookingListQuery = { hostList: { needsHostAction: true } };
 describe('bookingListFilter', () => {
   it('keys the store by the query', () => {
     expect(bookingListFilter(query)).toEqual({ query });
+  });
+});
+
+describe('fetchAllBookings', () => {
+  it('reads every page of the query', async () => {
+    const full = Array.from({ length: 5000 }, (_, i) => ({ _id: `b${i}` }));
+    booking.hostList.query
+      .mockResolvedValueOnce({ bookings: full, total: 5001 })
+      .mockResolvedValueOnce({ bookings: [{ _id: 'last' }], total: 5001 });
+
+    const all = await fetchAllBookings({
+      hostList: { needsHostAction: true, limit: 20, page: 3 },
+    });
+    expect(all).toHaveLength(5001);
+    expect(booking.hostList.query).toHaveBeenNthCalledWith(2, {
+      needsHostAction: true,
+      limit: 5000,
+      page: 2,
+    });
   });
 });
 

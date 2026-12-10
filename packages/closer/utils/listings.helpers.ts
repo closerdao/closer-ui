@@ -120,3 +120,13 @@ export const getBlockedDateRanges = ({
 
   return dateRanges;
 };
+
+// The platform currency a listing's fiat prices are set and shown in.
+export const getListingFiatCurrency = (
+  payment?: { fiatCur?: string; utilityFiatCur?: string } | null,
+  booking?: { utilityFiatCur?: string } | null,
+) =>
+  payment?.fiatCur ??
+  payment?.utilityFiatCur ??
+  booking?.utilityFiatCur ??
+  'EUR';

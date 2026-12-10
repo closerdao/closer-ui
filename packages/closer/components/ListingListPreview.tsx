@@ -3,9 +3,11 @@ import Link from 'next/link';
 import type { List } from 'immutable';
 import { useTranslations } from 'next-intl';
 
+import config from '../configCached';
 import { useAuth } from '../contexts/auth';
 import { cdn } from '../utils/cdn';
 import { priceFormat } from '../utils/helpers';
+import { getListingFiatCurrency } from '../utils/listings.helpers';
 import { buildStayCreateListingHref } from '../utils/stayRouting.helpers';
 import Slider from './Slider';
 
@@ -48,6 +50,7 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
   };
 
   const weeklyPrice = getWeeklyPrice();
+  const platformCur = getListingFiatCurrency(config.payment, config.booking);
   const listingBookHref = buildStayCreateListingHref({
     listingId: listing.get('_id')!,
   });
@@ -111,7 +114,7 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
               <span className="font-semibold text-gray-900">
                 {priceFormat(
                   listing.getIn(['fiatHourlyPrice', 'val']),
-                  listing.getIn(['fiatHourlyPrice', 'cur']),
+                  listing.getIn(['fiatHourlyPrice', 'cur']) || platformCur,
                 )}
               </span>
               <span className="text-gray-400">
@@ -125,7 +128,10 @@ const ListingListPreview = ({ listing, isAdminPage, discounts }: Props) => {
                 {t('listing_preview_from')}{' '}
               </span>
               <span className="font-semibold text-gray-900">
-                {priceFormat(weeklyPrice, listing.getIn(['fiatPrice', 'cur']))}
+                {priceFormat(
+                  weeklyPrice,
+                  listing.getIn(['fiatPrice', 'cur']) || platformCur,
+                )}
               </span>
               <span className="text-gray-400">
                 {' '}
