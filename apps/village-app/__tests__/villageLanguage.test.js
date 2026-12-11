@@ -1,17 +1,4 @@
-const path = require('path');
-
-const { villageLanguage } = require(
-  path.join(
-    __dirname,
-    '..',
-    '..',
-    '..',
-    '..',
-    'apps',
-    'village-app',
-    'languages.cjs',
-  ),
-);
+const { villageLanguage } = require('../languages.cjs');
 
 describe('villageLanguage', () => {
   it('defaults to English when unset', () => {

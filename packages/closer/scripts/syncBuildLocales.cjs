@@ -45,7 +45,10 @@ function mergeMessages(
   // A village built in pt/pl shows English for untranslated keys, never a raw key path.
   const fallback =
     app === 'village' && locale !== 'en'
-      ? readJson(path.join(LOCALES_ROOT, 'base-en.json'))
+      ? {
+          ...readJson(path.join(LOCALES_ROOT, 'base-en.json')),
+          ...(dir ? readJson(path.join(dir, 'en.json')) : {}),
+        }
       : {};
   return { ...fallback, ...base, ...overlay };
 }

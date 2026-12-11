@@ -63,10 +63,10 @@ export function catalogKey(
       return 'earthbound:en';
     case 'closer':
       return 'closer:en';
-    default:
-      if (locale === 'pt') return 'village:pt';
-      if (locale === 'pl') return 'village:pl';
-      return 'village:en';
+    default: {
+      const key = `village:${locale}`;
+      return key in loaders ? (key as CatalogKey) : 'village:en';
+    }
   }
 }
 
