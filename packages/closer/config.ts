@@ -746,6 +746,10 @@ export const configDescription: ConfigType[] = [
       platformName: {
         type: 'text',
       },
+      tagline: {
+        type: 'text',
+        default: '',
+      },
       semanticUrl: {
         type: 'text',
       },

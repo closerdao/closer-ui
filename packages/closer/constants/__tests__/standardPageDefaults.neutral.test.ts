@@ -19,6 +19,7 @@ const BRAND_PATTERN =
 
 const neutralVillage: StandardPageVillageData = {
   platformName: '',
+  tagline: '',
   countryName: '',
   teamEmail: '',
   tokenSymbol: '',
