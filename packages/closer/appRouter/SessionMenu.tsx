@@ -18,6 +18,7 @@ import {
   getRefreshToken,
 } from '../utils/authStorage';
 import type { PageMenuSection } from '../utils/pageMenu';
+import { SIGNED_OUT_EVENT } from './sessionEvents';
 
 export type HeaderCta = { href: string; label: string } | null;
 
@@ -26,6 +27,7 @@ type Member = {
   slug?: string;
   screenname?: string;
   photo?: string;
+  roles?: string[];
 };
 
 /** The header's right side: the page is static, so who is signed in is found out here, after load. */
@@ -55,15 +57,18 @@ export default function SessionMenu({
   }, []);
 
   const signOut = async () => {
-    const [{ revokeRefreshToken }, { clearInteractionSession }] =
+    const [{ revokeRefreshToken }, { clearInteractionSession }, { resetUser }] =
       await Promise.all([
         import('../utils/authRefresh'),
         import('../utils/interactionSession'),
+        import('../utils/posthog'),
       ]);
     // Revoke server-side first, while the tokens are still stored.
     await revokeRefreshToken();
     clearTokens();
     clearInteractionSession();
+    resetUser();
+    window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     setMember(null);
     setIsOpen(false);
   };
@@ -101,9 +106,14 @@ export default function SessionMenu({
                   <Link href={`/members/${member.slug}`} className={itemClass}>
                     {member.screenname}
                   </Link>
-                  <Link href="/dashboard" className={itemClass}>
-                    {t('navigation_dashboard')}
-                  </Link>
+                  {/* Same roles the full member menu shows Dashboard to. */}
+                  {member.roles?.some((role) =>
+                    ['admin', 'team'].includes(role),
+                  ) ? (
+                    <Link href="/dashboard" className={itemClass}>
+                      {t('navigation_dashboard')}
+                    </Link>
+                  ) : null}
                   <Link href="/settings" className={itemClass}>
                     {t('menu_group_settings')}
                   </Link>

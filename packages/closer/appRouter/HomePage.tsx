@@ -5,7 +5,10 @@ import { type ComponentType, cache } from 'react';
 import CustomCTA from '../components/custom-pages/CustomCTA';
 import CustomHero from '../components/custom-pages/CustomHero';
 import CustomListing from '../components/custom-pages/CustomListing';
-import { getSectionBackgroundClass } from '../components/custom-pages/sectionBackground';
+import {
+  type SectionBackground,
+  getSectionBackgroundClass,
+} from '../components/custom-pages/sectionBackground';
 
 import type { Metadata } from 'next';
 import type { AbstractIntlMessages } from 'next-intl';
@@ -27,6 +30,7 @@ import {
   visitorPageFromRecord,
 } from '../utils/standardPages';
 import Deferred from './Deferred';
+import LocaleLinks from './LocaleLinks';
 import Providers from './Providers';
 import SiteHeader from './SiteHeader';
 import UpcomingEvents from './UpcomingEvents';
@@ -35,7 +39,12 @@ import { loadVillageConfig, serverClient } from './server';
 
 type Params = Promise<{ locale: string }>;
 type FooterProps = { config: Record<string, any> };
-type BlockProps = { settings: any; content: any; isFirstSection?: boolean };
+type BlockProps = {
+  settings: any;
+  content: any;
+  background?: SectionBackground;
+  isFirstSection?: boolean;
+};
 
 // The blocks the App Router renders; `components/custom-pages/CustomSectionComponent` is the Pages Router's full registry.
 const BLOCKS: Record<string, ComponentType<BlockProps>> = {
@@ -146,6 +155,7 @@ export const createHomeRoute = ({
                   <Block
                     settings={settings}
                     content={data.content ?? {}}
+                    background={data.background}
                     isFirstSection={index === 0}
                   />
                 ) : EVENT_BLOCKS.has(section.type) ? (
@@ -171,6 +181,7 @@ export const createHomeRoute = ({
           </div>
           <Footer config={{ ...flat, ...config }} />
         </div>
+        {locale === locales[0] ? null : <LocaleLinks locale={locale} />}
         <Deferred
           posthogGeneral={{
             appName: general.appName as string | undefined,

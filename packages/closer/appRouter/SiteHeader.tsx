@@ -87,6 +87,7 @@ export default async function SiteHeader({
                   >
                     <Link
                       href={option === locales[0] ? '/' : `/${option}`}
+                      hrefLang={option}
                       prefetch={false}
                       className={`${
                         option === locale
