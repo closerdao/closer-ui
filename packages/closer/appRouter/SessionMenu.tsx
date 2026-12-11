@@ -27,7 +27,6 @@ type Member = {
   slug?: string;
   screenname?: string;
   photo?: string;
-  roles?: string[];
 };
 
 /** The header's right side: the page is static, so who is signed in is found out here, after load. */
@@ -111,14 +110,6 @@ export default function SessionMenu({
                   <Link href={`/members/${member.slug}`} className={itemClass}>
                     {member.screenname}
                   </Link>
-                  {/* Same roles the full member menu shows Dashboard to. */}
-                  {member.roles?.some((role) =>
-                    ['admin', 'team'].includes(role),
-                  ) ? (
-                    <Link href="/dashboard" className={itemClass}>
-                      {t('navigation_dashboard')}
-                    </Link>
-                  ) : null}
                   <Link href="/settings" className={itemClass}>
                     {t('menu_group_settings')}
                   </Link>
