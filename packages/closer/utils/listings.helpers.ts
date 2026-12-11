@@ -50,17 +50,6 @@ export const countUnavailableNights = (
   return { unavailableNights, checkedNights: nights.length };
 };
 
-export const formatDate = (date: Date | string | null) => {
-  if (!date) return null;
-  const dateObj = new Date(date as string | Date);
-  const year = dateObj.getFullYear();
-  const month = (dateObj.getMonth() + 1).toString().padStart(2, '0'); // Month is zero-based
-  const day = dateObj.getDate().toString().padStart(2, '0');
-
-  const formattedDate = `${year}-${month}-${day}`;
-  return formattedDate;
-};
-
 export const getBlockedDateRanges = ({
   start,
   end,
@@ -120,3 +109,13 @@ export const getBlockedDateRanges = ({
 
   return dateRanges;
 };
+
+// The platform currency a listing's fiat prices are set and shown in.
+export const getListingFiatCurrency = (
+  payment?: { fiatCur?: string; utilityFiatCur?: string } | null,
+  booking?: { utilityFiatCur?: string } | null,
+) =>
+  payment?.fiatCur ??
+  payment?.utilityFiatCur ??
+  booking?.utilityFiatCur ??
+  'EUR';

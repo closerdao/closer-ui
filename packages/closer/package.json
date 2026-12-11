@@ -8,6 +8,10 @@
   ],
   "version": "0.1.0",
   "private": true,
+  "sideEffects": [
+    "**/*.css",
+    "./appkit.ts"
+  ],
   "scripts": {
     "postinstall": "node scripts/ensureBuildConfigSnapshotExists.cjs",
     "build:locales": "node scripts/syncBuildLocales.cjs",

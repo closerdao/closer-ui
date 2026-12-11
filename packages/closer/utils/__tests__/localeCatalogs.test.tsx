@@ -9,7 +9,7 @@ import LocaleMessagesNextIntlBridge from '../../components/LocaleMessagesNextInt
 
 import { useTranslations } from 'next-intl';
 
-import { catalogKey } from '../localeCatalogs';
+import { catalogKey } from '../catalogKey';
 
 jest.mock('next/router', () => ({ useRouter: jest.fn() }));
 
@@ -25,6 +25,9 @@ describe('catalogKey', () => {
     ['earthbound', 'en', 'earthbound:en'],
     ['closer', 'en', 'closer:en'],
     ['some-village', 'en', 'village:en'],
+    ['some-village', 'pt', 'village:pt'],
+    ['some-village', 'pl', 'village:pl'],
+    ['some-village', 'de', 'village:en'],
     [undefined, 'en', 'village:en'],
   ])('%s/%s -> %s', (appName, locale, key) => {
     expect(catalogKey(locale, appName)).toBe(key);

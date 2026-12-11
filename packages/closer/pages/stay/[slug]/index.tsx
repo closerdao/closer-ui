@@ -38,11 +38,11 @@ import LocalizedFormat from 'dayjs/plugin/localizedFormat';
 import { NextApiRequest, NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import { useConfig } from '../../..';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { User } from '../../../contexts/auth/types';
 import { useBookingLinkedCharges } from '../../../hooks/useBookingLinkedCharges';
+import { useConfig } from '../../../hooks/useConfig';
 import { useHostChanges } from '../../../hooks/useHostChanges';
 import { useHostNotes } from '../../../hooks/useHostNotes';
 import {

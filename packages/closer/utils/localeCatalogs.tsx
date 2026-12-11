@@ -1,8 +1,10 @@
 import dynamic from 'next/dynamic';
 
-import { useSyncExternalStore } from 'react';
+import { type ComponentType, useSyncExternalStore } from 'react';
 
 import type { AbstractIntlMessages } from 'next-intl';
+
+import type { CatalogKey } from './catalogKey';
 
 const loaded: Partial<Record<string, AbstractIntlMessages>> = {};
 const listeners = new Set<() => void>();
@@ -15,7 +17,7 @@ const keep = (key: string) => (mod: { default: unknown }) => {
 };
 
 // Each import() must stay literal inside dynamic(): that is how Next lists the chunk in the page HTML and loads it before hydrating.
-const loaders = {
+const loaders: Record<CatalogKey, ComponentType> = {
   'lios:en': dynamic(() =>
     import('../generated/locales/lios/en.json').then(keep('lios:en')),
   ),
@@ -39,28 +41,13 @@ const loaders = {
   'village:en': dynamic(() =>
     import('../generated/locales/village/en.json').then(keep('village:en')),
   ),
+  'village:pt': dynamic(() =>
+    import('../generated/locales/village/pt.json').then(keep('village:pt')),
+  ),
+  'village:pl': dynamic(() =>
+    import('../generated/locales/village/pl.json').then(keep('village:pl')),
+  ),
 };
-
-export type CatalogKey = keyof typeof loaders;
-
-/** Provisioned villages set NEXT_PUBLIC_APP_NAME to their slug and share the brand-neutral village catalog. */
-export function catalogKey(
-  locale: string | undefined,
-  appName: string | undefined,
-): CatalogKey {
-  switch (appName) {
-    case 'lios':
-      return locale === 'pl' ? 'lios:pl' : 'lios:en';
-    case 'tdf':
-      return locale === 'pt' ? 'tdf:pt' : 'tdf:en';
-    case 'earthbound':
-      return 'earthbound:en';
-    case 'closer':
-      return 'closer:en';
-    default:
-      return 'village:en';
-  }
-}
 
 const subscribe = (notify: () => void) => {
   listeners.add(notify);

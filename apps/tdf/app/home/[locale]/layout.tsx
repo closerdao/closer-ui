@@ -2,7 +2,9 @@ import { Barlow, Playfair_Display } from 'next/font/google';
 
 import type { ReactNode } from 'react';
 
-import './landing.css';
+import { setRequestLocale } from 'next-intl/server';
+
+import '../../landing.css';
 
 const barlow = Barlow({ subsets: ['latin'], weight: ['400', '700', '900'] });
 const playfair = Playfair_Display({
@@ -10,9 +12,17 @@ const playfair = Playfair_Display({
   variable: '--font-heading',
 });
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   return (
-    <html lang="en" className={playfair.variable}>
+    <html lang={locale} className={playfair.variable}>
       <body className={barlow.className}>{children}</body>
     </html>
   );

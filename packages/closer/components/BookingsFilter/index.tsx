@@ -229,106 +229,128 @@ const BookingsFilter = ({
             />
           </button>
           {showFilters && (
-            <div className="absolute z-20 right-0 top-full mt-1 bg-white shadow-lg rounded-lg border border-gray-200 p-4 min-w-[280px]">
-              <div className="space-y-4">
-                <StatusFilter
-                  options={HOST_LIST_STATUS_OPTIONS}
-                  defaults={HOST_LIST_DEFAULT_STATUSES}
-                  statuses={filters.statuses}
-                  onChange={(statuses) => onChange({ ...filters, statuses })}
-                />
-
-                <fieldset aria-label={t('booking_requests_type')}>
-                  <span className="mb-1 block text-sm font-medium text-gray-700">
-                    {t('booking_requests_type')}
+            <>
+              <div
+                className="md:hidden fixed inset-0 bg-black/50 z-40"
+                onClick={() => setShowFilters(false)}
+              />
+              <div className="fixed inset-4 z-50 bg-white rounded-lg shadow-xl flex flex-col md:absolute md:inset-auto md:z-20 md:right-0 md:top-full md:mt-1 md:min-w-[280px] md:shadow-lg md:border md:border-gray-200">
+                <div className="flex items-center justify-between p-4 border-b md:hidden">
+                  <span className="font-medium">
+                    {t('booking_requests_filters')}
                   </span>
-                  <div className="grid grid-cols-2 gap-x-3">
-                    {HOST_BOOKING_TYPES.map((type) => (
-                      <Checkbox
-                        key={type}
-                        id={`bookings-type-${type}`}
-                        className="mb-0"
-                        isChecked={filters.types.includes(type)}
-                        onChange={() => toggleType(type)}
-                      >
-                        <span className="text-sm">
-                          {t(`bookings_filter_type_${type}`)}
-                        </span>
-                      </Checkbox>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <div>
-                  <label
-                    htmlFor="bookings-presence"
-                    className="block text-sm font-medium text-gray-700 mb-1"
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters(false)}
+                    aria-label={t('generic_done')}
+                    className="p-1 hover:bg-gray-100 rounded"
                   >
-                    {t('bookings_filter_presence')}
-                  </label>
-                  <select
-                    id="bookings-presence"
-                    value={filters.presence ?? 'any'}
-                    onChange={(e) =>
-                      onChange({
-                        ...filters,
-                        presence:
-                          e.target.value === 'any'
-                            ? null
-                            : (e.target.value as Presence),
-                      })
-                    }
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
-                  >
-                    <option value="any">
-                      {t('bookings_filter_presence_any')}
-                    </option>
-                    {PRESENCE_OPTIONS.map((presence) => (
-                      <option key={presence} value={presence}>
-                        {t(`bookings_filter_presence_${presence}`)}
-                      </option>
-                    ))}
-                  </select>
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
+                <div className="flex-1 overflow-auto p-4 space-y-4">
+                  <StatusFilter
+                    options={HOST_LIST_STATUS_OPTIONS}
+                    defaults={HOST_LIST_DEFAULT_STATUSES}
+                    statuses={filters.statuses}
+                    onChange={(statuses) => onChange({ ...filters, statuses })}
+                  />
 
-                {events && filters.types.includes('event') && (
+                  <fieldset aria-label={t('booking_requests_type')}>
+                    <span className="mb-1 block text-sm font-medium text-gray-700">
+                      {t('booking_requests_type')}
+                    </span>
+                    <div className="grid grid-cols-2 gap-x-3">
+                      {HOST_BOOKING_TYPES.map((type) => (
+                        <Checkbox
+                          key={type}
+                          id={`bookings-type-${type}`}
+                          className="mb-0"
+                          isChecked={filters.types.includes(type)}
+                          onChange={() => toggleType(type)}
+                        >
+                          <span className="text-sm">
+                            {t(`bookings_filter_type_${type}`)}
+                          </span>
+                        </Checkbox>
+                      ))}
+                    </div>
+                  </fieldset>
+
                   <div>
                     <label
-                      htmlFor="bookings-event"
+                      htmlFor="bookings-presence"
                       className="block text-sm font-medium text-gray-700 mb-1"
                     >
-                      {t('booking_requests_event_name')}
+                      {t('bookings_filter_presence')}
                     </label>
                     <select
-                      id="bookings-event"
-                      value={filters.event?.id ?? 'any'}
-                      onChange={(e) => {
-                        const selected = events.find(
-                          (ev: any) => ev.get('_id') === e.target.value,
-                        );
+                      id="bookings-presence"
+                      value={filters.presence ?? 'any'}
+                      onChange={(e) =>
                         onChange({
                           ...filters,
-                          event: selected
-                            ? {
-                                id: selected.get('_id'),
-                                name: selected.get('name'),
-                              }
-                            : null,
-                        });
-                      }}
+                          presence:
+                            e.target.value === 'any'
+                              ? null
+                              : (e.target.value as Presence),
+                        })
+                      }
                       className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
                     >
-                      <option value="any">Any</option>
-                      {events.map((event: any) => (
-                        <option key={event.get('_id')} value={event.get('_id')}>
-                          {event.get('name')}
+                      <option value="any">
+                        {t('bookings_filter_presence_any')}
+                      </option>
+                      {PRESENCE_OPTIONS.map((presence) => (
+                        <option key={presence} value={presence}>
+                          {t(`bookings_filter_presence_${presence}`)}
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
+
+                  {events && filters.types.includes('event') && (
+                    <div>
+                      <label
+                        htmlFor="bookings-event"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
+                        {t('booking_requests_event_name')}
+                      </label>
+                      <select
+                        id="bookings-event"
+                        value={filters.event?.id ?? 'any'}
+                        onChange={(e) => {
+                          const selected = events.find(
+                            (ev: any) => ev.get('_id') === e.target.value,
+                          );
+                          onChange({
+                            ...filters,
+                            event: selected
+                              ? {
+                                  id: selected.get('_id'),
+                                  name: selected.get('name'),
+                                }
+                              : null,
+                          });
+                        }}
+                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20"
+                      >
+                        <option value="any">Any</option>
+                        {events.map((event: any) => (
+                          <option
+                            key={event.get('_id')}
+                            value={event.get('_id')}
+                          >
+                            {event.get('name')}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </>
           )}
         </div>
 

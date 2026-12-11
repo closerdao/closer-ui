@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { event as gaEvent } from 'nextjs-google-analytics';
 
 import configCached from '../configCached';
+import { useHasMounted } from '../hooks/useHasMounted';
 import { registerForWebinar } from '../utils/community';
 import { isFeatureEnvEnabled } from '../utils/featureRegistry';
 import { clearInteractionSession } from '../utils/interactionSession';
@@ -90,8 +91,10 @@ const Webinar = ({
     if (tz) setGeneralTimezone(tz);
   }, [scheduleProp]);
 
+  // Viewer time zone and clock differ from the server's, so the date renders after mount.
+  const hasMounted = useHasMounted();
   const nextWebinarDate = useMemo(() => {
-    if (!webinarConfig) return null;
+    if (!hasMounted || !webinarConfig) return null;
 
     const timeZone = webinarConfig.timezone || generalTimezone;
     const timeStr = webinarConfig.time || '10:00';
@@ -140,8 +143,14 @@ const Webinar = ({
     const targetWeekDay = webinarConfig.weekDay || 'Monday';
     const targetPosition = webinarConfig.weekPosition || 'First';
 
-    const targetDayIndex = weekDays.indexOf(targetWeekDay);
-    const positionIndex = weekPositions.indexOf(targetPosition);
+    const matchedDayIndex = weekDays.findIndex(
+      (d) => d.toLowerCase() === targetWeekDay.toLowerCase(),
+    );
+    const targetDayIndex = matchedDayIndex >= 0 ? matchedDayIndex : 1;
+    const matchedPosIndex = weekPositions.findIndex(
+      (p) => p.toLowerCase() === targetPosition.toLowerCase(),
+    );
+    const positionIndex = matchedPosIndex >= 0 ? matchedPosIndex : 0;
 
     const findWebinarDateInMonth = (year: number, month: number) => {
       let candidateDate = dayjs
@@ -178,7 +187,7 @@ const Webinar = ({
     }
 
     return candidateDate;
-  }, [webinarConfig, generalTimezone]);
+  }, [hasMounted, webinarConfig, generalTimezone]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

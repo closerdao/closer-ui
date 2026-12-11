@@ -178,6 +178,8 @@ export const getStandardPagesFeatureConfig = (): AppConfigForStandardPages => ({
  */
 export interface StandardPageVillageData {
   platformName: string;
+  /** The founder's one-line description of the village, or ''. */
+  tagline: string;
   /** English display name of `general.country`, or '' when unset/unknown. */
   countryName: string;
   teamEmail: string;
@@ -245,6 +247,7 @@ export const buildStandardPageVillageData = ({
   );
   return {
     platformName: asString(general.platformName),
+    tagline: asString(general.tagline).trim(),
     countryName: countryDisplayName(asString(general.country)),
     teamEmail: asString(general.teamEmail),
     tokenSymbol: asString(token.bookingToken).replace(/^\$/, ''),

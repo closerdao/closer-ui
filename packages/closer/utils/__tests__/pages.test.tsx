@@ -1,6 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { TRPCClientError } from '@trpc/client';
 
+import {
+  resetEditorPagesCache,
+  useEditorPages,
+} from '../../hooks/useEditorPages';
 import { trpcMock } from '../../test/trpcMock';
 import { parseMessageFromError } from '../common';
 import {
@@ -12,9 +16,7 @@ import {
   fetchPages,
   generatePage,
   publishPage,
-  resetEditorPagesCache,
   updatePageRecord,
-  useEditorPages,
 } from '../pages';
 
 jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());

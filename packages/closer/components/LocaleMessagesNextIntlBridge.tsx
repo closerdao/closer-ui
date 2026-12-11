@@ -4,7 +4,8 @@ import { ReactNode, useState } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
 
-import { CatalogLoader, catalogKey, useCatalog } from '../utils/localeCatalogs';
+import { catalogKey } from '../utils/catalogKey';
+import { CatalogLoader, useCatalog } from '../utils/localeCatalogs';
 
 type Props = {
   children: ReactNode;

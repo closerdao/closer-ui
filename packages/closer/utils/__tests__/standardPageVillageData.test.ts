@@ -20,6 +20,7 @@ describe('buildStandardPageVillageData', () => {
         platformName: 'Traditional Dream Factory',
         country: 'PT',
         teamEmail: 'space@tdf.com',
+        tagline: '  Land held in common.  ',
       },
       token: { bookingToken: '$TDF' },
       citizenship: { tokensRequired: 30, minVouchingStayDuration: 14 },
@@ -28,6 +29,7 @@ describe('buildStandardPageVillageData', () => {
 
     expect(village.platformName).toBe('Traditional Dream Factory');
     expect(village.teamEmail).toBe('space@tdf.com');
+    expect(village.tagline).toBe('Land held in common.');
     expect(village.tokenSymbol).toBe('TDF');
     expect(village.citizenshipTokensRequired).toBe(30);
     expect(village.citizenshipMinStayDays).toBe(14);
@@ -52,6 +54,7 @@ describe('buildStandardPageVillageData', () => {
       featureConfig: noFeatures,
     });
     expect(village.platformName).toBe('');
+    expect(village.tagline).toBe('');
     expect(village.countryName).toBe('');
     expect(village.teamEmail).toBe('');
     expect(village.tokenSymbol).toBe('');

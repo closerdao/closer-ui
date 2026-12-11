@@ -19,12 +19,6 @@ import {
   fetchSampleEmail,
   patchEngagementOpportunity,
 } from '../../utils/engagementOpportunities';
-import {
-  approveStayRequest,
-  checkInStay,
-  checkOutStay,
-  rejectStayRequest,
-} from '../../utils/stays.api';
 import * as constants from './platformActions';
 
 type Doc = Map<string, unknown>;
@@ -757,53 +751,61 @@ export const PlatformProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     const bookings = {
       confirm: (_id: string, reason: string) =>
-        approveStayRequest(_id, reason).then((stay) => {
-          const results: Doc = fromJS(stay);
-          const action: Action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return action;
-        }),
+        import('../../utils/stays.api')
+          .then(({ approveStayRequest }) => approveStayRequest(_id, reason))
+          .then((stay) => {
+            const results: Doc = fromJS(stay);
+            const action: Action = {
+              results,
+              _id,
+              model: 'booking',
+              type: constants.PATCH_SUCCESS,
+            };
+            dispatch(action);
+            return action;
+          }),
       reject: (_id: string, reason: string) =>
-        rejectStayRequest(_id, reason).then((stay) => {
-          const results: Doc = fromJS(stay);
-          const action: Action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return action;
-        }),
+        import('../../utils/stays.api')
+          .then(({ rejectStayRequest }) => rejectStayRequest(_id, reason))
+          .then((stay) => {
+            const results: Doc = fromJS(stay);
+            const action: Action = {
+              results,
+              _id,
+              model: 'booking',
+              type: constants.PATCH_SUCCESS,
+            };
+            dispatch(action);
+            return action;
+          }),
       checkIn: (_id: string) =>
-        checkInStay(_id).then((stay) => {
-          const results: Doc = fromJS(stay);
-          const action: Action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return action;
-        }),
+        import('../../utils/stays.api')
+          .then(({ checkInStay }) => checkInStay(_id))
+          .then((stay) => {
+            const results: Doc = fromJS(stay);
+            const action: Action = {
+              results,
+              _id,
+              model: 'booking',
+              type: constants.PATCH_SUCCESS,
+            };
+            dispatch(action);
+            return action;
+          }),
       checkOut: (_id: string) =>
-        checkOutStay(_id).then((stay) => {
-          const results: Doc = fromJS(stay);
-          const action: Action = {
-            results,
-            _id,
-            model: 'booking',
-            type: constants.PATCH_SUCCESS,
-          };
-          dispatch(action);
-          return action;
-        }),
+        import('../../utils/stays.api')
+          .then(({ checkOutStay }) => checkOutStay(_id))
+          .then((stay) => {
+            const results: Doc = fromJS(stay);
+            const action: Action = {
+              results,
+              _id,
+              model: 'booking',
+              type: constants.PATCH_SUCCESS,
+            };
+            dispatch(action);
+            return action;
+          }),
     };
 
     const credits = {

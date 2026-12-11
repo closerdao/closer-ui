@@ -6,12 +6,12 @@ import EditVolunteerView from '../../../components/EditVolunteerView';
 import { NextPageContext } from 'next';
 import { useTranslations } from 'next-intl';
 
-import { Page401 } from '../../..';
 import config from '../../../configCached';
 import { useAuth } from '../../../contexts/auth';
 import { VolunteerOpportunity } from '../../../types';
 import { fetchVolunteer } from '../../../utils/community';
 import { isFeatureEnabled } from '../../../utils/featureRegistry';
+import Page401 from '../../401';
 import PageNotFound from '../../not-found';
 
 interface Props {

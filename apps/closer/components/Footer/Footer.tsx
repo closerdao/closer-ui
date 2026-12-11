@@ -5,7 +5,8 @@ import { FC } from 'react';
 import { FaTelegram } from '@react-icons/all-files/fa/FaTelegram';
 import { RiFacebookFill } from '@react-icons/all-files/ri/RiFacebookFill';
 import { SiInstagram } from '@react-icons/all-files/si/SiInstagram';
-import { isFeatureEnabled, useConfig } from 'closer';
+import { useConfig } from 'closer/hooks/useConfig';
+import { isFeatureEnabled } from 'closer/utils/featureRegistry';
 
 const DOCS_URL = 'https://closer.gitbook.io/documentation';
 const OASA_URL = 'https://oasa.earth';

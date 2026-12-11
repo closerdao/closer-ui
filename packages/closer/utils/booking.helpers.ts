@@ -784,10 +784,14 @@ export const getPropertyLocalDateTime = (
   date: string | Date | null | undefined,
 ) => (timeZone && dateToPropertyTimeZone(timeZone, date)) ?? date ?? null;
 
-export const getPropertyCalendarDay = (
+// For stored instants only; a picker Date read this way shifts a day for guests far from the property.
+export const instantToPropertyDay = (
+  instant: string | Date | null | undefined,
   timeZone: string | undefined,
-  date: string | Date | null | undefined,
-) => convertToDateString(getPropertyLocalDateTime(timeZone, date));
+): string => {
+  const local = getPropertyLocalDateTime(timeZone, instant);
+  return local ? dayjs(local).format('YYYY-MM-DD') : '';
+};
 
 /*
  * A stay has ended once its check-out day is behind the property's today. The
@@ -798,8 +802,8 @@ export const hasStayEnded = (
   end: string | Date | null | undefined,
   now: Date = new Date(),
 ): boolean => {
-  const checkoutDay = getPropertyCalendarDay(timeZone, end);
-  const today = getPropertyCalendarDay(timeZone, now);
+  const checkoutDay = instantToPropertyDay(end, timeZone);
+  const today = instantToPropertyDay(now, timeZone);
   if (!checkoutDay || !today) return false;
   return checkoutDay < today;
 };
@@ -829,8 +833,8 @@ export const getStayEditDateBounds = (
   start: string | Date | null | undefined,
   end: string | Date | null | undefined,
 ): StayEditDateBounds => {
-  const checkinDay = getPropertyCalendarDay(timeZone, start);
-  const checkoutDay = getPropertyCalendarDay(timeZone, end);
+  const checkinDay = instantToPropertyDay(start, timeZone);
+  const checkoutDay = instantToPropertyDay(end, timeZone);
   if (!checkinDay || !checkoutDay) {
     return {
       minExtendDate: '',
@@ -858,8 +862,8 @@ export const getStayDateEditPlan = ({
   pendingStartDay,
   pendingEndDay,
 }: StayDateEditPlanParams): StayDateEditPlan => {
-  const baselineStartDay = getPropertyCalendarDay(timeZone, start);
-  const baselineEndDay = getPropertyCalendarDay(timeZone, end);
+  const baselineStartDay = instantToPropertyDay(start, timeZone);
+  const baselineEndDay = instantToPropertyDay(end, timeZone);
   const hasArrivalChange = Boolean(
     pendingStartDay && baselineStartDay && pendingStartDay !== baselineStartDay,
   );
@@ -1022,9 +1026,10 @@ export const getDefaultSelectedFoodOptionId = (
   return defaultOption?._id ?? null;
 };
 
-export const convertToDateString = (date: string | Date | null) => {
-  return date ? dayjs(date).format('YYYY-MM-DD') : '';
-};
+// For picker Dates and YYYY-MM-DD strings (parsed as local, not UTC); stored instants need instantToPropertyDay.
+export const pickerDateToCalendarDay = (
+  date: string | Date | null | undefined,
+): string => (date ? dayjs(date).format('YYYY-MM-DD') : '');
 
 export const getPaymentType = ({
   useCredits,

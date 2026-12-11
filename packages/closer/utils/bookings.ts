@@ -105,6 +105,22 @@ export const loadBookingList = (
   });
 };
 
+const EXPORT_PAGE_SIZE = 5000;
+
+// Every page of a list query, for exports.
+export const fetchAllBookings = async (query: BookingListQuery) => {
+  const all: unknown[] = [];
+  for (let page = 1; ; page += 1) {
+    const paged: BookingListQuery =
+      'mine' in query
+        ? { mine: { ...query.mine, limit: EXPORT_PAGE_SIZE, page } }
+        : { hostList: { ...query.hostList, limit: EXPORT_PAGE_SIZE, page } };
+    const { bookings, total } = await queryBookingList(paged);
+    all.push(...bookings);
+    if (bookings.length < EXPORT_PAGE_SIZE || all.length >= total) return all;
+  }
+};
+
 export const findBookingListTotal = (
   platform: Platform,
   query: BookingListQuery,

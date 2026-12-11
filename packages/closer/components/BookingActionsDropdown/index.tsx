@@ -3,7 +3,7 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { formatDate } from '../../utils/listings.helpers';
+import { pickerDateToCalendarDay } from '../../utils/booking.helpers';
 import {
   checkStayListingAvailability,
   createAdminStay,
@@ -64,11 +64,13 @@ const BookingActionsDropdown = ({
     setCalendarError(null);
 
     const isCalendarSelectionValid =
-      end && formatDate(start) !== formatDate(end) && listingId;
+      end &&
+      pickerDateToCalendarDay(start) !== pickerDateToCalendarDay(end) &&
+      listingId;
     if (!end) {
       setCalendarError(t('bookings_incomplete_dates_error'));
     }
-    if (formatDate(start) === formatDate(end)) {
+    if (pickerDateToCalendarDay(start) === pickerDateToCalendarDay(end)) {
       setCalendarError(t('bookings_date_range_error'));
     }
     if (isCalendarSelectionValid) {
@@ -88,8 +90,8 @@ const BookingActionsDropdown = ({
       const { results, availability } = await checkStayListingAvailability(
         String(listingId),
         {
-          start: formatDate(startDate) as string,
-          end: formatDate(endDate) as string,
+          start: pickerDateToCalendarDay(startDate) as string,
+          end: pickerDateToCalendarDay(endDate) as string,
           adults,
         },
       );
@@ -106,8 +108,8 @@ const BookingActionsDropdown = ({
       setIsLoading(true);
       setHasCreatedBooking(false);
       await createAdminStay({
-        start: formatDate(start) as string,
-        end: formatDate(end) as string,
+        start: pickerDateToCalendarDay(start) as string,
+        end: pickerDateToCalendarDay(end) as string,
         adults,
         listingId: String(listingId),
         adminBookingReason,

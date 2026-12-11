@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
@@ -14,15 +15,20 @@ import { isFeatureEnabled } from '../utils/featureRegistry';
 import { deriveMemberMenuFeatureFlags } from '../utils/memberMenuFeatureFlags';
 import { touchActivity } from '../utils/user';
 import ApiUrlWarning from './ApiUrlWarning';
-import ApplicationModal from './ApplicationModal';
-import FundraisingWidget from './FundraisingWidget';
-import GuestMenu from './GuestMenu';
 import Logo from './Logo';
-import MemberMenu from './MemberMenu';
 import Menu from './MenuContainer';
 import ProfilePhoto from './ProfilePhoto';
 import { PromptGetInTouchContext } from './PromptGetInTouchContext';
 import { Button } from './ui';
+
+const ApplicationModal = dynamic(() => import('./ApplicationModal'), {
+  ssr: false,
+});
+const FundraisingWidget = dynamic(() => import('./FundraisingWidget'), {
+  ssr: false,
+});
+const GuestMenu = dynamic(() => import('./GuestMenu'), { ssr: false });
+const MemberMenu = dynamic(() => import('./MemberMenu'), { ssr: false });
 
 const Navigation = () => {
   const t = useTranslations();
@@ -31,7 +37,9 @@ const Navigation = () => {
   const configLoaded = config._configLoaded !== false;
 
   const { isAuthenticated, user } = useAuth();
-  const pageMenuSections = usePageMenuSections();
+  const pageMenuSections = usePageMenuSections(
+    Boolean(APP_NAME?.toLowerCase().includes('earthbound')),
+  );
 
   const [navOpen, setNavOpen] = useState(false);
   const [isBookingEnabled, setIsBookingEnabled] = useState(false);
@@ -52,9 +60,8 @@ const Navigation = () => {
   const primaryCtaCustomUrl = generalConfig.primaryCtaCustomUrl ?? '';
   const primaryCtaCustomText = generalConfig.primaryCtaCustomText ?? '';
 
-  const { setIsOpen: setPromptGetInTouchOpen } = useContext(
-    PromptGetInTouchContext,
-  );
+  const { isOpen: isPromptGetInTouchOpen, setIsOpen: setPromptGetInTouchOpen } =
+    useContext(PromptGetInTouchContext);
 
   useEffect(() => {
     const eventsConfig = configCached.events;
@@ -426,7 +433,7 @@ const Navigation = () => {
               )}
               <div className="ml-4 pr-4 flex-shrink-0">
                 <Menu isOpen={navOpen} toggleNav={toggleNav}>
-                  {configLoaded ? (
+                  {!navOpen ? null : configLoaded ? (
                     isAuthenticated ? (
                       <MemberMenu {...memberMenuFeatureFlags} />
                     ) : (
@@ -445,9 +452,9 @@ const Navigation = () => {
       </div>
       {/* Outside the nav's stacking context so the overlay covers the page.
         The closer app ships its own bespoke collector in its Layout. */}
-      {isApplicationsEnabled && APP_NAME?.toLowerCase() !== 'closer' && (
-        <ApplicationModal />
-      )}
+      {isApplicationsEnabled &&
+        isPromptGetInTouchOpen &&
+        APP_NAME?.toLowerCase() !== 'closer' && <ApplicationModal />}
     </>
   );
 };

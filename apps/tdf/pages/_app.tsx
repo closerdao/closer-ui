@@ -1,32 +1,41 @@
 import { AppProps } from 'next/app';
+import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Script from 'next/script';
 
 import { useEffect, useState } from 'react';
 
-import { ErrorBoundary, Layout } from '@/components';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Layout } from '@/components/Layout';
 
-import AcceptCookies from 'closer/components/AcceptCookies';
-import PushNotificationModal from 'closer/components/PushNotificationModal';
-import TestSiteBanner from 'closer/components/TestSiteBanner';
+const AcceptCookies = dynamic(() => import('closer/components/AcceptCookies'), {
+  ssr: false,
+});
+const PushNotificationModal = dynamic(
+  () => import('closer/components/PushNotificationModal'),
+  { ssr: false },
+);
+const TestSiteBanner = dynamic(
+  () => import('closer/components/TestSiteBanner'),
+  { ssr: false },
+);
 
-import {
-  AuthProvider,
-  ConfigProvider,
-  FaviconLinks,
-  LocaleMessagesNextIntlBridge,
-  PlatformProvider,
-  ThemeStyles,
-  useNavigationMetrics,
-} from 'closer';
+import LocaleMessagesNextIntlBridge from 'closer/components/LocaleMessagesNextIntlBridge';
+import { FaviconLinks } from 'closer/components/Metatags/FaviconLinks';
+import { ThemeStyles } from 'closer/components/Theming/ThemeStyles';
+
 import { blockchainConfig } from 'closer/config_blockchain';
 import { REFERRAL_ID_LOCAL_STORAGE_KEY } from 'closer/constants';
 import rbacDefaultConfig from 'closer/constants/rbac';
+import { AuthProvider } from 'closer/contexts/auth';
+import { ConfigProvider } from 'closer/contexts/config';
 import { NewsletterProvider } from 'closer/contexts/newsletter';
+import { PlatformProvider } from 'closer/contexts/platform';
 import { PostHogProvider } from 'closer/contexts/posthog';
 import { PushNotificationProvider } from 'closer/contexts/push-notifications';
 import { WalletProvider } from 'closer/contexts/wallet';
+import { useNavigationMetrics } from 'closer/hooks/useNavigationMetrics';
 import {
   applyCurrencyLocaleFromGeneralConfig,
   mergeGeneralConfigWithDefaults,
@@ -82,7 +91,7 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
       {FACEBOOK_PIXEL_ID && (
         <Script
           id="fb-pixel"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
   !function(f,b,e,v,n,t,s)

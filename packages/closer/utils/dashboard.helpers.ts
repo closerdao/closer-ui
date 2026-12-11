@@ -42,6 +42,12 @@ export const getDepartingBookingsFilter = (now: number) => ({
 const zoneOf = (timeZone: string) =>
   timeZone || getAppConfigFromEnv().DEFAULT_TIMEZONE;
 
+// Relative ranges start from the property's today, not the browser's; picker dates keep their browser-local day.
+export const propertyDay = (
+  timeZone: string,
+  shift: (now: dayjs.Dayjs) => dayjs.Dayjs = (now) => now,
+) => shift(dayjs().tz(zoneOf(timeZone))).format('YYYY-MM-DD');
+
 export const toEndOfDay = (date: Date | string, timeZone: string) => {
   const dateOnly = dayjs(date).format('YYYY-MM-DD');
   const endOfZonedDay = dayjs.tz(dateOnly, zoneOf(timeZone)).endOf('day');
@@ -68,42 +74,54 @@ export const getDateRange = ({
   switch (timeFrame) {
     case 'today':
       return {
-        start: toStartOfDay(new Date(), timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        start: toStartOfDay(propertyDay(timeZone), timeZone),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
     case 'week':
     case 'last7Days':
       return {
-        start: toStartOfDay(dayjs().subtract(6, 'day').toDate(), timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        start: toStartOfDay(
+          propertyDay(timeZone, (d) => d.subtract(6, 'day')),
+          timeZone,
+        ),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
     case 'month':
     case 'currentMonth':
       return {
-        start: toStartOfDay(dayjs().startOf('month').toDate(), timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        start: toStartOfDay(
+          propertyDay(timeZone, (d) => d.startOf('month')),
+          timeZone,
+        ),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
     case 'previousMonth':
       return {
         start: toStartOfDay(
-          dayjs().subtract(1, 'month').startOf('month').toDate(),
+          propertyDay(timeZone, (d) => d.subtract(1, 'month').startOf('month')),
           timeZone,
         ),
         end: toEndOfDay(
-          dayjs().subtract(1, 'month').endOf('month').toDate(),
+          propertyDay(timeZone, (d) => d.subtract(1, 'month').endOf('month')),
           timeZone,
         ),
       };
     case 'last4Weeks':
       return {
-        start: toStartOfDay(dayjs().subtract(4, 'week').toDate(), timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        start: toStartOfDay(
+          propertyDay(timeZone, (d) => d.subtract(4, 'week')),
+          timeZone,
+        ),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
     case 'year':
     case 'currentYear':
       return {
-        start: toStartOfDay(dayjs().startOf('year').toDate(), timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        start: toStartOfDay(
+          propertyDay(timeZone, (d) => d.startOf('year')),
+          timeZone,
+        ),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
     case 'allTime':
       return {
@@ -111,13 +129,13 @@ export const getDateRange = ({
           fromDate && toDate
             ? toStartOfDay(fromDate, timeZone)
             : toStartOfDay('1970-01-01', timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
     case 'custom':
       if (!fromDate || !toDate) {
         return {
-          start: toStartOfDay(new Date(), timeZone),
-          end: toEndOfDay(new Date(), timeZone),
+          start: toStartOfDay(propertyDay(timeZone), timeZone),
+          end: toEndOfDay(propertyDay(timeZone), timeZone),
         };
       }
       return {
@@ -127,8 +145,8 @@ export const getDateRange = ({
 
     default:
       return {
-        start: toStartOfDay(new Date(), timeZone),
-        end: toEndOfDay(new Date(), timeZone),
+        start: toStartOfDay(propertyDay(timeZone), timeZone),
+        end: toEndOfDay(propertyDay(timeZone), timeZone),
       };
   }
 };

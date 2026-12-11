@@ -8,7 +8,6 @@ import MetricsDashboardFunnels from '../../../components/Dashboard/MetricsDashbo
 import MetricsLiveWidget from '../../../components/Dashboard/MetricsLiveWidget';
 import { Button, Heading, Input, Spinner } from '../../../components/ui';
 
-import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
 import { userRolesCanAccessMetricsDashboard } from '../../../constants/metricsDashboardAccess';
@@ -23,7 +22,11 @@ import type {
   MetricsNavigationTopRow,
   MetricsTokenSaleRow,
 } from '../../../types/metricsDashboard';
-import { toEndOfDay, toStartOfDay } from '../../../utils/dashboard.helpers';
+import {
+  propertyDay,
+  toEndOfDay,
+  toStartOfDay,
+} from '../../../utils/dashboard.helpers';
 import { fetchMetricsDashboard } from '../../../utils/dashboardMetrics';
 import {
   normalizeBookingFunnel,
@@ -47,7 +50,7 @@ function rangeForPreset(
   toDate: string,
   timeZone: string,
 ): { start: Date; end: Date } {
-  const end = toEndOfDay(new Date(), timeZone);
+  const end = toEndOfDay(propertyDay(timeZone), timeZone);
   if (preset === 'custom') {
     if (fromDate && toDate) {
       return {
@@ -56,36 +59,54 @@ function rangeForPreset(
       };
     }
     return {
-      start: toStartOfDay(dayjs().subtract(29, 'day').toDate(), timeZone),
+      start: toStartOfDay(
+        propertyDay(timeZone, (d) => d.subtract(29, 'day')),
+        timeZone,
+      ),
       end,
     };
   }
   if (preset === 'last7') {
     return {
-      start: toStartOfDay(dayjs().subtract(6, 'day').toDate(), timeZone),
+      start: toStartOfDay(
+        propertyDay(timeZone, (d) => d.subtract(6, 'day')),
+        timeZone,
+      ),
       end,
     };
   }
   if (preset === 'last30') {
     return {
-      start: toStartOfDay(dayjs().subtract(29, 'day').toDate(), timeZone),
+      start: toStartOfDay(
+        propertyDay(timeZone, (d) => d.subtract(29, 'day')),
+        timeZone,
+      ),
       end,
     };
   }
   if (preset === 'last90') {
     return {
-      start: toStartOfDay(dayjs().subtract(89, 'day').toDate(), timeZone),
+      start: toStartOfDay(
+        propertyDay(timeZone, (d) => d.subtract(89, 'day')),
+        timeZone,
+      ),
       end,
     };
   }
   if (preset === 'thisMonth') {
     return {
-      start: toStartOfDay(dayjs().startOf('month').toDate(), timeZone),
+      start: toStartOfDay(
+        propertyDay(timeZone, (d) => d.startOf('month')),
+        timeZone,
+      ),
       end,
     };
   }
   return {
-    start: toStartOfDay(dayjs().subtract(29, 'day').toDate(), timeZone),
+    start: toStartOfDay(
+      propertyDay(timeZone, (d) => d.subtract(29, 'day')),
+      timeZone,
+    ),
     end,
   };
 }

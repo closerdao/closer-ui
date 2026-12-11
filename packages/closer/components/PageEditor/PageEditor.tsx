@@ -19,6 +19,7 @@ import {
 } from '../../constants/standardPages';
 import { useAuth } from '../../contexts/auth';
 import { useConfig } from '../../hooks/useConfig';
+import { useEditorPages } from '../../hooks/useEditorPages';
 import useRBAC from '../../hooks/useRBAC';
 import PageNotFound from '../../pages/not-found';
 import type { PageDoc, PageSection, SectionType } from '../../types/page';
@@ -40,7 +41,6 @@ import {
   editPage,
   generatePage,
   publishPage,
-  useEditorPages,
 } from '../../utils/pages';
 import {
   type PageListItem,

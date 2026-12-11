@@ -2,12 +2,13 @@ import { useRouter } from 'next/router';
 
 import { FC, PropsWithChildren } from 'react';
 
-import { Footer } from '@/components';
 import { instrumentSerif, inter } from '@/public/fonts/fonts';
 
+import { Footer } from '@/components/Footer';
 import CloserEmailCollector from 'closer/components/CloserEmailCollector';
+import Navigation from 'closer/components/Navigation';
 
-import { Navigation, isFullScreenRoute } from 'closer';
+import { isFullScreenRoute } from 'closer/utils/fullScreenRoutes';
 
 export const Layout: FC<PropsWithChildren> = ({ children }) => {
   const router = useRouter();
