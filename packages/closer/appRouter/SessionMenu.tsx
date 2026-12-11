@@ -56,18 +56,23 @@ export default function SessionMenu({
   }, []);
 
   const signOut = async () => {
+    // Cleared before anything is awaited, so leaving the page mid sign-out still signs out.
+    const refreshToken = getRefreshToken();
+    clearTokens();
     const [
-      { revokeRefreshToken },
+      { revokeSession },
       { clearInteractionSession },
       { initPostHog, resetUser },
     ] = await Promise.all([
-      import('../utils/authRefresh'),
+      import('../utils/authSession'),
       import('../utils/interactionSession'),
       import('../utils/posthog'),
     ]);
-    // Revoke server-side first, while the tokens are still stored.
-    await revokeRefreshToken();
-    clearTokens();
+    if (refreshToken) {
+      await revokeSession(refreshToken).catch((error) =>
+        console.error('Failed to revoke refresh token on logout:', error),
+      );
+    }
     clearInteractionSession();
     // Start PostHog first, or a persisted identity would come back when Deferred starts it.
     initPostHog();
