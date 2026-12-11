@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
 import { useEffect, useState } from 'react';
@@ -12,13 +13,13 @@ import NavLink from '../components/ui/NavLink';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import {
-  clearTokens,
-  getAccessToken,
-  getRefreshToken,
-} from '../utils/authStorage';
+import { getAccessToken, getRefreshToken } from '../utils/authStorage';
 import type { PageMenuSection } from '../utils/pageMenu';
-import { SIGNED_OUT_EVENT } from './sessionEvents';
+
+// Its own chunk: the member menu brings the auth, platform and wallet code a visitor never needs.
+const MemberMenuIsland = dynamic(() => import('./MemberMenuIsland'), {
+  ssr: false,
+});
 
 export type HeaderCta = { href: string; label: string } | null;
 
@@ -34,7 +35,9 @@ export default function SessionMenu({
   visitorCta,
   memberCta,
   sections,
+  locale,
 }: {
+  locale: string;
   visitorCta: HeaderCta;
   memberCta: HeaderCta;
   sections: PageMenuSection[];
@@ -42,6 +45,8 @@ export default function SessionMenu({
   const t = useTranslations();
   const [member, setMember] = useState<Member | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  // The member menu stays mounted once opened: a wallet action outlives the menu closing under its modal.
+  const [wasOpened, setWasOpened] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,28 +59,6 @@ export default function SessionMenu({
         () => setMember(null),
       );
   }, []);
-
-  const signOut = async () => {
-    const [
-      { revokeRefreshToken },
-      { clearInteractionSession },
-      { initPostHog, resetUser },
-    ] = await Promise.all([
-      import('../utils/authRefresh'),
-      import('../utils/interactionSession'),
-      import('../utils/posthog'),
-    ]);
-    // Revoke server-side first, while the tokens are still stored.
-    await revokeRefreshToken();
-    clearTokens();
-    clearInteractionSession();
-    // Start PostHog first, or a persisted identity would come back when Deferred starts it.
-    initPostHog();
-    resetUser();
-    window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    setMember(null);
-    setIsOpen(false);
-  };
 
   const cta = member ? memberCta : visitorCta;
   const itemClass = 'block py-1 hover:bg-accent-light px-2 rounded text-black';
@@ -102,29 +85,28 @@ export default function SessionMenu({
         </Link>
       ) : null}
       <div className="ml-4 pr-4 flex-shrink-0">
-        <MenuContainer isOpen={isOpen} toggleNav={() => setIsOpen(!isOpen)}>
-          {!isOpen ? null : (
+        <MenuContainer
+          isOpen={isOpen}
+          toggleNav={() => {
+            setWasOpened(true);
+            setIsOpen(!isOpen);
+          }}
+        >
+          {member ? (
+            wasOpened ? (
+              <MemberMenuIsland locale={locale} isOpen={isOpen} />
+            ) : null
+          ) : !isOpen ? null : (
             <nav>
-              {member ? (
-                <div className="flex flex-col gap-1">
-                  <Link href={`/members/${member.slug}`} className={itemClass}>
-                    {member.screenname}
-                  </Link>
-                  <Link href="/settings" className={itemClass}>
-                    {t('menu_group_settings')}
-                  </Link>
-                </div>
-              ) : (
-                <div className="pt-4 pb-6 relative rounded-lg border-3 flex flex-col gap-3">
-                  <p className="mb-4 text-center">
-                    {t('navigation_sign_in_cta')}
-                  </p>
-                  <NavLink href="/signup">{t('navigation_signup')}</NavLink>
-                  <Link href="/login" className={`${itemClass} text-center`}>
-                    {t('navigation_sign_in')}
-                  </Link>
-                </div>
-              )}
+              <div className="pt-4 pb-6 relative rounded-lg border-3 flex flex-col gap-3">
+                <p className="mb-4 text-center">
+                  {t('navigation_sign_in_cta')}
+                </p>
+                <NavLink href="/signup">{t('navigation_signup')}</NavLink>
+                <Link href="/login" className={`${itemClass} text-center`}>
+                  {t('navigation_sign_in')}
+                </Link>
+              </div>
               <div className="flex flex-col gap-4 mt-4">
                 {sections.map((section) => (
                   <div key={section.label} className="mb-1">
@@ -170,15 +152,6 @@ export default function SessionMenu({
                     )}
                   </div>
                 ))}
-                {member ? (
-                  <button
-                    type="button"
-                    onClick={signOut}
-                    className={`${itemClass} text-left`}
-                  >
-                    {t('navigation_sign_out')}
-                  </button>
-                ) : null}
               </div>
             </nav>
           )}

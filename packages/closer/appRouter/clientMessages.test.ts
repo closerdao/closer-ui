@@ -2,7 +2,7 @@ import { clientMessages } from './clientMessages';
 
 it('keeps only the client strings and the keys the blocks reference', () => {
   const messages = {
-    navigation_sign_out: 'Sign out',
+    navigation_sign_in: 'Sign in',
     hero_title: 'Welcome',
     unrelated_key: 'Never shipped',
   };
@@ -11,7 +11,7 @@ it('keeps only the client strings and the keys the blocks reference', () => {
     { type: 'cta', data: { content: { title: '_i18n_missing_key' } } },
   ];
   expect(clientMessages(messages, sections)).toEqual({
-    navigation_sign_out: 'Sign out',
+    navigation_sign_in: 'Sign in',
     hero_title: 'Welcome',
   });
 });

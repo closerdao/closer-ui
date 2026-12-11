@@ -7,8 +7,6 @@ const CLIENT_MESSAGE_KEYS = [
   'navigation_sign_in',
   'navigation_sign_in_cta',
   'navigation_signup',
-  'navigation_sign_out',
-  'menu_group_settings',
   'newsletter_email_placeholder',
   'newsletter_signup',
   'newsletter_success',
