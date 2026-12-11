@@ -12,12 +12,17 @@ import type { PlatformConfig } from '../types/analytics';
 const AcceptCookies = dynamic(() => import('../components/AcceptCookies'), {
   ssr: false,
 });
+const NewsletterPrompt = dynamic(() => import('./NewsletterPrompt'), {
+  ssr: false,
+});
 
 /** Consent banner and analytics, all after the page has loaded: the Pages Router mounts the same ones from `_app`. */
 export default function Deferred({
   posthogGeneral,
   facebookPixelId,
+  appName,
 }: {
+  appName: string;
   posthogGeneral: PlatformConfig;
   facebookPixelId?: string;
 }) {
@@ -37,6 +42,7 @@ export default function Deferred({
   return (
     <>
       <AcceptCookies />
+      <NewsletterPrompt appName={appName} />
       <GoogleAnalytics strategy="lazyOnload" />
       {facebookPixelId ? (
         <Script id="fb-pixel" strategy="lazyOnload">

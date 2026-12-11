@@ -178,6 +178,7 @@ export const createHomeRoute = ({
             semanticUrl: general.semanticUrl as string | undefined,
           }}
           facebookPixelId={flat.FACEBOOK_PIXEL_ID}
+          appName={appName}
         />
       </Providers>
     );

@@ -10,6 +10,11 @@ const CLIENT_MESSAGE_KEYS = [
   'navigation_sign_out',
   'navigation_dashboard',
   'menu_group_settings',
+  'newsletter_email_placeholder',
+  'newsletter_signup',
+  'newsletter_success',
+  'newsletter_title',
+  'stay_in_touch',
 ];
 
 // The full catalog is hundreds of KB; the browser gets only the strings it renders.
