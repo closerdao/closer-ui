@@ -6,7 +6,11 @@ export type CatalogKey =
   | 'tdf:pt'
   | 'earthbound:en'
   | 'closer:en'
-  | 'village:en';
+  | 'village:en'
+  | 'village:pt'
+  | 'village:pl';
+
+const VILLAGE_LOCALES = ['en', 'pt', 'pl'];
 
 /** Provisioned villages set NEXT_PUBLIC_APP_NAME to their slug and share the brand-neutral village catalog. */
 export function catalogKey(
@@ -23,6 +27,8 @@ export function catalogKey(
     case 'closer':
       return 'closer:en';
     default:
-      return 'village:en';
+      return VILLAGE_LOCALES.includes(locale ?? '')
+        ? (`village:${locale}` as CatalogKey)
+        : 'village:en';
   }
 }

@@ -1,6 +1,8 @@
 import { createEnv } from '@t3-oss/env-nextjs';
 import { z } from 'zod';
 
+import { VILLAGE_LANGUAGES } from './languages.cjs';
+
 const optionalUrl = z.string().url().optional();
 const optionalString = z.string().optional();
 const optionalBooleanString = z.enum(['true', 'false']).optional();
@@ -16,6 +18,10 @@ export const villageAppEnvShape = {
       'Village slug supplied at provisioning. Feature discriminator and locale lookup key — not a display name.',
     ),
   NEXT_PUBLIC_DEFAULT_TIMEZONE: optionalString.default('Europe/Lisbon'),
+  NEXT_PUBLIC_DEFAULT_LANGUAGE: z
+    .enum(VILLAGE_LANGUAGES)
+    .default('en')
+    .describe('Language the village site is built in.'),
   NEXT_PUBLIC_CDN_URL: optionalUrl,
   NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL: optionalUrl,
   NEXT_PUBLIC_PLATFORM_STRIPE_PUB_KEY: optionalString,
@@ -72,6 +78,7 @@ export const optionalProvisioningEnvKeys = [
 
 export const defaultedProvisioningEnvKeys = [
   'NEXT_PUBLIC_DEFAULT_TIMEZONE',
+  'NEXT_PUBLIC_DEFAULT_LANGUAGE',
   'NEXT_PUBLIC_FEATURE_AFFILIATE',
   'NEXT_PUBLIC_FEATURE_BLOG',
   'NEXT_PUBLIC_FEATURE_BOOKING',
@@ -102,6 +109,7 @@ export const env = createEnv({
     NEXT_PUBLIC_PLATFORM_URL: process.env.NEXT_PUBLIC_PLATFORM_URL,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_DEFAULT_TIMEZONE: process.env.NEXT_PUBLIC_DEFAULT_TIMEZONE,
+    NEXT_PUBLIC_DEFAULT_LANGUAGE: process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE,
     NEXT_PUBLIC_CDN_URL: process.env.NEXT_PUBLIC_CDN_URL,
     NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL:
       process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL,

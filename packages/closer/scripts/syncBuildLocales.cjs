@@ -11,7 +11,7 @@ const APP_LOCALES = {
   tdf: ['en', 'pt'],
   earthbound: ['en'],
   closer: ['en'],
-  village: ['en'],
+  village: ['en', 'pt', 'pl'],
 };
 
 // A provisioned village builds with NEXT_PUBLIC_APP_NAME=<slug>; its optional overlay lives in locales/villages/<slug>/.
@@ -42,7 +42,15 @@ function mergeMessages(
   const base = readJson(path.join(LOCALES_ROOT, `base-${locale}.json`));
   const dir = overlayDir(app, appName);
   const overlay = dir ? readJson(path.join(dir, `${locale}.json`)) : {};
-  return { ...base, ...overlay };
+  // A village built in pt/pl shows English for untranslated keys, never a raw key path.
+  const fallback =
+    app === 'village' && locale !== 'en'
+      ? {
+          ...readJson(path.join(LOCALES_ROOT, 'base-en.json')),
+          ...(dir ? readJson(path.join(dir, 'en.json')) : {}),
+        }
+      : {};
+  return { ...fallback, ...base, ...overlay };
 }
 
 function main() {

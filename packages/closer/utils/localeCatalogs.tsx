@@ -41,6 +41,12 @@ const loaders: Record<CatalogKey, ComponentType> = {
   'village:en': dynamic(() =>
     import('../generated/locales/village/en.json').then(keep('village:en')),
   ),
+  'village:pt': dynamic(() =>
+    import('../generated/locales/village/pt.json').then(keep('village:pt')),
+  ),
+  'village:pl': dynamic(() =>
+    import('../generated/locales/village/pl.json').then(keep('village:pl')),
+  ),
 };
 
 const subscribe = (notify: () => void) => {

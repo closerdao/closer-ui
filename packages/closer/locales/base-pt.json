@@ -3880,6 +3880,7 @@
   "config_label_pickUpEnabled": "Recolha ativa",
   "config_label_platformLegalAddress": "Morada legal da plataforma",
   "config_label_platformName": "Nome da plataforma",
+  "config_label_tagline": "Tagline",
   "config_label_polygonWalletAddress": "Morada da carteira Polygon",
   "config_label_price": "Preço",
   "config_label_priceId": "ID do preço",
