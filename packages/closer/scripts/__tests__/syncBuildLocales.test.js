@@ -32,6 +32,37 @@ describe('mergeMessages', () => {
     expect(mergeMessages('village', 'en', '../tdf')).toEqual(base);
   });
 
+  it('fills a non-English village bundle with English for untranslated keys', () => {
+    const pl = JSON.parse(
+      fs.readFileSync(path.join(LOCALES, 'base-pl.json'), 'utf8'),
+    );
+    const untranslated = Object.keys(base).find((key) => !(key in pl));
+    const translated = Object.keys(pl)[0];
+    const merged = mergeMessages('village', 'pl', 'no-such-village');
+    expect(merged[untranslated]).toBe(base[untranslated]);
+    expect(merged[translated]).toBe(pl[translated]);
+  });
+
+  it("keeps a village's English overlay under its pt bundle", () => {
+    fs.mkdirSync(OVERLAY_DIR, { recursive: true });
+    const untranslated = Object.keys(base).find(
+      (key) =>
+        !(
+          key in
+          JSON.parse(
+            fs.readFileSync(path.join(LOCALES, 'base-pt.json'), 'utf8'),
+          )
+        ),
+    );
+    fs.writeFileSync(
+      path.join(OVERLAY_DIR, 'en.json'),
+      JSON.stringify({ [untranslated]: 'Village wording' }),
+    );
+    expect(
+      mergeMessages('village', 'pt', 'jest-test-village')[untranslated],
+    ).toBe('Village wording');
+  });
+
   it('keeps named apps on their own overlay regardless of the village slug', () => {
     const tdf = JSON.parse(
       fs.readFileSync(path.join(LOCALES, 'tdf', 'en.json'), 'utf8'),
