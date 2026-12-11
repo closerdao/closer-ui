@@ -6,10 +6,14 @@ import { unstable_doesMiddlewareMatch as doesMiddlewareMatch } from 'next/experi
 import fs from 'fs';
 import path from 'path';
 
+import {
+  APP_ROUTER_HOME_MATCHER,
+  appRouterHomeMiddleware,
+} from '../appRouterHomeMiddleware';
 import { MIDDLEWARE_MATCHER } from '../trailingSlashMiddleware';
 
 jest.mock('next/server', () => ({
-  NextResponse: { next: jest.fn(), redirect: jest.fn() },
+  NextResponse: { next: jest.fn(), redirect: jest.fn(), rewrite: jest.fn() },
 }));
 
 const appsDir = path.resolve(__dirname, '../../../../apps');
@@ -41,8 +45,25 @@ it('covers every app that ships a proxy.ts', () => {
 });
 
 it.each(appsWithProxy)('%s/proxy.ts uses the shared matcher literal', (app) => {
-  const { config } = require(path.join(appsDir, app, 'proxy.ts'));
-  expect(config.matcher).toEqual(MIDDLEWARE_MATCHER);
+  const { config, proxy } = require(path.join(appsDir, app, 'proxy.ts'));
+  expect(config.matcher).toEqual(
+    proxy === appRouterHomeMiddleware
+      ? APP_ROUTER_HOME_MATCHER
+      : MIDDLEWARE_MATCHER,
+  );
+});
+
+it('an App Router home also runs for the home page in every locale', () => {
+  const homeMatches = (url: string) =>
+    doesMiddlewareMatch({
+      config: { matcher: APP_ROUTER_HOME_MATCHER },
+      nextConfig: { i18n: { locales: ['en', 'pt'], defaultLocale: 'en' } },
+      url: `https://village.example${url}`,
+    });
+  // Next matches `/` as `/en`: i18n adds the default locale first.
+  expect(homeMatches('/en')).toBe(true);
+  expect(homeMatches('/pt')).toBe(true);
+  expect(homeMatches('/pt/events/some-event')).toBe(false);
 });
 
 it('runs for trailing-slash pages, API routes and the PostHog ingest proxy', () => {

@@ -9,7 +9,7 @@ import LocaleMessagesNextIntlBridge from '../../components/LocaleMessagesNextInt
 
 import { useTranslations } from 'next-intl';
 
-import { catalogKey } from '../localeCatalogs';
+import { catalogKey } from '../catalogKey';
 
 jest.mock('next/router', () => ({ useRouter: jest.fn() }));
 

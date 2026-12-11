@@ -1,6 +1,6 @@
 import { revalidateTag } from 'next/cache';
 
-import { POST } from '../app/api/revalidate/route';
+import { POST } from './revalidate';
 
 jest.mock('next/cache', () => ({ revalidateTag: jest.fn() }));
 jest.mock('server-only', () => ({}));
