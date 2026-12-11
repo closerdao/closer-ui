@@ -240,6 +240,30 @@ export const mergeEditorPages = (
   return [...bySlug.values(), ...unsavedStandardPages];
 };
 
+/**
+ * The page a visitor sees at a standard `slug`, from its saved record or, with
+ * none saved, the generated defaults: `resolveStandardOrDbPage` for a caller
+ * that reads the record itself and must see a failed read.
+ */
+export const visitorPageFromRecord = (
+  slug: string,
+  record: Record<string, unknown> | null,
+): PageDoc | null => {
+  const normalized = normalizePageSlug(slug);
+  if (record) {
+    return upgradeStandardPageFromDefaults(
+      toPageDoc(record, {
+        isStandard: Boolean(getStandardPageDefinition(normalized)),
+        isDefault: false,
+      }),
+    );
+  }
+  return getStandardPageDefinition(normalized) &&
+    canRenderDefaultStandardPage(normalized)
+    ? buildDefaultStandardPageDoc(normalized)
+    : null;
+};
+
 export const fetchPageBySlug = async (
   slug: string,
 ): Promise<PageDoc | null> => {

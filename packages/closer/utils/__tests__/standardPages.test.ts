@@ -8,6 +8,7 @@ import {
   canRenderDefaultStandardPage,
   resolveStandardOrDbPage,
   upgradeStandardPageFromDefaults,
+  visitorPageFromRecord,
 } from '../standardPages';
 
 // A fixed village so the assertions do not depend on whichever config
@@ -138,6 +139,22 @@ describe('upgradeStandardPageFromDefaults', () => {
       sections: [],
     };
     expect(upgradeStandardPageFromDefaults(page)).toBe(page);
+  });
+});
+
+describe('visitorPageFromRecord', () => {
+  it('serves the saved record, else the generated home, else nothing', () => {
+    process.env.NEXT_PUBLIC_APP_NAME = 'demo';
+    const saved = visitorPageFromRecord('/', {
+      _id: 'p1',
+      slug: '/',
+      title: 'Our home',
+      sections: [{ type: 'hero', data: {} }],
+    });
+    expect(saved?.title).toBe('Our home');
+    expect(saved?.isDefault).toBe(false);
+    expect(visitorPageFromRecord('/', null)?.isDefault).toBe(true);
+    expect(visitorPageFromRecord('/no-such-standard-page', null)).toBeNull();
   });
 });
 
