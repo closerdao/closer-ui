@@ -22,6 +22,7 @@ import {
 } from '../utils/app.helpers';
 import { getAppConfigFromEnv } from '../utils/appConfigFromEnv';
 import { deriveMemberMenuFeatureFlags } from '../utils/memberMenuFeatureFlags';
+import { localizeHref } from './localizeHref';
 
 const buildConfig = (): Record<string, any> => {
   const general = mergeGeneralConfigWithDefaults(configKeyed.general);
@@ -53,18 +54,22 @@ export default function MemberMenuIsland({
   const [config] = useState(buildConfig);
   const [router] = useState(() => {
     const path = window.location.pathname;
+    // Only a non-default locale is served under its own prefix, and Pages Router links here lose it on click.
+    const localize = (url: string) =>
+      path.startsWith(`/${locale}`) ? (localizeHref(url, locale) ?? url) : url;
     // Every other route is a Pages Router one, so leaving this page is a document load.
     return {
       pathname: path,
       asPath: path,
       query: {},
       locale,
+      prefetch: async () => {},
       push: async (url: string) => {
-        window.location.assign(url);
+        window.location.assign(localize(url));
         return true;
       },
       replace: async (url: string) => {
-        window.location.replace(url);
+        window.location.replace(localize(url));
         return true;
       },
     } as unknown as NextRouter;
