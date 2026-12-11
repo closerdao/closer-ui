@@ -7,6 +7,8 @@ import { NextIntlClientProvider } from 'next-intl';
 
 import { renderWithNextIntl } from './utils';
 
+jest.mock('../components/TurnstileWidget', () => () => null);
+
 const schedule = {
   enabled: true,
   weekDay: 'monday',
