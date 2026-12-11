@@ -32,6 +32,17 @@ describe('mergeMessages', () => {
     expect(mergeMessages('village', 'en', '../tdf')).toEqual(base);
   });
 
+  it('fills a non-English village bundle with English for untranslated keys', () => {
+    const pl = JSON.parse(
+      fs.readFileSync(path.join(LOCALES, 'base-pl.json'), 'utf8'),
+    );
+    const untranslated = Object.keys(base).find((key) => !(key in pl));
+    const translated = Object.keys(pl)[0];
+    const merged = mergeMessages('village', 'pl', 'no-such-village');
+    expect(merged[untranslated]).toBe(base[untranslated]);
+    expect(merged[translated]).toBe(pl[translated]);
+  });
+
   it('keeps named apps on their own overlay regardless of the village slug', () => {
     const tdf = JSON.parse(
       fs.readFileSync(path.join(LOCALES, 'tdf', 'en.json'), 'utf8'),

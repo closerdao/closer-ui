@@ -19,5 +19,5 @@ Next.js monorepo (`pnpm`, `turbo`, Node 24) powering the Closer village web apps
 ## Locales & branding
 
 - Add new shared locale keys to `packages/closer/locales/base-en.json` and every sibling base locale that carries the neighbouring keys (use English text; do not hand-translate).
-- `apps/village-app` is English-only at build (`next.config.js` `locales: ['en']`, `syncBuildLocales.cjs`, `locale.helpers.ts`).
+- `apps/village-app` builds in one language, `NEXT_PUBLIC_DEFAULT_LANGUAGE` (`en` | `pt` | `pl`, see `apps/village-app/languages.cjs`); untranslated keys fall back to English.
 - Keep village-specific branding out of shared config defaults (`packages/closer/__tests__/noBrandDefaults.test.ts` guards this).

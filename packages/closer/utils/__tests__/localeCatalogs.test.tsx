@@ -25,6 +25,9 @@ describe('catalogKey', () => {
     ['earthbound', 'en', 'earthbound:en'],
     ['closer', 'en', 'closer:en'],
     ['some-village', 'en', 'village:en'],
+    ['some-village', 'pt', 'village:pt'],
+    ['some-village', 'pl', 'village:pl'],
+    ['some-village', 'de', 'village:en'],
     [undefined, 'en', 'village:en'],
   ])('%s/%s -> %s', (appName, locale, key) => {
     expect(catalogKey(locale, appName)).toBe(key);

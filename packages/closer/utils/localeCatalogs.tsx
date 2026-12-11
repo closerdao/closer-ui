@@ -39,6 +39,12 @@ const loaders = {
   'village:en': dynamic(() =>
     import('../generated/locales/village/en.json').then(keep('village:en')),
   ),
+  'village:pt': dynamic(() =>
+    import('../generated/locales/village/pt.json').then(keep('village:pt')),
+  ),
+  'village:pl': dynamic(() =>
+    import('../generated/locales/village/pl.json').then(keep('village:pl')),
+  ),
 };
 
 export type CatalogKey = keyof typeof loaders;
@@ -58,6 +64,8 @@ export function catalogKey(
     case 'closer':
       return 'closer:en';
     default:
+      if (locale === 'pt') return 'village:pt';
+      if (locale === 'pl') return 'village:pl';
       return 'village:en';
   }
 }

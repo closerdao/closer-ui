@@ -15,9 +15,13 @@ const withMDX = require('@next/mdx')({
 });
 
 const { posthogRewrites } = require('closer/next/posthogRewrites');
+const { villageLanguage } = require('./languages.cjs');
 const {
   withCloserPostHogConfig,
 } = require('closer/next/withCloserPostHogConfig');
+
+// One language per village build; the switcher stays out of village-app.
+const language = villageLanguage(process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -36,8 +40,8 @@ const nextConfig = {
   // If set to true, there are some infinite loops occuring with our loadData
   // https://stackoverflow.com/questions/60618844/react-hooks-useeffect-is-called-twice-even-if-an-empty-array-is-used-as-an-ar
   i18n: {
-    locales: ['en'],
-    defaultLocale: 'en',
+    locales: [language],
+    defaultLocale: language,
   },
   reactStrictMode: false,
   transpilePackages: [
