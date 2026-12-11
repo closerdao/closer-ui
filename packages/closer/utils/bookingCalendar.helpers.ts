@@ -8,7 +8,7 @@ import {
   paidStatuses,
 } from '../constants';
 import type { Listing } from '../types/booking';
-import { getPropertyCalendarDay } from './booking.helpers';
+import { instantToPropertyDay } from './booking.helpers';
 import type { BookingRangeFilter } from './bookings';
 
 dayjs.extend(utc);
@@ -51,7 +51,7 @@ const addDays = (key: DayKey, days: number): DayKey => {
 export const toDayKey = (
   date: Date | string,
   timeZone: string | undefined,
-): DayKey => getPropertyCalendarDay(timeZone, date);
+): DayKey => instantToPropertyDay(date, timeZone);
 
 // Parsed from the date string: startOf/add on a zoned dayjs drift an hour on DST days.
 const midnight = (key: DayKey, timeZone: string | undefined) =>

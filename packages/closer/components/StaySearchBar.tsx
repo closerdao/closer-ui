@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
 import { BookingSettings } from '../types/api';
+import { pickerDateToCalendarDay } from '../utils/booking.helpers';
 import { getEventNights } from '../utils/events.helpers';
 import { getMaxBookingHorizon } from '../utils/helpers';
 import BookingCoGuests, {
@@ -70,9 +71,6 @@ interface Props {
   coGuests?: BookingCoGuestUser[];
   onCoGuestsChange?: (coGuests: BookingCoGuestUser[]) => void;
 }
-
-const formatDate = (d: Date | string | null) =>
-  d ? dayjs(d).format('YYYY-MM-DD') : '';
 
 const StaySearchBar = ({
   bookingSettings,
@@ -233,8 +231,8 @@ const StaySearchBar = ({
 
   const currentParams: StaySearchBarParams = useMemo(
     () => ({
-      start: formatDate(start),
-      end: formatDate(end),
+      start: pickerDateToCalendarDay(start),
+      end: pickerDateToCalendarDay(end),
       adults,
       children: childrenCount,
       infants,

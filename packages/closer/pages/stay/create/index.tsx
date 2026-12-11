@@ -45,6 +45,7 @@ import {
   getDefaultSelectedFoodOptionId,
   getFoodOptionsForBookingContext,
   isHourlyListing,
+  pickerDateToCalendarDay,
   userCanCreateTeamBooking,
 } from '../../../utils/booking.helpers';
 import { buildCreateStayGuestsPayload } from '../../../utils/bookingCoGuests.helpers';
@@ -102,9 +103,6 @@ interface Props {
 }
 
 const SITE_URL = getSiteUrl();
-
-const formatDate = (d: Date | string | null) =>
-  d ? dayjs(d).format('YYYY-MM-DD') : '';
 
 const readQueryParam = (value: string | string[] | undefined) =>
   typeof value === 'string'
@@ -342,8 +340,8 @@ const StayCreatePage = ({
     () => {
       if (hasUrlDates) {
         return {
-          start: formatDate(String(savedStart)),
-          end: formatDate(String(savedEnd)),
+          start: pickerDateToCalendarDay(String(savedStart)),
+          end: pickerDateToCalendarDay(String(savedEnd)),
           adults: initialAdults,
           children: initialChildren,
           infants: initialInfants,
@@ -585,8 +583,8 @@ const StayCreatePage = ({
     // always YYYY-MM-DD, never reports a change that did not happen.
     const params: StaySearchBarParams = {
       ...rawParams,
-      start: formatDate(rawParams.start),
-      end: formatDate(rawParams.end),
+      start: pickerDateToCalendarDay(rawParams.start),
+      end: pickerDateToCalendarDay(rawParams.end),
     };
     if (isTicketOnlyStay) {
       setActiveParams(params);
@@ -678,10 +676,10 @@ const StayCreatePage = ({
   const handleTicketOnlyContinue = async () => {
     const params: StaySearchBarParams = pendingParams ||
       activeParams || {
-        start: formatDate(
+        start: pickerDateToCalendarDay(
           (savedStart as string) || eventProp?.start || defaultDateRange.start,
         ),
-        end: formatDate(
+        end: pickerDateToCalendarDay(
           (savedEnd as string) || eventProp?.end || defaultDateRange.end,
         ),
         adults: initialAdults,

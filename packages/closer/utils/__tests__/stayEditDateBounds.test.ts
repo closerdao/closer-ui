@@ -1,5 +1,5 @@
 import {
-  getPropertyCalendarDay,
+  instantToPropertyDay,
   getPropertyLocalDateTime,
   getStayDateEditPlan,
   getStayEditDateBounds,
@@ -30,25 +30,25 @@ describe('getPropertyLocalDateTime', () => {
   });
 });
 
-describe('getPropertyCalendarDay', () => {
+describe('instantToPropertyDay', () => {
   it('reads the calendar day in the property timezone, not UTC', () => {
     const lateCheckout = '2026-09-17T23:30:00.000Z';
-    expect(getPropertyCalendarDay('Europe/Lisbon', lateCheckout)).toBe(
+    expect(instantToPropertyDay(lateCheckout, 'Europe/Lisbon')).toBe(
       '2026-09-18',
     );
-    expect(getPropertyCalendarDay('America/New_York', lateCheckout)).toBe(
+    expect(instantToPropertyDay(lateCheckout, 'America/New_York')).toBe(
       '2026-09-17',
     );
   });
 
   it('accepts Date instances', () => {
-    expect(getPropertyCalendarDay('Asia/Tokyo', new Date(start))).toBe(
+    expect(instantToPropertyDay(new Date(start), 'Asia/Tokyo')).toBe(
       '2026-09-14',
     );
   });
 
   it('returns an empty string for a missing date', () => {
-    expect(getPropertyCalendarDay('Europe/Lisbon', null)).toBe('');
+    expect(instantToPropertyDay(null, 'Europe/Lisbon')).toBe('');
   });
 });
 
