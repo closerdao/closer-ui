@@ -103,6 +103,7 @@ export default async function SiteHeader({
             ) : null}
             <SessionMenu
               sections={menu}
+              locale={locale}
               visitorCta={resolveCta(
                 general.primaryCtaVisitor ?? 'login',
                 config,
