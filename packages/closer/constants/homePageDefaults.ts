@@ -13,8 +13,8 @@ interface FeatureCard {
 
 /**
  * The home page a village gets before anyone has edited it. Built from the
- * village's own data rather than shipped as copy: the name, country and
- * contact come from the general config, and each enabled feature earns a
+ * village's own data rather than shipped as copy: the name, tagline, country
+ * and contact come from the general config, and each enabled feature earns a
  * card and, where one exists, a live block (listings, upcoming events, the
  * volunteer call). Editing `/` in the page editor replaces all of this.
  */
@@ -27,9 +27,12 @@ export const buildHomePageDefaults = (
   const here = name || 'our village';
   const { features } = village;
 
-  const description = name
-    ? `${name} is a place to visit, stay and build together.`
-    : 'A place to visit, stay and build together.';
+  const { tagline } = village;
+  const description =
+    tagline ||
+    (name
+      ? `${name} is a place to visit, stay and build together.`
+      : 'A place to visit, stay and build together.');
 
   const visitCta = features.booking
     ? { text: 'Plan a visit', url: '/stay' }
@@ -104,7 +107,9 @@ export const buildHomePageDefaults = (
             ? `A village in ${village.countryName}`
             : '',
           title: heroTitle,
-          body: 'We are building a place where land is held in common, community is intentional, and belonging is not left to chance.',
+          body:
+            tagline ||
+            'We are building a place where land is held in common, community is intentional, and belonging is not left to chance.',
           imageUrl: '',
           cta: { text: 'Join us', url: '/signup' },
           secondaryCta: visitCta ?? { text: '', url: '' },

@@ -5,6 +5,7 @@ const village = (
   overrides: Partial<StandardPageVillageData> = {},
 ): StandardPageVillageData => ({
   platformName: 'Sunset Valley',
+  tagline: '',
   countryName: 'Portugal',
   teamEmail: 'hello@example.com',
   tokenSymbol: '',
@@ -38,6 +39,13 @@ describe('buildHomePageDefaults', () => {
     expect(hero(doc).title).toBe('Welcome to Sunset Valley');
     expect(hero(doc).eyebrow).toBe('A village in Portugal');
     expect(doc.description).toContain('Sunset Valley');
+  });
+
+  it("leads with the founder's tagline when one is set", () => {
+    const tagline = 'Regenerating a valley, one terrace at a time.';
+    const doc = buildHomePageDefaults(village({ tagline }));
+    expect(hero(doc).body).toBe(tagline);
+    expect(doc.description).toBe(tagline);
   });
 
   it('degrades to neutral copy when the village has no name or country yet', () => {
