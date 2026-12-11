@@ -11,8 +11,8 @@ jest.mock('../components/TurnstileWidget', () => () => null);
 
 const schedule = {
   enabled: true,
-  weekDay: 'monday',
-  weekPosition: 'first',
+  weekDay: 'Monday',
+  weekPosition: 'First',
   time: '10:00',
   timezone: 'Europe/Lisbon',
 };

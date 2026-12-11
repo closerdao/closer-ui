@@ -143,8 +143,14 @@ const Webinar = ({
     const targetWeekDay = webinarConfig.weekDay || 'Monday';
     const targetPosition = webinarConfig.weekPosition || 'First';
 
-    const targetDayIndex = weekDays.indexOf(targetWeekDay);
-    const positionIndex = weekPositions.indexOf(targetPosition);
+    const matchedDayIndex = weekDays.findIndex(
+      (d) => d.toLowerCase() === targetWeekDay.toLowerCase(),
+    );
+    const targetDayIndex = matchedDayIndex >= 0 ? matchedDayIndex : 1;
+    const matchedPosIndex = weekPositions.findIndex(
+      (p) => p.toLowerCase() === targetPosition.toLowerCase(),
+    );
+    const positionIndex = matchedPosIndex >= 0 ? matchedPosIndex : 0;
 
     const findWebinarDateInMonth = (year: number, month: number) => {
       let candidateDate = dayjs
