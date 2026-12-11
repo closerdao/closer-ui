@@ -25,9 +25,8 @@ export const buildHomePageDefaults = (
   const title = name || 'Welcome';
   const heroTitle = name ? `Welcome to ${name}` : 'Welcome';
   const here = name || 'our village';
-  const { features } = village;
+  const { features, tagline } = village;
 
-  const { tagline } = village;
   const description =
     tagline ||
     (name
