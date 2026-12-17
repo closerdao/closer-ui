@@ -45,6 +45,7 @@ import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { Config, SubscriptionPlan } from '../../types';
 import { AccountingEntitiesConfig, PaymentConfig } from '../../types/api';
+import { ARRIVAL_WEEKDAYS } from '../../utils/arrivalBlocks.helpers';
 import { parseMessageFromError } from '../../utils/common';
 import {
   getArrayConfigsSchema,
@@ -1250,6 +1251,89 @@ const ConfigPage = () => {
                                               )}
                                               )
                                             </span>
+                                          )}
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            if (
+                              configSlug === 'booking-rules' &&
+                              key === 'arrivalBlockedWeekdays'
+                            ) {
+                              const closedWeekdays = Array.isArray(currentValue)
+                                ? (currentValue as string[])
+                                : [];
+                              const setClosedWeekdays = (next: string[]) => {
+                                setUpdatedConfigs(
+                                  updatedConfigs.map((config) =>
+                                    config.slug === configSlug
+                                      ? {
+                                          ...config,
+                                          value: {
+                                            ...config.value,
+                                            arrivalBlockedWeekdays: next,
+                                          },
+                                        }
+                                      : config,
+                                  ),
+                                );
+                              };
+                              return (
+                                <div
+                                  key={`${configSlug}-${key}`}
+                                  className="flex flex-col gap-2"
+                                >
+                                  <label className="text-sm font-medium text-gray-700">
+                                    {configLabel(key)}
+                                  </label>
+                                  <p className="text-xs text-gray-500">
+                                    {t('config_booking_rules_arrival_help')}
+                                  </p>
+                                  <div className="flex flex-wrap gap-4">
+                                    {ARRIVAL_WEEKDAYS.map((weekday, index) => {
+                                      const isChecked =
+                                        closedWeekdays.includes(weekday);
+                                      return (
+                                        <label
+                                          key={weekday}
+                                          className="flex gap-2 items-center text-sm cursor-pointer"
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            name={`${configSlug}-${key}-${weekday}`}
+                                            checked={isChecked}
+                                            onChange={() => {
+                                              setSelectedConfig(configSlug);
+                                              setClosedWeekdays(
+                                                isChecked
+                                                  ? closedWeekdays.filter(
+                                                      (day) => day !== weekday,
+                                                    )
+                                                  : ARRIVAL_WEEKDAYS.filter(
+                                                      (day) =>
+                                                        day === weekday ||
+                                                        closedWeekdays.includes(
+                                                          day,
+                                                        ),
+                                                    ),
+                                              );
+                                            }}
+                                            className="w-4 h-4 text-accent"
+                                          />
+                                          {new Intl.DateTimeFormat(
+                                            router.locale,
+                                            {
+                                              weekday: 'long',
+                                              timeZone: 'UTC',
+                                            },
+                                          ).format(
+                                            new Date(
+                                              Date.UTC(2023, 0, 1 + index),
+                                            ),
                                           )}
                                         </label>
                                       );

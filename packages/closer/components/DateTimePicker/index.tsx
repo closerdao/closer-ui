@@ -46,6 +46,7 @@ interface Props {
   durationLabel?: string;
   hideSelectionSummary?: boolean;
   compactCalendar?: boolean;
+  isArrivalBlocked?: (day: Date) => boolean;
 }
 
 const DateTimePicker = ({
@@ -66,6 +67,7 @@ const DateTimePicker = ({
   durationLabel,
   hideSelectionSummary = false,
   compactCalendar = false,
+  isArrivalBlocked,
 }: Props) => {
   const [isExpanded, setIsExpanded] = useState(!startCollapsed);
   // Store the original full dates for timezone conversion
@@ -376,6 +378,16 @@ const DateTimePicker = ({
     }
   };
 
+  // A closed arrival day can still end a stay: it is disabled only when a click on it would start one.
+  const startsStay = (day: Date) =>
+    !dateRange?.from || Boolean(dateRange.to) || day < dateRange.from;
+  const disabledDays = [
+    ...normalizeBlockedDateRangesForDayPicker(blockedDateRanges),
+    ...(isArrivalBlocked
+      ? [(day: Date) => startsStay(day) && isArrivalBlocked(day)]
+      : []),
+  ];
+
   const handleSelectDay = (range: DateRange | undefined) => {
     setDateError(null);
     updateDateRange(range);
@@ -529,9 +541,7 @@ const DateTimePicker = ({
 
               <div className="px-4 pt-3 pb-2 flex justify-center [&_.rdp]:m-0 [&_.rdp]:p-0 [&_.rdp-months]:justify-center [&_.rdp-caption_label]:font-semibold [&_.rdp-day_selected]:!bg-accent [&_.rdp-day_selected]:!text-white [&_.rdp-day_range_middle]:!bg-accent/15 [&_.rdp-day_range_middle]:!text-foreground [&_.rdp-day_range_start]:!bg-accent [&_.rdp-day_range_end]:!bg-accent [&_.rdp-button:hover]:!bg-accent/10">
                 <DayPicker
-                  disabled={normalizeBlockedDateRangesForDayPicker(
-                    blockedDateRanges,
-                  )}
+                  disabled={disabledDays}
                   mode="range"
                   defaultMonth={defaultMonth}
                   numberOfMonths={1}
@@ -705,9 +715,7 @@ const DateTimePicker = ({
             }
           >
             <DayPicker
-              disabled={normalizeBlockedDateRangesForDayPicker(
-                blockedDateRanges,
-              )}
+              disabled={disabledDays}
               mode="range"
               defaultMonth={defaultMonth}
               numberOfMonths={isOneMonthCalendar ? 1 : 2}

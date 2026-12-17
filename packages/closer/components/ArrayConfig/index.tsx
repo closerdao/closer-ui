@@ -201,6 +201,17 @@ const ArrayConfig = ({
                         data-lpignore="true"
                       />
                     )}
+                    {inputType === 'date' && (
+                      <input
+                        className="bg-neutral rounded-md p-1"
+                        name={`${innerKey}-${index}`}
+                        onChange={(event) =>
+                          handleChange(event, elementsKey, index)
+                        }
+                        type="date"
+                        value={String(fieldValue ?? '')}
+                      />
+                    )}
                     {inputType === 'long-text' && (
                       <textarea
                         className="bg-neutral rounded-md p-1"

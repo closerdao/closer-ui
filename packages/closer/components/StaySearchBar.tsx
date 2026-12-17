@@ -4,8 +4,14 @@ import dayjs from 'dayjs';
 import { Info, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import config from '../configCached';
 import { useAuth } from '../contexts/auth';
-import { BookingSettings } from '../types/api';
+import { BookingRulesConfig, BookingSettings } from '../types/api';
+import {
+  firstOpenArrival,
+  hasArrivalBlocks,
+  isArrivalBlocked,
+} from '../utils/arrivalBlocks.helpers';
 import { pickerDateToCalendarDay } from '../utils/booking.helpers';
 import { getEventNights } from '../utils/events.helpers';
 import { getMaxBookingHorizon } from '../utils/helpers';
@@ -103,6 +109,14 @@ const StaySearchBar = ({
 
   const isMember = !!user?.roles?.includes('member');
   const [maxHorizon] = getMaxBookingHorizon(bookingSettings, isMember);
+  const bookingRules = config['booking-rules'] as
+    | Partial<BookingRulesConfig>
+    | undefined;
+  // Hosts and admins may book any arrival, as the API lets them.
+  const arrivalRules =
+    user?.roles?.includes('admin') || user?.roles?.includes('space-host')
+      ? undefined
+      : bookingRules;
 
   const minDuration = skipMinDuration
     ? 0
@@ -113,8 +127,8 @@ const StaySearchBar = ({
         : bookingSettings?.minDuration || 1;
 
   const defaultSearchStart = useMemo(
-    () => dayjs().add(14, 'day').startOf('day'),
-    [],
+    () => firstOpenArrival(bookingRules, dayjs().add(14, 'day').startOf('day')),
+    [bookingRules],
   );
 
   const hasInitialStart =
@@ -428,6 +442,11 @@ const StaySearchBar = ({
                     setStartDate={setStart}
                     setEndDate={setEnd}
                     blockedDateRanges={blockedDateRanges}
+                    isArrivalBlocked={
+                      hasArrivalBlocks(arrivalRules)
+                        ? (day) => isArrivalBlocked(arrivalRules, day)
+                        : undefined
+                    }
                     savedStartDate={start as string | Date | null}
                     savedEndDate={end as string | Date | null}
                     eventStartDate={eventStartDate}
@@ -440,6 +459,11 @@ const StaySearchBar = ({
                           : undefined
                     }
                   />
+                  {hasArrivalBlocks(arrivalRules) && (
+                    <p className="mt-2 text-xs text-gray-500">
+                      {t('stay_search_bar_arrival_blocked_hint')}
+                    </p>
+                  )}
                   <StayDurationDiscountHints
                     bookingSettings={bookingSettings}
                   />

@@ -34,6 +34,7 @@ import { useAuth } from '../../../contexts/auth';
 import { useConfig } from '../../../hooks/useConfig';
 import { Event, Project, TicketOption } from '../../../types';
 import {
+  BookingRulesConfig,
   BookingSettings,
   GeneralConfig,
   VolunteerConfig,
@@ -41,6 +42,7 @@ import {
 import type { StaySearchListing } from '../../../types/durationDiscount';
 import { FoodOption } from '../../../types/food';
 import type { StayCreateQuery } from '../../../types/stay';
+import { firstOpenArrival } from '../../../utils/arrivalBlocks.helpers';
 import {
   getDefaultSelectedFoodOptionId,
   getFoodOptionsForBookingContext,
@@ -299,7 +301,10 @@ const StayCreatePage = ({
         end: (end.isAfter(windowEnd) ? windowEnd : end).format('YYYY-MM-DD'),
       };
     }
-    const start = dayjs().add(14, 'day').startOf('day');
+    const start = firstOpenArrival(
+      config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+      dayjs().add(14, 'day').startOf('day'),
+    );
     const end = start.add(nights, 'day');
     return {
       start: start.format('YYYY-MM-DD'),
