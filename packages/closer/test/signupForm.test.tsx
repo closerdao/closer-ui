@@ -77,20 +77,40 @@ describe('SignupForm', () => {
     });
   });
 
-  it('does not require email consent to continue', async () => {
-    const user = userEvent.setup();
-    await renderSignupForm();
+  describe('email consent', () => {
+    const consentBox = () =>
+      screen.getByLabelText(/i agree to be contacted via email/i);
+    const sentConsent = () =>
+      (signup as jest.Mock).mock.calls.map(([input]) => input.emailConsent);
 
-    await fillAccountForm(user);
-    await user.click(
-      screen.getByLabelText(/i agree to be contacted via email/i),
-    );
+    beforeEach(() => {
+      jest.clearAllMocks();
+      (userExists as jest.Mock).mockResolvedValue({ doesUserExist: false });
+      (signup as jest.Mock).mockRejectedValue(new Error('stop here'));
+    });
 
-    expect(
-      screen.getByLabelText(/i agree to be contacted via email/i),
-    ).not.toBeChecked();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^sign up$/i })).toBeEnabled();
+    it('starts unticked and signs up without it', async () => {
+      const user = userEvent.setup();
+      await renderSignupForm();
+
+      expect(consentBox()).not.toBeChecked();
+
+      await fillAccountForm(user);
+      await user.click(screen.getByRole('button', { name: /^sign up$/i }));
+
+      await waitFor(() => expect(sentConsent()).toEqual([false]));
+    });
+
+    it('signs up with consent once the box is ticked', async () => {
+      const user = userEvent.setup();
+      await renderSignupForm();
+
+      await fillAccountForm(user);
+      await user.click(consentBox());
+      expect(consentBox()).toBeChecked();
+      await user.click(screen.getByRole('button', { name: /^sign up$/i }));
+
+      await waitFor(() => expect(sentConsent()).toEqual([true]));
     });
   });
 

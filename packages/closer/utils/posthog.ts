@@ -6,6 +6,7 @@ import type {
   PlatformConfig,
   PostHogWithLoadedFlag,
 } from '../types/analytics';
+import { getCookieConsent } from './cookieConsent';
 
 /**
  * Single shared PostHog project for every Closer app (custom villages and the
@@ -23,7 +24,6 @@ export const POSTHOG_UI_HOST = 'https://eu.posthog.com';
 /** Same-origin path proxied to PostHog by `posthogRewrites()` (dodges ad blockers). */
 export const POSTHOG_INGEST_PATH = '/ingest';
 
-export const COOKIE_CONSENT_KEY = 'CookieConsent';
 /**
  * Query params that carry secrets or financial data: `/login/set-password`
  * receives account-recovery and signup tokens (the latter a JWT holding the
@@ -55,6 +55,9 @@ export const POSTHOG_NO_CAPTURE_CLASS = 'ph-no-capture';
 const CONTACT_HREF_RE = /^(?:mailto|tel):/i;
 /** Deliberately loose — a false positive costs one redacted label. */
 const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+// Stricter than EMAIL_RE so `pkg@1.2.3` and `@scope/pkg` in stack frames survive.
+const REPORT_EMAIL_RE =
+  /[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 /** A run of 7+ digits, allowing the usual phone separators between them. */
 const PHONE_RE = /(?:\d[\s()+-]*){7,}/;
 const REDACTED = '[redacted]';
@@ -80,12 +83,61 @@ const scrubUrlPiiParams = (props: Record<string, unknown> | undefined) => {
   }
 };
 
+const EXCEPTION_EVENT = '$exception';
+/** Error reports carry free text (messages, stacks, the component stack) in these properties. */
+const isErrorReportKey = (key: string): boolean =>
+  key.startsWith('$exception') || key === 'componentStack';
+const MIN_PERSONAL_TERM_LENGTH = 3;
+
+let personalTermsRe: RegExp | null = null;
+
+/** The signed-in member's own name parts, removed from error reports; pass nothing on sign-out. */
+export const setErrorReportPersonalTerms = (
+  terms: (string | null | undefined)[] = [],
+): void => {
+  const parts = terms
+    .flatMap((term) => (term ? [term.trim(), ...term.trim().split(/\s+/)] : []))
+    .filter((part) => part.length >= MIN_PERSONAL_TERM_LENGTH)
+    .sort((a, b) => b.length - a.length)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  personalTermsRe = parts.length
+    ? new RegExp(
+        `(^|[^\\p{L}\\p{N}])(?:${[...new Set(parts)].join('|')})(?![\\p{L}\\p{N}])`,
+        'giu',
+      )
+    : null;
+};
+
+const scrubErrorReportText = (text: string): string => {
+  const withoutEmails = text.replace(REPORT_EMAIL_RE, REDACTED);
+  return personalTermsRe
+    ? withoutEmails.replace(personalTermsRe, `$1${REDACTED}`)
+    : withoutEmails;
+};
+
+const scrubErrorReportValue = (value: unknown): unknown => {
+  if (typeof value === 'string') return scrubErrorReportText(value);
+  if (Array.isArray(value)) return value.map(scrubErrorReportValue);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, inner]) => [
+        key,
+        scrubErrorReportValue(inner),
+      ]),
+    );
+  }
+  return value;
+};
+
 /**
  * Autocapture reports where an external link points and the text of the
  * clicked element. Member emails and phone numbers are rendered ad hoc
  * across dashboards, so drop them here rather than tagging every anchor —
  * the POSTHOG_MASK_ATTR / POSTHOG_NO_CAPTURE_CLASS pair on a PII display is
  * the first line of defence, this is the net under it.
+ *
+ * Error reports also lose every email address and the signed-in member's
+ * name from their message, stack and component stack.
  *
  * Runs on every event: pure, and allocates nothing on the common path.
  */
@@ -97,6 +149,11 @@ export const scrubContactDetails = (
   scrubUrlPiiParams(props);
   scrubUrlPiiParams(event.$set);
   scrubUrlPiiParams(event.$set_once);
+  if (event.event === EXCEPTION_EVENT) {
+    for (const key in props) {
+      if (isErrorReportKey(key)) props[key] = scrubErrorReportValue(props[key]);
+    }
+  }
   if (
     typeof props.$external_click_url === 'string' &&
     CONTACT_HREF_RE.test(props.$external_click_url)
@@ -136,12 +193,7 @@ export const getPostHogHost = (): string =>
 export const isPostHogEnabled = (): boolean =>
   process.env.NEXT_PUBLIC_POSTHOG_ENABLED === 'true' && !!getPostHogKey();
 
-export const hasCookieConsent = (): boolean => {
-  if (typeof document === 'undefined') return false;
-  return document.cookie
-    .split(';')
-    .some((c) => c.trim() === `${COOKIE_CONSENT_KEY}=true`);
-};
+export const hasCookieConsent = (): boolean => getCookieConsent() === 'all';
 
 /** Mirrors closer-api's `POSTHOG_SOURCE = 'backend'`. */
 export const POSTHOG_SOURCE = 'frontend';

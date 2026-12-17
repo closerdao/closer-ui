@@ -2244,6 +2244,7 @@
   "cookie_consent_text": "We use cookies -",
   "cookie_consent_text_link": "read our privacy policy",
   "cookie_consent_button": "OK",
+  "cookie_consent_necessary_button": "Necessary only",
   "user_data_email": "Email:",
   "user_data_walletAddress": "Wallet Address:",
   "user_data_phone": "Phone:",

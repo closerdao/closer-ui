@@ -1,7 +1,6 @@
 import { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import Script from 'next/script';
 
 import { useEffect, useState } from 'react';
 import 'react-image-lightbox/style.css';
@@ -10,8 +9,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import LocaleMessagesNextIntlBridge from '../components/LocaleMessagesNextIntlBridge';
 import { PromptGetInTouchProvider } from '../components/PromptGetInTouchContext';
 import PushNotificationModal from '../components/PushNotificationModal';
-
-import { GoogleAnalytics } from 'nextjs-google-analytics';
+import TrackingScripts from '../components/TrackingScripts';
 
 import configKeyed from '../configCached';
 import { blockchainConfig } from '../config_blockchain';
@@ -85,27 +83,6 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
         />
       </Head>
 
-      {FACEBOOK_PIXEL_ID && (
-        <Script
-          id="fb-pixel"
-          strategy="lazyOnload"
-          dangerouslySetInnerHTML={{
-            __html: `
-  !function(f,b,e,v,n,t,s)
-  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-  n.queue=[];t=b.createElement(e);t.async=!0;
-  t.src=v;s=b.getElementsByTagName(e)[0];
-  s.parentNode.insertBefore(t,s)}(window, document,'script',
-  'https://connect.facebook.net/en_US/fbevents.js');
-  fbq('init', '${FACEBOOK_PIXEL_ID}');
-  fbq('track', 'PageView');
-  `,
-          }}
-        />
-      )}
-
       <ConfigProvider
         config={{
           ...config,
@@ -119,7 +96,10 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
             <PlatformProvider>
               <WalletProvider>
                 <PushNotificationProvider>
-                  <GoogleAnalytics trackPageViews />
+                  <TrackingScripts
+                    facebookPixelId={FACEBOOK_PIXEL_ID}
+                    trackPageViews
+                  />
                   <PromptGetInTouchProvider>
                     <NewsletterProvider>
                       <PushNotificationModal />
