@@ -1022,6 +1022,7 @@ const StayCreatePage = ({
                   : undefined
               }
               hideSearchButton={isTicketOnlyStay}
+              ignoreArrivalBlocks={isEventBooking}
               coGuests={coGuests}
               onCoGuestsChange={setCoGuests}
               minDate={projectWindow?.start}
