@@ -27,14 +27,15 @@ export const hasArrivalBlocks = (
       rules.arrivalBlockedPeriods?.length),
   );
 
-// Same rule as the API's stay create: weekday names, or inclusive YYYY-MM-DD periods where no end means one day.
+// Same rule as the API's stay create: weekday names, or inclusive YYYY-MM-DD periods where no end means one day; the forced day (an event's first) stays open.
 export const isArrivalBlocked = (
   rules: Partial<BookingRulesConfig> | null | undefined,
   day: Date | string,
+  forcedDay?: string | null,
 ): boolean => {
   if (!rules?.enabled) return false;
   const calendarDay = pickerDateToCalendarDay(day);
-  if (!calendarDay) return false;
+  if (!calendarDay || calendarDay === forcedDay) return false;
   const weekday = ARRIVAL_WEEKDAYS[dayjs(calendarDay).day()];
   const weekdays = (rules.arrivalBlockedWeekdays ?? []).map((name) =>
     dayText(name).toLowerCase(),

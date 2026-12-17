@@ -46,6 +46,7 @@ import { firstOpenArrival } from '../../../utils/arrivalBlocks.helpers';
 import {
   getDefaultSelectedFoodOptionId,
   getFoodOptionsForBookingContext,
+  instantToPropertyDay,
   isHourlyListing,
   pickerDateToCalendarDay,
   userCanCreateTeamBooking,
@@ -1022,7 +1023,14 @@ const StayCreatePage = ({
                   : undefined
               }
               hideSearchButton={isTicketOnlyStay}
-              ignoreArrivalBlocks={isEventBooking}
+              forcedArrivalDay={
+                isEventBooking && eventProp?.start
+                  ? instantToPropertyDay(
+                      eventProp.start,
+                      generalConfig?.timeZone,
+                    )
+                  : undefined
+              }
               coGuests={coGuests}
               onCoGuestsChange={setCoGuests}
               minDate={projectWindow?.start}

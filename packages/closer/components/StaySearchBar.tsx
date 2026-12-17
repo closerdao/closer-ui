@@ -69,8 +69,8 @@ interface Props {
   maxDate?: string | null;
   searchLabel?: string;
   hideSearchButton?: boolean;
-  // Event stays take the event's dates, so the API lets them arrive on a closed day.
-  ignoreArrivalBlocks?: boolean;
+  // An event stay may arrive on the event's first day (YYYY-MM-DD) even when it is closed, as the API allows.
+  forcedArrivalDay?: string;
   /**
    * Co-guests to send with the booking that this search creates. Draft stays
    * reject edits, so the picker has to live here rather than at checkout —
@@ -103,7 +103,7 @@ const StaySearchBar = ({
   maxDate,
   searchLabel,
   hideSearchButton = false,
-  ignoreArrivalBlocks = false,
+  forcedArrivalDay,
   coGuests,
   onCoGuestsChange,
 }: Props) => {
@@ -117,9 +117,7 @@ const StaySearchBar = ({
     | undefined;
   // Hosts and admins may book any arrival, as the API lets them.
   const arrivalRules =
-    ignoreArrivalBlocks ||
-    user?.roles?.includes('admin') ||
-    user?.roles?.includes('space-host')
+    user?.roles?.includes('admin') || user?.roles?.includes('space-host')
       ? undefined
       : bookingRules;
 
@@ -449,7 +447,12 @@ const StaySearchBar = ({
                     blockedDateRanges={blockedDateRanges}
                     isArrivalBlocked={
                       hasArrivalBlocks(arrivalRules)
-                        ? (day) => isArrivalBlocked(arrivalRules, day)
+                        ? (day) =>
+                            isArrivalBlocked(
+                              arrivalRules,
+                              day,
+                              forcedArrivalDay,
+                            )
                         : undefined
                     }
                     savedStartDate={start as string | Date | null}

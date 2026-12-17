@@ -47,23 +47,41 @@ describe('StaySearchBar', () => {
     ).toBeInTheDocument();
   });
 
-  it('closes arrival days for a guest stay, not for an event stay', () => {
-    const openDates = (ignoreArrivalBlocks: boolean) => {
+  it("keeps an event's first day open, and closes its other closed days", () => {
+    const dayCells = (forcedArrivalDay?: string) => {
       const view = render(
         <StaySearchBar
           bookingSettings={null}
-          initialStart="2030-04-10"
-          initialEnd="2030-04-13"
-          ignoreArrivalBlocks={ignoreArrivalBlocks}
+          initialStart="2030-04-15"
+          initialEnd="2030-04-17"
+          eventStartDate="2030-04-13"
+          eventEndDate="2030-04-21"
+          canSelectDates
+          forcedArrivalDay={forcedArrivalDay}
           onSearch={jest.fn()}
         />,
       );
-      fireEvent.click(screen.getByRole('button', { name: /3 nights/i }));
-      const hinted = screen.queryByText('stay_search_bar_arrival_blocked_hint');
+      fireEvent.click(screen.getByRole('button', { name: /2 nights/i }));
+      const cell = (name: string) =>
+        screen.getAllByRole('gridcell', { name: new RegExp(`^${name}$`) })[0];
+      const states = {
+        hint:
+          screen.queryByText('stay_search_bar_arrival_blocked_hint') !== null,
+        firstDay: (cell('13') as HTMLButtonElement).disabled,
+        laterSaturday: (cell('20') as HTMLButtonElement).disabled,
+      };
       view.unmount();
-      return hinted;
+      return states;
     };
-    expect(openDates(false)).not.toBeNull();
-    expect(openDates(true)).toBeNull();
+    expect(dayCells()).toEqual({
+      hint: true,
+      firstDay: true,
+      laterSaturday: true,
+    });
+    expect(dayCells('2030-04-13')).toEqual({
+      hint: true,
+      firstDay: false,
+      laterSaturday: true,
+    });
   });
 });

@@ -47,6 +47,14 @@ describe('isArrivalBlocked', () => {
   });
 });
 
+describe('isArrivalBlocked with a forced day', () => {
+  it('leaves the forced day open and nothing else', () => {
+    const weekend = rules({ arrivalBlockedWeekdays: ['saturday'] });
+    expect(isArrivalBlocked(weekend, '2030-04-13', '2030-04-13')).toBe(false);
+    expect(isArrivalBlocked(weekend, '2030-04-20', '2030-04-13')).toBe(true);
+  });
+});
+
 describe('firstOpenArrival', () => {
   it('moves a default arrival to the next open day', () => {
     const weekend = rules({ arrivalBlockedWeekdays: ['saturday', 'sunday'] });
