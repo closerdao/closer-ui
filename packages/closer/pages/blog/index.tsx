@@ -254,7 +254,7 @@ Search.getInitialProps = async (context: NextPageContext) => {
         excludeCategory: HOME_PAGE_CATEGORY,
         page,
       }).catch(() => undefined),
-      fetchArticleCount().catch(() => undefined),
+      fetchArticleCount(HOME_PAGE_CATEGORY).catch(() => undefined),
     ]);
 
     const authorIds = articles?.map((article: Article) => article.createdBy);
