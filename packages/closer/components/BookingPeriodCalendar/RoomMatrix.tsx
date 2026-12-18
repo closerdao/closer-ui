@@ -6,7 +6,9 @@ import { useTranslations } from 'next-intl';
 
 import {
   CalendarBar,
+  CalendarBlock,
   CalendarMatrix,
+  CalendarPeriod,
   DayKey,
   UnitListing,
   isWeekend,
@@ -53,6 +55,109 @@ const Bar = ({
     </a>
   </td>
 );
+
+const BLOCK_BAR =
+  'block w-full break-words rounded bg-gray-400 px-1.5 py-1 text-left text-xs font-medium leading-tight text-white hover:brightness-110';
+
+const WholeProperty = ({
+  lanes,
+  days,
+  today,
+  selection,
+  onPickDay,
+  onRemoveBlock,
+}: {
+  lanes: CalendarBar<CalendarBlock>[][];
+  days: DayKey[];
+  today: DayKey;
+  selection?: CalendarPeriod;
+  onPickDay?: (day: DayKey) => void;
+  onRemoveBlock?: (block: CalendarBlock) => void;
+}) => {
+  const t = useTranslations();
+  return (
+    <tbody>
+      {(lanes.length > 0 ? lanes : [[]]).map((lane, index, all) => (
+        <tr key={index} className="border-t border-gray-100">
+          {index === 0 && (
+            <th
+              scope="row"
+              rowSpan={all.length}
+              className={cn(STICKY, 'break-words px-3 py-1 text-left')}
+            >
+              {t('booking_calendar_whole_property')}
+            </th>
+          )}
+          {laneCells(lane, days.length).map((cell) => {
+            if (!('bar' in cell)) {
+              const day = days[cell.day];
+              const picked =
+                selection !== undefined &&
+                selection.start <= day &&
+                day <= selection.end;
+              return (
+                <td key={day} className={cn('p-0', dayTint(day, today))}>
+                  {onPickDay && index === 0 && (
+                    <button
+                      type="button"
+                      aria-pressed={picked}
+                      aria-label={t('booking_calendar_block_day', {
+                        date: dayjs(day).format('dddd D MMMM YYYY'),
+                      })}
+                      onClick={() => onPickDay(day)}
+                      className={cn(
+                        'block h-7 w-full hover:bg-gray-200',
+                        picked && 'bg-gray-300',
+                      )}
+                    />
+                  )}
+                </td>
+              );
+            }
+            const { bar } = cell;
+            const block = bar.booking;
+            const shape = cn(
+              BLOCK_BAR,
+              bar.continuesBefore && 'rounded-l-none',
+              bar.continuesAfter && 'rounded-r-none',
+            );
+            return (
+              <td key={block.id} colSpan={bar.span} className="p-0.5">
+                {onRemoveBlock && block.removable ? (
+                  <button
+                    type="button"
+                    title={block.name}
+                    aria-label={t('booking_calendar_remove_block', {
+                      name: block.name,
+                    })}
+                    onClick={() => onRemoveBlock(block)}
+                    className={shape}
+                  >
+                    {block.name}
+                  </button>
+                ) : block.slug ? (
+                  <a
+                    href={`/events/${block.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={block.name}
+                    className={shape}
+                  >
+                    {block.name}
+                  </a>
+                ) : (
+                  <span title={block.name} className={shape}>
+                    {block.name}
+                  </span>
+                )}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  );
+};
 
 const Lanes = ({
   header,
@@ -107,12 +212,20 @@ const RoomMatrix = ({
   today,
   caption,
   hideEmpty,
+  blockLanes,
+  selection,
+  onPickDay,
+  onRemoveBlock,
 }: {
   matrix: CalendarMatrix<CalendarBooking, UnitListing>;
   days: DayKey[];
   today: DayKey;
   caption: string;
   hideEmpty: boolean;
+  blockLanes: CalendarBar<CalendarBlock>[][];
+  selection?: CalendarPeriod;
+  onPickDay?: (day: DayKey) => void;
+  onRemoveBlock?: (block: CalendarBlock) => void;
 }) => {
   const t = useTranslations();
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
@@ -163,6 +276,15 @@ const RoomMatrix = ({
             ))}
           </tr>
         </thead>
+
+        <WholeProperty
+          lanes={blockLanes}
+          days={days}
+          today={today}
+          selection={selection}
+          onPickDay={onPickDay}
+          onRemoveBlock={onRemoveBlock}
+        />
 
         {matrix.unassigned.length > 0 && (
           <tbody>

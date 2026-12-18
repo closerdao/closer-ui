@@ -33,6 +33,7 @@ describe('booking calendar page', () => {
 
   beforeEach(() => {
     process.env.NEXT_PUBLIC_FEATURE_BOOKING = 'true';
+    trpcMock.event.list.query.mockResolvedValue([]);
   });
 
   afterEach(() => {
