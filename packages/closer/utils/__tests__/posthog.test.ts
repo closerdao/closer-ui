@@ -348,6 +348,21 @@ describe('error report scrubbing', () => {
     expect(props.componentStack).toBe('in ProfileCard\n in Layout');
   });
 
+  it('leaves stack frames readable when a member name matches a path word', () => {
+    const ph = load();
+    ph.setErrorReportPersonalTerms(['Next Pages']);
+    const event = report();
+    event.properties.$exception_list[0].value = 'Next could not sign in';
+    event.properties.$exception_list[0].stacktrace.frames[0].filename =
+      'https://x.test/_next/static/pages.js?u=next@example.com';
+    const entry = ph.scrubContactDetails(event)!.properties.$exception_list[0];
+
+    expect(entry.value).toBe('[redacted] could not sign in');
+    expect(entry.stacktrace.frames[0].filename).toBe(
+      'https://x.test/_next/static/pages.js?u=[redacted]',
+    );
+  });
+
   it('removes emails for signed-out visitors and stops matching a name after sign-out', () => {
     const ph = load();
     ph.setErrorReportPersonalTerms(['Ada Lovelace']);

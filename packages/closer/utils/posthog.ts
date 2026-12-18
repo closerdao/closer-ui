@@ -108,21 +108,24 @@ export const setErrorReportPersonalTerms = (
     : null;
 };
 
-const scrubErrorReportText = (text: string): string => {
+const scrubErrorReportText = (text: string, names: boolean): string => {
   const withoutEmails = text.replace(REPORT_EMAIL_RE, REDACTED);
-  return personalTermsRe
+  return names && personalTermsRe
     ? withoutEmails.replace(personalTermsRe, `$1${REDACTED}`)
     : withoutEmails;
 };
 
-const scrubErrorReportValue = (value: unknown): unknown => {
-  if (typeof value === 'string') return scrubErrorReportText(value);
-  if (Array.isArray(value)) return value.map(scrubErrorReportValue);
+// Stack frames keep name-like words: a member called "Next" must not break `_next/` paths and source maps.
+const scrubErrorReportValue = (value: unknown, names = true): unknown => {
+  if (typeof value === 'string') return scrubErrorReportText(value, names);
+  if (Array.isArray(value)) {
+    return value.map((inner) => scrubErrorReportValue(inner, names));
+  }
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, inner]) => [
         key,
-        scrubErrorReportValue(inner),
+        scrubErrorReportValue(inner, names && key !== 'frames'),
       ]),
     );
   }
