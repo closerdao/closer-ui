@@ -273,6 +273,12 @@ const models = {
       tab: 'tickets',
     },
     {
+      name: 'stripeKey',
+      label: 'Custom Stripe Private Key',
+      type: 'text',
+      tab: 'tickets',
+    },
+    {
       name: 'fields',
       label: 'Custom questions',
       type: 'fields',
