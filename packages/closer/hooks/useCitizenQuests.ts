@@ -106,7 +106,6 @@ export const useCitizenQuests = (): CitizenQuestsState => {
   } = useContext(WalletState);
 
   const tokensRequired = citizenshipConfig?.tokensRequired ?? 30;
-  const minStayDuration = citizenshipConfig?.minVouchingStayDuration ?? 14;
   const isSpaceHostVouchRequired = citizenshipConfig?.isSpaceHostVouchRequired;
 
   const hasLiveWalletBalances = Boolean(
@@ -162,6 +161,12 @@ export const useCitizenQuests = (): CitizenQuestsState => {
   // builds answered without the count, hence the `/stays/nights/:userId`
   // fallback — the source the check itself now uses.
   const [totalStayDays, setTotalStayDays] = useState(0);
+  // The API's threshold decides the gate, so the card shows that one once it answers.
+  const [apiMinStayDuration, setApiMinStayDuration] = useState<number | null>(
+    null,
+  );
+  const minStayDuration =
+    apiMinStayDuration ?? citizenshipConfig?.minVouchingStayDuration ?? 14;
   const minVouches = Math.max(1, Math.round(totalCitizens * 0.1));
 
   const hasStayedForMinDuration =
@@ -215,6 +220,9 @@ export const useCitizenQuests = (): CitizenQuestsState => {
         setTotalStayDays(
           Number(hasStayedRes?.totalNights ?? nights?.totalNights) || 0,
         );
+        if (typeof hasStayedRes?.minStayDuration === 'number') {
+          setApiMinStayDuration(hasStayedRes.minStayDuration);
+        }
         setTotalCitizens(Number(citizensCountRes) || 0);
       } catch {}
     })();
