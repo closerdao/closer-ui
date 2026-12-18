@@ -1,7 +1,11 @@
 import dayjs from 'dayjs';
 
 import type { BookingRulesConfig } from '../../types/api';
-import { firstOpenArrival, isArrivalBlocked } from '../arrivalBlocks.helpers';
+import {
+  firstOpenArrival,
+  isArrivalBlocked,
+  projectWindowDefaultRange,
+} from '../arrivalBlocks.helpers';
 
 const rules = (
   value: Partial<BookingRulesConfig> = {},
@@ -64,5 +68,29 @@ describe('firstOpenArrival', () => {
     expect(
       firstOpenArrival(weekend, dayjs('2030-04-12')).format('YYYY-MM-DD'),
     ).toBe('2030-04-12');
+  });
+});
+
+describe('projectWindowDefaultRange', () => {
+  const weekend = rules({ arrivalBlockedWeekdays: ['saturday', 'sunday'] });
+  const window = { start: '2030-04-13', end: '2030-05-31' };
+
+  it('moves a window start on a closed day to the next open arrival', () => {
+    // Two weeks from 2030-03-01 falls before the window, so its start (a Saturday) is wanted.
+    expect(
+      projectWindowDefaultRange(weekend, window, 3, dayjs('2030-03-01')),
+    ).toEqual({ start: '2030-04-15', end: '2030-04-18' });
+  });
+
+  it('moves the two-weeks-out default off a closed day, inside the window', () => {
+    expect(
+      projectWindowDefaultRange(weekend, window, 3, dayjs('2030-04-06')),
+    ).toEqual({ start: '2030-04-22', end: '2030-04-25' });
+  });
+
+  it('keeps the old default without rules', () => {
+    expect(
+      projectWindowDefaultRange(null, window, 3, dayjs('2030-03-01')),
+    ).toEqual({ start: '2030-04-13', end: '2030-04-16' });
   });
 });

@@ -42,7 +42,10 @@ import {
 import type { StaySearchListing } from '../../../types/durationDiscount';
 import { FoodOption } from '../../../types/food';
 import type { StayCreateQuery } from '../../../types/stay';
-import { firstOpenArrival } from '../../../utils/arrivalBlocks.helpers';
+import {
+  firstOpenArrival,
+  projectWindowDefaultRange,
+} from '../../../utils/arrivalBlocks.helpers';
 import {
   getDefaultSelectedFoodOptionId,
   getFoodOptionsForBookingContext,
@@ -286,21 +289,11 @@ const StayCreatePage = ({
     }
     const nights = Math.max(minNights, 1);
     if (projectWindow) {
-      const windowStart = dayjs(projectWindow.start);
-      const windowEnd = dayjs(projectWindow.end);
-      const preferred = dayjs().add(14, 'day').startOf('day');
-      // Start at the usual two weeks out only when the minimum stay still fits
-      // before the project ends, otherwise open at the start of the window.
-      const start =
-        preferred.isAfter(windowStart) &&
-        !preferred.add(nights, 'day').isAfter(windowEnd)
-          ? preferred
-          : windowStart;
-      const end = start.add(nights, 'day');
-      return {
-        start: start.format('YYYY-MM-DD'),
-        end: (end.isAfter(windowEnd) ? windowEnd : end).format('YYYY-MM-DD'),
-      };
+      return projectWindowDefaultRange(
+        config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+        projectWindow,
+        nights,
+      );
     }
     const start = firstOpenArrival(
       config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
