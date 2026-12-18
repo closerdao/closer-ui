@@ -1767,6 +1767,7 @@
   "subscriptions_citizen_hero_required": "required",
   "subscriptions_citizen_hero_why_placeholder": "In your own words — what draws you to belong here?",
   "subscriptions_citizen_hero_fineprint": "Complete the quests on the next step to become a citizen. Ready when you are.",
+  "subscriptions_citizen_start_journey": "Start your Citizenship journey",
   "subscriptions_citizen_referred_by_label": "Who referred you?",
   "subscriptions_citizen_referred_by_hint": "If a member invited you to become a citizen, select them so they get credit for it.",
   "subscriptions_citizen_referred_by_placeholder": "Search members by name...",
