@@ -71,6 +71,8 @@ interface Props {
   hideSearchButton?: boolean;
   // An event stay may arrive on the event's first day (YYYY-MM-DD) even when it is closed, as the API allows.
   forcedArrivalDay?: string;
+  // A day ticket's arrival is never checked by the API, so no day is greyed.
+  skipArrivalBlocks?: boolean;
   /**
    * Co-guests to send with the booking that this search creates. Draft stays
    * reject edits, so the picker has to live here rather than at checkout —
@@ -104,6 +106,7 @@ const StaySearchBar = ({
   searchLabel,
   hideSearchButton = false,
   forcedArrivalDay,
+  skipArrivalBlocks = false,
   coGuests,
   onCoGuestsChange,
 }: Props) => {
@@ -117,7 +120,9 @@ const StaySearchBar = ({
     | undefined;
   // Hosts and admins may book any arrival, as the API lets them.
   const arrivalRules =
-    user?.roles?.includes('admin') || user?.roles?.includes('space-host')
+    skipArrivalBlocks ||
+    user?.roles?.includes('admin') ||
+    user?.roles?.includes('space-host')
       ? undefined
       : bookingRules;
 
@@ -141,11 +146,14 @@ const StaySearchBar = ({
     initialEnd != null &&
     (typeof initialEnd !== 'string' || initialEnd.trim() !== '');
 
-  const [start, setStart] = useState<string | Date | null>(() =>
-    hasInitialStart ? initialStart! : defaultSearchStart.toDate(),
-  );
+  // An explicit null start means no default fits, so the dates stay empty.
+  const [start, setStart] = useState<string | Date | null>(() => {
+    if (hasInitialStart) return initialStart!;
+    return initialStart === null ? null : defaultSearchStart.toDate();
+  });
   const [end, setEnd] = useState<string | Date | null>(() => {
     if (hasInitialEnd) return initialEnd!;
+    if (initialStart === null) return null;
     const startBase = hasInitialStart
       ? dayjs(initialStart).startOf('day')
       : defaultSearchStart.clone();

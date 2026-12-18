@@ -65,26 +65,29 @@ export const firstOpenArrival = (
   return from;
 };
 
-// A residence's default dates: two weeks out when the minimum stay still fits the window, else its start; on an open arrival inside it.
+// A residence's default dates: the first open arrival from two weeks out, else from the window's start, whose minimum stay fits the window; null when none does.
 export const projectWindowDefaultRange = (
   rules: Partial<BookingRulesConfig> | null | undefined,
   window: { start: string; end: string },
   nights: number,
   today: dayjs.Dayjs = dayjs(),
-): { start: string; end: string } => {
+): { start: string; end: string } | null => {
   const windowStart = dayjs(window.start);
   const windowEnd = dayjs(window.end);
+  const fits = (day: dayjs.Dayjs) => !day.add(nights, 'day').isAfter(windowEnd);
+  const openFrom = (from: dayjs.Dayjs) => {
+    for (let day = from; fits(day); day = day.add(1, 'day')) {
+      if (!isArrivalBlocked(rules, day.format('YYYY-MM-DD'))) return day;
+    }
+    return null;
+  };
   const preferred = today.add(14, 'day').startOf('day');
-  const wanted =
-    preferred.isAfter(windowStart) &&
-    !preferred.add(nights, 'day').isAfter(windowEnd)
-      ? preferred
-      : windowStart;
-  const open = firstOpenArrival(rules, wanted);
-  const start = open.isBefore(windowEnd) ? open : wanted;
-  const end = start.add(nights, 'day');
+  const start =
+    (preferred.isAfter(windowStart) ? openFrom(preferred) : null) ??
+    openFrom(windowStart);
+  if (!start) return null;
   return {
     start: start.format('YYYY-MM-DD'),
-    end: (end.isAfter(windowEnd) ? windowEnd : end).format('YYYY-MM-DD'),
+    end: start.add(nights, 'day').format('YYYY-MM-DD'),
   };
 };

@@ -48,7 +48,7 @@ describe('StaySearchBar', () => {
   });
 
   it("keeps an event's first day open, and closes its other closed days", () => {
-    const dayCells = (forcedArrivalDay?: string) => {
+    const dayCells = (forcedArrivalDay?: string, skipArrivalBlocks = false) => {
       const view = render(
         <StaySearchBar
           bookingSettings={null}
@@ -58,6 +58,7 @@ describe('StaySearchBar', () => {
           eventEndDate="2030-04-21"
           canSelectDates
           forcedArrivalDay={forcedArrivalDay}
+          skipArrivalBlocks={skipArrivalBlocks}
           onSearch={jest.fn()}
         />,
       );
@@ -83,5 +84,25 @@ describe('StaySearchBar', () => {
       firstDay: false,
       laterSaturday: true,
     });
+    // A day ticket's arrival is not checked by the API.
+    expect(dayCells(undefined, true)).toEqual({
+      hint: false,
+      firstDay: false,
+      laterSaturday: false,
+    });
+  });
+
+  it('leaves the dates empty when the page has no default for them', () => {
+    render(
+      <StaySearchBar
+        bookingSettings={null}
+        initialStart={null}
+        initialEnd={null}
+        onSearch={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: /stay_search_bar_dates_placeholder/ }),
+    ).toBeInTheDocument();
   });
 });

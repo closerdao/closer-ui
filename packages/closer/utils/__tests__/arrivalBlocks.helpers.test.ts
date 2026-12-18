@@ -93,4 +93,24 @@ describe('projectWindowDefaultRange', () => {
       projectWindowDefaultRange(null, window, 3, dayjs('2030-03-01')),
     ).toEqual({ start: '2030-04-13', end: '2030-04-16' });
   });
+
+  it('gives no default when no open arrival leaves the minimum stay inside the window', () => {
+    const saturdayToMonday = { start: '2030-04-13', end: '2030-04-15' };
+    expect(
+      projectWindowDefaultRange(
+        weekend,
+        saturdayToMonday,
+        2,
+        dayjs('2030-03-01'),
+      ),
+    ).toBeNull();
+    // Monday the 15th plus five nights overruns the Friday the window ends.
+    const oneWeek = { start: '2030-04-13', end: '2030-04-19' };
+    expect(
+      projectWindowDefaultRange(weekend, oneWeek, 5, dayjs('2030-03-01')),
+    ).toBeNull();
+    expect(
+      projectWindowDefaultRange(weekend, oneWeek, 4, dayjs('2030-03-01')),
+    ).toEqual({ start: '2030-04-15', end: '2030-04-19' });
+  });
 });

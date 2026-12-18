@@ -289,10 +289,12 @@ const StayCreatePage = ({
     }
     const nights = Math.max(minNights, 1);
     if (projectWindow) {
-      return projectWindowDefaultRange(
-        config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
-        projectWindow,
-        nights,
+      return (
+        projectWindowDefaultRange(
+          config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+          projectWindow,
+          nights,
+        ) ?? { start: '', end: '' }
       );
     }
     const start = firstOpenArrival(
@@ -844,7 +846,7 @@ const StayCreatePage = ({
       });
       return;
     }
-    if (listingId || isEventBooking) {
+    if ((listingId || isEventBooking) && defaultDateRange.start) {
       void runSearch({
         start: defaultDateRange.start,
         end: defaultDateRange.end,
@@ -992,9 +994,13 @@ const StayCreatePage = ({
             <StaySearchBar
               bookingSettings={bookingSettings}
               initialStart={
-                hasUrlDates ? String(savedStart) : defaultDateRange.start
+                hasUrlDates
+                  ? String(savedStart)
+                  : defaultDateRange.start || null
               }
-              initialEnd={hasUrlDates ? String(savedEnd) : defaultDateRange.end}
+              initialEnd={
+                hasUrlDates ? String(savedEnd) : defaultDateRange.end || null
+              }
               initialAdults={initialAdults}
               initialChildren={initialChildren}
               initialInfants={initialInfants}
@@ -1016,6 +1022,7 @@ const StayCreatePage = ({
                   : undefined
               }
               hideSearchButton={isTicketOnlyStay}
+              skipArrivalBlocks={isTicketOnlyStay}
               forcedArrivalDay={
                 isEventBooking && eventProp?.start
                   ? instantToPropertyDay(
