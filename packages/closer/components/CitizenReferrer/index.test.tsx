@@ -52,9 +52,12 @@ describe('CitizenReferrer', () => {
       }),
     );
     expect(mockRefetchUser).toHaveBeenCalled();
+    // Payouts follow the referrer, so a saved pick offers no second choice.
+    expect(await screen.findByText('Ref')).toBeInTheDocument();
     expect(
-      await screen.findByRole('button', { name: 'Change' }),
-    ).toBeInTheDocument();
+      screen.queryByPlaceholderText('Search members by name...'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('shows an earlier referrer instead of asking', async () => {

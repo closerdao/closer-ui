@@ -1771,7 +1771,6 @@
   "subscriptions_citizen_referred_by_label": "Who referred you?",
   "subscriptions_citizen_referred_by_hint": "If a member invited you to become a citizen, select them so they get credit for it.",
   "subscriptions_citizen_referred_by_placeholder": "Search members by name...",
-  "subscriptions_citizen_referred_by_change": "Change",
   "subscriptions_citizen_quests_title": "Your citizenship quests",
   "subscriptions_citizen_quests_subtitle": "Complete Presence and Tokens to unlock vouching. Then let the community decide.",
   "subscriptions_citizen_reason_home_title": "🏡 A home, not a stay",

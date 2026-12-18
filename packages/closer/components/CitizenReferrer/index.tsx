@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-import { type ReactElement, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
@@ -24,7 +24,6 @@ const CitizenReferrer = () => {
 
   const [saveError, setSaveError] = useState<unknown>(null);
   const [pickedReferrer, setPickedReferrer] = useState<Referrer | null>(null);
-  const [isChanging, setIsChanging] = useState(false);
   const [existingReferrer, setExistingReferrer] = useState<Referrer | null>(
     null,
   );
@@ -55,14 +54,13 @@ const CitizenReferrer = () => {
       await patchMe(platform, user?._id || '', { referredBy: referrer._id });
       await refetchUser();
       setPickedReferrer(referrer);
-      setIsChanging(false);
     } catch (error) {
       setSaveError(error);
     }
   };
 
   // The same referrer pill the signup page shows for a referral link.
-  const renderReferrerPill = (referrer: Referrer, action?: ReactElement) => (
+  const renderReferrerPill = (referrer: Referrer) => (
     <div className="flex items-center gap-2 rounded-full bg-accent-light px-4 py-2 text-sm w-fit">
       {referrer.photo ? (
         <Image
@@ -77,7 +75,6 @@ const CitizenReferrer = () => {
       )}
       <span className="text-gray-600">{t('signup_form_referrer')}</span>
       <span className="font-bold">{referrer.screenname}</span>
-      {action}
     </div>
   );
 
@@ -94,17 +91,8 @@ const CitizenReferrer = () => {
       <p className="text-sm text-gray-500">
         {t('subscriptions_citizen_referred_by_hint')}
       </p>
-      {pickedReferrer && !isChanging ? (
-        renderReferrerPill(
-          pickedReferrer,
-          <button
-            type="button"
-            className="text-accent underline"
-            onClick={() => setIsChanging(true)}
-          >
-            {t('subscriptions_citizen_referred_by_change')}
-          </button>,
-        )
+      {pickedReferrer ? (
+        renderReferrerPill(pickedReferrer)
       ) : (
         <Autocomplete
           placeholder={t('subscriptions_citizen_referred_by_placeholder')}
