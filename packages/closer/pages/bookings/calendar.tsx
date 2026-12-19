@@ -72,6 +72,7 @@ const BookingsCalendarPage = () => {
             <BookingPeriodCalendar
               listings={listings}
               listingsError={listingsRead.error}
+              user={user}
             />
           </div>
         </main>

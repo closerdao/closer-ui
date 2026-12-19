@@ -4,15 +4,23 @@ import dayjs from 'dayjs';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { useBlockingEvents } from '../../hooks/useBlockingEvents';
 import { useBookingsInPeriod } from '../../hooks/useBookingsInPeriod';
 import { useConfig } from '../../hooks/useConfig';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Listing } from '../../types';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import {
+  CALENDAR_BLOCK_CATEGORY,
   CALENDAR_DEFAULT_STATUSES,
   CALENDAR_STATUS_OPTIONS,
+  CalendarBlock,
   CalendarMode,
+  CalendarPeriod,
   DayKey,
+  blockInstants,
+  blockLanes,
+  blockedDays,
   buildCalendarMatrix,
   dailyOccupancy,
   getPeriod,
@@ -22,6 +30,7 @@ import {
 } from '../../utils/bookingCalendar.helpers';
 import { cn } from '../../utils/cn';
 import { parseMessageFromError } from '../../utils/common';
+import { throwApiError, trpc } from '../../utils/trpc';
 import StatusFilter from '../BookingsFilter/StatusFilter';
 import { ErrorMessage, Spinner } from '../ui';
 import DayList, { dayElementId } from './DayList';
@@ -29,12 +38,17 @@ import MonthPills from './MonthPills';
 import RoomMatrix from './RoomMatrix';
 import { CalendarBooking, statusColor } from './shared';
 
+const FIELD = 'rounded-full border border-gray-300 bg-white px-3 py-1 text-sm';
+
 const BookingPeriodCalendar = ({
   listings,
   listingsError,
+  user,
 }: {
   listings: Listing[] | undefined;
   listingsError?: unknown;
+  // Who may close and reopen dates; without one the whole-property row is read only.
+  user?: { _id: string; roles?: string[] } | null;
 }) => {
   const t = useTranslations();
   const { TIME_ZONE } = useConfig() || {};
@@ -59,7 +73,18 @@ const BookingPeriodCalendar = ({
     error: bookingsError,
     isLoading,
   } = useBookingsInPeriod(period, TIME_ZONE, statuses);
+  const {
+    events: blockingEvents,
+    error: blockingError,
+    reload: reloadBlocks,
+  } = useBlockingEvents(period, TIME_ZONE);
+  const canBlock = canSeeAllBookings(user);
+  const [selection, setSelection] = useState<CalendarPeriod>();
+  const [blockName, setBlockName] = useState('');
+  const [isSavingBlock, setIsSavingBlock] = useState(false);
+  const [blockError, setBlockError] = useState<unknown>();
   const error = listingsError ?? bookingsError;
+  const blocksError = blockingError ?? blockError;
   const isReady = Boolean(error) || (!isLoading && listings !== undefined);
 
   const matrix = useMemo(() => {
@@ -93,6 +118,87 @@ const BookingPeriodCalendar = ({
     () => dailyOccupancy(matrix, days.length),
     [matrix, days],
   );
+
+  const blocks = useMemo(
+    () =>
+      blockingEvents.map((event): CalendarBlock => ({
+        id: event._id,
+        name: event.name,
+        slug: event.slug,
+        start: event.start,
+        end: event.end,
+        // The API lets an admin delete any event, anyone else only their own.
+        removable:
+          canBlock &&
+          event.category === CALENDAR_BLOCK_CATEGORY &&
+          (Boolean(user?.roles?.includes('admin')) ||
+            event.createdBy === user?._id),
+      })),
+    [blockingEvents, canBlock, user],
+  );
+  const lanesOfBlocks = useMemo(
+    () => blockLanes(blocks, period, TIME_ZONE),
+    [blocks, period, TIME_ZONE],
+  );
+
+  // One day opens the range; a second day closes it, a third starts over.
+  const pickDay = (day: DayKey) => {
+    if (!selection) setBlockName(t('booking_calendar_block_default_name'));
+    setBlockError(undefined);
+    setSelection(
+      selection && selection.start === selection.end
+        ? {
+            start: day < selection.start ? day : selection.start,
+            end: day < selection.start ? selection.start : day,
+          }
+        : { start: day, end: day },
+    );
+  };
+
+  const changeBlocks = async (change: () => Promise<unknown>) => {
+    setIsSavingBlock(true);
+    setBlockError(undefined);
+    try {
+      await change();
+      setSelection(undefined);
+      reloadBlocks();
+    } catch (changeError) {
+      setBlockError(changeError);
+    } finally {
+      setIsSavingBlock(false);
+    }
+  };
+
+  const saveBlock = () => {
+    if (!selection || selection.end < selection.start) return;
+    return changeBlocks(() =>
+      trpc.event.create
+        .mutate({
+          name: blockName.trim(),
+          ...blockInstants(selection, TIME_ZONE),
+          blocksBookingCalendar: true,
+          // Closed dates are not an event to advertise.
+          visibility: 'private',
+          category: CALENDAR_BLOCK_CATEGORY,
+        })
+        .catch(throwApiError),
+    );
+  };
+
+  const removeBlock = (block: CalendarBlock) => {
+    if (
+      !window.confirm(
+        t('booking_calendar_remove_block_confirm', { name: block.name }),
+      )
+    )
+      return;
+    return changeBlocks(async () => {
+      const { deleted } = await trpc.event.remove
+        .mutate({ id: block.id })
+        .catch(throwApiError);
+      if (!deleted) throw new Error(t('booking_calendar_remove_block_failed'));
+    });
+  };
 
   const showsList = !isDesktop && mode === 'fortnight';
   useEffect(() => {
@@ -229,6 +335,96 @@ const BookingPeriodCalendar = ({
       )}
 
       {error ? <ErrorMessage error={parseMessageFromError(error)} /> : null}
+      {blocksError ? (
+        <ErrorMessage error={parseMessageFromError(blocksError)} />
+      ) : null}
+
+      {canBlock && isDesktop && !selection && (
+        <p className="text-sm text-gray-600">
+          {t('booking_calendar_block_hint')}
+        </p>
+      )}
+      {canBlock && selection && (
+        <form
+          aria-label={t('booking_calendar_block_dates')}
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveBlock();
+          }}
+          className="flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm"
+        >
+          <label className="flex flex-col gap-1">
+            {t('booking_calendar_block_from')}
+            <input
+              type="date"
+              required
+              value={selection.start}
+              max={selection.end}
+              onChange={(event) =>
+                setSelection({ ...selection, start: event.target.value })
+              }
+              className={FIELD}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            {t('booking_calendar_block_to')}
+            <input
+              type="date"
+              required
+              value={selection.end}
+              min={selection.start}
+              onChange={(event) =>
+                setSelection({ ...selection, end: event.target.value })
+              }
+              className={FIELD}
+            />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            {t('booking_calendar_block_name')}
+            <input
+              type="text"
+              required
+              value={blockName}
+              onChange={(event) => setBlockName(event.target.value)}
+              className={FIELD}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={isSavingBlock || !blockName.trim()}
+            className="rounded-full bg-accent px-3 py-1 text-sm text-white disabled:opacity-50"
+          >
+            {t('booking_calendar_block_dates')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelection(undefined)}
+            className="rounded-full border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+          >
+            {t('generic_cancel')}
+          </button>
+        </form>
+      )}
+      {!isDesktop && lanesOfBlocks.length > 0 && (
+        <section
+          aria-labelledby="booking-calendar-whole-property"
+          className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm"
+        >
+          <h3 id="booking-calendar-whole-property" className="font-semibold">
+            {t('booking_calendar_whole_property')}
+          </h3>
+          <ul>
+            {lanesOfBlocks.flat().map(({ booking: block }) => {
+              const closed = blockedDays(block, TIME_ZONE);
+              return (
+                <li key={block.id}>
+                  {`${block.name} · ${dayjs(closed.start).format('D MMM')} – ${dayjs(closed.end).format('D MMM YYYY')}`}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {isEmpty && <p className="text-sm text-gray-500">{t('no_bookings')}</p>}
 
       <div className="relative" aria-busy={!isReady}>
@@ -240,6 +436,10 @@ const BookingPeriodCalendar = ({
             today={today}
             caption={title}
             hideEmpty={hideEmpty}
+            blockLanes={lanesOfBlocks}
+            selection={selection}
+            onPickDay={canBlock ? pickDay : undefined}
+            onRemoveBlock={canBlock ? removeBlock : undefined}
           />
         ) : mode === 'month' ? (
           <MonthPills

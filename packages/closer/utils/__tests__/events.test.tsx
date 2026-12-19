@@ -141,6 +141,15 @@ describe('events', () => {
     ]);
   });
 
+  it('leaves calendar date blocks out of event lists', async () => {
+    event.list.query.mockResolvedValue([
+      fest,
+      { _id: 'b1', category: 'booking-block' },
+    ]);
+
+    await expect(loadEvents({})).resolves.toEqual([fest]);
+  });
+
   it('reads one on the browser client, or a server render token on its own', async () => {
     event.get.query.mockResolvedValue(fest);
     trpcForMock.event.get.query.mockResolvedValue(camp);
