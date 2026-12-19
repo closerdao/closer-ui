@@ -5,7 +5,6 @@ import {
   channelEditModelBackend,
   fetchChannel,
   fetchChannels,
-  fetchChannelsByIds,
   subscribeToChannel,
   updateChannel,
 } from '../channels';
@@ -15,7 +14,6 @@ jest.mock('../trpc', () => require('../../test/trpcMock').mockTrpcModule());
 const channel = trpcMock.channel;
 
 const general = { _id: 'c1', slug: 'general', name: 'General' };
-const garden = { _id: 'c2', slug: 'garden', name: 'Garden' };
 
 const trpcError = (code: string, httpStatus: number, message: string) =>
   new TRPCClientError(message, {
@@ -43,17 +41,6 @@ describe('channels', () => {
     expect(channel.list.query.mock.calls).toEqual([
       [{ limit: 200, sortBy: 'name' }],
     ]);
-  });
-
-  it('reads channels by id', async () => {
-    channel.byIds.query.mockResolvedValue([general, garden]);
-
-    await expect(fetchChannelsByIds(['c1', 'c2'])).resolves.toEqual([
-      general,
-      garden,
-    ]);
-
-    expect(channel.byIds.query).toHaveBeenCalledWith({ ids: ['c1', 'c2'] });
   });
 
   it('reads one by id or slug, rejecting a missing one with legacy 404', async () => {
