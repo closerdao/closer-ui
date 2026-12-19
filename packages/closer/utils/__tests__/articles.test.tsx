@@ -76,11 +76,13 @@ describe('articles', () => {
     ]);
   });
 
-  it('counts with no filter, as legacy did', async () => {
+  it('counts without the excluded category, as the blog list does', async () => {
     article.count.query.mockResolvedValue(12);
 
-    await expect(fetchArticleCount()).resolves.toBe(12);
-    expect(article.count.query).toHaveBeenCalledWith();
+    await expect(fetchArticleCount('home')).resolves.toBe(12);
+    expect(article.count.query).toHaveBeenCalledWith({
+      excludeCategory: 'home',
+    });
   });
 
   it('reads the slug legacy routed, without the query string', async () => {

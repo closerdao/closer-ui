@@ -18,9 +18,8 @@ export const getYoutubeIdFromURL = (url: string) => {
   return '';
 };
 
-export const capitalizeFirstLetter = (string: string) => {
-  return string?.charAt(0).toUpperCase() + string?.slice(1);
-};
+export const capitalizeFirstLetter = (string?: string | null) =>
+  string ? string.charAt(0).toUpperCase() + string.slice(1) : '';
 
 export const getVideoPlatform = (videoUrl?: string | null): string => {
   if (videoUrl?.includes('youtube.com/')) return 'youtube';
