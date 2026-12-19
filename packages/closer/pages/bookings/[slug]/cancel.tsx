@@ -66,6 +66,7 @@ const BookingCancelPage = ({ bookingConfig, error }: Props) => {
   const refundTotal = calculateRefundTotal({
     bookingStatus: booking?.status,
     fiatPrice: bookingPrice || { val: 0, cur: CloserCurrencies.EUR },
+    lines: booking?.priceLock?.lines ?? { food: booking?.foodFiat },
     tokenOrCreditPrice: booking?.rentalToken || {
       val: 0,
       cur: CloserCurrencies.TDF,

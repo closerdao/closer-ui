@@ -1,11 +1,12 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { WalletDispatch, WalletState } from '../contexts/wallet';
 import StayPaymentPage from '../pages/stay/[slug]/payment';
 import type { Stay } from '../types/stay';
 import { fetchListing } from '../utils/listings';
+import { checkoutStayWithStripe } from '../utils/stayStripeCheckout';
 import { getStay } from '../utils/stays.api';
 import { renderWithNextIntl } from './utils';
 
@@ -22,11 +23,13 @@ jest.mock('../utils/cachedConfig.helpers', () => {
   };
 });
 
+const mockReplace = jest.fn();
+
 jest.mock('next/router', () => ({
   useRouter: () => ({
     query: { slug: 'stay_1' },
     isReady: true,
-    replace: jest.fn(),
+    replace: mockReplace,
     push: jest.fn(),
     asPath: '/stay/stay_1/payment',
   }),
@@ -73,8 +76,18 @@ jest.mock('@stripe/react-stripe-js', () => ({
 
 jest.mock('../components/WalletPayButton', () => ({
   __esModule: true,
-  default: ({ isEnabled }: { isEnabled: boolean }) => (
-    <button type="button" disabled={!isEnabled}>
+  default: ({
+    isEnabled,
+    onPaymentMethod,
+  }: {
+    isEnabled: boolean;
+    onPaymentMethod: (id: string, complete: () => void) => void;
+  }) => (
+    <button
+      type="button"
+      disabled={!isEnabled}
+      onClick={() => onPaymentMethod('pm_wallet', () => undefined)}
+    >
       Wallet pay
     </button>
   ),
@@ -82,6 +95,10 @@ jest.mock('../components/WalletPayButton', () => ({
 
 jest.mock('../components/booking/stayPaymentTokenCreditControls', () => ({
   StayPaymentTokenCreditControls: () => <div>Stake controls</div>,
+}));
+
+jest.mock('../utils/stayStripeCheckout', () => ({
+  checkoutStayWithStripe: jest.fn(),
 }));
 
 const mockedGetStay = getStay as jest.Mock;
@@ -254,6 +271,31 @@ describe('/stay/[slug]/payment with a held change', () => {
     expect(await screen.findByText('2 hours')).toBeInTheDocument();
     expect(screen.getByText(/2027-03-01.10:00/)).toBeInTheDocument();
     expect(screen.queryByText('Nights')).not.toBeInTheDocument();
+  });
+
+  it('goes to the confirmation when the server answers settled with no intent', async () => {
+    const held = heldStay({});
+    mockedGetStay
+      .mockResolvedValueOnce(held)
+      .mockResolvedValue({ ...held, pendingModification: null });
+    jest.mocked(checkoutStayWithStripe).mockResolvedValue({
+      status: 'ok',
+      checkout: {
+        paymentIntent: null,
+        fiatAmount: 0,
+        tokensAmount: 0,
+        creditsSpent: 0,
+        needsTokenStake: false,
+        settled: true,
+      },
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Wallet pay' }));
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/stay/stay_1/confirmation'),
+    );
   });
 
   it('keeps Pay disabled until the card details are complete', async () => {

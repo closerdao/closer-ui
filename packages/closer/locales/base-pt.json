@@ -2422,6 +2422,7 @@
   "dashboard_performance_acceptance_rate_label": "Taxa de aceitação",
   "dashboard_performance_applications_approved": "candidaturas aprovadas",
   "dashboard_performance_no_funnels": "Não há funis para mostrar — ative uma funcionalidade como reservas, candidaturas ou subscrições para começar a acompanhar o seu desempenho.",
+  "dashboard_performance_incomplete_range": "Pick both a start and an end date to see the funnels.",
   "dashboard_performance_token_sales_funnel": "Funil de vendas de tokens",
   "dashboard_performance_subscriptions_funnel": "Funil de subscrições",
   "dashboard_performance_citizenship_funnel": "Funil de cidadania",

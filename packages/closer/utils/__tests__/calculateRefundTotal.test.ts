@@ -1,86 +1,68 @@
 import { PaymentType } from '../../types';
 import { calculateRefundTotal } from '../helpers';
 
-const POLICY_MOCK = {
+const POLICY = {
   default: 1,
   lastmonth: 0.5,
   lastweek: 0.25,
-  lastday: 0.01,
+  lastday: 0.1,
 };
 
-const BASE_ARGS = {
-  bookingStatus: 'cancelled',
-  fiatPrice: { val: 100, cur: 'EUR' },
-  tokenOrCreditPrice: { val: 0, cur: 'credits' },
-  paymentType: PaymentType.FIAT,
+const EUR = (val: number) => ({ val, cur: 'EUR' });
+
+const daysFromNow = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(date.getHours() + 1);
+  return date;
 };
 
-// Skipped since calculateRefundTotal's signature moved from a single
-// initialValue to fiatPrice/tokenOrCreditPrice + bookingStatus/paymentType;
-// these assertions predate that change and were never updated for it.
-describe.skip('calculateRefundTotal', () => {
-  it.skip('should return fiatPrice.val * defaultRefund if start date > 30 days ', () => {
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 31);
-    const args = {
-      ...BASE_ARGS,
-      policy: POLICY_MOCK,
-      startDate: targetDate,
-    };
-    expect(calculateRefundTotal(args)).toBe(
-      args.fiatPrice.val * POLICY_MOCK.default,
-    );
+const refund = (days: number, { total = 100, food = 0, adjustment = 0 } = {}) =>
+  calculateRefundTotal({
+    bookingStatus: 'paid',
+    fiatPrice: EUR(total),
+    lines: {
+      accommodation: EUR(100 - food),
+      food: EUR(food),
+      adjustment: { ...EUR(adjustment), requested: adjustment },
+    },
+    tokenOrCreditPrice: { val: 0 },
+    policy: POLICY,
+    startDate: daysFromNow(days),
+    paymentType: PaymentType.FIAT,
+  }).fiat.val;
+
+describe('calculateRefundTotal', () => {
+  it.each([
+    [31, 100],
+    [30, 50],
+    [10, 50],
+    [7, 25],
+    [3, 25],
+    [1, 10],
+    [0, 10],
+  ])('applies the policy bucket %i days out', (days, expected) => {
+    expect(refund(days)).toBe(expected);
   });
 
-  it('should return fiatPrice.val * lastmonth if start date > 7 days ', () => {
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 7);
-    targetDate.setHours(targetDate.getHours() + 1);
-    const args = {
-      ...BASE_ARGS,
-      policy: POLICY_MOCK,
-      startDate: targetDate,
-    };
-    expect(calculateRefundTotal(args)).toBe(
-      args.fiatPrice.val * POLICY_MOCK.lastmonth,
-    );
+  it('refunds food in full and applies the policy to the rest', () => {
+    expect(refund(10, { food: 20 })).toBe(80 * 0.5 + 20);
+    expect(refund(3, { food: 40 })).toBe(60 * 0.25 + 40);
   });
 
-  it('should return fiatPrice.val * lastweek if start date > 3 day ', () => {
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 3);
-    targetDate.setHours(targetDate.getHours() + 1);
-    const args = {
-      ...BASE_ARGS,
-      policy: POLICY_MOCK,
-      startDate: targetDate,
-    };
-    expect(calculateRefundTotal(args)).toBe(
-      args.fiatPrice.val * POLICY_MOCK.lastweek,
-    );
+  it('scales the food refund by a negative adjustment, as the server does', () => {
+    expect(refund(10, { total: 80, food: 20, adjustment: -20 })).toBe(48);
   });
 
-  it('should return fiatPrice.val * lastday if start date > 1 day ', () => {
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 1);
-    targetDate.setHours(targetDate.getHours() + 1);
-    const args = {
-      ...BASE_ARGS,
-      policy: POLICY_MOCK,
-      startDate: targetDate,
-    };
-    expect(calculateRefundTotal(args)).toBe(
-      args.fiatPrice.val * POLICY_MOCK.lastday,
-    );
-  });
-
-  it('should return 0 if start date is in the past or equal to now', () => {
-    const targetDate = new Date();
-    const args = {
-      ...BASE_ARGS,
-      policy: POLICY_MOCK,
-      startDate: targetDate,
-    };
-    expect(calculateRefundTotal(args)).toBe(0);
+  it('refunds nothing for a booking that was never paid', () => {
+    const result = calculateRefundTotal({
+      bookingStatus: 'pending',
+      fiatPrice: EUR(100),
+      lines: { food: EUR(20) },
+      tokenOrCreditPrice: { val: 0 },
+      policy: POLICY,
+      startDate: daysFromNow(10),
+    });
+    expect(result.fiat.val).toBe(0);
   });
 });

@@ -119,7 +119,7 @@ export const fetchInvoiceTicket = async (
 // The profile's list of a member's event tickets.
 export const fetchTicketsByCreator = async (
   userId: string,
-  statuses: string[],
+  statuses: TicketStatus[],
   limit: number,
 ): Promise<Ticket[] | undefined> => {
   const results = await trpc.ticket.byCreator

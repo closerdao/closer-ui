@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import MemberPage from '../pages/members/[slug]';
-import { updateMe } from '../utils/users';
+import { patchMe } from '../utils/users';
 import { renderWithNextIntl } from './utils';
 
 const MEMBER_ID = 'member_1';
@@ -19,6 +19,7 @@ const member = {
 };
 
 const mockRefetchUser = jest.fn(() => Promise.resolve());
+const mockPlatform = {};
 
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({
@@ -29,7 +30,7 @@ jest.mock('../contexts/auth', () => ({
 }));
 
 jest.mock('../contexts/platform', () => ({
-  usePlatform: () => ({ platform: {} }),
+  usePlatform: () => ({ platform: mockPlatform }),
 }));
 
 jest.mock('../hooks/useAttendedEvents', () => ({
@@ -38,7 +39,7 @@ jest.mock('../hooks/useAttendedEvents', () => ({
 
 jest.mock('../utils/users', () => ({
   ...jest.requireActual('../utils/users'),
-  updateMe: jest.fn(),
+  patchMe: jest.fn(),
 }));
 
 jest.mock('../utils/userReports', () => ({
@@ -69,7 +70,7 @@ jest.mock('../components/Vouching', () => ({
 
 describe('member profile links', () => {
   it('deleting a link shows the saved links and no error', async () => {
-    (updateMe as jest.Mock).mockResolvedValue({ ...member, links: [SITE] });
+    jest.mocked(patchMe).mockResolvedValue({} as never);
     const Page = MemberPage as unknown as ComponentType<
       Record<string, unknown>
     >;
@@ -81,7 +82,9 @@ describe('member profile links', () => {
     await waitFor(() =>
       expect(screen.queryByTitle(GITHUB.url)).not.toBeInTheDocument(),
     );
-    expect(updateMe).toHaveBeenCalledWith({ links: [SITE] });
+    expect(patchMe).toHaveBeenCalledWith(mockPlatform, MEMBER_ID, {
+      links: [SITE],
+    });
     expect(screen.getByTitle(SITE.url)).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/error/i);
   });
