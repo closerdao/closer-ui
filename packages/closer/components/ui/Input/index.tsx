@@ -4,6 +4,7 @@ import React, {
   ReactNode,
   SetStateAction,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -102,6 +103,7 @@ const Input = React.memo(
     step,
   }: InputProps) => {
     const t = useTranslations();
+    const labelId = useId();
 
     const [localValue, setLocalValue] = useState(value || '');
     const [isEditing, setIsEditing] = useState(false);
@@ -205,7 +207,7 @@ const Input = React.memo(
       <div className={'flex flex-col gap-1.5 relative '}>
         {label && (
           <div className="flex items-center gap-2">
-            <label className={FIELD_LABEL_CLASS} id={label}>
+            <label className={FIELD_LABEL_CLASS} id={labelId}>
               {label}
               {isRequired && (
                 <span className="text-red-500">
@@ -243,7 +245,7 @@ const Input = React.memo(
             ref={inputRef}
             onKeyDown={isInstantSave ? handleKeyDown : undefined}
             disabled={isDisabled}
-            aria-labelledby={label}
+            aria-labelledby={label ? labelId : undefined}
           />
 
           {isEditing && isInstantSave && isValidValue(localValue) && (

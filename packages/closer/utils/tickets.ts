@@ -21,13 +21,19 @@ const toEventInput = ({ where }: TicketFilter) => {
   };
 };
 
+// The API lets only these roles filter tickets by status.
+const TICKET_STAFF_ROLES = ['admin', 'space-host', 'steward', 'event-creator'];
+
+export const isTicketStaff = (roles: string[] = []) =>
+  roles.some((role) => TICKET_STAFF_ROLES.includes(role));
+
 const clientFor = (token: string | undefined) =>
   token ? trpcFor(token) : trpc;
 
 // The event's ticket list and count, held in local state as Immutable.
 export const useEventTickets = (
   listFilter: TicketFilter,
-  countFilter: TicketFilter,
+  countFilter: TicketFilter | null,
 ) => {
   const [trpcTickets, setTrpcTickets] = useState<{
     key: string;
@@ -53,8 +59,9 @@ export const useEventTickets = (
     }
   };
 
-  // Non-staff get 400 for a `status` filter, so the count stays unset for them.
+  // No count filter, no request: the count stays unset.
   const loadCount = async () => {
+    if (!countFilter) return;
     const count = await trpc.ticket.count
       .query(toEventInput(countFilter))
       .catch(() => null);

@@ -13,10 +13,13 @@ jest.mock('posthog-js/react', () => ({
 const identifyUser = jest.fn<void, [string, Properties?]>();
 const resetUser = jest.fn<void, []>();
 const initPostHog = jest.fn<boolean, [unknown?]>();
+const setErrorReportPersonalTerms = jest.fn<void, [unknown?]>();
 jest.mock('../../utils/posthog', () => ({
   identifyUser: (...a: [string, Properties?]) => identifyUser(...a),
   resetUser: (...a: []) => resetUser(...a),
   initPostHog: (...a: [unknown?]) => initPostHog(...a),
+  setErrorReportPersonalTerms: (...a: [unknown?]) =>
+    setErrorReportPersonalTerms(...a),
   posthog: {},
 }));
 
@@ -26,7 +29,7 @@ jest.mock('../../hooks/useConfig', () => ({
 }));
 
 let mockUser:
-  | (Pick<User, '_id' | 'roles'> & Partial<Pick<User, 'email'>>)
+  | (Pick<User, '_id' | 'roles'> & Partial<Pick<User, 'email' | 'screenname'>>)
   | null = null;
 let mockIsLoading = false;
 jest.mock('../auth', () => ({
@@ -39,6 +42,7 @@ beforeEach(() => {
   identifyUser.mockClear();
   resetUser.mockClear();
   initPostHog.mockClear();
+  setErrorReportPersonalTerms.mockClear();
 });
 
 it('initialises on mount with the platform config and clears a persisted identity after auth resolves anonymous', () => {
@@ -111,4 +115,24 @@ it('identifies on login (id + roles only) and resets on logout', () => {
     </PostHogProvider>,
   );
   expect(resetUser).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the member name out of error reports while signed in, and drops it on logout', () => {
+  mockUser = { _id: 'u1', roles: ['member'], screenname: 'Ada Lovelace' };
+  const { rerender } = render(
+    <PostHogProvider>
+      <div />
+    </PostHogProvider>,
+  );
+  expect(setErrorReportPersonalTerms).toHaveBeenLastCalledWith([
+    'Ada Lovelace',
+  ]);
+
+  mockUser = null;
+  rerender(
+    <PostHogProvider>
+      <div />
+    </PostHogProvider>,
+  );
+  expect(setErrorReportPersonalTerms).toHaveBeenLastCalledWith([undefined]);
 });

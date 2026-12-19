@@ -54,8 +54,14 @@ export const toDayKey = (
 ): DayKey => instantToPropertyDay(date, timeZone);
 
 // Parsed from the date string: startOf/add on a zoned dayjs drift an hour on DST days.
-const midnight = (key: DayKey, timeZone: string | undefined) =>
-  (timeZone ? dayjs.tz(key, timeZone) : dayjs(key)).toDate();
+const instantOn = (key: DayKey, timeZone: string | undefined, time = '00:00') =>
+  (timeZone
+    ? dayjs.tz(`${key} ${time}`, timeZone)
+    : dayjs(`${key} ${time}`)
+  ).toDate();
+
+export const midnight = (key: DayKey, timeZone: string | undefined) =>
+  instantOn(key, timeZone);
 
 const dayOfWeek = (key: DayKey) => fromKey(key).getUTCDay();
 
@@ -197,23 +203,29 @@ export const stayNights = (
   return { start, end: end > start ? addDays(end, -1) : start };
 };
 
-export const clipToPeriod = <T extends Pick<CalendarStay, 'start' | 'end'>>(
+const clipDays = <T>(
   booking: T,
+  held: CalendarPeriod,
   period: CalendarPeriod,
-  timeZone: string | undefined,
 ): CalendarBar<T> | null => {
-  const nights = stayNights(booking, timeZone);
-  if (nights.end < period.start || nights.start > period.end) return null;
-  const from = nights.start > period.start ? nights.start : period.start;
-  const to = nights.end < period.end ? nights.end : period.end;
+  if (held.end < period.start || held.start > period.end) return null;
+  const from = held.start > period.start ? held.start : period.start;
+  const to = held.end < period.end ? held.end : period.end;
   return {
     booking,
     offset: daysBetween(period.start, from),
     span: daysBetween(from, to) + 1,
-    continuesBefore: nights.start < period.start,
-    continuesAfter: nights.end > period.end,
+    continuesBefore: held.start < period.start,
+    continuesAfter: held.end > period.end,
   };
 };
+
+export const clipToPeriod = <T extends Pick<CalendarStay, 'start' | 'end'>>(
+  booking: T,
+  period: CalendarPeriod,
+  timeZone: string | undefined,
+): CalendarBar<T> | null =>
+  clipDays(booking, stayNights(booking, timeZone), period);
 
 const byPlacement = <T extends { id: string }>(
   a: CalendarBar<T>,
@@ -237,6 +249,48 @@ export const packLanes = <T extends { id: string }>(
   });
   return lanes;
 };
+
+// Marks an event made on the calendar only to close dates, so the calendar may delete it.
+export const CALENDAR_BLOCK_CATEGORY = 'booking-block';
+
+export type CalendarBlock = {
+  id: string;
+  name: string;
+  slug?: string;
+  start: Date | string;
+  end: Date | string;
+  removable: boolean;
+};
+
+// The days a blocking event closes: the API closes each day whose check-in falls before the event's end.
+export const blockedDays = (
+  block: Pick<CalendarBlock, 'start' | 'end'>,
+  timeZone: string | undefined,
+): CalendarPeriod => {
+  const start = toDayKey(block.start, timeZone);
+  const end = toDayKey(new Date(new Date(block.end).getTime() - 1), timeZone);
+  return { start, end: end > start ? end : start };
+};
+
+export const blockLanes = (
+  blocks: CalendarBlock[],
+  period: CalendarPeriod,
+  timeZone: string | undefined,
+): CalendarBar<CalendarBlock>[][] =>
+  packLanes(
+    blocks.flatMap(
+      (block) => clipDays(block, blockedDays(block, timeZone), period) ?? [],
+    ),
+  );
+
+// Noon keeps the start on its day in UTC too, where the API compares days; the end is the next midnight.
+export const blockInstants = (
+  days: CalendarPeriod,
+  timeZone: string | undefined,
+) => ({
+  start: instantOn(days.start, timeZone, '12:00').toISOString(),
+  end: midnight(addDays(days.end, 1), timeZone).toISOString(),
+});
 
 // Rows per room or bed; a stay with no number matching a row, or of an unknown listing, is unassigned, never placed by guess.
 export const buildCalendarMatrix = <

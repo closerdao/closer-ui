@@ -26,14 +26,10 @@ jest.mock('next/router', () => ({
 const mockRefetchUser = jest.fn(() => Promise.resolve());
 jest.mock('../../contexts/auth', () => ({
   useAuth: () => ({
-    user: { _id: 'u1', roles: [], referredBy: 'r1' },
+    user: { _id: 'u1', roles: [] },
     isLoading: false,
     refetchUser: mockRefetchUser,
   }),
-}));
-
-jest.mock('../../contexts/platform', () => ({
-  usePlatform: () => ({ platform: {} }),
 }));
 
 const mockCitizenshipConfig = { enabled: true };
@@ -47,15 +43,13 @@ jest.mock('../../utils/metrics', () => ({
 
 const saveWhy = trpcMock.citizenship.saveWhy.mutate;
 
-const renderPage = async () => {
-  renderWithNextIntl(<CitizenWhyPage />);
-  // The referrer pill shows once the on-load user fetch settles.
-  await screen.findByText('Ref');
-};
+const renderPage = () => renderWithNextIntl(<CitizenWhyPage />);
 
 const answer = async (text: string) => {
   await userEvent.type(screen.getByLabelText(/why/i), text);
-  await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Start your Citizenship journey' }),
+  );
 };
 
 beforeAll(() => {
@@ -65,7 +59,6 @@ beforeAll(() => {
 beforeEach(() => {
   mockPush.mockClear();
   mockRefetchUser.mockClear();
-  trpcMock.user.get.query.mockResolvedValue({ _id: 'r1', screenname: 'Ref' });
 });
 
 describe('/citizenship/why', () => {
@@ -88,15 +81,19 @@ describe('/citizenship/why', () => {
     expect(screen.queryByLabelText(/why/i)).not.toBeInTheDocument();
   });
 
-  it('posts nothing on load', async () => {
-    await renderPage();
+  it('asks only for the reason and calls nothing on load', () => {
+    renderPage();
 
-    expect(calledProcedures()).toEqual(['trpc.user.get.query']);
+    expect(screen.getAllByRole('textbox')).toEqual([
+      screen.getByLabelText(/why/i),
+    ]);
+    expect(screen.queryByText('Who referred you?')).not.toBeInTheDocument();
+    expect(calledProcedures()).toEqual([]);
   });
 
   it('saves the why and moves on to validation', async () => {
     saveWhy.mockResolvedValue({ status: 'success' });
-    await renderPage();
+    renderPage();
 
     await answer('I want to live here');
 
@@ -107,6 +104,7 @@ describe('/citizenship/why', () => {
       ),
     );
     expect(mockRefetchUser).toHaveBeenCalled();
+    expect(calledProcedures()).toEqual(['trpc.citizenship.saveWhy.mutate']);
   });
 
   it('shows a refused save and stays on the page', async () => {
@@ -121,7 +119,7 @@ describe('/citizenship/why', () => {
         },
       }),
     );
-    await renderPage();
+    renderPage();
 
     await answer('I want to live here');
 

@@ -34,6 +34,27 @@ const range = (first: string, last: string) =>
 
 const inRange = () => trpcMock.booking.inRange.query;
 const userList = () => trpcMock.user.list.query;
+const eventList = () => trpcMock.event.list.query;
+
+const HOST_ID = 'host1';
+const host = { _id: HOST_ID, roles: ['space-host'] };
+const BLOCK_ID = 'e1';
+
+const event = (
+  id: string,
+  name: string,
+  start: string,
+  end: string,
+  fields: object = { blocksBookingCalendar: true },
+) => ({ _id: id, name, slug: id, start, end, createdBy: HOST_ID, ...fields });
+
+const ownBlock = event(
+  BLOCK_ID,
+  'Closed',
+  '2026-12-15T12:00:00.000Z',
+  '2026-12-18T00:00:00.000Z',
+  { blocksBookingCalendar: true, category: 'booking-block' },
+);
 
 const paid = (
   id: string,
@@ -75,6 +96,7 @@ describe('BookingPeriodCalendar', () => {
       advanceTimers: true,
     });
     userList().mockResolvedValue([{ _id: 'u1', screenname: 'Ana' }]);
+    eventList().mockResolvedValue([]);
     setDesktop(true);
   });
 
@@ -177,7 +199,7 @@ describe('BookingPeriodCalendar', () => {
       '/stay/b2',
     ]);
     const tbodies = screen.getAllByRole('rowgroup');
-    expect(within(tbodies[1]).getByRole('rowheader')).toHaveTextContent(
+    expect(within(tbodies[2]).getByRole('rowheader')).toHaveTextContent(
       'Unassigned',
     );
     fireEvent.click(screen.getByRole('button', { name: /^Garden room/ }));
@@ -617,6 +639,133 @@ describe('BookingPeriodCalendar', () => {
         screen.getByRole('heading', { name: 'Sunday 20 December' }),
       ).toBeInTheDocument();
       expect(before).toBeInTheDocument();
+    });
+  });
+
+  describe('whole property row', () => {
+    const originalConfirm = window.confirm;
+    const wholeProperty = () => rowOf('Whole property');
+
+    beforeEach(() => {
+      inRange().mockResolvedValue([]);
+    });
+
+    afterEach(() => {
+      window.confirm = originalConfirm;
+    });
+
+    it('greys the days of blocking events only, each under its name', async () => {
+      eventList().mockResolvedValue([
+        event('e1', 'Festival', '2026-12-09T18:00:00Z', '2026-12-11T16:00:00Z'),
+        event(
+          'e2',
+          'Open day',
+          '2026-12-16T10:00:00Z',
+          '2026-12-16T18:00:00Z',
+          {
+            blocksBookingCalendar: false,
+          },
+        ),
+        {},
+      ]);
+      renderWithNextIntl(<BookingPeriodCalendar listings={listings} />);
+
+      const bar = await screen.findByRole('link', { name: 'Festival' });
+      expect(wholeProperty()).toContainElement(bar);
+      expect(bar).toHaveAttribute('title', 'Festival');
+      expect(bar.closest('td')).toHaveAttribute('colspan', '3');
+      expect(screen.queryByText('Open day')).toBeNull();
+      expect(eventList()).toHaveBeenCalledWith({
+        endAfter: '2026-12-07T00:00:00.000Z',
+        limit: 500,
+        sortBy: 'start',
+      });
+    });
+
+    it('offers no action to a user who is not a host', async () => {
+      eventList().mockResolvedValue([ownBlock]);
+      renderWithNextIntl(
+        <BookingPeriodCalendar
+          listings={listings}
+          user={{ _id: HOST_ID, roles: ['member'] }}
+        />,
+      );
+
+      expect(await screen.findByText('Closed')).toBeInTheDocument();
+      expect(within(wholeProperty()).queryAllByRole('button')).toHaveLength(0);
+    });
+
+    it('blocks the picked days as a private blocking event, then reads the row again', async () => {
+      const create = trpcMock.event.create.mutate;
+      create.mockResolvedValue(ownBlock);
+      renderWithNextIntl(
+        <BookingPeriodCalendar listings={listings} user={host} />,
+      );
+      await screen.findByText('No bookings');
+
+      const pick = (date: string) =>
+        fireEvent.click(screen.getByRole('button', { name: `Block ${date}` }));
+      pick('Thursday 17 December 2026');
+      pick('Tuesday 15 December 2026');
+      expect(screen.getByLabelText('From')).toHaveValue('2026-12-15');
+      expect(screen.getByLabelText('To')).toHaveValue('2026-12-17');
+      expect(screen.getByLabelText('Name')).toHaveValue('Closed');
+
+      fireEvent.change(screen.getByLabelText('Name'), {
+        target: { value: 'Repairs' },
+      });
+      eventList().mockResolvedValue([{ ...ownBlock, name: 'Repairs' }]);
+      fireEvent.click(screen.getByRole('button', { name: 'Block dates' }));
+
+      const bar = await screen.findByRole('button', {
+        name: 'Remove block: Repairs',
+      });
+      expect(bar.closest('td')).toHaveAttribute('colspan', '3');
+      expect(create).toHaveBeenCalledWith({
+        name: 'Repairs',
+        start: '2026-12-15T12:00:00.000Z',
+        end: '2026-12-18T00:00:00.000Z',
+        blocksBookingCalendar: true,
+        visibility: 'private',
+        category: 'booking-block',
+      });
+      expect(screen.queryByLabelText('Name')).toBeNull();
+    });
+
+    it('removes a block the host made once confirmed', async () => {
+      const remove = trpcMock.event.remove.mutate;
+      remove.mockResolvedValue({ deleted: true });
+      eventList().mockResolvedValue([ownBlock]);
+      renderWithNextIntl(
+        <BookingPeriodCalendar listings={listings} user={host} />,
+      );
+      const bar = await screen.findByRole('button', {
+        name: 'Remove block: Closed',
+      });
+
+      window.confirm = jest.fn().mockReturnValue(false);
+      fireEvent.click(bar);
+      expect(remove).not.toHaveBeenCalled();
+
+      window.confirm = jest.fn().mockReturnValue(true);
+      eventList().mockResolvedValue([]);
+      fireEvent.click(bar);
+      await waitFor(() => expect(screen.queryByText('Closed')).toBeNull());
+      expect(remove).toHaveBeenCalledWith({ id: BLOCK_ID });
+    });
+
+    it('links to an event it may not delete: a real event, or another host block', async () => {
+      eventList().mockResolvedValue([
+        { ...ownBlock, createdBy: 'someone-else' },
+      ]);
+      renderWithNextIntl(
+        <BookingPeriodCalendar listings={listings} user={host} />,
+      );
+
+      expect(
+        await screen.findByRole('link', { name: 'Closed' }),
+      ).toHaveAttribute('href', `/events/${BLOCK_ID}`);
+      expect(screen.queryByRole('button', { name: /Remove block/ })).toBeNull();
     });
   });
 });

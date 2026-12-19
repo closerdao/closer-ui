@@ -16,10 +16,13 @@ type MetricWhere = {
 // The `where` a performance builder, TokenSalesFunnel or the affiliate page sends to `/count/metric` and `/metric`.
 export type MetricQuery = { where: MetricWhere; limit?: number };
 
-// Legacy sent an invalid date as JSON null, which closer-api cast to the epoch.
+// An invalid date used to become the epoch, so a half-typed custom range queried 1970 and showed zeros.
 const iso = (date: Date | string) => {
   const parsed = new Date(date);
-  return (Number.isNaN(parsed.getTime()) ? new Date(0) : parsed).toISOString();
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`Invalid date in metric range: ${String(date)}`);
+  }
+  return parsed.toISOString();
 };
 
 // The tRPC filter that matches what closer-api built from `where`.

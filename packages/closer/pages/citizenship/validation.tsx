@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
 import CitizenQuestsPanel from '../../components/CitizenQuests/CitizenQuestsPanel';
+import CitizenReferrer from '../../components/CitizenReferrer';
 import Wallet from '../../components/Wallet';
 import {
   BackButton,
@@ -272,6 +273,8 @@ const ValidationCitizenPage: NextPage = () => {
               </Link>
             </div>
           )}
+
+          {!isMember && <CitizenReferrer />}
 
           {isWalletEnabled ? (
             <div className="my-4 flex flex-col gap-4">

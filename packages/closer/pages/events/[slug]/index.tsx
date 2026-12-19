@@ -58,7 +58,7 @@ import { linkedMetricFields, logMetric } from '../../../utils/metrics';
 import { prependHttp } from '../../../utils/prependHttp';
 import { priceFormat } from '../../../utils/priceFormat';
 import { getSiteUrl } from '../../../utils/siteUrl';
-import { useEventTickets } from '../../../utils/tickets';
+import { isTicketStaff, useEventTickets } from '../../../utils/tickets';
 import { fetchUser, loadUsers } from '../../../utils/users';
 import PageNotFound from '../../not-found';
 
@@ -190,7 +190,10 @@ const EventPageContent = ({
     count: approvedTicketsCount,
     loadTickets,
     loadCount,
-  } = useEventTickets(ticketsFilter, allTicketFilter);
+  } = useEventTickets(
+    ticketsFilter,
+    isTicketStaff(user?.roles) ? allTicketFilter : null,
+  );
 
   const start = event && event.start && dayjs(event.start);
   const end = event && event.end && dayjs(event.end);
