@@ -144,6 +144,7 @@ const models = {
       label: 'Should this event block the booking calendar?',
       type: 'switch',
       defaultValue: false,
+      hostOnly: true,
       tab: 'general',
     },
     {

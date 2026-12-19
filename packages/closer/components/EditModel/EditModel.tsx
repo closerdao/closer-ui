@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import objectPath from 'object-path';
 
 import { useAuth } from '../../contexts/auth';
+import { canSeeAllBookings } from '../../utils/booking.helpers';
 import { parseMessageFromError, slugify } from '../../utils/common';
 import { getSample } from '../../utils/helpers';
 import { trackEvent } from '../Analytics';
@@ -14,8 +15,11 @@ import Modal from '../Modal';
 import Tabs from '../Tabs';
 import { Button, Spinner } from '../ui';
 
-const filterFields = (fields: any[], data: any) =>
+const filterFields = (fields: any[], data: any, isHost: boolean) =>
   fields.filter((field) => {
+    if (field.hostOnly && !isHost) {
+      return false;
+    }
     if (field.showIf) {
       if (
         field.showIf.every(
@@ -77,6 +81,7 @@ const EditModel: FC<Props> = ({
 }) => {
   const t = useTranslations();
   const { isAuthenticated, user } = useAuth();
+  const isHost = canSeeAllBookings(user);
   const initialModel =
     initialData ||
     fields.reduce((acc, field) => {
@@ -187,7 +192,7 @@ const EditModel: FC<Props> = ({
 
       const payload = { ...dataToSave };
       fields.forEach((field: any) => {
-        if (field.type === 'note') {
+        if (field.type === 'note' || (field.hostOnly && !isHost)) {
           delete payload[field.name];
         }
       });
@@ -336,7 +341,7 @@ const EditModel: FC<Props> = ({
                     durationLabel={durationLabel}
                   />
                 ) : null;
-              const tabFields = filterFields(fieldsByTab[key], data);
+              const tabFields = filterFields(fieldsByTab[key], data, isHost);
               const isGeneralEvent = key === 'general' && isEvent;
               const titleOnly = isGeneralEvent
                 ? tabFields.filter((f: any) => f.name === 'name')
@@ -391,7 +396,7 @@ const EditModel: FC<Props> = ({
         ) : (
           <>
             {fields &&
-              filterFields(fields, data).map((field) => (
+              filterFields(fields, data, isHost).map((field) => (
                 <FormField
                   {...field}
                   dynamicField={dynamicField}
