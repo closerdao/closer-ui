@@ -53,16 +53,37 @@ export const isArrivalBlocked = (
   });
 };
 
-// A default arrival moves to the next open day, so the first search is not refused.
+// Hosts and admins may book any arrival, as the API lets them.
+export const arrivalRulesForRoles = (
+  rules: Partial<BookingRulesConfig> | null | undefined,
+  roles: string[] | null | undefined,
+) =>
+  roles?.includes('admin') || roles?.includes('space-host') ? undefined : rules;
+
+// The first open arrival from `from` through `last`, or null when every day between is closed.
 export const firstOpenArrival = (
   rules: Partial<BookingRulesConfig> | null | undefined,
   from: dayjs.Dayjs,
-): dayjs.Dayjs => {
-  for (let offset = 0; offset < 366; offset += 1) {
-    const day = from.add(offset, 'day');
+  last: dayjs.Dayjs = from.add(365, 'day'),
+): dayjs.Dayjs | null => {
+  for (let day = from; !day.isAfter(last, 'day'); day = day.add(1, 'day')) {
     if (!isArrivalBlocked(rules, day.format('YYYY-MM-DD'))) return day;
   }
-  return from;
+  return null;
+};
+
+// An ordinary stay's default arrival: two weeks out, moved to the next open day inside the booking horizon (days; 0 is none), so the first search is not refused.
+export const defaultArrival = (
+  rules: Partial<BookingRulesConfig> | null | undefined,
+  horizon: number | null | undefined,
+  today: dayjs.Dayjs = dayjs(),
+): dayjs.Dayjs | null => {
+  const from = today.add(14, 'day').startOf('day');
+  return firstOpenArrival(
+    rules,
+    from,
+    horizon && horizon > 0 ? today.add(horizon, 'day') : undefined,
+  );
 };
 
 // A residence's default dates: the first open arrival from two weeks out, else from the window's start, whose minimum stay fits the window; null when none does.

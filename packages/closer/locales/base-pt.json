@@ -1525,6 +1525,7 @@
   "stay_search_bar_search": "Pesquisar",
   "stay_search_bar_dates_dialog_label": "Escolha as suas datas",
   "stay_search_bar_arrival_blocked_hint": "Some days are closed for arrival and cannot start a stay.",
+  "stay_search_bar_arrival_closed_error": "Your start date is closed for arrival. Pick another day.",
   "stay_search_bar_guests_dialog_label": "Escolha os hóspedes",
   "stay_search_bar_guests_one": "1 Hóspede",
   "stay_search_bar_guests_many": "{count} Hóspedes",

@@ -558,6 +558,40 @@ describe('/stay/create focused on one listing', () => {
     expect(mockQuery).not.toHaveProperty('listingId');
   });
 
+  it('shows a refused search as the refusal, not as nothing found', async () => {
+    (searchStays as jest.Mock).mockRejectedValue(
+      new Error('Arrival is closed on this day'),
+    );
+    renderPage();
+
+    await screen.findByRole('button', { name: 'Show all accommodation' });
+    expect(
+      screen.queryByText('No accommodations found'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('waits for the roles before searching the default dates', async () => {
+    mockIsAuthLoading = true;
+    mockQuery = { adults: '1', listingId: LISTING_ID };
+    const { rerender } = renderPage();
+
+    await waitFor(() => expect(searchStays).not.toHaveBeenCalled());
+
+    mockIsAuthLoading = false;
+    rerender(
+      <StayCreatePage
+        bookingSettings={
+          { enabled: true, minDuration: 1, memberMinDuration: 1 } as any
+        }
+        generalConfig={null}
+        volunteerConfig={null}
+        calendarBlockingEvents={[blockingEvent]}
+      />,
+    );
+
+    await waitFor(() => expect(searchStays).toHaveBeenCalled());
+  });
+
   it('offers every accommodation when the preselected listing cannot be shown', async () => {
     (searchStays as jest.Mock).mockResolvedValue({
       results: [sharedGlamping],

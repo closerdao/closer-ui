@@ -43,7 +43,8 @@ import type { StaySearchListing } from '../../../types/durationDiscount';
 import { FoodOption } from '../../../types/food';
 import type { StayCreateQuery } from '../../../types/stay';
 import {
-  firstOpenArrival,
+  arrivalRulesForRoles,
+  defaultArrival,
   projectWindowDefaultRange,
 } from '../../../utils/arrivalBlocks.helpers';
 import {
@@ -71,6 +72,7 @@ import {
 } from '../../../utils/events.helpers';
 import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
+import { getMaxBookingHorizon } from '../../../utils/helpers';
 import { fetchListing } from '../../../utils/listings';
 import {
   formatPageTitle,
@@ -288,19 +290,23 @@ const StayCreatePage = ({
       };
     }
     const nights = Math.max(minNights, 1);
+    const arrivalRules = arrivalRulesForRoles(
+      config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+      user?.roles,
+    );
     if (projectWindow) {
       return (
-        projectWindowDefaultRange(
-          config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
-          projectWindow,
-          nights,
-        ) ?? { start: '', end: '' }
+        projectWindowDefaultRange(arrivalRules, projectWindow, nights) ?? {
+          start: '',
+          end: '',
+        }
       );
     }
-    const start = firstOpenArrival(
-      config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
-      dayjs().add(14, 'day').startOf('day'),
+    const start = defaultArrival(
+      arrivalRules,
+      getMaxBookingHorizon(bookingSettings, isMember)[0],
     );
+    if (!start) return { start: '', end: '' };
     const end = start.add(nights, 'day');
     return {
       start: start.format('YYYY-MM-DD'),
@@ -312,6 +318,9 @@ const StayCreatePage = ({
     eventProp?.start,
     eventProp?.end,
     projectWindow,
+    user?.roles,
+    bookingSettings,
+    isMember,
   ]);
 
   /** Dates carried in the URL are ignored when they fall outside the project run. */
@@ -846,6 +855,8 @@ const StayCreatePage = ({
       });
       return;
     }
+    // The default arrival depends on the roles, so it waits for them.
+    if (isAuthLoading) return;
     if ((listingId || isEventBooking) && defaultDateRange.start) {
       void runSearch({
         start: defaultDateRange.start,
@@ -1154,6 +1165,7 @@ const StayCreatePage = ({
               didSearchOnce &&
               !hasPendingChanges &&
               !showEventBlockNotice &&
+              !searchError &&
               results &&
               results.length === 0 && (
                 <div

@@ -1264,8 +1264,11 @@ const ConfigPage = () => {
                               configSlug === 'booking-rules' &&
                               key === 'arrivalBlockedWeekdays'
                             ) {
+                              // Stored names may be capitalised, which the stay rules accept.
                               const closedWeekdays = Array.isArray(currentValue)
-                                ? (currentValue as string[])
+                                ? currentValue.map((day) =>
+                                    String(day).trim().toLowerCase(),
+                                  )
                                 : [];
                               const setClosedWeekdays = (next: string[]) => {
                                 setUpdatedConfigs(

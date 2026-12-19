@@ -8,7 +8,8 @@ import config from '../configCached';
 import { useAuth } from '../contexts/auth';
 import { BookingRulesConfig, BookingSettings } from '../types/api';
 import {
-  firstOpenArrival,
+  arrivalRulesForRoles,
+  defaultArrival,
   hasArrivalBlocks,
   isArrivalBlocked,
 } from '../utils/arrivalBlocks.helpers';
@@ -115,16 +116,12 @@ const StaySearchBar = ({
 
   const isMember = !!user?.roles?.includes('member');
   const [maxHorizon] = getMaxBookingHorizon(bookingSettings, isMember);
-  const bookingRules = config['booking-rules'] as
-    | Partial<BookingRulesConfig>
-    | undefined;
-  // Hosts and admins may book any arrival, as the API lets them.
-  const arrivalRules =
-    skipArrivalBlocks ||
-    user?.roles?.includes('admin') ||
-    user?.roles?.includes('space-host')
-      ? undefined
-      : bookingRules;
+  const arrivalRules = skipArrivalBlocks
+    ? undefined
+    : arrivalRulesForRoles(
+        config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+        user?.roles,
+      );
 
   const minDuration = skipMinDuration
     ? 0
@@ -135,8 +132,8 @@ const StaySearchBar = ({
         : bookingSettings?.minDuration || 1;
 
   const defaultSearchStart = useMemo(
-    () => firstOpenArrival(bookingRules, dayjs().add(14, 'day').startOf('day')),
-    [bookingRules],
+    () => defaultArrival(arrivalRules, maxHorizon),
+    [arrivalRules, maxHorizon],
   );
 
   const hasInitialStart =
@@ -146,19 +143,47 @@ const StaySearchBar = ({
     initialEnd != null &&
     (typeof initialEnd !== 'string' || initialEnd.trim() !== '');
 
-  // An explicit null start means no default fits, so the dates stay empty.
-  const [start, setStart] = useState<string | Date | null>(() => {
-    if (hasInitialStart) return initialStart!;
-    return initialStart === null ? null : defaultSearchStart.toDate();
-  });
-  const [end, setEnd] = useState<string | Date | null>(() => {
-    if (hasInitialEnd) return initialEnd!;
-    if (initialStart === null) return null;
-    const startBase = hasInitialStart
-      ? dayjs(initialStart).startOf('day')
-      : defaultSearchStart.clone();
-    return startBase.add(minDuration, 'day').toDate();
-  });
+  // An explicit null start, or no open arrival, means no default fits, so the dates stay empty.
+  const defaultDates = useMemo(() => {
+    const defaultStart: string | Date | null = hasInitialStart
+      ? initialStart!
+      : initialStart === null
+        ? null
+        : (defaultSearchStart?.toDate() ?? null);
+    return {
+      start: defaultStart,
+      end: hasInitialEnd
+        ? initialEnd!
+        : defaultStart
+          ? dayjs(defaultStart).startOf('day').add(minDuration, 'day').toDate()
+          : null,
+    };
+  }, [
+    hasInitialStart,
+    initialStart,
+    hasInitialEnd,
+    initialEnd,
+    defaultSearchStart,
+    minDuration,
+  ]);
+  const [start, setStart] = useState<string | Date | null>(defaultDates.start);
+  const [end, setEnd] = useState<string | Date | null>(defaultDates.end);
+
+  // Roles load after the first render and can move the default; dates the user picked stay.
+  const shownDefaults = useRef(defaultDates);
+  useEffect(() => {
+    const previous = shownDefaults.current;
+    shownDefaults.current = defaultDates;
+    if (
+      pickerDateToCalendarDay(start) !==
+        pickerDateToCalendarDay(previous.start) ||
+      pickerDateToCalendarDay(end) !== pickerDateToCalendarDay(previous.end)
+    ) {
+      return;
+    }
+    setStart(defaultDates.start);
+    setEnd(defaultDates.end);
+  }, [defaultDates]);
   const [adults, setAdults] = useState<number>(initialAdults);
   const [childrenCount, setChildrenCount] = useState<number>(initialChildren);
   const [infants, setInfants] = useState<number>(initialInfants);
@@ -274,8 +299,12 @@ const StaySearchBar = ({
     onParamsChangeRef.current?.(currentParams);
   }, [currentParams]);
 
-  const validationError =
-    !skipMinDuration && start && end && nights < minDuration
+  const arrivalClosed =
+    !!start && isArrivalBlocked(arrivalRules, start, forcedArrivalDay);
+
+  const validationError = arrivalClosed
+    ? t('stay_search_bar_arrival_closed_error')
+    : !skipMinDuration && start && end && nights < minDuration
       ? minNightsErrorMessage ||
         t('bookings_dates_min_duration_error', { var: minDuration })
       : null;
@@ -283,6 +312,7 @@ const StaySearchBar = ({
   const canSearch =
     !!start &&
     !!end &&
+    !arrivalClosed &&
     (skipMinDuration || nights >= minDuration) &&
     adults >= 1 &&
     !isSearching;
@@ -472,7 +502,9 @@ const StaySearchBar = ({
                         ? new Date(eventStartDate)
                         : minDate
                           ? new Date(minDate)
-                          : undefined
+                          : start
+                            ? dayjs(start).toDate()
+                            : undefined
                     }
                   />
                   {hasArrivalBlocks(arrivalRules) && (

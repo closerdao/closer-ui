@@ -2,6 +2,9 @@ import dayjs from 'dayjs';
 
 import type { BookingRulesConfig } from '../../types/api';
 import {
+  ARRIVAL_WEEKDAYS,
+  arrivalRulesForRoles,
+  defaultArrival,
   firstOpenArrival,
   isArrivalBlocked,
   projectWindowDefaultRange,
@@ -63,11 +66,57 @@ describe('firstOpenArrival', () => {
   it('moves a default arrival to the next open day', () => {
     const weekend = rules({ arrivalBlockedWeekdays: ['saturday', 'sunday'] });
     expect(
-      firstOpenArrival(weekend, dayjs('2030-04-13')).format('YYYY-MM-DD'),
+      firstOpenArrival(weekend, dayjs('2030-04-13'))?.format('YYYY-MM-DD'),
     ).toBe('2030-04-15');
     expect(
-      firstOpenArrival(weekend, dayjs('2030-04-12')).format('YYYY-MM-DD'),
+      firstOpenArrival(weekend, dayjs('2030-04-12'))?.format('YYYY-MM-DD'),
     ).toBe('2030-04-12');
+  });
+
+  it('finds no arrival when every weekday, or every scanned date, is closed', () => {
+    expect(
+      firstOpenArrival(
+        rules({ arrivalBlockedWeekdays: [...ARRIVAL_WEEKDAYS] }),
+        dayjs('2030-04-13'),
+      ),
+    ).toBeNull();
+    expect(
+      firstOpenArrival(
+        rules({
+          arrivalBlockedPeriods: [{ start: '2030-04-13', end: '2031-04-13' }],
+        }),
+        dayjs('2030-04-13'),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('defaultArrival', () => {
+  // Two weeks from 2030-03-30 is Saturday 2030-04-13.
+  const today = dayjs('2030-03-30');
+  const weekend = rules({ arrivalBlockedWeekdays: ['saturday', 'sunday'] });
+
+  it('moves two weeks out to the next open day inside the booking horizon', () => {
+    expect(defaultArrival(weekend, 90, today)?.format('YYYY-MM-DD')).toBe(
+      '2030-04-15',
+    );
+    expect(defaultArrival(weekend, 0, today)?.format('YYYY-MM-DD')).toBe(
+      '2030-04-15',
+    );
+  });
+
+  it('finds none when the next open day is past the horizon', () => {
+    expect(defaultArrival(weekend, 15, today)).toBeNull();
+  });
+});
+
+describe('arrivalRulesForRoles', () => {
+  it('lifts the rules for admins and space hosts only', () => {
+    const weekend = rules({ arrivalBlockedWeekdays: ['saturday'] });
+    expect(arrivalRulesForRoles(weekend, ['admin'])).toBeUndefined();
+    expect(arrivalRulesForRoles(weekend, ['space-host'])).toBeUndefined();
+    expect(arrivalRulesForRoles(weekend, ['member'])).toBe(weekend);
+    expect(arrivalRulesForRoles(weekend, undefined)).toBe(weekend);
   });
 });
 

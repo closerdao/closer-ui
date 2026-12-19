@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import StaySearchBar from './StaySearchBar';
 
@@ -14,8 +14,9 @@ jest.mock('next-intl', () => ({
   useFormatter: () => ({ number: String }),
 }));
 
+let mockUser: { roles: string[] } | null = null;
 jest.mock('../contexts/auth', () => ({
-  useAuth: () => ({ user: null }),
+  useAuth: () => ({ user: mockUser }),
 }));
 
 jest.mock('../configCached', () => ({
@@ -104,5 +105,95 @@ describe('StaySearchBar', () => {
     expect(
       screen.getByRole('button', { name: /stay_search_bar_dates_placeholder/ }),
     ).toBeInTheDocument();
+  });
+
+  describe('default arrival, two weeks out from Saturday 2030-03-30', () => {
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2030-03-30T10:00:00'));
+      mockUser = null;
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      mockUser = null;
+    });
+
+    const datesButton = () =>
+      screen.getByRole('button', { name: /Apr \d+ – Apr \d+/ });
+
+    it('moves a guest off the closed Saturday', () => {
+      render(<StaySearchBar bookingSettings={null} onSearch={jest.fn()} />);
+      expect(datesButton()).toHaveTextContent('Apr 14 – Apr 15');
+    });
+
+    it('opens the calendar on the selected arrival month', () => {
+      render(
+        <StaySearchBar
+          bookingSettings={null}
+          initialStart="2030-07-10"
+          initialEnd="2030-07-12"
+          onSearch={jest.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Jul 10 – Jul 12/ }));
+      expect(screen.getByText('July 2030')).toBeInTheDocument();
+    });
+
+    it('gives an admin the unshifted default once the roles load, but keeps picked dates', () => {
+      const view = render(
+        <StaySearchBar bookingSettings={null} onSearch={jest.fn()} />,
+      );
+      mockUser = { roles: ['admin'] };
+      view.rerender(
+        <StaySearchBar bookingSettings={null} onSearch={jest.fn()} />,
+      );
+      expect(datesButton()).toHaveTextContent('Apr 13 – Apr 14');
+      view.unmount();
+
+      mockUser = null;
+      const picked = render(
+        <StaySearchBar bookingSettings={null} onSearch={jest.fn()} />,
+      );
+      fireEvent.click(datesButton());
+      fireEvent.click(screen.getAllByRole('gridcell', { name: /^16$/ })[0]);
+      fireEvent.click(screen.getAllByRole('gridcell', { name: /^18$/ })[0]);
+      act(() => {
+        mockUser = { roles: ['admin'] };
+      });
+      picked.rerender(
+        <StaySearchBar bookingSettings={null} onSearch={jest.fn()} />,
+      );
+      expect(datesButton()).toHaveTextContent('Apr 16 – Apr 18');
+    });
+
+    it('sets no default when the next open arrival is past the booking horizon', () => {
+      render(
+        <StaySearchBar
+          bookingSettings={{ maxBookingHorizon: 14 } as any}
+          onSearch={jest.fn()}
+        />,
+      );
+      expect(
+        screen.getByRole('button', {
+          name: /stay_search_bar_dates_placeholder/,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('refuses to search from a closed arrival passed in', () => {
+      render(
+        <StaySearchBar
+          bookingSettings={null}
+          initialStart="2030-04-13"
+          initialEnd="2030-04-15"
+          onSearch={jest.fn()}
+        />,
+      );
+      expect(
+        screen.getByText('stay_search_bar_arrival_closed_error'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'stay_search_bar_search' }),
+      ).toBeDisabled();
+    });
   });
 });
