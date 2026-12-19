@@ -19,6 +19,7 @@ const member = {
 };
 
 const mockRefetchUser = jest.fn(() => Promise.resolve());
+const mockSetUser = jest.fn();
 
 jest.mock('../contexts/auth', () => ({
   useAuth: () => ({
@@ -29,7 +30,7 @@ jest.mock('../contexts/auth', () => ({
 }));
 
 jest.mock('../contexts/platform', () => ({
-  usePlatform: () => ({ platform: {} }),
+  usePlatform: () => ({ platform: { user: { set: mockSetUser } } }),
 }));
 
 jest.mock('../hooks/useAttendedEvents', () => ({
@@ -69,7 +70,8 @@ jest.mock('../components/Vouching', () => ({
 
 describe('member profile links', () => {
   it('deleting a link shows the saved links and no error', async () => {
-    (updateMe as jest.Mock).mockResolvedValue({ ...member, links: [SITE] });
+    const saved = { ...member, links: [SITE] };
+    (updateMe as jest.Mock).mockResolvedValue(saved);
     const Page = MemberPage as unknown as ComponentType<
       Record<string, unknown>
     >;
@@ -82,6 +84,7 @@ describe('member profile links', () => {
       expect(screen.queryByTitle(GITHUB.url)).not.toBeInTheDocument(),
     );
     expect(updateMe).toHaveBeenCalledWith({ links: [SITE] });
+    expect(mockSetUser).toHaveBeenCalledWith(saved);
     expect(screen.getByTitle(SITE.url)).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/error/i);
   });

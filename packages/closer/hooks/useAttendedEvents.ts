@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import type { TicketStatus } from '../types/ticket';
 import { fetchAttendedEventBookings } from '../utils/bookings';
 import { fetchTicketsByCreator } from '../utils/tickets';
 
@@ -19,11 +20,8 @@ import { fetchTicketsByCreator } from '../utils/tickets';
 /** Booking states that mean the guest actually paid for and joined the event. */
 const ATTENDED_BOOKING_STATUSES = ['paid', 'checked-in', 'checked-out'];
 
-/**
- * Tickets are stamped `approved` once payment goes through (`pending` until
- * then); `paid` is accepted too so older records are not dropped.
- */
-const ATTENDED_TICKET_STATUSES = ['approved', 'paid'];
+/** Tickets are stamped `approved` once payment goes through (`pending` until then). */
+const ATTENDED_TICKET_STATUSES: TicketStatus[] = ['approved'];
 
 /** Enough to cover a long-standing member without paging. */
 const FETCH_LIMIT = 200;

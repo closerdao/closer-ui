@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Spinner } from '../../../../components/ui';
+import { ErrorMessage, Spinner } from '../../../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../../../../contexts/platform';
-import { parseMessageFromError } from '../../../../utils/common';
 import {
   findMetricPoints,
   loadMetricCount,
@@ -55,7 +54,7 @@ const TokenSalesFunnel = ({
     toDate,
   );
 
-  const [, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
   const filters = useMemo(
     () => ({
@@ -191,6 +190,7 @@ const TokenSalesFunnel = ({
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
 
       await Promise.all([
         loadMetricCount(platform, filters.tokenSalePageVisitsFilter),
@@ -205,7 +205,7 @@ const TokenSalesFunnel = ({
         loadMetricPoints(platform, filters.financedTokenBasketFilter),
       ]);
     } catch (error) {
-      setError(parseMessageFromError(error));
+      setError(error);
     } finally {
       setLoading(false);
     }
@@ -285,6 +285,8 @@ const TokenSalesFunnel = ({
           <div className="flex items-center justify-center py-8">
             <Spinner />
           </div>
+        ) : error ? (
+          <ErrorMessage error={error} />
         ) : (
           <div className="space-y-4">
             {/* Activity Indicators */}

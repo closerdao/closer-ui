@@ -132,12 +132,12 @@ describe('tickets', () => {
     ticket.byCreator.query.mockResolvedValue([paid]);
 
     await expect(
-      fetchTicketsByCreator('u1', ['approved', 'paid'], 200),
+      fetchTicketsByCreator('u1', ['approved'], 200),
     ).resolves.toEqual([paid]);
 
     expect(ticket.byCreator.query).toHaveBeenCalledWith({
       userId: 'u1',
-      statuses: ['approved', 'paid'],
+      statuses: ['approved'],
       limit: 200,
     });
   });

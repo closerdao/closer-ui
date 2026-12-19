@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Spinner } from '../../../../components/ui';
+import { ErrorMessage, Spinner } from '../../../../components/ui';
 
 import { useTranslations } from 'next-intl';
 
 import { usePlatform } from '../../../../contexts/platform';
 import { loadApplicationCount } from '../../../../utils/applications';
-import { parseMessageFromError } from '../../../../utils/common';
 import { generateApplicationFilter } from '../../../../utils/performance.utils';
 
 interface Platform {
@@ -38,7 +37,7 @@ const ApplicationsFunnel = ({
   const { platform } = usePlatform() as { platform: Platform };
   const t = useTranslations();
 
-  const [, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
 
   const filters = useMemo(
@@ -81,6 +80,7 @@ const ApplicationsFunnel = ({
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       await Promise.all([
         loadApplicationCount(platform, filters.allFilter),
         loadApplicationCount(platform, filters.conversationOrBeyondFilter),
@@ -88,7 +88,7 @@ const ApplicationsFunnel = ({
         loadApplicationCount(platform, filters.rejectedFilter),
       ]);
     } catch (error) {
-      setError(parseMessageFromError(error));
+      setError(error);
     } finally {
       setLoading(false);
     }
@@ -149,6 +149,8 @@ const ApplicationsFunnel = ({
           <div className="flex items-center justify-center py-8">
             <Spinner />
           </div>
+        ) : error ? (
+          <ErrorMessage error={error} />
         ) : (
           <div className="space-y-4">
             <div className="bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-gray-200">

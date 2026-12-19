@@ -120,6 +120,19 @@ describe('the other funnels read the same store', () => {
  * Several filters were declared and read but never requested, so their rows sat
  * at zero no matter what the API held. Each of these pins one of them.
  */
+describe('a failed load', () => {
+  it('shows the error instead of the counts', async () => {
+    renderInPlatform(
+      <StaysFunnel timeFrame="custom" fromDate="2026-01-01" toDate="" />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invalid date in metric range',
+    );
+    expect(screen.queryByText('Total Bookings')).not.toBeInTheDocument();
+  });
+});
+
 describe('every filter a funnel reads is also fetched', () => {
   beforeEach(() => {
     jest.clearAllMocks();

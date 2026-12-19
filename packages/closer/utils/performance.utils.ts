@@ -107,6 +107,15 @@ export const getStartAndEndDate = (
   return { startDate, endDate };
 };
 
+// A custom range with a missing date would query an invalid bound.
+export const isCustomRangeIncomplete = (
+  timeFrame: string,
+  fromDate: string,
+  toDate: string,
+) =>
+  timeFrame === 'custom' &&
+  (Number.isNaN(Date.parse(fromDate)) || Number.isNaN(Date.parse(toDate)));
+
 export const generateBookingFilter = ({
   fromDate,
   toDate,

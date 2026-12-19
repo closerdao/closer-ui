@@ -176,6 +176,7 @@ export const getSample = (field: SampleField) => {
 export const calculateRefundTotal = ({
   bookingStatus,
   fiatPrice,
+  foodFiat,
   tokenOrCreditPrice,
   policy,
   startDate,
@@ -183,11 +184,23 @@ export const calculateRefundTotal = ({
 }: {
   bookingStatus?: string;
   fiatPrice: { val: number; cur: string };
+  foodFiat?: { val?: number | null } | null;
   tokenOrCreditPrice: { val: number };
   policy?: CancellationPolicy | null;
   startDate?: ConfigType;
   paymentType?: PaymentType;
 }) => {
+  if (
+    bookingStatus === 'pending' ||
+    bookingStatus === 'confirmed' ||
+    bookingStatus === 'open'
+  ) {
+    return {
+      fiat: { val: 0, cur: fiatPrice.cur },
+      tokensOrCredits: { val: 0, cur: 'credits' },
+    };
+  }
+
   // A missing policy bucket multiplies by undefined, i.e. NaN.
   const {
     default: defaultRefund = NaN,
@@ -195,7 +208,6 @@ export const calculateRefundTotal = ({
     lastweek = NaN,
     lastday = NaN,
   } = policy || {};
-  const bookingStartDate = dayjs(startDate);
 
   const isTokenOrCreditPayment =
     paymentType === PaymentType.PARTIAL_TOKENS ||
@@ -208,63 +220,27 @@ export const calculateRefundTotal = ({
     ? tokenOrCreditPrice.val
     : NaN;
 
-  const now = dayjs();
-  const daysUntilBookingStart = bookingStartDate.diff(now, 'days');
-  if (
-    bookingStatus === 'pending' ||
-    bookingStatus === 'confirmed' ||
-    bookingStatus === 'open'
-  ) {
-    return {
-      fiat: { val: 0, cur: fiatPrice.cur },
-      tokensOrCredits: {
-        val: 0,
-        cur: 'credits',
-      },
-    };
-  }
+  const daysUntilBookingStart = dayjs(startDate).diff(dayjs(), 'days');
+  const fraction =
+    daysUntilBookingStart > REFUND_PERIODS.MONTH
+      ? defaultRefund
+      : daysUntilBookingStart >= REFUND_PERIODS.WEEK
+        ? lastmonth
+        : daysUntilBookingStart > REFUND_PERIODS.DAY
+          ? lastweek
+          : daysUntilBookingStart > REFUND_PERIODS.LASTDAY
+            ? lastday
+            : defaultRefund;
 
-  if (daysUntilBookingStart > REFUND_PERIODS.MONTH) {
-    return {
-      fiat: { val: fiatPrice.val * defaultRefund, cur: fiatPrice.cur },
-      tokensOrCredits: {
-        val: localTokenOrCreditVal * defaultRefund,
-        cur: 'credits',
-      },
-    };
-  }
-  if (daysUntilBookingStart >= REFUND_PERIODS.WEEK) {
-    return {
-      fiat: { val: fiatPrice.val * lastmonth, cur: fiatPrice.cur },
-      tokensOrCredits: {
-        val: localTokenOrCreditVal * lastmonth,
-        cur: 'credits',
-      },
-    };
-  }
-  if (daysUntilBookingStart > REFUND_PERIODS.DAY) {
-    return {
-      fiat: { val: fiatPrice.val * lastweek, cur: fiatPrice.cur },
-      tokensOrCredits: {
-        val: localTokenOrCreditVal * lastweek,
-        cur: 'credits',
-      },
-    };
-  }
-  if (daysUntilBookingStart > REFUND_PERIODS.LASTDAY) {
-    return {
-      fiat: { val: fiatPrice.val * lastday, cur: fiatPrice.cur },
-      tokensOrCredits: {
-        val: localTokenOrCreditVal * lastday,
-        cur: 'credits',
-      },
-    };
-  }
-
+  // The server refunds food in full; only the rest follows the policy.
+  const foodVal = foodFiat?.val ?? 0;
   return {
-    fiat: { val: fiatPrice.val * defaultRefund, cur: fiatPrice.cur },
+    fiat: {
+      val: (fiatPrice.val - foodVal) * fraction + foodVal,
+      cur: fiatPrice.cur,
+    },
     tokensOrCredits: {
-      val: localTokenOrCreditVal * defaultRefund,
+      val: localTokenOrCreditVal * fraction,
       cur: 'credits',
     },
   };

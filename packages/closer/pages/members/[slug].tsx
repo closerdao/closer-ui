@@ -302,6 +302,7 @@ const MemberPage = ({
 
   const saveLinks = async (nextLinks: UserLink[]) => {
     const saved = await updateMe({ links: nextLinks });
+    platform.user.set(saved);
     setLinks(saved.links || []);
     setErrors(null);
     await refetchUser();

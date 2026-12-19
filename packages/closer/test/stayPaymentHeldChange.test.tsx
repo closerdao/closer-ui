@@ -6,6 +6,7 @@ import { WalletDispatch, WalletState } from '../contexts/wallet';
 import StayPaymentPage from '../pages/stay/[slug]/payment';
 import type { Stay } from '../types/stay';
 import { fetchListing } from '../utils/listings';
+import { checkoutStayWithStripe } from '../utils/stayStripeCheckout';
 import { getStay } from '../utils/stays.api';
 import { renderWithNextIntl } from './utils';
 
@@ -73,8 +74,18 @@ jest.mock('@stripe/react-stripe-js', () => ({
 
 jest.mock('../components/WalletPayButton', () => ({
   __esModule: true,
-  default: ({ isEnabled }: { isEnabled: boolean }) => (
-    <button type="button" disabled={!isEnabled}>
+  default: ({
+    isEnabled,
+    onPaymentMethod,
+  }: {
+    isEnabled: boolean;
+    onPaymentMethod: (id: string, complete: () => void) => void;
+  }) => (
+    <button
+      type="button"
+      disabled={!isEnabled}
+      onClick={() => onPaymentMethod('pm_wallet', () => undefined)}
+    >
       Wallet pay
     </button>
   ),
@@ -82,6 +93,10 @@ jest.mock('../components/WalletPayButton', () => ({
 
 jest.mock('../components/booking/stayPaymentTokenCreditControls', () => ({
   StayPaymentTokenCreditControls: () => <div>Stake controls</div>,
+}));
+
+jest.mock('../utils/stayStripeCheckout', () => ({
+  checkoutStayWithStripe: jest.fn(),
 }));
 
 const mockedGetStay = getStay as jest.Mock;
@@ -199,6 +214,30 @@ describe('/stay/[slug]/payment with a held change', () => {
     expect(
       screen.queryByText(/Stake the tokens for your new nights first/),
     ).not.toBeInTheDocument();
+  });
+
+  it('says nothing was charged when earlier payments already cover the change', async () => {
+    mockedGetStay.mockResolvedValue(heldStay({}));
+    jest.mocked(checkoutStayWithStripe).mockResolvedValue({
+      status: 'ok',
+      checkout: {
+        paymentIntent: null,
+        fiatAmount: 0,
+        tokensAmount: 0,
+        creditsSpent: 0,
+        needsTokenStake: false,
+        settled: true,
+      },
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Wallet pay' }));
+
+    expect(await screen.findByText('Nothing to pay')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pay now' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'View booking' }),
+    ).toBeInTheDocument();
   });
 
   it('says the card payment also spends the credits the change owes', async () => {
