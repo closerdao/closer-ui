@@ -49,7 +49,6 @@ const allListingsFilter: ListingFilter = {
   limit: MAX_LISTINGS_TO_FETCH,
 };
 
-const now = Date.now();
 const DAY_AS_MS = 24 * 60 * 60 * 1000;
 
 const buildBookingFilter = (
@@ -82,6 +81,8 @@ const DashboardBookings = ({ timeFrame, fromDate, toDate }: Props) => {
   const [settlingFilter, setSettlingFilter] = useState<Filter | null>(null);
   const [start, setStart] = useState<Date | null>(null);
   const [end, setEnd] = useState<Date | null>(null);
+  // Held in state so the store filters keep one key until the range reloads.
+  const [now, setNow] = useState(() => Date.now());
 
   const inSevenDays = new Date(now + 7 * DAY_AS_MS);
 
@@ -269,6 +270,7 @@ const DashboardBookings = ({ timeFrame, fromDate, toDate }: Props) => {
 
     setStart(start);
     setEnd(end);
+    setNow(Date.now());
 
     const range =
       timeFrame === 'allTime' ? undefined : { $lte: end, $gte: start };

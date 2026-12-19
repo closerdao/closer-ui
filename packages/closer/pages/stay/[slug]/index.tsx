@@ -545,7 +545,7 @@ const StayBookingSummaryContent = ({
   // A draft has no payment to reverse, so it is deleted rather than sent
   // through the refund-aware cancellation flow.
   const canCancelDraft =
-    status === 'draft' && (isBookingOwnerEditor || canManageBooking);
+    status === 'draft' && (isBookingOwnerEditor || isAdmin);
 
   const handleCancelDraft = async () => {
     try {

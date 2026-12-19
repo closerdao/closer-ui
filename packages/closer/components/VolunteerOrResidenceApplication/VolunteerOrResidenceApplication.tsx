@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { Project, VolunteerConfig } from '../../types';
-import { type UserUpdate, patchMe } from '../../utils/users';
+import { patchMe } from '../../utils/users';
 import {
   emptyVolunteerApplication,
   readVolunteerApplicationDraft,
@@ -107,21 +107,19 @@ const VolunteerOrResidenceApplication = ({
       },
     });
 
-    const updatedUser = {
-      ...user,
-      preferences: {
-        skills: Array.isArray(volunteerData.skills)
-          ? [...new Set(volunteerData.skills)]
-          : [],
-        diet: Array.isArray(volunteerData.diet)
-          ? [...new Set(volunteerData.diet)]
-          : [],
-      },
+    const preferences = {
+      ...user?.preferences,
+      skills: Array.isArray(volunteerData.skills)
+        ? [...new Set(volunteerData.skills)]
+        : [],
+      diet: Array.isArray(volunteerData.diet)
+        ? [...new Set(volunteerData.diet)]
+        : [],
     };
 
     try {
       setLoading(true);
-      await patchMe(platform, user?._id as string, updatedUser as UserUpdate);
+      await patchMe(platform, user?._id as string, { preferences });
     } catch (error) {
       console.error(error);
     } finally {
