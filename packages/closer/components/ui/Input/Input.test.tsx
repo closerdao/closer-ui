@@ -14,6 +14,22 @@ describe('Input', () => {
     expect(label).toBeInTheDocument();
   });
 
+  test('points aria-labelledby at its own label element', () => {
+    const { getAllByRole } = renderWithNextIntl(
+      <>
+        <Input label="First name" />
+        <Input label="First name" />
+      </>,
+    );
+    const [first, second] = getAllByRole('textbox').map((input) =>
+      input.getAttribute('aria-labelledby')!,
+    );
+
+    expect(first).not.toBe(second);
+    expect(document.getElementById(first)).toHaveTextContent('First name');
+    expect(document.getElementById(second)).toHaveTextContent('First name');
+  });
+
   test('calls onBlur when user clicks outside the isInstantSave input', () => {
     const onBlur = jest.fn();
     const { getByLabelText } = renderWithNextIntl(

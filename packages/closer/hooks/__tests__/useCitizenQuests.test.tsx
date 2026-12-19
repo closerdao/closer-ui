@@ -111,6 +111,22 @@ describe('useCitizenQuests', () => {
     expect(result.current.hasStayedForMinDuration).toBe(true);
   });
 
+  it('shows the threshold the presence check passed against', async () => {
+    respondWith({
+      'check-has-stayed-for-min-duration': {
+        hasStayedForMinDuration: true,
+        totalNights: 0,
+        minStayDuration: 0,
+      },
+    });
+
+    const { result } = questsWith(DISCONNECTED);
+
+    await waitFor(() => expect(result.current.minStayDuration).toBe(0));
+    expect(result.current.hasStayedForMinDuration).toBe(true);
+    expect(result.current.presenceProgress).toBe(1);
+  });
+
   it('falls back to /stays/nights when the check answers without a count', async () => {
     respondWith({
       'check-has-stayed-for-min-duration': { hasStayedForMinDuration: false },

@@ -1,12 +1,9 @@
 import Head from 'next/head';
-import Image from 'next/image';
 import { useRouter } from 'next/router';
 
-import { type ReactElement, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import Autocomplete from '../../components/Autocomplete';
 import CitizenWhy from '../../components/CitizenWhy';
-import UserAvatarPlaceholder from '../../components/UserAvatarPlaceholder';
 import {
   Button,
   ErrorMessage,
@@ -19,24 +16,14 @@ import { useTranslations } from 'next-intl';
 
 import { SUBSCRIPTION_CITIZEN_STEPS } from '../../constants';
 import { useAuth } from '../../contexts/auth';
-import { usePlatform } from '../../contexts/platform';
 import { useConfig } from '../../hooks/useConfig';
 import { CitizenshipConfig } from '../../types/api';
 import { CitizenApplication } from '../../types/subscriptions';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
-import { cdn } from '../../utils/cdn';
 import { saveCitizenWhy } from '../../utils/citizenship';
 import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { logMetric } from '../../utils/metrics';
-import { fetchUser, patchMe } from '../../utils/users';
 import PageNotFound from '../not-found';
-
-interface PlatformContext {
-  user: {
-    patch: (id: string, data: any) => Promise<any>;
-  };
-  [key: string]: any;
-}
 
 const CitizenWhyPage: NextPage = () => {
   const citizenshipConfig = getCachedConfig(
@@ -45,7 +32,6 @@ const CitizenWhyPage: NextPage = () => {
   const t = useTranslations();
   const { isLoading, user, refetchUser } = useAuth();
   const { PLATFORM_NAME } = useConfig();
-  const { platform } = usePlatform() as { platform: PlatformContext };
 
   const router = useRouter();
 
@@ -59,61 +45,6 @@ const CitizenWhyPage: NextPage = () => {
   const hasSubmittedWhy = Boolean(userCitizenshipWhy);
 
   const [saveError, setSaveError] = useState<unknown>(null);
-  // Who referred the applicant. Only asked when nothing set it earlier (e.g. a
-  // referral signup link); once user.referredBy exists the question is replaced
-  // by the referrer's name.
-  const [referredByUser, setReferredByUser] = useState<{
-    _id: string;
-    screenname?: string;
-    photo?: string;
-  } | null>(null);
-  const [existingReferrer, setExistingReferrer] = useState<{
-    screenname?: string;
-    photo?: string;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!user?.referredBy) {
-      setExistingReferrer(null);
-      return;
-    }
-    (async () => {
-      try {
-        const referrer = await fetchUser(user.referredBy as string);
-        setExistingReferrer(
-          referrer?.screenname
-            ? { screenname: referrer.screenname, photo: referrer.photo }
-            : null,
-        );
-      } catch {
-        // A dangling referredBy id just means there is no name to show.
-        setExistingReferrer(null);
-      }
-    })();
-  }, [user?.referredBy]);
-
-  // The same referrer pill the signup page shows for a referral link.
-  const renderReferrerPill = (
-    referrer: { screenname?: string; photo?: string },
-    action?: ReactElement,
-  ) => (
-    <div className="flex items-center gap-2 rounded-full bg-accent-light px-4 py-2 text-sm w-fit">
-      {referrer.photo ? (
-        <Image
-          src={`${cdn}${referrer.photo}-profile-sm.jpg`}
-          alt=""
-          width={24}
-          height={24}
-          className="rounded-full"
-        />
-      ) : (
-        <UserAvatarPlaceholder size="sm" />
-      )}
-      <span className="text-gray-600">{t('signup_form_referrer')}</span>
-      <span className="font-bold">{referrer.screenname}</span>
-      {action}
-    </div>
-  );
   const [application, setApplication] = useState<CitizenApplication>({
     ownsRequiredTokens: false,
     why: userCitizenshipWhy || '',
@@ -186,14 +117,7 @@ const CitizenWhyPage: NextPage = () => {
   const handleNext = async () => {
     setSaveError(null);
     try {
-      await Promise.all([
-        saveCitizenWhy(application.why),
-        referredByUser && !user?.referredBy
-          ? patchMe(platform, user?._id || '', {
-              referredBy: referredByUser._id,
-            })
-          : Promise.resolve(),
-      ]);
+      await saveCitizenWhy(application.why);
       await refetchUser();
 
       void logMetric({
@@ -257,53 +181,13 @@ const CitizenWhyPage: NextPage = () => {
                 updateApplication={updateApplication}
                 application={application}
               />
-              {user?.referredBy &&
-                existingReferrer &&
-                renderReferrerPill(existingReferrer)}
-              {!user?.referredBy && (
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="referredBy"
-                    className="block text-sm font-bold"
-                  >
-                    {t('subscriptions_citizen_referred_by_label')}
-                  </label>
-                  <p className="text-sm text-gray-500">
-                    {t('subscriptions_citizen_referred_by_hint')}
-                  </p>
-                  {referredByUser ? (
-                    renderReferrerPill(
-                      referredByUser,
-                      <button
-                        type="button"
-                        className="text-accent underline"
-                        onClick={() => setReferredByUser(null)}
-                      >
-                        {t('subscriptions_citizen_referred_by_change')}
-                      </button>,
-                    )
-                  ) : (
-                    <Autocomplete
-                      placeholder={t(
-                        'subscriptions_citizen_referred_by_placeholder',
-                      )}
-                      value={user ? [{ _id: user._id }] : []}
-                      onChange={(_list, option) => {
-                        if (option && option._id !== user?._id) {
-                          setReferredByUser(option);
-                        }
-                      }}
-                    />
-                  )}
-                </div>
-              )}
               <div className="py-4">
                 {saveError ? <ErrorMessage error={saveError} /> : null}
                 <Button
                   isEnabled={Boolean(application?.why)}
                   onClick={handleNext}
                 >
-                  {t('booking_button_continue')}
+                  {t('subscriptions_citizen_start_journey')}
                 </Button>
                 <p className="mt-4 text-center text-sm text-gray-500">
                   {t('subscriptions_citizen_hero_fineprint')}

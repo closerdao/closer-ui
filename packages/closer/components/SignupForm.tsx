@@ -105,7 +105,7 @@ const SignupForm = () => {
   const [localError, setLocalError] = useState<string | null>(null);
   const [emailExists, setEmailExists] = useState(false);
   const [preferencesSuccess, setPreferencesSuccess] = useState(false);
-  const [isEmailConsent, setIsEmailConsent] = useState(true);
+  const [isEmailConsent, setIsEmailConsent] = useState(false);
   const [isSignupLoading, setIsSignupLoading] = useState(false);
   const [isInviteTokenRefused, setIsInviteTokenRefused] = useState(false);
 

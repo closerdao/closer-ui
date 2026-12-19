@@ -1,5 +1,9 @@
 import type { Lesson } from '../../types/lesson';
-import { getVideoParams, getVideoPlatform } from '../learn.helpers';
+import {
+  capitalizeFirstLetter,
+  getVideoParams,
+  getVideoPlatform,
+} from '../learn.helpers';
 
 const lesson = (fields: Partial<Lesson>) =>
   ({ _id: 'l1', ...fields }) as Lesson;
@@ -64,5 +68,13 @@ describe('getVideoParams', () => {
         true,
       ),
     ).toEqual({ embedId: '123', platform: 'vimeo' });
+  });
+});
+
+describe('capitalizeFirstLetter', () => {
+  it('capitalizes a category and prints nothing for a missing one', () => {
+    expect(capitalizeFirstLetter('soil')).toBe('Soil');
+    expect(capitalizeFirstLetter(undefined)).toBe('');
+    expect(capitalizeFirstLetter('')).toBe('');
   });
 });

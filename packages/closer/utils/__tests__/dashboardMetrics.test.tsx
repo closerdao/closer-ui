@@ -185,23 +185,15 @@ describe('the eleven metric builders against closer-api-trpc fixtures', () => {
     },
   );
 
-  it('maps an invalid custom date to the epoch legacy queried instead of throwing', () => {
+  it('rejects an invalid custom date instead of querying the epoch', () => {
     const { where } = builders.generateTokenSalesFilter({
-      fromDate: '',
-      toDate: '',
+      fromDate: '2030-07-01',
+      toDate: 'not-a-date',
       timeFrame: 'custom',
       event: 'page-view',
     });
-    const epoch = new Date(0).toISOString();
 
-    expect(JSON.parse(JSON.stringify(where)).created).toEqual({
-      $gte: null,
-      $lte: null,
-    });
-    expect(toMetricFilterInput(where)).toMatchObject({
-      createdAfter: epoch,
-      createdBefore: epoch,
-    });
+    expect(() => toMetricFilterInput(where)).toThrow('Invalid date');
   });
 
   // The builders read the date range in local time, so `created` is checked against getStartAndEndDate.
@@ -304,6 +296,22 @@ describe('loadMetricCount', () => {
       createdBefore: '2030-07-31T00:00:00.000Z',
     });
     expect(store.metric.setCount).toHaveBeenCalledWith(traffic, 4);
+  });
+
+  it('rejects a range with an invalid end date without querying', async () => {
+    const store = platform();
+    const badEnd = {
+      where: {
+        event: 'referral-view',
+        created: { $gte: '2030-07-01', $lte: 'not-a-date' },
+      },
+    };
+
+    await expect(loadMetricCount(store, badEnd)).rejects.toThrow(
+      'Invalid date',
+    );
+    expect(dashboard.count.query).not.toHaveBeenCalled();
+    expect(store.metric.setCount).not.toHaveBeenCalled();
   });
 
   it('leaves the store alone when the count fails', async () => {

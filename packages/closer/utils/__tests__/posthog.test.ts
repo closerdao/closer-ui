@@ -295,6 +295,96 @@ describe('scrubContactDetails', () => {
   });
 });
 
+describe('error report scrubbing', () => {
+  const report = () =>
+    ({
+      event: '$exception',
+      properties: {
+        $exception_list: [
+          {
+            type: 'Error',
+            value: 'Could not load profile of Ada Lovelace <ada@example.com>',
+            stacktrace: {
+              frames: [
+                {
+                  filename:
+                    'https://x.test/_next/static/chunks/react@19.3.1/pages.js',
+                  lineno: 12,
+                },
+              ],
+            },
+          },
+        ],
+        $exception_message: 'ada@example.com is not allowed, Lovelace',
+        componentStack: 'in ProfileCard\n in Layout',
+        $current_url: 'https://x.test/members/ada',
+      },
+    }) as any;
+
+  it('removes emails and the signed-in member name from a report', () => {
+    const ph = load();
+    ph.setErrorReportPersonalTerms(['Ada Lovelace']);
+    const props = ph.scrubContactDetails(report())!.properties;
+
+    expect(JSON.stringify(props)).not.toMatch(/ada@example\.com|Lovelace/);
+    expect(props.$exception_list[0].value).toBe(
+      'Could not load profile of [redacted] <[redacted]>',
+    );
+    expect(props.$exception_message).toBe(
+      '[redacted] is not allowed, [redacted]',
+    );
+  });
+
+  it('keeps the parts of a report that identify the failure', () => {
+    const ph = load();
+    ph.setErrorReportPersonalTerms(['Ada Lovelace']);
+    const props = ph.scrubContactDetails(report())!.properties;
+
+    expect(props.$exception_list[0].type).toBe('Error');
+    expect(props.$exception_list[0].stacktrace.frames[0]).toEqual({
+      filename: 'https://x.test/_next/static/chunks/react@19.3.1/pages.js',
+      lineno: 12,
+    });
+    expect(props.componentStack).toBe('in ProfileCard\n in Layout');
+  });
+
+  it('leaves stack frames readable when a member name matches a path word', () => {
+    const ph = load();
+    ph.setErrorReportPersonalTerms(['Next Pages']);
+    const event = report();
+    event.properties.$exception_list[0].value = 'Next could not sign in';
+    event.properties.$exception_list[0].stacktrace.frames[0].filename =
+      'https://x.test/_next/static/pages.js?u=next@example.com';
+    const entry = ph.scrubContactDetails(event)!.properties.$exception_list[0];
+
+    expect(entry.value).toBe('[redacted] could not sign in');
+    expect(entry.stacktrace.frames[0].filename).toBe(
+      'https://x.test/_next/static/pages.js?u=[redacted]',
+    );
+  });
+
+  it('removes emails for signed-out visitors and stops matching a name after sign-out', () => {
+    const ph = load();
+    ph.setErrorReportPersonalTerms(['Ada Lovelace']);
+    ph.setErrorReportPersonalTerms();
+    const props = ph.scrubContactDetails(report())!.properties;
+
+    expect(props.$exception_message).toBe(
+      '[redacted] is not allowed, Lovelace',
+    );
+  });
+
+  it('leaves the same text alone on events that are not error reports', () => {
+    const ph = load();
+    ph.setErrorReportPersonalTerms(['Ada Lovelace']);
+    const event = { ...report(), event: 'profile_viewed' };
+
+    expect(ph.scrubContactDetails(event)!.properties.$exception_message).toBe(
+      'ada@example.com is not allowed, Lovelace',
+    );
+  });
+});
+
 describe('consent-aware persistence', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_POSTHOG_ENABLED = 'true';

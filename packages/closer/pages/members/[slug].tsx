@@ -300,13 +300,21 @@ const MemberPage = ({
     await refetchUser();
   };
 
+  const saveLinks = async (nextLinks: UserLink[]) => {
+    const action = await patchMe(platform, currentUser?._id as string, {
+      links: nextLinks,
+    });
+    if (action?.error) {
+      throw action.error;
+    }
+    setLinks(nextLinks);
+    setErrors(null);
+    await refetchUser();
+  };
+
   const deleteLink = async (link: UserLink) => {
     try {
-      const { data } = await patchMe(platform, currentUser?._id as string, {
-        links: links.filter((item) => item.name !== link.name),
-      });
-      setLinks(data.links);
-      setErrors(null);
+      await saveLinks(links.filter((item) => item.name !== link.name));
     } catch (err: unknown) {
       const error = parseMessageFromError(err);
       setErrors(error);
@@ -1211,13 +1219,9 @@ const MemberPage = ({
                     const allLinks = [...newLinks, ...existingNonSocialLinks];
 
                     // Save all links (replacing existing social links)
-                    patchMe(platform, currentUser?._id as string, {
-                      links: allLinks,
-                    })
-                      .then(({ data }: { data: any }) => {
-                        setLinks(data.links);
+                    saveLinks(allLinks)
+                      .then(() => {
                         toggleShowForm(false);
-                        setErrors(null);
                         setFormValues({
                           twitter: '',
                           instagram: '',

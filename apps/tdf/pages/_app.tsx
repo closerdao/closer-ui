@@ -2,7 +2,6 @@ import { AppProps } from 'next/app';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import Script from 'next/script';
 
 import { useEffect, useState } from 'react';
 
@@ -24,6 +23,7 @@ const TestSiteBanner = dynamic(
 import LocaleMessagesNextIntlBridge from 'closer/components/LocaleMessagesNextIntlBridge';
 import { FaviconLinks } from 'closer/components/Metatags/FaviconLinks';
 import { ThemeStyles } from 'closer/components/Theming/ThemeStyles';
+import TrackingScripts from 'closer/components/TrackingScripts';
 
 import { blockchainConfig } from 'closer/config_blockchain';
 import { REFERRAL_ID_LOCAL_STORAGE_KEY } from 'closer/constants';
@@ -42,7 +42,6 @@ import {
   prepareGeneralConfig,
 } from 'closer/utils/app.helpers';
 import { getAppConfigFromEnv } from 'closer/utils/appConfigFromEnv';
-import { GoogleAnalytics } from 'nextjs-google-analytics';
 
 import configKeyed from '../configCached';
 import '../styles/index.css';
@@ -88,27 +87,6 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
 
       <ThemeStyles theming={config?.theming} />
 
-      {FACEBOOK_PIXEL_ID && (
-        <Script
-          id="fb-pixel"
-          strategy="lazyOnload"
-          dangerouslySetInnerHTML={{
-            __html: `
-  !function(f,b,e,v,n,t,s)
-  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-  n.queue=[];t=b.createElement(e);t.async=!0;
-  t.src=v;s=b.getElementsByTagName(e)[0];
-  s.parentNode.insertBefore(t,s)}(window, document,'script',
-  'https://connect.facebook.net/en_US/fbevents.js');
-  fbq('init', '${FACEBOOK_PIXEL_ID}');
-  fbq('track', 'PageView');
-  `,
-          }}
-        />
-      )}
-
       <ConfigProvider
         config={{
           ...config,
@@ -135,7 +113,10 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
                     <PushNotificationProvider>
                       <NewsletterProvider>
                         <Layout>
-                          <GoogleAnalytics trackPageViews />
+                          <TrackingScripts
+                            facebookPixelId={FACEBOOK_PIXEL_ID}
+                            trackPageViews
+                          />
                           <PushNotificationModal />
                           <Component {...pageProps} config={config} />
                         </Layout>

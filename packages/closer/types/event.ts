@@ -5,6 +5,7 @@ export type Event = {
   recording: string;
   rep: any[];
   password: string;
+  category?: string;
   photo: string;
   slug: string;
   description: string;

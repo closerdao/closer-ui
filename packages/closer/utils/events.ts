@@ -4,6 +4,7 @@ import { List, fromJS } from 'immutable';
 
 import type { Event } from '../types/event';
 import type { EventReport } from '../types/eventReport';
+import { CALENDAR_BLOCK_CATEGORY } from './bookingCalendar.helpers';
 import {
   throwApiError,
   throwApiErrorWithLegacy404,
@@ -51,12 +52,16 @@ const queryEvents = (filter: EventFilter) => {
       ...paging,
     });
   }
-  return trpc.event.list.query({
-    ...(where.end?.$gt && { endAfter: iso(where.end.$gt) }),
-    ...(where.end?.$lt && { endBefore: iso(where.end.$lt) }),
-    ...(where._id && { ids: where._id.$in }),
-    ...paging,
-  });
+  return trpc.event.list
+    .query({
+      ...(where.end?.$gt && { endAfter: iso(where.end.$gt) }),
+      ...(where.end?.$lt && { endBefore: iso(where.end.$lt) }),
+      ...(where._id && { ids: where._id.$in }),
+      ...paging,
+    })
+    .then((events) =>
+      events.filter((event) => event.category !== CALENDAR_BLOCK_CATEGORY),
+    );
 };
 
 // The sitemap's events in the API's default order; `{}` stands for an event the caller cannot read.

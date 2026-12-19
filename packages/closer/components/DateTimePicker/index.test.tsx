@@ -136,6 +136,29 @@ describe('DateTimePicker', () => {
     expect(dates).toHaveTextContent(/May 10, 2023.*May 11, 2023/i);
   });
 
+  it('disables a closed arrival day as a start, not as an end', () => {
+    // May 13, 2023 is a Saturday.
+    const isSaturday = (day: Date) => day.getDay() === 6;
+    renderWithNextIntl(
+      <DateTimePicker
+        setStartDate={jest.fn()}
+        setEndDate={jest.fn()}
+        isArrivalBlocked={isSaturday}
+        defaultMonth={new Date(2023, 4, 1)}
+      />,
+    );
+    const day = (name: RegExp) =>
+      within(screen.getByRole('row', { name: /7 8 9 10 11 12 13/i })).getByRole(
+        'gridcell',
+        { name },
+      );
+
+    expect(day(/^13$/)).toBeDisabled();
+    expect(day(/^10$/)).toBeEnabled();
+    fireEvent.click(day(/^10$/));
+    expect(day(/^13$/)).toBeEnabled();
+  });
+
   describe(`in the platform zone, with the browser in ${process.env.TZ}`, () => {
     it('shows a late-evening event on its platform day and time', () => {
       renderWithNextIntl(

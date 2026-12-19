@@ -137,9 +137,16 @@ export type BookingRule = {
   description: string;
 };
 
+export type ArrivalBlockedPeriod = {
+  start: string;
+  end?: string;
+};
+
 export interface BookingRulesConfig {
   enabled: boolean;
   elements: BookingRule[];
+  arrivalBlockedWeekdays?: string[];
+  arrivalBlockedPeriods?: ArrivalBlockedPeriod[];
 }
 
 export type GeneralConfig = {

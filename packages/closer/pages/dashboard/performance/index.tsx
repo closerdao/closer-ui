@@ -22,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../contexts/auth';
 import useRBAC from '../../../hooks/useRBAC';
 import PageNotAllowed from '../../../pages/401';
+import { isCustomRangeIncomplete } from '../../../utils/performance.utils';
 
 const PerformancePage = () => {
   const t = useTranslations();
@@ -93,6 +94,10 @@ const PerformancePage = () => {
         {visibleBlocks.length === 0 ? (
           <p className="mt-6 text-gray-500">
             {t('dashboard_performance_no_funnels')}
+          </p>
+        ) : isCustomRangeIncomplete(timeFrame, fromDate, toDate) ? (
+          <p className="mt-6 text-gray-500">
+            {t('dashboard_performance_incomplete_range')}
           </p>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mt-6">

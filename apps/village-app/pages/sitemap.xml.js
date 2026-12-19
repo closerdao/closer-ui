@@ -20,7 +20,7 @@ const toUrl = (path) => {
   return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
-function generateSiteMap({ articles, events, pages }) {
+export function generateSiteMap({ articles, events, pages }) {
   const urls = [
     toUrl('/'),
     toUrl('/blog'),
@@ -30,7 +30,7 @@ function generateSiteMap({ articles, events, pages }) {
     toUrl('/stay'),
     ...articles.map(({ slug }) => toUrl(`/blog/${slug}`)),
     ...events.map(({ slug }) => toUrl(`/events/${slug}`)),
-    ...pages.map(({ slug }) => toUrl(slug)),
+    ...pages.filter(({ slug }) => slug).map(({ slug }) => toUrl(slug)),
   ].filter(Boolean);
 
   return `<?xml version="1.0" encoding="UTF-8"?>

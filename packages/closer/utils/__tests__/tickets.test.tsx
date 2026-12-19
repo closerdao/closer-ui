@@ -9,6 +9,7 @@ import {
   fetchTicketsByCreator,
   getMyTickets,
   getTicket,
+  isTicketStaff,
   useEventTickets,
 } from '../tickets';
 import { trpcFor } from '../trpc';
@@ -31,7 +32,7 @@ const eventPageCount: TicketFilter = {
   where: { event: 'e1', status: 'approved' },
 };
 const organiserCount: TicketFilter = {
-  where: { event: 'e1', status: { $in: ['paid', 'approved'] } },
+  where: { event: 'e1', status: 'approved' },
 };
 const organiserPage = (page: number): TicketFilter => ({
   ...organiserCount,
@@ -131,12 +132,12 @@ describe('tickets', () => {
     ticket.byCreator.query.mockResolvedValue([paid]);
 
     await expect(
-      fetchTicketsByCreator('u1', ['approved', 'paid'], 200),
+      fetchTicketsByCreator('u1', ['approved'], 200),
     ).resolves.toEqual([paid]);
 
     expect(ticket.byCreator.query).toHaveBeenCalledWith({
       userId: 'u1',
-      statuses: ['approved', 'paid'],
+      statuses: ['approved'],
       limit: 200,
     });
   });
@@ -179,6 +180,24 @@ describe('tickets', () => {
     expect(result.current.count).toBeUndefined();
   });
 
+  it('sends no count request for a member', async () => {
+    const memberCount = isTicketStaff(['member']) ? eventPageCount : null;
+    const { result } = renderHook(() =>
+      useEventTickets(eventPageList, memberCount),
+    );
+    await act(() => result.current.loadCount());
+
+    expect(ticket.count.query).not.toHaveBeenCalled();
+    expect(result.current.count).toBeUndefined();
+  });
+
+  it('treats admins and ticket admin roles as staff', () => {
+    expect(isTicketStaff(['member', 'steward'])).toBe(true);
+    expect(isTicketStaff(['admin'])).toBe(true);
+    expect(isTicketStaff(['member'])).toBe(false);
+    expect(isTicketStaff(undefined)).toBe(false);
+  });
+
   it("pages the organiser's tickets and shows nothing for a page until it loads", async () => {
     ticket.list.query.mockResolvedValueOnce([paid]);
     ticket.list.query.mockRejectedValueOnce(new Error('boom'));
@@ -200,7 +219,7 @@ describe('tickets', () => {
       [
         {
           event: 'e1',
-          statuses: ['paid', 'approved'],
+          statuses: ['approved'],
           limit: 20,
           page: 1,
           sortBy: '-created',
@@ -209,7 +228,7 @@ describe('tickets', () => {
       [
         {
           event: 'e1',
-          statuses: ['paid', 'approved'],
+          statuses: ['approved'],
           limit: 20,
           page: 2,
           sortBy: '-created',
@@ -218,7 +237,7 @@ describe('tickets', () => {
     ]);
     expect(ticket.count.query).toHaveBeenCalledWith({
       event: 'e1',
-      statuses: ['paid', 'approved'],
+      statuses: ['approved'],
     });
     expect(result.current.tickets).toBeUndefined();
     expect(result.current.count).toBe(21);

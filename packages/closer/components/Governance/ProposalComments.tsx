@@ -8,7 +8,7 @@ import { usePlatform } from '../../contexts/platform';
 import { Proposal } from '../../types';
 import { cdn } from '../../utils/cdn';
 import { usePosts } from '../../utils/posts';
-import { loadUser } from '../../utils/users';
+import { loadUsersByIds } from '../../utils/users';
 import EmailDisplay from '../display/emailDisplay';
 import { proposalMarkdownComponents } from '../display/proposalMarkdown';
 
@@ -173,11 +173,8 @@ const ProposalComments: React.FC<ProposalCommentsProps> = ({
       });
     });
 
-    userIds.forEach((userId) => {
-      if (!platform.user.findOne(userId)) {
-        loadUser(platform, userId);
-      }
-    });
+    const missingIds = [...userIds].filter((id) => !platform.user.findOne(id));
+    if (missingIds.length > 0) loadUsersByIds(platform, missingIds);
   }, [commentsWithReplies, platform?.user]);
 
   // Get user data by ID using platform.user.findOne

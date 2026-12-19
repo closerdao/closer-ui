@@ -41,7 +41,7 @@ const EventTickets = ({ event, eventsConfig }: Props) => {
 
   // Organisers only need completed tickets, not pending/cancelled enquiries.
   const ticketsFilter = {
-    where: { event: event && event._id, status: { $in: ['paid', 'approved'] } },
+    where: { event: event && event._id, status: 'approved' },
   };
   const paginatedFilter = {
     ...ticketsFilter,

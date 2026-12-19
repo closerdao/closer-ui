@@ -34,6 +34,7 @@ import { useAuth } from '../../../contexts/auth';
 import { useConfig } from '../../../hooks/useConfig';
 import { Event, Project, TicketOption } from '../../../types';
 import {
+  BookingRulesConfig,
   BookingSettings,
   GeneralConfig,
   VolunteerConfig,
@@ -42,8 +43,14 @@ import type { StaySearchListing } from '../../../types/durationDiscount';
 import { FoodOption } from '../../../types/food';
 import type { StayCreateQuery } from '../../../types/stay';
 import {
+  arrivalRulesForRoles,
+  defaultArrival,
+  projectWindowDefaultRange,
+} from '../../../utils/arrivalBlocks.helpers';
+import {
   getDefaultSelectedFoodOptionId,
   getFoodOptionsForBookingContext,
+  instantToPropertyDay,
   isHourlyListing,
   pickerDateToCalendarDay,
   userCanCreateTeamBooking,
@@ -65,6 +72,7 @@ import {
 } from '../../../utils/events.helpers';
 import { isFeatureEnabled } from '../../../utils/featureRegistry';
 import { fetchFoodOptions } from '../../../utils/food';
+import { getMaxBookingHorizon } from '../../../utils/helpers';
 import { fetchListing } from '../../../utils/listings';
 import {
   formatPageTitle,
@@ -274,32 +282,41 @@ const StayCreatePage = ({
     };
   }, [projects]);
 
+  // The API exempts the event's first day in the property's time zone, so event dates use that day throughout.
+  const eventDays = useMemo(
+    () =>
+      isEventBooking && eventProp?.start && eventProp?.end
+        ? {
+            start: instantToPropertyDay(
+              eventProp.start,
+              generalConfig?.timeZone,
+            ),
+            end: instantToPropertyDay(eventProp.end, generalConfig?.timeZone),
+          }
+        : null,
+    [isEventBooking, eventProp?.start, eventProp?.end, generalConfig?.timeZone],
+  );
+
   const defaultDateRange = useMemo(() => {
-    if (isEventBooking && eventProp?.start && eventProp?.end) {
-      return {
-        start: dayjs(eventProp.start).format('YYYY-MM-DD'),
-        end: dayjs(eventProp.end).format('YYYY-MM-DD'),
-      };
-    }
+    if (eventDays) return eventDays;
     const nights = Math.max(minNights, 1);
+    const arrivalRules = arrivalRulesForRoles(
+      config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+      user?.roles,
+    );
     if (projectWindow) {
-      const windowStart = dayjs(projectWindow.start);
-      const windowEnd = dayjs(projectWindow.end);
-      const preferred = dayjs().add(14, 'day').startOf('day');
-      // Start at the usual two weeks out only when the minimum stay still fits
-      // before the project ends, otherwise open at the start of the window.
-      const start =
-        preferred.isAfter(windowStart) &&
-        !preferred.add(nights, 'day').isAfter(windowEnd)
-          ? preferred
-          : windowStart;
-      const end = start.add(nights, 'day');
-      return {
-        start: start.format('YYYY-MM-DD'),
-        end: (end.isAfter(windowEnd) ? windowEnd : end).format('YYYY-MM-DD'),
-      };
+      return (
+        projectWindowDefaultRange(arrivalRules, projectWindow, nights) ?? {
+          start: '',
+          end: '',
+        }
+      );
     }
-    const start = dayjs().add(14, 'day').startOf('day');
+    const start = defaultArrival(
+      arrivalRules,
+      getMaxBookingHorizon(bookingSettings, isMember)[0],
+    );
+    if (!start) return { start: '', end: '' };
     const end = start.add(nights, 'day');
     return {
       start: start.format('YYYY-MM-DD'),
@@ -307,10 +324,11 @@ const StayCreatePage = ({
     };
   }, [
     minNights,
-    isEventBooking,
-    eventProp?.start,
-    eventProp?.end,
+    eventDays,
     projectWindow,
+    user?.roles,
+    bookingSettings,
+    isMember,
   ]);
 
   /** Dates carried in the URL are ignored when they fall outside the project run. */
@@ -677,10 +695,10 @@ const StayCreatePage = ({
     const params: StaySearchBarParams = pendingParams ||
       activeParams || {
         start: pickerDateToCalendarDay(
-          (savedStart as string) || eventProp?.start || defaultDateRange.start,
+          (savedStart as string) || defaultDateRange.start,
         ),
         end: pickerDateToCalendarDay(
-          (savedEnd as string) || eventProp?.end || defaultDateRange.end,
+          (savedEnd as string) || defaultDateRange.end,
         ),
         adults: initialAdults,
         children: initialChildren,
@@ -845,7 +863,9 @@ const StayCreatePage = ({
       });
       return;
     }
-    if (listingId || isEventBooking) {
+    // The default arrival depends on the roles, so it waits for them.
+    if (isAuthLoading) return;
+    if ((listingId || isEventBooking) && defaultDateRange.start) {
       void runSearch({
         start: defaultDateRange.start,
         end: defaultDateRange.end,
@@ -993,9 +1013,13 @@ const StayCreatePage = ({
             <StaySearchBar
               bookingSettings={bookingSettings}
               initialStart={
-                hasUrlDates ? String(savedStart) : defaultDateRange.start
+                hasUrlDates
+                  ? String(savedStart)
+                  : defaultDateRange.start || null
               }
-              initialEnd={hasUrlDates ? String(savedEnd) : defaultDateRange.end}
+              initialEnd={
+                hasUrlDates ? String(savedEnd) : defaultDateRange.end || null
+              }
               initialAdults={initialAdults}
               initialChildren={initialChildren}
               initialInfants={initialInfants}
@@ -1006,17 +1030,11 @@ const StayCreatePage = ({
               onParamsChange={setPendingParams}
               skipMinDuration={isEventBooking}
               canSelectDates={!isEventBooking || canSelectDates}
-              eventStartDate={
-                isEventBooking && eventProp?.start
-                  ? String(eventProp.start)
-                  : undefined
-              }
-              eventEndDate={
-                isEventBooking && eventProp?.end
-                  ? String(eventProp.end)
-                  : undefined
-              }
+              eventStartDate={eventDays?.start}
+              eventEndDate={eventDays?.end}
               hideSearchButton={isTicketOnlyStay}
+              skipArrivalBlocks={isTicketOnlyStay}
+              forcedArrivalDay={eventDays?.start}
               coGuests={coGuests}
               onCoGuestsChange={setCoGuests}
               minDate={projectWindow?.start}
@@ -1140,6 +1158,7 @@ const StayCreatePage = ({
               didSearchOnce &&
               !hasPendingChanges &&
               !showEventBlockNotice &&
+              !searchError &&
               results &&
               results.length === 0 && (
                 <div

@@ -4,6 +4,7 @@ const CLIENT_MESSAGE_KEYS = [
   'cookie_consent_text',
   'cookie_consent_text_link',
   'cookie_consent_button',
+  'cookie_consent_necessary_button',
   'navigation_sign_in',
   'navigation_sign_in_cta',
   'navigation_signup',

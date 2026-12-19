@@ -36,8 +36,10 @@ export const fetchBlogArticles = async ({
   return results as Article[];
 };
 
-export const fetchArticleCount = async (): Promise<number> => {
-  return trpc.article.count.query().catch(throwApiError);
+export const fetchArticleCount = async (
+  excludeCategory: string,
+): Promise<number> => {
+  return trpc.article.count.query({ excludeCategory }).catch(throwApiError);
 };
 
 // What legacy routed as `:search`: the path segment before any query string, percent-decoded.
