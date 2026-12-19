@@ -165,6 +165,24 @@ describe('StaySearchBar', () => {
       expect(datesButton()).toHaveTextContent('Apr 16 – Apr 18');
     });
 
+    it('keeps a picked range that equals the default when the roles load', () => {
+      const view = render(
+        <StaySearchBar bookingSettings={null} onSearch={jest.fn()} />,
+      );
+      fireEvent.click(datesButton());
+      fireEvent.click(screen.getAllByRole('gridcell', { name: /^16$/ })[0]);
+      fireEvent.click(screen.getAllByRole('gridcell', { name: /^14$/ })[0]);
+      fireEvent.click(screen.getAllByRole('gridcell', { name: /^15$/ })[0]);
+      expect(datesButton()).toHaveTextContent('Apr 14 – Apr 15');
+      act(() => {
+        mockUser = { roles: ['admin'] };
+      });
+      view.rerender(
+        <StaySearchBar bookingSettings={null} onSearch={jest.fn()} />,
+      );
+      expect(datesButton()).toHaveTextContent('Apr 14 – Apr 15');
+    });
+
     it('sets no default when the next open arrival is past the booking horizon', () => {
       render(
         <StaySearchBar

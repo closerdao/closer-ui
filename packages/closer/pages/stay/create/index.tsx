@@ -282,13 +282,23 @@ const StayCreatePage = ({
     };
   }, [projects]);
 
+  // The API exempts the event's first day in the property's time zone, so event dates use that day throughout.
+  const eventDays = useMemo(
+    () =>
+      isEventBooking && eventProp?.start && eventProp?.end
+        ? {
+            start: instantToPropertyDay(
+              eventProp.start,
+              generalConfig?.timeZone,
+            ),
+            end: instantToPropertyDay(eventProp.end, generalConfig?.timeZone),
+          }
+        : null,
+    [isEventBooking, eventProp?.start, eventProp?.end, generalConfig?.timeZone],
+  );
+
   const defaultDateRange = useMemo(() => {
-    if (isEventBooking && eventProp?.start && eventProp?.end) {
-      return {
-        start: dayjs(eventProp.start).format('YYYY-MM-DD'),
-        end: dayjs(eventProp.end).format('YYYY-MM-DD'),
-      };
-    }
+    if (eventDays) return eventDays;
     const nights = Math.max(minNights, 1);
     const arrivalRules = arrivalRulesForRoles(
       config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
@@ -314,9 +324,7 @@ const StayCreatePage = ({
     };
   }, [
     minNights,
-    isEventBooking,
-    eventProp?.start,
-    eventProp?.end,
+    eventDays,
     projectWindow,
     user?.roles,
     bookingSettings,
@@ -687,10 +695,10 @@ const StayCreatePage = ({
     const params: StaySearchBarParams = pendingParams ||
       activeParams || {
         start: pickerDateToCalendarDay(
-          (savedStart as string) || eventProp?.start || defaultDateRange.start,
+          (savedStart as string) || defaultDateRange.start,
         ),
         end: pickerDateToCalendarDay(
-          (savedEnd as string) || eventProp?.end || defaultDateRange.end,
+          (savedEnd as string) || defaultDateRange.end,
         ),
         adults: initialAdults,
         children: initialChildren,
@@ -1022,26 +1030,11 @@ const StayCreatePage = ({
               onParamsChange={setPendingParams}
               skipMinDuration={isEventBooking}
               canSelectDates={!isEventBooking || canSelectDates}
-              eventStartDate={
-                isEventBooking && eventProp?.start
-                  ? String(eventProp.start)
-                  : undefined
-              }
-              eventEndDate={
-                isEventBooking && eventProp?.end
-                  ? String(eventProp.end)
-                  : undefined
-              }
+              eventStartDate={eventDays?.start}
+              eventEndDate={eventDays?.end}
               hideSearchButton={isTicketOnlyStay}
               skipArrivalBlocks={isTicketOnlyStay}
-              forcedArrivalDay={
-                isEventBooking && eventProp?.start
-                  ? instantToPropertyDay(
-                      eventProp.start,
-                      generalConfig?.timeZone,
-                    )
-                  : undefined
-              }
+              forcedArrivalDay={eventDays?.start}
               coGuests={coGuests}
               onCoGuestsChange={setCoGuests}
               minDate={projectWindow?.start}

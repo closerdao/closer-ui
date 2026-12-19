@@ -243,8 +243,8 @@ const DateTimePicker = ({
             bookingType !== 'residence'
           ) {
             setDateRange({
-              from: new Date(eventStartDate),
-              to: new Date(eventEndDate),
+              from: dayjs(eventStartDate).toDate(),
+              to: dayjs(eventEndDate).toDate(),
             });
             setStartDate(eventStartDate);
             setEndDate(eventEndDate);

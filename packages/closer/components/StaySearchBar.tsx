@@ -170,17 +170,17 @@ const StaySearchBar = ({
   const [end, setEnd] = useState<string | Date | null>(defaultDates.end);
 
   // Roles load after the first render and can move the default; dates the user picked stay.
-  const shownDefaults = useRef(defaultDates);
+  const datesPicked = useRef(false);
+  const pickStart = (date: string | Date | null) => {
+    datesPicked.current = true;
+    setStart(date);
+  };
+  const pickEnd = (date: string | Date | null) => {
+    datesPicked.current = true;
+    setEnd(date);
+  };
   useEffect(() => {
-    const previous = shownDefaults.current;
-    shownDefaults.current = defaultDates;
-    if (
-      pickerDateToCalendarDay(start) !==
-        pickerDateToCalendarDay(previous.start) ||
-      pickerDateToCalendarDay(end) !== pickerDateToCalendarDay(previous.end)
-    ) {
-      return;
-    }
+    if (datesPicked.current) return;
     setStart(defaultDates.start);
     setEnd(defaultDates.end);
   }, [defaultDates]);
@@ -480,8 +480,8 @@ const StaySearchBar = ({
                   <DateTimePicker
                     hideSelectionSummary
                     compactCalendar
-                    setStartDate={setStart}
-                    setEndDate={setEnd}
+                    setStartDate={pickStart}
+                    setEndDate={pickEnd}
                     blockedDateRanges={blockedDateRanges}
                     isArrivalBlocked={
                       hasArrivalBlocks(arrivalRules)
@@ -499,9 +499,9 @@ const StaySearchBar = ({
                     eventEndDate={eventEndDate}
                     defaultMonth={
                       eventStartDate
-                        ? new Date(eventStartDate)
+                        ? dayjs(eventStartDate).toDate()
                         : minDate
-                          ? new Date(minDate)
+                          ? dayjs(minDate).toDate()
                           : start
                             ? dayjs(start).toDate()
                             : undefined
