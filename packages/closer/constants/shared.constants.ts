@@ -238,7 +238,6 @@ export const REFUND_PERIODS = {
   MONTH: 30,
   WEEK: 7,
   DAY: 1,
-  LASTDAY: 0,
 };
 
 export const PRODUCT_SALE_STEPS = ['learn', 'checkout', 'confirmation'];

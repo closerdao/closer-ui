@@ -59,7 +59,7 @@ import {
   withdrawReport,
 } from '../../utils/userReports';
 import { mergeUserSettings } from '../../utils/userSettings.helpers';
-import { fetchUser, patchMe, updateMe } from '../../utils/users';
+import { fetchUser, patchMe } from '../../utils/users';
 import {
   VillageConnection,
   fetchUserVillageConnections,
@@ -301,9 +301,13 @@ const MemberPage = ({
   };
 
   const saveLinks = async (nextLinks: UserLink[]) => {
-    const saved = await updateMe({ links: nextLinks });
-    platform.user.set(saved);
-    setLinks(saved.links || []);
+    const action = await patchMe(platform, currentUser?._id as string, {
+      links: nextLinks,
+    });
+    if (action?.error) {
+      throw action.error;
+    }
+    setLinks(nextLinks);
     setErrors(null);
     await refetchUser();
   };

@@ -126,7 +126,6 @@ function StayPaymentInner({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalising, setIsFinalising] = useState(false);
-  const [isSettledWithoutCharge, setIsSettledWithoutCharge] = useState(false);
   const [isCardComplete, setIsCardComplete] = useState(false);
   const [paymentTab, setPaymentTab] = useState<PaymentMethodTab>(
     cardPaymentReady ? 'card' : 'crypto',
@@ -252,12 +251,6 @@ function StayPaymentInner({
     if (outcome.status === 'failed') {
       setActionError(outcome.message || t('stay_create_payment_failed'));
       return false;
-    }
-
-    // Earlier payments covered the change: the server settled it without charging the card.
-    if (outcome.checkout?.settled && !outcome.checkout.paymentIntent) {
-      setIsSettledWithoutCharge(true);
-      return true;
     }
 
     if (outcome.checkout?.needsTokenStake) {
@@ -418,7 +411,7 @@ function StayPaymentInner({
 
             <StayPaymentSummary
               stay={stay}
-              fiatOwed={isSettledWithoutCharge ? 0 : fiatOwed}
+              fiatOwed={fiatOwed}
               fiatCur={fiatCur}
             />
             <BookingUnitsNote
@@ -454,136 +447,119 @@ function StayPaymentInner({
           </BookingSurface>
         )}
 
-        {isSettledWithoutCharge ? (
-          <BookingSurface tone="elevated" padding="lg" as="section">
-            <Heading level={2} className="text-lg mb-2">
-              {t('stay_payment_page_nothing_charged_title')}
-            </Heading>
-            <p className="text-sm text-gray-600 mb-6">
-              {t('stay_payment_page_nothing_charged_body')}
-            </p>
-            <Button
-              onClick={() => router.replace(`/stay/${stay._id}/confirmation`)}
-              className="min-h-[48px]"
-            >
-              {t('stay_create_view_booking')}
-            </Button>
-          </BookingSurface>
-        ) : (
-          <BookingSurface tone="elevated" padding="lg" as="section">
-            <Heading level={2} className="text-lg mb-4">
-              {t('stay_create_card_title')}
-            </Heading>
-            <AccountingEntityFootnote
-              productSlug="accommodations"
-              className="-mt-3 mb-4"
+        <BookingSurface tone="elevated" padding="lg" as="section">
+          <Heading level={2} className="text-lg mb-4">
+            {t('stay_create_card_title')}
+          </Heading>
+          <AccountingEntityFootnote
+            productSlug="accommodations"
+            className="-mt-3 mb-4"
+          />
+          {canPayWithCrypto && cardPaymentReady && fiatOwed > FIAT_EPSILON ? (
+            <PaymentMethodTabs
+              active={paymentTab}
+              onChange={setPaymentTab}
+              className="mb-4"
             />
-            {canPayWithCrypto && cardPaymentReady && fiatOwed > FIAT_EPSILON ? (
-              <PaymentMethodTabs
-                active={paymentTab}
-                onChange={setPaymentTab}
-                className="mb-4"
-              />
-            ) : null}
-            {cardPaymentReady ? (
-              <div
-                className={
-                  canPayWithCrypto && paymentTab === 'crypto' ? 'hidden' : ''
+          ) : null}
+          {cardPaymentReady ? (
+            <div
+              className={
+                canPayWithCrypto && paymentTab === 'crypto' ? 'hidden' : ''
+              }
+            >
+              <WalletPayButton
+                amount={fiatOwed}
+                currency={fiatCur}
+                label={listing?.name || t('stay_create_card_title')}
+                payerEmail={userEmail}
+                isEnabled={
+                  !isProcessing && !isFinalising && !isCardWaitingOnStake
                 }
-              >
-                <WalletPayButton
-                  amount={fiatOwed}
-                  currency={fiatCur}
-                  label={listing?.name || t('stay_create_card_title')}
-                  payerEmail={userEmail}
-                  isEnabled={
-                    !isProcessing && !isFinalising && !isCardWaitingOnStake
-                  }
-                  onPaymentMethod={handleWalletPayment}
-                  onError={setActionError}
-                />
-                <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
-                  <CardElement
-                    onChange={(event) => setIsCardComplete(event.complete)}
-                    options={{
-                      hidePostalCode: true,
-                      style: {
-                        base: {
-                          fontSize: '16px',
-                          color: '#111827',
-                          fontFamily: 'inherit',
-                          '::placeholder': { color: '#9ca3af' },
-                        },
-                        invalid: { color: '#9f1f42' },
+                onPaymentMethod={handleWalletPayment}
+                onError={setActionError}
+              />
+              <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
+                <CardElement
+                  onChange={(event) => setIsCardComplete(event.complete)}
+                  options={{
+                    hidePostalCode: true,
+                    style: {
+                      base: {
+                        fontSize: '16px',
+                        color: '#111827',
+                        fontFamily: 'inherit',
+                        '::placeholder': { color: '#9ca3af' },
                       },
-                    }}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-gray-500">
-                  {t('stay_create_card_disclaimer')}
-                </p>
+                      invalid: { color: '#9f1f42' },
+                    },
+                  }}
+                />
+              </div>
+              <p className="mt-2 text-xs text-gray-500">
+                {t('stay_create_card_disclaimer')}
+              </p>
+            </div>
+          ) : null}
+          {canPayWithCrypto && paymentTab === 'crypto' ? (
+            <p className="text-sm text-gray-600">
+              {t('stay_crypto_tab_intro', {
+                token: cryptoStablecoin,
+                chain: cryptoChain,
+              })}
+            </p>
+          ) : null}
+
+          {heldCreditsDue > 0 && (
+            <Information className="mt-3 text-sm">
+              {t('stay_payment_page_held_credits', {
+                credits: heldCreditsDue,
+              })}
+            </Information>
+          )}
+          {isCardWaitingOnStake && (
+            <Information className="mt-3 text-sm">
+              {t('stay_payment_page_stake_first')}
+            </Information>
+          )}
+
+          <div className="empty:hidden">
+            {actionError ? (
+              <div className="mt-3">
+                <ErrorMessage error={actionError} />
               </div>
             ) : null}
-            {canPayWithCrypto && paymentTab === 'crypto' ? (
-              <p className="text-sm text-gray-600">
-                {t('stay_crypto_tab_intro', {
-                  token: cryptoStablecoin,
-                  chain: cryptoChain,
-                })}
-              </p>
-            ) : null}
+          </div>
 
-            {heldCreditsDue > 0 && (
-              <Information className="mt-3 text-sm">
-                {t('stay_payment_page_held_credits', {
-                  credits: heldCreditsDue,
-                })}
-              </Information>
-            )}
-            {isCardWaitingOnStake && (
-              <Information className="mt-3 text-sm">
-                {t('stay_payment_page_stake_first')}
-              </Information>
-            )}
-
-            <div className="empty:hidden">
-              {actionError ? (
-                <div className="mt-3">
-                  <ErrorMessage error={actionError} />
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-6 flex flex-col gap-3">
-              {isFinalising ? (
-                <StayPaymentFinalisingNotice
-                  stayId={stay._id}
-                  onRefresh={refetchStay}
+          <div className="mt-6 flex flex-col gap-3">
+            {isFinalising ? (
+              <StayPaymentFinalisingNotice
+                stayId={stay._id}
+                onRefresh={refetchStay}
+              />
+            ) : fiatOwed > FIAT_EPSILON ? (
+              canPayWithCrypto && paymentTab === 'crypto' ? (
+                <StayCryptoPaymentSection
+                  stay={stay}
+                  onStayUpdated={() => void refetchStay()}
+                  isEnabled={!isProcessing}
+                  buttonVariant="primary"
                 />
-              ) : fiatOwed > FIAT_EPSILON ? (
-                canPayWithCrypto && paymentTab === 'crypto' ? (
-                  <StayCryptoPaymentSection
-                    stay={stay}
-                    onStayUpdated={() => void refetchStay()}
-                    isEnabled={!isProcessing}
-                    buttonVariant="primary"
-                  />
-                ) : cardPaymentReady ? (
-                  <Button
-                    isEnabled={
-                      !isProcessing && !isCardWaitingOnStake && isCardComplete
-                    }
-                    isLoading={isProcessing}
-                    onClick={() => void handlePay()}
-                    className="min-h-[48px]"
-                  >
-                    {t('stay_payment_page_pay_button')}
-                  </Button>
-                ) : null
-              ) : null}
-            </div>
-          </BookingSurface>
-        )}
+              ) : cardPaymentReady ? (
+                <Button
+                  isEnabled={
+                    !isProcessing && !isCardWaitingOnStake && isCardComplete
+                  }
+                  isLoading={isProcessing}
+                  onClick={() => void handlePay()}
+                  className="min-h-[48px]"
+                >
+                  {t('stay_payment_page_pay_button')}
+                </Button>
+              ) : null
+            ) : null}
+          </div>
+        </BookingSurface>
       </div>
     </main>
   );

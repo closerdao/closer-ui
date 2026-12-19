@@ -1362,8 +1362,6 @@
   "stay_payment_page_meta_title": "Pay for your stay",
   "stay_payment_page_meta_description": "Complete payment for your booking.",
   "stay_payment_page_title": "Payment",
-  "stay_payment_page_nothing_charged_title": "Nothing to pay",
-  "stay_payment_page_nothing_charged_body": "Earlier payments already cover this change, so your card was not charged. Your booking is updated.",
   "stay_payment_page_summary_title": "Stay summary",
   "stay_payment_page_amount_title": "Amount due",
   "stay_payment_page_breakdown_card_paid": "Card payments applied",

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { WalletDispatch, WalletState } from '../contexts/wallet';
 import StayPaymentPage from '../pages/stay/[slug]/payment';
@@ -23,11 +23,13 @@ jest.mock('../utils/cachedConfig.helpers', () => {
   };
 });
 
+const mockReplace = jest.fn();
+
 jest.mock('next/router', () => ({
   useRouter: () => ({
     query: { slug: 'stay_1' },
     isReady: true,
-    replace: jest.fn(),
+    replace: mockReplace,
     push: jest.fn(),
     asPath: '/stay/stay_1/payment',
   }),
@@ -216,30 +218,6 @@ describe('/stay/[slug]/payment with a held change', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('says nothing was charged when earlier payments already cover the change', async () => {
-    mockedGetStay.mockResolvedValue(heldStay({}));
-    jest.mocked(checkoutStayWithStripe).mockResolvedValue({
-      status: 'ok',
-      checkout: {
-        paymentIntent: null,
-        fiatAmount: 0,
-        tokensAmount: 0,
-        creditsSpent: 0,
-        needsTokenStake: false,
-        settled: true,
-      },
-    });
-    renderPage();
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Wallet pay' }));
-
-    expect(await screen.findByText('Nothing to pay')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pay now' })).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'View booking' }),
-    ).toBeInTheDocument();
-  });
-
   it('says the card payment also spends the credits the change owes', async () => {
     mockedGetStay.mockResolvedValue(heldStay({ creditsDelta: 2 }));
     renderPage();
@@ -293,6 +271,31 @@ describe('/stay/[slug]/payment with a held change', () => {
     expect(await screen.findByText('2 hours')).toBeInTheDocument();
     expect(screen.getByText(/2027-03-01.10:00/)).toBeInTheDocument();
     expect(screen.queryByText('Nights')).not.toBeInTheDocument();
+  });
+
+  it('goes to the confirmation when the server answers settled with no intent', async () => {
+    const held = heldStay({});
+    mockedGetStay
+      .mockResolvedValueOnce(held)
+      .mockResolvedValue({ ...held, pendingModification: null });
+    jest.mocked(checkoutStayWithStripe).mockResolvedValue({
+      status: 'ok',
+      checkout: {
+        paymentIntent: null,
+        fiatAmount: 0,
+        tokensAmount: 0,
+        creditsSpent: 0,
+        needsTokenStake: false,
+        settled: true,
+      },
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Wallet pay' }));
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/stay/stay_1/confirmation'),
+    );
   });
 
   it('keeps Pay disabled until the card details are complete', async () => {

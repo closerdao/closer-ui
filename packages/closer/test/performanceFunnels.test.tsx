@@ -116,10 +116,6 @@ describe('the other funnels read the same store', () => {
   });
 });
 
-/**
- * Several filters were declared and read but never requested, so their rows sat
- * at zero no matter what the API held. Each of these pins one of them.
- */
 describe('a failed load', () => {
   it('shows the error instead of the counts', async () => {
     renderInPlatform(
@@ -133,6 +129,10 @@ describe('a failed load', () => {
   });
 });
 
+/**
+ * Several filters were declared and read but never requested, so their rows sat
+ * at zero no matter what the API held. Each of these pins one of them.
+ */
 describe('every filter a funnel reads is also fetched', () => {
   beforeEach(() => {
     jest.clearAllMocks();

@@ -10,6 +10,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { REFUND_PERIODS } from '../constants';
 import { PaymentType } from '../types';
 import type { CancellationPolicy } from '../types/event';
+import type { PriceLockLines } from '../types/stay';
 import { ObjectId } from './bsonObjectId';
 import { priceFormat } from './priceFormat';
 import {
@@ -176,7 +177,7 @@ export const getSample = (field: SampleField) => {
 export const calculateRefundTotal = ({
   bookingStatus,
   fiatPrice,
-  foodFiat,
+  lines,
   tokenOrCreditPrice,
   policy,
   startDate,
@@ -184,7 +185,7 @@ export const calculateRefundTotal = ({
 }: {
   bookingStatus?: string;
   fiatPrice: { val: number; cur: string };
-  foodFiat?: { val?: number | null } | null;
+  lines?: Partial<PriceLockLines> | null;
   tokenOrCreditPrice: { val: number };
   policy?: CancellationPolicy | null;
   startDate?: ConfigType;
@@ -224,16 +225,21 @@ export const calculateRefundTotal = ({
   const fraction =
     daysUntilBookingStart > REFUND_PERIODS.MONTH
       ? defaultRefund
-      : daysUntilBookingStart >= REFUND_PERIODS.WEEK
+      : daysUntilBookingStart > REFUND_PERIODS.WEEK
         ? lastmonth
         : daysUntilBookingStart > REFUND_PERIODS.DAY
           ? lastweek
-          : daysUntilBookingStart > REFUND_PERIODS.LASTDAY
-            ? lastday
-            : defaultRefund;
+          : lastday;
 
-  // The server refunds food in full; only the rest follows the policy.
-  const foodVal = foodFiat?.val ?? 0;
+  // The server refunds food in full, scaled like every line by a negative adjustment.
+  const linesTotal =
+    (lines?.accommodation?.val ?? 0) +
+    (lines?.utility?.val ?? 0) +
+    (lines?.food?.val ?? 0) +
+    (lines?.event?.val ?? 0);
+  const adjustment = Math.min(lines?.adjustment?.val ?? 0, 0);
+  const scale = linesTotal > 0 ? (linesTotal + adjustment) / linesTotal : 1;
+  const foodVal = Math.round((lines?.food?.val ?? 0) * scale * 100) / 100;
   return {
     fiat: {
       val: (fiatPrice.val - foodVal) * fraction + foodVal,
