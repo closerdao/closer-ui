@@ -528,6 +528,19 @@ export const configDescription: ConfigType[] = [
           },
         ],
       },
+      arrivalBlockedWeekdays: {
+        type: ['text'],
+        default: [],
+      },
+      arrivalBlockedPeriods: {
+        type: [
+          {
+            start: 'date',
+            end: 'date',
+          },
+        ],
+        default: [],
+      },
     },
   },
 

@@ -4,8 +4,15 @@ import dayjs from 'dayjs';
 import { Info, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import config from '../configCached';
 import { useAuth } from '../contexts/auth';
-import { BookingSettings } from '../types/api';
+import { BookingRulesConfig, BookingSettings } from '../types/api';
+import {
+  arrivalRulesForRoles,
+  defaultArrival,
+  hasArrivalBlocks,
+  isArrivalBlocked,
+} from '../utils/arrivalBlocks.helpers';
 import { pickerDateToCalendarDay } from '../utils/booking.helpers';
 import { getEventNights } from '../utils/events.helpers';
 import { getMaxBookingHorizon } from '../utils/helpers';
@@ -63,6 +70,10 @@ interface Props {
   maxDate?: string | null;
   searchLabel?: string;
   hideSearchButton?: boolean;
+  // An event stay may arrive on the event's first day (YYYY-MM-DD) even when it is closed, as the API allows.
+  forcedArrivalDay?: string;
+  // A day ticket's arrival is never checked by the API, so no day is greyed.
+  skipArrivalBlocks?: boolean;
   /**
    * Co-guests to send with the booking that this search creates. Draft stays
    * reject edits, so the picker has to live here rather than at checkout —
@@ -95,6 +106,8 @@ const StaySearchBar = ({
   maxDate,
   searchLabel,
   hideSearchButton = false,
+  forcedArrivalDay,
+  skipArrivalBlocks = false,
   coGuests,
   onCoGuestsChange,
 }: Props) => {
@@ -103,6 +116,12 @@ const StaySearchBar = ({
 
   const isMember = !!user?.roles?.includes('member');
   const [maxHorizon] = getMaxBookingHorizon(bookingSettings, isMember);
+  const arrivalRules = skipArrivalBlocks
+    ? undefined
+    : arrivalRulesForRoles(
+        config['booking-rules'] as Partial<BookingRulesConfig> | undefined,
+        user?.roles,
+      );
 
   const minDuration = skipMinDuration
     ? 0
@@ -113,8 +132,8 @@ const StaySearchBar = ({
         : bookingSettings?.minDuration || 1;
 
   const defaultSearchStart = useMemo(
-    () => dayjs().add(14, 'day').startOf('day'),
-    [],
+    () => defaultArrival(arrivalRules, maxHorizon),
+    [arrivalRules, maxHorizon],
   );
 
   const hasInitialStart =
@@ -124,16 +143,47 @@ const StaySearchBar = ({
     initialEnd != null &&
     (typeof initialEnd !== 'string' || initialEnd.trim() !== '');
 
-  const [start, setStart] = useState<string | Date | null>(() =>
-    hasInitialStart ? initialStart! : defaultSearchStart.toDate(),
-  );
-  const [end, setEnd] = useState<string | Date | null>(() => {
-    if (hasInitialEnd) return initialEnd!;
-    const startBase = hasInitialStart
-      ? dayjs(initialStart).startOf('day')
-      : defaultSearchStart.clone();
-    return startBase.add(minDuration, 'day').toDate();
-  });
+  // An explicit null start, or no open arrival, means no default fits, so the dates stay empty.
+  const defaultDates = useMemo(() => {
+    const defaultStart: string | Date | null = hasInitialStart
+      ? initialStart!
+      : initialStart === null
+        ? null
+        : (defaultSearchStart?.toDate() ?? null);
+    return {
+      start: defaultStart,
+      end: hasInitialEnd
+        ? initialEnd!
+        : defaultStart
+          ? dayjs(defaultStart).startOf('day').add(minDuration, 'day').toDate()
+          : null,
+    };
+  }, [
+    hasInitialStart,
+    initialStart,
+    hasInitialEnd,
+    initialEnd,
+    defaultSearchStart,
+    minDuration,
+  ]);
+  const [start, setStart] = useState<string | Date | null>(defaultDates.start);
+  const [end, setEnd] = useState<string | Date | null>(defaultDates.end);
+
+  // Roles load after the first render and can move the default; dates the user picked stay.
+  const datesPicked = useRef(false);
+  const pickStart = (date: string | Date | null) => {
+    datesPicked.current = true;
+    setStart(date);
+  };
+  const pickEnd = (date: string | Date | null) => {
+    datesPicked.current = true;
+    setEnd(date);
+  };
+  useEffect(() => {
+    if (datesPicked.current) return;
+    setStart(defaultDates.start);
+    setEnd(defaultDates.end);
+  }, [defaultDates]);
   const [adults, setAdults] = useState<number>(initialAdults);
   const [childrenCount, setChildrenCount] = useState<number>(initialChildren);
   const [infants, setInfants] = useState<number>(initialInfants);
@@ -249,8 +299,12 @@ const StaySearchBar = ({
     onParamsChangeRef.current?.(currentParams);
   }, [currentParams]);
 
-  const validationError =
-    !skipMinDuration && start && end && nights < minDuration
+  const arrivalClosed =
+    !!start && isArrivalBlocked(arrivalRules, start, forcedArrivalDay);
+
+  const validationError = arrivalClosed
+    ? t('stay_search_bar_arrival_closed_error')
+    : !skipMinDuration && start && end && nights < minDuration
       ? minNightsErrorMessage ||
         t('bookings_dates_min_duration_error', { var: minDuration })
       : null;
@@ -258,6 +312,7 @@ const StaySearchBar = ({
   const canSearch =
     !!start &&
     !!end &&
+    !arrivalClosed &&
     (skipMinDuration || nights >= minDuration) &&
     adults >= 1 &&
     !isSearching;
@@ -425,21 +480,38 @@ const StaySearchBar = ({
                   <DateTimePicker
                     hideSelectionSummary
                     compactCalendar
-                    setStartDate={setStart}
-                    setEndDate={setEnd}
+                    setStartDate={pickStart}
+                    setEndDate={pickEnd}
                     blockedDateRanges={blockedDateRanges}
+                    isArrivalBlocked={
+                      hasArrivalBlocks(arrivalRules)
+                        ? (day) =>
+                            isArrivalBlocked(
+                              arrivalRules,
+                              day,
+                              forcedArrivalDay,
+                            )
+                        : undefined
+                    }
                     savedStartDate={start as string | Date | null}
                     savedEndDate={end as string | Date | null}
                     eventStartDate={eventStartDate}
                     eventEndDate={eventEndDate}
                     defaultMonth={
                       eventStartDate
-                        ? new Date(eventStartDate)
+                        ? dayjs(eventStartDate).toDate()
                         : minDate
-                          ? new Date(minDate)
-                          : undefined
+                          ? dayjs(minDate).toDate()
+                          : start
+                            ? dayjs(start).toDate()
+                            : undefined
                     }
                   />
+                  {hasArrivalBlocks(arrivalRules) && (
+                    <p className="mt-2 text-xs text-gray-500">
+                      {t('stay_search_bar_arrival_blocked_hint')}
+                    </p>
+                  )}
                   <StayDurationDiscountHints
                     bookingSettings={bookingSettings}
                   />

@@ -11,9 +11,13 @@ import {
 } from '../../../utils/stays.api';
 import StayCreatePage from './index';
 
+let mockSearchBarProps: Record<string, unknown> = {};
 jest.mock('../../../components/StaySearchBar', () => ({
   __esModule: true,
-  default: () => <div data-testid="search-bar" />,
+  default: (props: Record<string, unknown>) => {
+    mockSearchBarProps = props;
+    return <div data-testid="search-bar" />;
+  },
 }));
 
 jest.mock('../../../utils/stays.api', () => ({
@@ -269,6 +273,40 @@ describe('/stay/create team bookings', () => {
     expect((createStay as jest.Mock).mock.calls[0][0]).toMatchObject({
       listingId: LISTING_ID,
       isTeamBooking: true,
+    });
+  });
+});
+
+describe('/stay/create event stay dates', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAuthLoading = false;
+    mockUser = { _id: USER_ID, roles: ['member'] };
+    mockQuery = { adults: '1', eventId: 'event-1' };
+    (searchStays as jest.Mock).mockResolvedValue({ results: [], duration: 3 });
+  });
+
+  it("searches from the event's first day in the property's time zone", async () => {
+    // Noon UTC on April 13 is already April 14 at UTC+14, and April 13 in any browser zone up to UTC+11.
+    renderPage({
+      event: {
+        ...paidEvent,
+        start: '2030-04-13T12:00:00.000Z',
+        end: '2030-04-16T12:00:00.000Z',
+      },
+      ticketOptions,
+      generalConfig: { timeZone: 'Pacific/Kiritimati' },
+    });
+
+    await waitFor(() => expect(searchStays).toHaveBeenCalled());
+    expect(lastSearchPayload()).toMatchObject({
+      start: '2030-04-14',
+      end: '2030-04-17',
+    });
+    expect(mockSearchBarProps).toMatchObject({
+      initialStart: '2030-04-14',
+      eventStartDate: '2030-04-14',
+      forcedArrivalDay: '2030-04-14',
     });
   });
 });
@@ -556,6 +594,40 @@ describe('/stay/create focused on one listing', () => {
 
     expect(await screen.findByText('Shared Glamping')).toBeInTheDocument();
     expect(mockQuery).not.toHaveProperty('listingId');
+  });
+
+  it('shows a refused search as the refusal, not as nothing found', async () => {
+    (searchStays as jest.Mock).mockRejectedValue(
+      new Error('Arrival is closed on this day'),
+    );
+    renderPage();
+
+    await screen.findByRole('button', { name: 'Show all accommodation' });
+    expect(
+      screen.queryByText('No accommodations found'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('waits for the roles before searching the default dates', async () => {
+    mockIsAuthLoading = true;
+    mockQuery = { adults: '1', listingId: LISTING_ID };
+    const { rerender } = renderPage();
+
+    await waitFor(() => expect(searchStays).not.toHaveBeenCalled());
+
+    mockIsAuthLoading = false;
+    rerender(
+      <StayCreatePage
+        bookingSettings={
+          { enabled: true, minDuration: 1, memberMinDuration: 1 } as any
+        }
+        generalConfig={null}
+        volunteerConfig={null}
+        calendarBlockingEvents={[blockingEvent]}
+      />,
+    );
+
+    await waitFor(() => expect(searchStays).toHaveBeenCalled());
   });
 
   it('offers every accommodation when the preselected listing cannot be shown', async () => {
