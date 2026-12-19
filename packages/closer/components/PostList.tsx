@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '../contexts/auth';
-import { fetchChannelsByIds } from '../utils/channels';
 import { fetchPosts } from '../utils/posts';
 import { fetchUsers } from '../utils/users';
 import CreatePost from './CreatePost';
@@ -36,12 +35,6 @@ interface PostData {
   replyCount?: number;
 }
 
-interface Channel {
-  _id: string;
-  name: string;
-  slug: string;
-}
-
 interface Props {
   allowCreate?: boolean;
   channel?: string | null;
@@ -49,7 +42,6 @@ interface Props {
   parentType?: string;
   parentId?: string;
   visibility?: string;
-  showChannels?: boolean;
 }
 
 const PostListSkeleton = () => (
@@ -112,7 +104,6 @@ const PostList = ({
   parentType = 'channel',
   parentId,
   visibility,
-  showChannels = false,
 }: Props) => {
   const { user, isAuthenticated } = useAuth();
 
@@ -126,7 +117,6 @@ const PostList = ({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [usersById, setUsersById] = useState<Record<string, User>>({});
-  const [channelsById, setChannelsById] = useState<Record<string, Channel>>({});
   const [posts, setPosts] = useState<PostData[]>([]);
 
   if (user && !usersById[user._id]) {
@@ -139,7 +129,6 @@ const PostList = ({
 
     try {
       const usersMap = { ...usersById };
-      const channelsMap = { ...channelsById };
 
       const loadedPosts = await fetchPosts<PostData>(
         { parentType, parentId, channel },
@@ -161,26 +150,6 @@ const PostList = ({
               usersMap[u._id] = u;
             });
             setUsersById(usersMap);
-          }
-        }
-
-        if (showChannels) {
-          const channelIds = [
-            ...new Set(
-              loadedPosts.map((post: PostData) => post.channel).filter(Boolean),
-            ),
-          ] as string[];
-
-          const channelsToLoad = channelIds.filter((c) => !channelsById[c]);
-
-          if (channelsToLoad.length > 0) {
-            const channels = await fetchChannelsByIds(channelsToLoad);
-            if (channels) {
-              channels.forEach((c: Channel) => {
-                channelsMap[c._id] = c;
-              });
-              setChannelsById(channelsMap);
-            }
           }
         }
       }
@@ -225,8 +194,6 @@ const PostList = ({
               {...post}
               usersById={usersById}
               setUsersById={setUsersById}
-              channelsById={channelsById}
-              showChannel={showChannels}
               key={post._id}
             />
           ))}

@@ -12,7 +12,7 @@ import { useVotingPowerSupply } from '../../hooks/useVotingPowerSupply';
 import { POSTHOG_NO_CAPTURE_CLASS } from '../../utils/posthog';
 import { getEffectiveStatus as getProposalEffectiveStatus } from '../../utils/proposalStatus';
 import { useProposals } from '../../utils/proposals';
-import { loadUser } from '../../utils/users';
+import { loadUsersByIds } from '../../utils/users';
 
 interface ProposalListProps {
   className?: string;
@@ -68,25 +68,17 @@ const ProposalList: React.FC<ProposalListProps> = ({ className }) => {
     }
   }, [loadProposals, router, shouldRefetch, platform?.proposal]);
 
-  // Load users after proposals are loaded
+  // Load authors after proposals are loaded
   useEffect(() => {
-    if (proposalsMap.size > 0 && platform?.user) {
-      try {
-        // Get unique user IDs from proposals
-        const userIds = Array.from(proposalsMap.values())
+    if (proposalsMap.size === 0 || !platform?.user) return;
+    const missingIds = [
+      ...new Set<string>(
+        Array.from(proposalsMap.values())
           .map((proposal: any) => proposal.get('createdBy'))
-          .filter((id: string) => id);
-
-        // Fetch each user individually using getOne to ensure they're stored in byId cache
-        userIds.forEach((userId: string) => {
-          if (userId && !platform.user.findOne(userId)) {
-            loadUser(platform, userId);
-          }
-        });
-      } catch {
-        // Silently handle error - users will show as anonymous
-      }
-    }
+          .filter(Boolean),
+      ),
+    ].filter((id) => !platform.user.findOne(id));
+    if (missingIds.length > 0) loadUsersByIds(platform, missingIds);
   }, [proposalsMap, platform?.user]);
 
   // Get user screenname by createdBy ID using platform.user.findOne

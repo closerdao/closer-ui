@@ -49,17 +49,9 @@ interface User {
   subscription?: BadgeableSubscription;
 }
 
-interface Channel {
-  _id: string;
-  name: string;
-  slug: string;
-}
-
 interface Props extends PostData {
-  showChannel?: boolean;
   usersById: Record<string, User>;
   setUsersById?: (users: Record<string, User>) => void;
-  channelsById?: Record<string, Channel>;
 }
 
 const Post = ({
@@ -73,10 +65,8 @@ const Post = ({
   photo,
   photos,
   replyCount = 0,
-  showChannel,
   usersById,
   setUsersById,
-  channelsById = {},
 }: Props) => {
   const t = useTranslations() as TranslateFn;
 
@@ -182,17 +172,6 @@ const Post = ({
                 })()}
               <span className="text-gray-400 text-sm">·</span>
               <TimeSince time={created} />
-              {showChannel && channel && channelsById[channel] && (
-                <>
-                  <span className="text-gray-400 text-sm">·</span>
-                  <Link
-                    href={`/channel/${channelsById[channel].slug}`}
-                    className="text-sm text-accent hover:underline"
-                  >
-                    #{channelsById[channel].name}
-                  </Link>
-                </>
-              )}
             </div>
 
             {content &&

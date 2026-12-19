@@ -15,11 +15,6 @@ export const fetchChannels = async (params: {
   return results as Channel[];
 };
 
-export const fetchChannelsByIds = async (ids: string[]): Promise<Channel[]> => {
-  const results = await trpc.channel.byIds.query({ ids }).catch(throwApiError);
-  return results as Channel[];
-};
-
 // A missing or unreadable channel rejects with legacy's 404.
 export const fetchChannel = async (idOrSlug: string): Promise<Channel> => {
   const result = await trpc.channel.get
