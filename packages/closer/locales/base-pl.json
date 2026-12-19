@@ -974,6 +974,7 @@
   "cookie_consent_text": "Używamy ciasteczek -",
   "cookie_consent_text_link": "przeczytaj naszą politykę prywatności",
   "cookie_consent_button": "OK",
+  "cookie_consent_necessary_button": "Necessary only",
   "user_data_email": "Email:",
   "user_data_phone": "Phone:",
   "user_data_diet": "Diet:",

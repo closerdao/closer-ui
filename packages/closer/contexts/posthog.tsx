@@ -8,6 +8,7 @@ import {
   initPostHog,
   posthog,
   resetUser,
+  setErrorReportPersonalTerms,
 } from '../utils/posthog';
 import { useAuth } from './auth';
 
@@ -33,6 +34,10 @@ export const PostHogProvider: FC<PropsWithChildren> = ({ children }) => {
       lastIdentified.current = null;
     }
   }, [isLoading, user?._id, user?.roles]);
+
+  useEffect(() => {
+    setErrorReportPersonalTerms([user?.screenname]);
+  }, [user?.screenname]);
 
   return (
     <PostHogReactProvider client={posthog}>{children}</PostHogReactProvider>
