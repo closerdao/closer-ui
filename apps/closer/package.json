@@ -13,7 +13,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@google/genai": "^1.12.0",
+    "@google/genai": "^3.12.0",
     "@mdx-js/loader": "catalog:",
     "@mdx-js/react": "catalog:",
     "@next/mdx": "catalog:",
@@ -27,7 +27,7 @@
     "gray-matter": "catalog:",
     "jszip": "^3.10.1",
     "leaflet": "catalog:",
-    "lucide-react": "^0.469.0",
+    "lucide-react": "^1.94.0",
     "next": "catalog:",
     "next-intl": "catalog:",
     "react": "catalog:",
@@ -47,7 +47,7 @@
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "tsconfig": "workspace:*",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "msw": {
     "workerDirectory": "public"

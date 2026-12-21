@@ -30,11 +30,11 @@
     "build:config": "node packages/closer/scripts/syncBuildConfig.cjs"
   },
   "devDependencies": {
-    "@posthog/nextjs-config": "^1.14.0",
+    "@posthog/nextjs-config": "^2.0.0",
     "@types/node": "catalog:",
     "@types/sanitize-html": "^2.16.2",
-    "chokidar": "^4.0.3",
-    "dotenv-cli": "^7.0.0",
+    "chokidar": "^6.0.1",
+    "dotenv-cli": "^11.1.0",
     "husky": "^9",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
