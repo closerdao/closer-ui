@@ -759,12 +759,6 @@ const HomePage = ({ pageMeta }: { pageMeta?: PageMetaOverride | null }) => {
                     <FundraisingWidget
                       variant="hero"
                       milestones={config.fundraiser.milestones}
-                      amountRaisedPreCampaign={
-                        config.fundraiser.amountRaisedPreCampaign
-                      }
-                      loansCollectedTotal={
-                        config.fundraiser.loansCollectedTotal
-                      }
                     />
                     <Link
                       href="/fundraiser"

@@ -1,18 +1,6 @@
 import { FundraisingMilestone, MilestoneStatus } from '../types/api';
-import { Charge } from '../types/booking';
-import { hasStoredSession } from './authStorage';
-import { type ChargeWhere, countCharges, sumCharges } from './charges';
 import { formatIsoFiatAmount } from './currencyFormat';
-import { type SaleCategory, mergeSaleListWhere } from './saleCategory';
-import { countSales, fetchSales, sumSales } from './sales';
-
-export const FUNDRAISING_CHARGE_TYPES = [
-  'tokenSale',
-  'fiatTokenSale',
-  'financedToken',
-  'subscription',
-  'donation',
-] as const satisfies readonly Charge['type'][];
+import { throwApiError, trpc } from './trpc';
 
 export const getMilestoneStart = (m: FundraisingMilestone): string | null =>
   m.start ?? m.startDate ?? null;
@@ -67,13 +55,6 @@ export const parseFundraisingMilestoneDate = (
   const parsed = new Date(trimmed);
   if (Number.isNaN(parsed.getTime())) return null;
   return normalizeMilestoneBoundary(parsed, boundary);
-};
-
-const toCampaignDateString = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 };
 
 export const formatMilestoneDateLabel = (
@@ -299,213 +280,13 @@ export const computeMilestoneStates = (
   return states;
 };
 
-export const getCampaignStartDate = (
-  milestones: FundraisingMilestone[] | undefined,
-): string | null => {
-  if (!milestones?.length) return null;
-  const sorted = sortMilestonesByStartDate(milestones);
-  const firstWithStart = sorted.find((m) => getMilestoneStart(m));
-  if (!firstWithStart) return null;
-  const parsed = parseFundraisingMilestoneDate(
-    getMilestoneStart(firstWithStart),
-    'start',
-  );
-  if (!parsed) return null;
-  return toCampaignDateString(parsed);
-};
-
-export const buildCampaignChargeDateWhere = (
-  startDate: string | null,
-): Pick<ChargeWhere, 'date'> => {
-  if (!startDate) return {};
-  return { date: { $gte: startDate } };
-};
-
-const parseCountResponse = (data: unknown): number => {
-  if (!data || typeof data !== 'object') return 0;
-  const payload = data as { count?: number; results?: number | unknown[] };
-  if (typeof payload.count === 'number') return payload.count;
-  if (typeof payload.results === 'number') return payload.results;
-  if (Array.isArray(payload.results)) return payload.results.length;
-  return 0;
-};
-
-const paidChargeWhere = (
-  type: Charge['type'],
-  dateWhere: Pick<ChargeWhere, 'date'>,
-): ChargeWhere => ({
-  type,
-  status: 'paid',
-  ...dateWhere,
-});
-
-// `/sum/:model/:field` answers `{ results: <number> }` like every other CRUD
-// aggregate — there is no `sum` key.
-const parseSumResponse = (data: unknown): number => {
-  const value = Number((data as { results?: unknown })?.results ?? 0);
-  return Number.isFinite(value) ? value : 0;
-};
-
-const sumPaidChargesByType = async (
-  type: Charge['type'],
-  dateWhere: Pick<ChargeWhere, 'date'>,
-): Promise<number> => {
-  const res = await sumCharges(
-    'amount.total.val',
-    paidChargeWhere(type, dateWhere),
-  ).catch(() => null);
-  return parseSumResponse(res?.data);
-};
-
-const countPaidChargesByType = async (
-  type: Charge['type'],
-  dateWhere: Pick<ChargeWhere, 'date'>,
-): Promise<number> => {
-  const res = await countCharges(paidChargeWhere(type, dateWhere)).catch(
-    () => null,
-  );
-  return parseCountResponse(res?.data);
-};
-
-const withCampaignSaleCreated = (
-  where: Record<string, unknown>,
-  campaignStart: string | null,
-): Record<string, unknown> => {
-  if (!campaignStart) return where;
-  const createdClause = { created: { $gte: campaignStart } };
-  if (Array.isArray(where.$and)) {
-    return { $and: [...where.$and, createdClause] };
-  }
-  return { $and: [where, createdClause] };
-};
-
-const sumPaidSalesForCategory = async (
-  category: Extract<SaleCategory, 'tokens' | 'donations'>,
-  campaignStart: string | null,
-): Promise<number> => {
-  const where = withCampaignSaleCreated(
-    mergeSaleListWhere(category, 'paid'),
-    campaignStart,
-  );
-
-  for (const field of ['total_price', 'price']) {
-    const data = await sumSales(field, where).catch(() => null);
-    if (!data) return 0;
-    const sum = parseSumResponse(data);
-    if (sum > 0) return sum;
-  }
-
-  // The API lists sales to signed-in callers only.
-  if (!hasStoredSession()) return 0;
-  const results = await fetchSales({ where, limit: 500 }).catch(() => null);
-  if (!Array.isArray(results)) return 0;
-  return results.reduce((acc: number, sale: Record<string, unknown>) => {
-    const chargeAmount = sale?.charge as
-      | { amount?: { total?: { val?: number } } }
-      | undefined;
-    const fromCharge = chargeAmount?.amount?.total?.val;
-    const value =
-      typeof fromCharge === 'number' && Number.isFinite(fromCharge)
-        ? fromCharge
-        : Number(sale?.total_price ?? sale?.price ?? 0);
-    return acc + (Number.isFinite(value) ? value : 0);
-  }, 0);
-};
-
-const countPaidSalesForCategory = async (
-  category: Extract<SaleCategory, 'tokens' | 'donations'>,
-  campaignStart: string | null,
-): Promise<number> => {
-  const where = withCampaignSaleCreated(
-    mergeSaleListWhere(category, 'paid'),
-    campaignStart,
-  );
-  const data = await countSales(where).catch(() => null);
-  return parseCountResponse(data);
-};
-
 export const formatFundraiserAmount = (
   amount: number,
   locale?: string,
 ): string => formatIsoFiatAmount(amount, 'EUR', locale, { min: 0, max: 0 });
 
-export interface FundraisingBreakdown {
-  totalRaised: number;
-  chargesTotal: number;
-  cryptoTotal: number;
-  fiatTotal: number;
-  donationTotal: number;
-  financedTotal: number;
-  subscriptionTotal: number;
-  preCampaignTotal: number;
-  loansTotal: number;
-  donorCount: number;
-}
-
-export type FundraisingTotalsInput = {
-  amountRaisedPreCampaign?: number | string;
-  loansCollectedTotal?: number | string;
-  milestones?: FundraisingMilestone[];
-};
-
-export const fetchFundraisingBreakdown = async (
-  totals?: FundraisingTotalsInput,
-): Promise<FundraisingBreakdown> => {
-  const campaignStart = getCampaignStartDate(totals?.milestones);
-  const chargeDateWhere = buildCampaignChargeDateWhere(campaignStart);
-
-  const [
-    cryptoTotal,
-    fiatTotal,
-    donationChargeTotal,
-    donationSalesTotal,
-    tokenSalesTotal,
-    financedTotal,
-    subscriptionTotal,
-    donationSaleCount,
-    tokenSaleCount,
-    financedCount,
-    subscriptionCount,
-  ] = await Promise.all([
-    sumPaidChargesByType('tokenSale', chargeDateWhere),
-    sumPaidChargesByType('fiatTokenSale', chargeDateWhere),
-    sumPaidChargesByType('donation', chargeDateWhere),
-    sumPaidSalesForCategory('donations', campaignStart),
-    sumPaidSalesForCategory('tokens', campaignStart),
-    sumPaidChargesByType('financedToken', chargeDateWhere),
-    sumPaidChargesByType('subscription', chargeDateWhere),
-    countPaidSalesForCategory('donations', campaignStart),
-    countPaidSalesForCategory('tokens', campaignStart),
-    countPaidChargesByType('financedToken', chargeDateWhere),
-    countPaidChargesByType('subscription', chargeDateWhere),
-  ]);
-
-  const preCampaign = Number(totals?.amountRaisedPreCampaign ?? 0);
-  const loans = Number(totals?.loansCollectedTotal ?? 0);
-  const tokensFromCharges = cryptoTotal + fiatTotal;
-  const tokenTotal =
-    tokensFromCharges > 0 ? tokensFromCharges : tokenSalesTotal;
-  const donationTotal =
-    donationSalesTotal > 0 ? donationSalesTotal : donationChargeTotal;
-  const chargesTotal =
-    tokenTotal + donationTotal + financedTotal + subscriptionTotal;
-  const totalRaised = preCampaign + loans + chargesTotal;
-  const donorCount =
-    donationSaleCount + tokenSaleCount + financedCount + subscriptionCount;
-
-  return {
-    totalRaised,
-    chargesTotal,
-    cryptoTotal,
-    fiatTotal,
-    donationTotal,
-    financedTotal,
-    subscriptionTotal,
-    preCampaignTotal: preCampaign,
-    loansTotal: loans,
-    donorCount,
-  };
-};
+export const fetchFundraisingBreakdown = () =>
+  trpc.charge.fundraisingBreakdown.query().catch(throwApiError);
 
 export type FundraisingBubbleMessage = {
   key: string;

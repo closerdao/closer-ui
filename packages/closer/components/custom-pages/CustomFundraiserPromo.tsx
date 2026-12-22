@@ -34,8 +34,6 @@ const CustomFundraiserPromo = ({ settings, content }: Props) => {
         fundraiser?: {
           enabled?: boolean;
           milestones?: unknown[];
-          amountRaisedPreCampaign?: number | string;
-          loansCollectedTotal?: number | string;
         };
       }
     | null
@@ -65,8 +63,6 @@ const CustomFundraiserPromo = ({ settings, content }: Props) => {
       <FundraisingWidget
         variant="hero"
         milestones={config?.fundraiser?.milestones as never[]}
-        amountRaisedPreCampaign={config?.fundraiser?.amountRaisedPreCampaign}
-        loansCollectedTotal={config?.fundraiser?.loansCollectedTotal}
       />
       {ctaText && ctaLink ? (
         <Link
