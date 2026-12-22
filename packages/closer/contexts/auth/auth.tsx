@@ -240,7 +240,7 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
         if (
           isFeatureEnvEnabled('signupSubscribe') &&
           data.email &&
-          data.emailConsent !== false
+          data.emailConsent
         ) {
           try {
             const referrer =
@@ -367,7 +367,10 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
     }
   }, [setError]);
 
-  const authGoogle = async (options?: { turnstileToken?: string | null }) => {
+  const authGoogle = async (options?: {
+    turnstileToken?: string | null;
+    emailConsent?: boolean;
+  }) => {
     try {
       setIsGoogleLoading(true);
       setError('');
@@ -398,6 +401,7 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
               idToken: googleRes.idToken,
               email: googleRes.email,
               screenname: googleRes.displayName ?? undefined,
+              emailConsent: options?.emailConsent,
               ...(referredBy && { referredBy }),
             },
             { turnstileToken: options?.turnstileToken },

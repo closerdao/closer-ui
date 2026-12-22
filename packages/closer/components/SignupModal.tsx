@@ -50,7 +50,7 @@ const SignupModal = ({ isOpen, onClose, onSuccess, eventId }: Props) => {
     password: '',
     fields: {},
   });
-  const [isEmailConsent, setIsEmailConsent] = useState(true);
+  const [isEmailConsent, setIsEmailConsent] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -71,6 +71,11 @@ const SignupModal = ({ isOpen, onClose, onSuccess, eventId }: Props) => {
       clearInteractionSession();
       setTurnstileToken(null);
     }
+  };
+
+  const goToAccountStep = () => {
+    setTurnstileToken(null);
+    setStep(2);
   };
 
   const handleEmailSubmit = async (e: FormEvent) => {
@@ -99,16 +104,14 @@ const SignupModal = ({ isOpen, onClose, onSuccess, eventId }: Props) => {
           tags,
           turnstileToken,
         });
+        setNewsletterSuccess(true);
+        setTimeout(goToAccountStep, 1000);
+      } else {
+        goToAccountStep();
       }
 
-      setNewsletterSuccess(true);
       setNewsletterError(null);
       setApplication({ ...application, email });
-
-      setTimeout(() => {
-        setTurnstileToken(null);
-        setStep(2);
-      }, 1000);
     } catch (err: any) {
       const errorMessage =
         (err.response && err.response.data && err.response.data.error) ||
@@ -264,7 +267,6 @@ const SignupModal = ({ isOpen, onClose, onSuccess, eventId }: Props) => {
                   !!email &&
                   isInputValid(email, 'email') &&
                   !newsletterSuccess &&
-                  isEmailConsent &&
                   isTurnstileSubmitEnabled(turnstileToken)
                 }
                 isLoading={false}
