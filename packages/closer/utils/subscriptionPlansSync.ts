@@ -45,8 +45,21 @@ const isMissingStripeObjectError = (message: string): boolean =>
 const extractStripeIds = (message: string): string[] =>
   message.match(STRIPE_ID_PATTERN) || [];
 
-const isStale = (staleIds: Set<string>, id?: string): boolean =>
-  Boolean(id && staleIds.has(id));
+// A plan's priceId can list several prices, comma separated.
+const splitIds = (ids?: string): string[] =>
+  (ids || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+const dropStale = <T extends string | undefined>(
+  staleIds: Set<string>,
+  ids: T,
+): T | string => {
+  const sent = splitIds(ids);
+  const kept = sent.filter((id) => !staleIds.has(id));
+  return kept.length === sent.length ? ids : kept.join(',');
+};
 
 const mergeSyncedPlanIds = (
   localElements: SubscriptionPlan[],
@@ -62,11 +75,9 @@ const mergeSyncedPlanIds = (
   return localElements.map((plan) => {
     const synced = bySlug.get(plan.slug);
     // Never fall back to an id Stripe told us does not exist.
-    const localPriceId = isStale(staleIds, plan.priceId) ? '' : plan.priceId;
-    const localProductId = isStale(staleIds, plan.productId)
-      ? ''
-      : plan.productId;
-    const localCouponId = isStale(staleIds, plan.couponId) ? '' : plan.couponId;
+    const localPriceId = dropStale(staleIds, plan.priceId);
+    const localProductId = dropStale(staleIds, plan.productId);
+    const localCouponId = dropStale(staleIds, plan.couponId);
 
     if (!synced) {
       return {
@@ -103,15 +114,9 @@ const buildSyncElements = (
     title: plan.title,
     emoji: plan.emoji,
     description: plan.description,
-    priceId: isStale(staleIds, plan.priceId)
-      ? undefined
-      : plan.priceId || undefined,
-    productId: isStale(staleIds, plan.productId)
-      ? undefined
-      : plan.productId || undefined,
-    couponId: isStale(staleIds, plan.couponId)
-      ? undefined
-      : plan.couponId || undefined,
+    priceId: dropStale(staleIds, plan.priceId) || undefined,
+    productId: dropStale(staleIds, plan.productId) || undefined,
+    couponId: dropStale(staleIds, plan.couponId) || undefined,
     firstMonthFree: Boolean(plan.firstMonthFree),
     tier: Number(plan.tier) || 0,
     monthlyCredits: Number(plan.monthlyCredits) || 0,
@@ -136,7 +141,7 @@ export const syncSubscriptionPlansWithStripe = async (
   const sentIds = new Set(
     plansToSync
       .flatMap((plan) => [plan.priceId, plan.productId, plan.couponId])
-      .filter((id): id is string => Boolean(id)),
+      .flatMap(splitIds),
   );
   const staleIds = new Set<string>();
   // The backend reports the first id it cannot resolve, so several stale ids
