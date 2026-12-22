@@ -501,6 +501,20 @@ describe('EventTicketModal', () => {
     expect(url).toContain('confluencia');
   });
 
+  it('asks for no price while signed out, and prices the pick after sign-in', async () => {
+    mockUser = null;
+    const { rerender } = renderModal();
+    await pickTicket('Day Ticket - Saturday');
+    expect(trpcMock.ticket.quote.mutate).not.toHaveBeenCalled();
+
+    mockUser = { _id: 'user-1', email: 'guest@example.com', roles: [] };
+    rerender(<EventTicketModal event={event} closeModal={jest.fn()} />);
+
+    await waitFor(() =>
+      expect(trpcMock.ticket.quote.mutate).toHaveBeenCalledTimes(1),
+    );
+  });
+
   describe('opened by a deep link', () => {
     it('preselects the ticket the link names', async () => {
       mockApi({ quote: quoteFor(45) });

@@ -146,7 +146,8 @@ const TicketSelectStep = ({
   }, [maxQuantity, quantity, onQuantityChange]);
 
   useEffect(() => {
-    if (!selectedOption) {
+    // The API prices for signed-in guests only.
+    if (!selectedOption || !isAuthenticated) {
       onQuoteChange(null);
       setQuoteError(null);
       setIsQuoting(false);
@@ -180,7 +181,13 @@ const TicketSelectStep = ({
     return () => {
       cancelled = true;
     };
-  }, [eventId, selectedOption?.name, quantity, appliedDiscount]);
+  }, [
+    eventId,
+    selectedOption?.name,
+    quantity,
+    appliedDiscount,
+    isAuthenticated,
+  ]);
 
   const total = quote?.total;
 

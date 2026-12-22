@@ -28,8 +28,7 @@ import {
 } from '../../utils/authRefresh';
 import {
   clearTokens,
-  getAccessToken,
-  getRefreshToken,
+  hasStoredSession,
   setStoredAccountId,
   setTokens,
 } from '../../utils/authStorage';
@@ -75,9 +74,7 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
 
   async function loadUserFromCookies() {
     try {
-      const accessToken = getAccessToken();
-      const refreshToken = getRefreshToken();
-      if (accessToken || refreshToken) {
+      if (hasStoredSession()) {
         const user = await fetchMe();
         if (user) {
           // Sessions created before account ids were stored have no record of
@@ -358,6 +355,7 @@ export const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
   // otherwise the page re-renders with the pre-mutation user for up to the
   // cache TTL and keeps offering actions the member already took.
   const refetchUser = useCallback(async () => {
+    if (!hasStoredSession()) return;
     try {
       const user = await fetchMe({ fresh: true });
       if (user) {

@@ -100,6 +100,9 @@ const errorCauseName = (
   return typeof cause?.name === 'string' ? cause.name : undefined;
 };
 
+// Every call of a batch that got no answer fails with the same cause object.
+const reportedCauses = new WeakSet<Error>();
+
 // No message: server error messages can echo the caller's input. trackEvent no-ops until PostHog initialises (browser only).
 const reportFailure: TRPCLink<AppRouter> =
   () =>
@@ -119,6 +122,10 @@ const reportFailure: TRPCLink<AppRouter> =
               (typeof navigator !== 'undefined' && navigator.onLine === false))
           ) {
             return;
+          }
+          if (!error.data && error.cause) {
+            if (reportedCauses.has(error.cause)) return;
+            reportedCauses.add(error.cause);
           }
           trackEvent('trpc_error', {
             path: op.path,
