@@ -79,6 +79,42 @@ describe('syncSubscriptionPlansWithStripe', () => {
     expect(syncPlans.mock.calls[1][0].elements[0].priceId).toBe('price_ok');
   });
 
+  it('drops every price of a list the sync does not know', async () => {
+    syncPlans
+      .mockRejectedValueOnce(
+        trpcFailure(
+          'Each of these was not found on the Stripe connected account: price price_a of plan "wanderer", price price_b of plan "wanderer".',
+        ),
+      )
+      .mockResolvedValueOnce({
+        elements: [plan({ priceId: 'price_new', productId: 'prod_ok' })],
+      });
+
+    const result = await syncSubscriptionPlansWithStripe(
+      [plan({ priceId: 'price_a, price_b', productId: 'prod_ok' })],
+      'EUR',
+    );
+
+    expect(syncPlans).toHaveBeenCalledTimes(2);
+    expect(syncPlans.mock.calls[1][0].elements[0].priceId).toBeUndefined();
+    expect(syncPlans.mock.calls[1][0].elements[0].productId).toBe('prod_ok');
+    expect(result[0].priceId).toBe('price_new');
+  });
+
+  it('keeps the prices of a list that were not named', async () => {
+    syncPlans
+      .mockRejectedValueOnce(trpcFailure('No such price: price_a'))
+      .mockResolvedValueOnce({ elements: [] });
+
+    const result = await syncSubscriptionPlansWithStripe(
+      [plan({ priceId: 'price_a,price_b' })],
+      'EUR',
+    );
+
+    expect(syncPlans.mock.calls[1][0].elements[0].priceId).toBe('price_b');
+    expect(result[0].priceId).toBe('price_b');
+  });
+
   it('never returns a stale id when the response omits the plan', async () => {
     const missing = 'price_stale';
     syncPlans
