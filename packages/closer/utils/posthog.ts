@@ -132,6 +132,27 @@ const scrubErrorReportValue = (value: unknown, names = true): unknown => {
   return value;
 };
 
+// Thrown by in-app browsers and wallet extensions, never by our code; matched on the full message.
+const FOREIGN_ERRORS = [
+  /^Error invoking postMessage: Java object is gone$/,
+  /^(?:Non-Error promise rejection captured with value: )?Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/,
+  /^undefined is not an object \(evaluating 'window\.ethereum\.selectedAddress = undefined'\)$/,
+  /^"browser\.storage\.session" is undefined$/,
+];
+
+export const dropForeignErrors = (
+  event: CaptureResult | null,
+): CaptureResult | null => {
+  if (event?.event !== EXCEPTION_EVENT) return event;
+  const list = event.properties?.$exception_list;
+  if (!Array.isArray(list) || list.length !== 1) return event;
+  const { value, stacktrace } = list[0];
+  const isForeign =
+    FOREIGN_ERRORS.some((message) => message.test(value)) ||
+    (value === 'Script error.' && !stacktrace?.frames?.length);
+  return isForeign ? null : event;
+};
+
 /**
  * Autocapture reports where an external link points and the text of the
  * clicked element. Member emails and phone numbers are rendered ad hoc
@@ -253,7 +274,7 @@ export const buildPostHogConfig = (): Partial<PostHogConfig> => ({
   enable_recording_console_log: false,
   mask_personal_data_properties: true,
   custom_personal_data_properties: SENSITIVE_QUERY_PARAMS,
-  before_send: scrubContactDetails,
+  before_send: [dropForeignErrors, scrubContactDetails],
   // Surveys and product tours write localStorage regardless of the
   // `persistence` setting, which would break the pre-consent guarantee the
   // moment one is created in the PostHog UI. Keep them off.
