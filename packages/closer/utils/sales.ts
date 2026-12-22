@@ -92,25 +92,6 @@ export const loadSaleCount = (platform: Platform, filter: SaleListParams) =>
         .catch(throwApiError),
   });
 
-// Wrapped as `{ results }`, the body callers read.
-export const countSales = async (where: Record<string, unknown>) => {
-  const results = await trpc.sale.count
-    .query(toSaleFilterInput(where))
-    .catch(throwApiError);
-  return { results };
-};
-
-// Wrapped as `{ results }`, the body callers read.
-export const sumSales = async (
-  field: string,
-  where: Record<string, unknown>,
-) => {
-  const results = await trpc.sale.sum
-    .query({ ...toSaleFilterInput(where), field })
-    .catch(throwApiError);
-  return { results };
-};
-
 export const createManualSale = async (body: ManualSaleInput) => {
   return trpc.sale.createManual.mutate(body).catch(throwApiError);
 };

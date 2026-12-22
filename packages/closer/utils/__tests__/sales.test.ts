@@ -6,14 +6,12 @@ import {
   confirmSaleCard,
   confirmSaleCrypto,
   confirmTokenSale,
-  countSales,
   createManualSale,
   fetchSales,
   initSale,
   loadSaleCount,
   loadSales,
   matchSaleBuyer,
-  sumSales,
   toSaleFilterInput,
 } from '../sales';
 
@@ -86,25 +84,6 @@ describe('sale procedures', () => {
       [{ id: 's1', limit: 1 }, { signal }],
       [{ createdBy: 'u1' }, { signal: undefined }],
     ]);
-  });
-
-  it('counts and sums with the filters the where carries', async () => {
-    sale.count.query.mockResolvedValue(3);
-    sale.sum.query.mockResolvedValue(882);
-    await expect(countSales(tokensPaid)).resolves.toEqual({ results: 3 });
-    await expect(sumSales('total_price', tokensPaid)).resolves.toEqual({
-      results: 882,
-    });
-    const filters = {
-      productTypes: ['token', 'tokens'],
-      statuses: ['paid'],
-      createdFrom: '2026-01-01',
-    };
-    expect(sale.count.query).toHaveBeenCalledWith(filters);
-    expect(sale.sum.query).toHaveBeenCalledWith({
-      ...filters,
-      field: 'total_price',
-    });
   });
 
   it('loads the store through the procedures', async () => {
@@ -184,13 +163,7 @@ describe('sale procedures', () => {
       },
     });
     sale.list.query.mockRejectedValue(failure);
-    sale.count.query.mockRejectedValue(failure);
-    sale.sum.query.mockRejectedValue(failure);
-    for (const call of [
-      () => fetchSales({ where: { _id: 's1' }, limit: 1 }),
-      () => countSales(tokensPaid),
-      () => sumSales('total_price', tokensPaid),
-    ]) {
+    for (const call of [() => fetchSales({ where: { _id: 's1' }, limit: 1 })]) {
       await expect(call()).rejects.toMatchObject({
         message,
         response: { status: 400, data: { error: message } },
