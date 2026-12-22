@@ -113,7 +113,10 @@ describe('isPostHogEnabled / initPostHog', () => {
     ]);
     expect(config.mask_all_text).toBeUndefined();
     expect(config.mask_all_element_attributes).toBeUndefined();
-    expect(config.before_send).toBe(ph.scrubContactDetails);
+    expect(config.before_send).toEqual([
+      ph.dropForeignErrors,
+      ph.scrubContactDetails,
+    ]);
     expect(config.session_recording.maskAllInputs).toBe(true);
     expect(config.session_recording.maskTextSelector).toBeUndefined();
     expect(config.session_recording.blockSelector).toBe('[data-ph-mask]');
@@ -382,6 +385,74 @@ describe('error report scrubbing', () => {
     expect(ph.scrubContactDetails(event)!.properties.$exception_message).toBe(
       'ada@example.com is not allowed, Lovelace',
     );
+  });
+});
+
+describe('dropForeignErrors', () => {
+  const frames = [{ filename: 'https://x.test/_next/static/chunks/a.js' }];
+  const exception = (value: string, stacktrace?: unknown) =>
+    ({
+      event: '$exception',
+      properties: {
+        $exception_list: [
+          { type: 'Error', value, ...(stacktrace ? { stacktrace } : {}) },
+        ],
+      },
+    }) as any;
+
+  it.each([
+    'Error invoking postMessage: Java object is gone',
+    'Object Not Found Matching Id:6, MethodName:update, ParamCount:4',
+    'Non-Error promise rejection captured with value: Object Not Found Matching Id:6, MethodName:update, ParamCount:4',
+    "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+    '"browser.storage.session" is undefined',
+  ])('drops %s, with or without frames', (value) => {
+    const ph = load();
+    expect(ph.dropForeignErrors(exception(value))).toBeNull();
+    expect(ph.dropForeignErrors(exception(value, { frames }))).toBeNull();
+  });
+
+  it('drops "Script error." only when it carries no frames', () => {
+    const ph = load();
+    const traced = exception('Script error.', { frames });
+
+    expect(ph.dropForeignErrors(exception('Script error.'))).toBeNull();
+    expect(
+      ph.dropForeignErrors(exception('Script error.', { frames: [] })),
+    ).toBeNull();
+    expect(ph.dropForeignErrors(traced)).toBe(traced);
+  });
+
+  it.each([
+    'Could not save: Error invoking postMessage: Java object is gone',
+    'Error invoking postMessage: channel closed',
+    'Object Not Found Matching Id:6',
+    "undefined is not an object (evaluating 'window.ethereum.request')",
+    '"browser.storage.session" is undefined in settings',
+    'Script error. Please reload',
+  ])('still sends our own similar error: %s', (value) => {
+    const ph = load();
+    const event = exception(value);
+    expect(ph.dropForeignErrors(event)).toBe(event);
+  });
+
+  it('still sends an error that wraps one of them', () => {
+    const ph = load();
+    const event = exception('Script error.');
+    event.properties.$exception_list.unshift({
+      type: 'Error',
+      value: 'Checkout failed',
+    });
+    expect(ph.dropForeignErrors(event)).toBe(event);
+  });
+
+  it('leaves other events and empty reports alone', () => {
+    const ph = load();
+    const other = { ...exception('Script error.'), event: 'trpc_error' };
+    const empty = { event: '$exception', properties: {} } as any;
+    expect(ph.dropForeignErrors(other)).toBe(other);
+    expect(ph.dropForeignErrors(empty)).toBe(empty);
+    expect(ph.dropForeignErrors(null)).toBeNull();
   });
 });
 

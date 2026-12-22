@@ -505,6 +505,38 @@ describe('trpc_error reporting', () => {
       });
     });
 
+    it('reports one lost connection once for the whole batch, and the next one again', async () => {
+      const loseBatch = async () => {
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        await Promise.all([
+          failureOf(trpc.food.get.query({ idOrSlug: 'x' })),
+          failureOf(trpc.food.list.query()),
+        ]);
+      };
+
+      await loseBatch();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(capture()).toHaveBeenCalledTimes(1);
+
+      await loseBatch();
+      expect(capture()).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports every call the server refused in one batch', async () => {
+      const [refusal] = errorBody('Food not found', {
+        code: 'NOT_FOUND',
+        httpStatus: 404,
+      });
+      respond(404, [refusal, refusal]);
+
+      await Promise.all([
+        failureOf(trpc.food.get.query({ idOrSlug: 'x' })),
+        failureOf(trpc.food.get.query({ idOrSlug: 'y' })),
+      ]);
+
+      expect(capture()).toHaveBeenCalledTimes(2);
+    });
+
     it('suppresses AbortError failures without a server response', async () => {
       const abortErr = new Error('The user aborted a request.');
       abortErr.name = 'AbortError';

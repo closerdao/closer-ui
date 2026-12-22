@@ -190,9 +190,9 @@ const MemberPage = ({
       .sort((a, b) => Number(b === 'ambassador') - Number(a === 'ambassador'));
   }, [member?.roles]);
 
-  // Passing no id keeps the hook from fetching when events are disabled.
+  // Passing no id keeps the hook from fetching; both reads need a signed-in viewer.
   const { eventIds: attendedEventIds } = useAttendedEvents(
-    isEventsEnabled ? member?._id : undefined,
+    isEventsEnabled && isAuthenticated ? member?._id : undefined,
   );
 
   // Pinned on mount: a fresh `new Date()` per render would change the query on

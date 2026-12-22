@@ -18,6 +18,14 @@ export function getRefreshToken(): string | undefined {
   return window.localStorage.getItem(REFRESH_TOKEN_STORAGE) ?? undefined;
 }
 
+export function hasStoredSession(): boolean {
+  try {
+    return Boolean(getAccessToken() || getRefreshToken());
+  } catch {
+    return false; // a browser that blocks storage holds no session
+  }
+}
+
 export function setAccessToken(token: string): void {
   // `secure: true` unconditionally would make the browser silently refuse
   // to persist the cookie over plain http (e.g. localhost dev), since

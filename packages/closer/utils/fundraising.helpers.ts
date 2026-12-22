@@ -1,5 +1,6 @@
 import { FundraisingMilestone, MilestoneStatus } from '../types/api';
 import { Charge } from '../types/booking';
+import { hasStoredSession } from './authStorage';
 import { type ChargeWhere, countCharges, sumCharges } from './charges';
 import { formatIsoFiatAmount } from './currencyFormat';
 import { type SaleCategory, mergeSaleListWhere } from './saleCategory';
@@ -389,10 +390,13 @@ const sumPaidSalesForCategory = async (
 
   for (const field of ['total_price', 'price']) {
     const data = await sumSales(field, where).catch(() => null);
+    if (!data) return 0;
     const sum = parseSumResponse(data);
     if (sum > 0) return sum;
   }
 
+  // The API lists sales to signed-in callers only.
+  if (!hasStoredSession()) return 0;
   const results = await fetchSales({ where, limit: 500 }).catch(() => null);
   if (!Array.isArray(results)) return 0;
   return results.reduce((acc: number, sale: Record<string, unknown>) => {
