@@ -19,7 +19,11 @@ export function getRefreshToken(): string | undefined {
 }
 
 export function hasStoredSession(): boolean {
-  return Boolean(getAccessToken() || getRefreshToken());
+  try {
+    return Boolean(getAccessToken() || getRefreshToken());
+  } catch {
+    return false; // a browser that blocks storage holds no session
+  }
 }
 
 export function setAccessToken(token: string): void {
