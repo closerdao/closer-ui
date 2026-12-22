@@ -46,25 +46,15 @@ const CustomFundraiserMilestones: React.FC<Props> = () => {
     if (!isFundraiserEnabled) return;
     const load = async () => {
       try {
-        const breakdown = await fetchFundraisingBreakdown({
-          amountRaisedPreCampaign: fundraisingConfig?.amountRaisedPreCampaign,
-          loansCollectedTotal: fundraisingConfig?.loansCollectedTotal,
-          milestones,
-        });
+        const breakdown = await fetchFundraisingBreakdown();
         setFundraisingTotal(breakdown.totalRaised);
+        setIsLoadingFunds(false);
       } catch (error) {
         console.error('Error fetching fundraising total:', error);
-      } finally {
-        setIsLoadingFunds(false);
       }
     };
     load();
-  }, [
-    isFundraiserEnabled,
-    fundraisingConfig?.amountRaisedPreCampaign,
-    fundraisingConfig?.loansCollectedTotal,
-    milestones,
-  ]);
+  }, [isFundraiserEnabled]);
 
   const milestoneStates = useMemo(
     () => computeMilestoneStates(milestones, fundraisingTotal),

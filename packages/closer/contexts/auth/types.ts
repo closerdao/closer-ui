@@ -196,5 +196,6 @@ export type AuthenticationContext = {
   isGoogleLoading: boolean;
   authGoogle: (options?: {
     turnstileToken?: string | null;
+    emailConsent?: boolean;
   }) => Promise<{ result: string | null }>;
 };

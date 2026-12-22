@@ -50,8 +50,6 @@ const Navigation = () => {
   const [isFundraiserEnabled, setIsFundraiserEnabled] = useState(false);
   const [fundraisingNavProps, setFundraisingNavProps] = useState<{
     milestones: FundraisingMilestone[];
-    amountRaisedPreCampaign?: number | string;
-    loansCollectedTotal?: number | string;
   } | null>(null);
 
   const generalConfig = config?.general ?? {};
@@ -91,8 +89,6 @@ const Navigation = () => {
       setIsFundraiserEnabled(true);
       setFundraisingNavProps({
         milestones: fr.milestones ?? [],
-        amountRaisedPreCampaign: fr.amountRaisedPreCampaign,
-        loansCollectedTotal: fr.loansCollectedTotal,
       });
     }
   }, [APP_NAME, config?.fundraiser]);
@@ -412,12 +408,6 @@ const Navigation = () => {
                     <FundraisingWidget
                       variant="nav"
                       milestones={fundraisingNavProps.milestones}
-                      amountRaisedPreCampaign={
-                        fundraisingNavProps.amountRaisedPreCampaign
-                      }
-                      loansCollectedTotal={
-                        fundraisingNavProps.loansCollectedTotal
-                      }
                     />
                   </div>
                 )}

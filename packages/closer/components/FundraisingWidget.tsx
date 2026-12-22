@@ -25,16 +25,12 @@ interface FundraisingWidgetProps {
   variant?: 'nav' | 'hero';
   className?: string;
   milestones?: FundraisingMilestone[];
-  amountRaisedPreCampaign?: number | string;
-  loansCollectedTotal?: number | string;
 }
 
 const FundraisingWidget = ({
   variant = 'nav',
   className = '',
   milestones = [],
-  amountRaisedPreCampaign,
-  loansCollectedTotal,
 }: FundraisingWidgetProps) => {
   const t = useTranslations();
   const router = useRouter();
@@ -65,22 +61,17 @@ const FundraisingWidget = ({
   useEffect(() => {
     const load = async () => {
       try {
-        const breakdown = await fetchFundraisingBreakdown({
-          amountRaisedPreCampaign,
-          loansCollectedTotal,
-          milestones,
-        });
+        const breakdown = await fetchFundraisingBreakdown();
         setTotalRaised(breakdown.totalRaised);
         setCryptoTotal(breakdown.cryptoTotal);
         setFiatTotal(breakdown.fiatTotal);
+        setIsLoading(false);
       } catch (error) {
         console.error('Error fetching fundraising breakdown:', error);
-      } finally {
-        setIsLoading(false);
       }
     };
     load();
-  }, [amountRaisedPreCampaign, loansCollectedTotal, milestones]);
+  }, []);
 
   useEffect(() => {
     const show = setTimeout(() => setShowSparkle(true), 5000);

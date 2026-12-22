@@ -321,7 +321,10 @@ const SignupForm = () => {
 
   const authUserWithGoogle = async () => {
     setIsLogin(false);
-    const authRes = await authGoogle({ turnstileToken });
+    const authRes = await authGoogle({
+      turnstileToken,
+      emailConsent: isEmailConsent,
+    });
     if (authRes.result === 'login') {
       // Google matched an existing account, so this is a login: hand over to
       // the redirect effect instead of leaving them staring at the form.
