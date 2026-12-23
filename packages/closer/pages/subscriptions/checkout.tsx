@@ -239,7 +239,7 @@ const SubscriptionsCheckoutPage: NextPage = () => {
                   <SubscriptionCheckoutForm
                     userEmail={user?.email}
                     priceId={priceId}
-                    monthlyCredits={Number(monthlyCredits)}
+                    monthlyCredits={monthlyCreditsSelected}
                     source={source as string}
                     successPage={subscriptionsConfig?.successPage}
                     firstMonthFree={firstMonthFree}
