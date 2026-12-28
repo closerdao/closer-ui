@@ -178,4 +178,133 @@ describe('WalletProviderWithReown', () => {
     expect(linkWallet).toHaveBeenCalledTimes(1);
     expect(state.isConnecting).toBe(false);
   });
+
+  describe('signing over WalletConnect', () => {
+    // Refuses like the installed client: a chain or method missing from the session never leaves the page.
+    const walletConnectProvider = (
+      approved: string[],
+      defaultChain: number,
+    ) => {
+      const sent: string[] = [];
+      const request = jest.fn(
+        async ({ method }: { method: string }, chain?: string) => {
+          if (method === 'eth_chainId') return defaultChain;
+          const target = chain ?? `eip155:${defaultChain}`;
+          if (!approved.includes(target)) {
+            throw new Error(`Missing or invalid. request() chainId: ${target}`);
+          }
+          sent.push(target);
+          return '0xsigned';
+        },
+      );
+      const accounts = approved.map((chain) => `${chain}:${ADDRESS}`);
+      return {
+        sent,
+        request,
+        session: { namespaces: { eip155: { accounts } } },
+      };
+    };
+
+    const signWith = async (provider: unknown, address = ADDRESS) => {
+      appKit = { walletProvider: provider, address, isConnected: true };
+      renderProvider();
+      return dispatch.signMessage('hello', address);
+    };
+
+    it('signs on an approved chain when the session never approved the current one', async () => {
+      const provider = walletConnectProvider(['eip155:1'], 42220);
+
+      await expect(signWith(provider)).resolves.toBe('0xsigned');
+      expect(provider.sent).toEqual(['eip155:1']);
+    });
+
+    it('stays on the current chain when the session approved it', async () => {
+      const provider = walletConnectProvider(
+        ['eip155:1', 'eip155:42220'],
+        42220,
+      );
+
+      await expect(signWith(provider)).resolves.toBe('0xsigned');
+      expect(provider.sent).toEqual(['eip155:42220']);
+    });
+
+    it('finds the approved chain whatever the case of the address', async () => {
+      const mixed = '0xABCDEFabcdef1111111111111111111111111111';
+      const provider = walletConnectProvider(['eip155:1'], 42220);
+      provider.session.namespaces.eip155.accounts = [
+        `eip155:1:${mixed.toLowerCase()}`,
+      ];
+
+      await expect(signWith(provider, mixed)).resolves.toBe('0xsigned');
+      expect(provider.sent).toEqual(['eip155:1']);
+    });
+  });
+
+  describe('requestSignature', () => {
+    it('answers the signature', async () => {
+      appKit = {
+        walletProvider: connectedProvider(),
+        address: ADDRESS,
+        isConnected: true,
+      };
+      renderProvider();
+
+      await expect(
+        dispatch.requestSignature('hello', ADDRESS),
+      ).resolves.toEqual({ signature: '0xsigned' });
+    });
+
+    it('says when there is no provider', async () => {
+      renderProvider();
+
+      await expect(
+        dispatch.requestSignature('hello', ADDRESS),
+      ).resolves.toEqual({ signature: null, failure: 'no_provider' });
+      await expect(dispatch.signMessage('hello', ADDRESS)).resolves.toBeNull();
+    });
+
+    it.each([
+      ['declined', { code: 4001, message: 'x' }],
+      ['declined', { code: 5000, message: 'x' }],
+      ['declined', new Error('User rejected the request.')],
+      ['session_gone', new Error('Expired. session topic: abc')],
+      [
+        'session_gone',
+        new Error("No matching key. session topic doesn't exist: abc"),
+      ],
+      [
+        'session_gone',
+        new Error(
+          'Missing or invalid. Record was recently deleted - session: abc',
+        ),
+      ],
+      ['session_gone', new Error('Please call connect() before request()')],
+      [
+        'not_approved',
+        new Error('Missing or invalid. request() chainId: eip155:42220'),
+      ],
+      [
+        'not_approved',
+        new Error('Missing or invalid. request() method: personal_sign'),
+      ],
+      ['not_approved', { code: 4100, message: 'x' }],
+      ['other', new Error('Request expired. Please try again.')],
+      ['other', null],
+    ])('says %s for %p', async (failure, thrown) => {
+      const request = jest.fn(async () => {
+        throw thrown;
+      });
+      appKit = {
+        walletProvider: { request },
+        address: ADDRESS,
+        isConnected: true,
+      };
+      renderProvider();
+
+      await expect(
+        dispatch.requestSignature('hello', ADDRESS),
+      ).resolves.toEqual({ signature: null, failure });
+      await expect(dispatch.signMessage('hello', ADDRESS)).resolves.toBeNull();
+    });
+  });
 });
