@@ -3,12 +3,7 @@ import { useRouter } from 'next/router';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import {
-  CardElement,
-  Elements,
-  useElements,
-  useStripe,
-} from '@stripe/react-stripe-js';
+import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
 
 import AccountingEntityFootnote from '../../../components/AccountingEntityFootnote';
 import BookingBackButton from '../../../components/BookingBackButton';
@@ -18,6 +13,10 @@ import {
   type PaymentMethodTab,
   PaymentMethodTabs,
 } from '../../../components/PaymentMethodTabs';
+import {
+  StripeCardElement,
+  StripeElements,
+} from '../../../components/StripeCard';
 import WalletPayButton, {
   WalletPayComplete,
 } from '../../../components/WalletPayButton';
@@ -78,10 +77,7 @@ import {
   isStayTerminal,
 } from '../../../utils/stays.api';
 import { chargeAccountFromCache } from '../../../utils/stripeAccounts';
-import {
-  createStripePromise,
-  isCardPaymentReady,
-} from '../../../utils/stripeConnect.helpers';
+import { isCardPaymentReady } from '../../../utils/stripeConnect.helpers';
 import PageNotFound from '../../not-found';
 
 interface Props {
@@ -480,7 +476,7 @@ function StayPaymentInner({
                 onError={setActionError}
               />
               <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
-                <CardElement
+                <StripeCardElement
                   onChange={(event) => setIsCardComplete(event.complete)}
                   options={{
                     hidePostalCode: true,
@@ -585,10 +581,6 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'accommodations');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
-  const stripePromise = useMemo(
-    () => createStripePromise(paymentConfig, routed.accountId),
-    [paymentConfig, routed.accountId],
-  );
 
   const refetchStay = useCallback(async () => {
     if (!stayId) return null;
@@ -717,7 +709,10 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
   return (
     <>
       {SeoHead}
-      <Elements key={routed.accountId || 'default'} stripe={stripePromise}>
+      <StripeElements
+        key={routed.accountId || 'default'}
+        accountId={routed.accountId}
+      >
         <StayPaymentInner
           stay={stay}
           listing={listing}
@@ -726,7 +721,7 @@ const StayPaymentPage = ({ bookingSettings, generalConfig, error }: Props) => {
           userName={user?.screenname || ''}
           cardPaymentReady={cardPaymentReady}
         />
-      </Elements>
+      </StripeElements>
     </>
   );
 };

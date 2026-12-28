@@ -1,18 +1,12 @@
 import { useRouter } from 'next/router';
 
-import { useMemo } from 'react';
-
-import { Elements } from '@stripe/react-stripe-js';
-
 import { useTranslations } from 'next-intl';
 
 import { useLivePaymentConfig } from '../../hooks/useLivePaymentConfig';
 import { CloserCurrencies, Price } from '../../types';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
-import {
-  createStripePromise,
-  isCardPaymentReady,
-} from '../../utils/stripeConnect.helpers';
+import { isCardPaymentReady } from '../../utils/stripeConnect.helpers';
+import { StripeElements } from '../StripeCard';
 import { Information } from '../ui';
 import HeadingRow from '../ui/HeadingRow';
 import ProductCheckoutForm from './ProductCheckoutForm';
@@ -37,10 +31,6 @@ const ProductCheckout = ({
     productType === 'lesson' ? 'lessons' : 'products',
   );
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
-  const stripe = useMemo(
-    () => createStripePromise(paymentConfig, routed.accountId),
-    [paymentConfig, routed.accountId],
-  );
 
   const buttonDisabled = false;
 
@@ -71,7 +61,10 @@ const ProductCheckout = ({
         <span>{t('bookings_checkout_step_payment_title')}</span>
       </HeadingRow>
 
-      <Elements key={routed.accountId || 'default'} stripe={stripe}>
+      <StripeElements
+        key={routed.accountId || 'default'}
+        accountId={routed.accountId}
+      >
         <ProductCheckoutForm
           productType={productType}
           productId={productId}
@@ -80,7 +73,7 @@ const ProductCheckout = ({
           buttonDisabled={buttonDisabled}
           total={total}
         />
-      </Elements>
+      </StripeElements>
     </div>
   );
 };

@@ -17,6 +17,7 @@ import {
   postSubscriptionValidation,
 } from '../../utils/subscriptions';
 import { getSubscriptionSuccessUrl } from '../../utils/subscriptions.helpers';
+import { StripeCardElement } from '../StripeCard';
 import SubscriptionConditions from '../SubscriptionConditions';
 import WalletPayButton, { WalletPayComplete } from '../WalletPayButton';
 import { Button, ErrorMessage } from '../ui/';
@@ -255,7 +256,7 @@ function SubscriptionCheckoutForm({
 
   return (
     <form onSubmit={createSubscription}>
-      <CardElement
+      <StripeCardElement
         data-testid="card-element"
         onChange={validateCardElement}
         options={cardElementOptions}
@@ -280,7 +281,12 @@ function SubscriptionCheckoutForm({
       />
       <Button
         className="mt-3"
-        isEnabled={isSubmitEnabled && hasAcceptedConditions && !isLoading}
+        isEnabled={
+          Boolean(stripe) &&
+          isSubmitEnabled &&
+          hasAcceptedConditions &&
+          !isLoading
+        }
         isLoading={isLoading}
       >
         {firstMonthFree

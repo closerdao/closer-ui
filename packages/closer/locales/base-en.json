@@ -6172,5 +6172,7 @@
   "cohousing_keys_ongoing": "From now on: commons fee, presence requirement, weekly contribution, and short-let rules per agreement.",
   "cohousing_team_wait_title": "Waiting on the village team",
   "cohousing_team_wait_sub": "Team action: {action}",
-  "cohousing_team_simulate": "Simulate team action →"
+  "cohousing_team_simulate": "Simulate team action →",
+  "checkout_card_form_load_failed": "The card form could not load. Check your connection or turn off any ad blocker, then try again.",
+  "checkout_card_form_retry": "Try again"
 }
