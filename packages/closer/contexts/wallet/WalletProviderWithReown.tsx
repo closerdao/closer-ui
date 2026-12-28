@@ -28,9 +28,18 @@ import { linkWallet } from '../../utils/user';
 import { useAuth } from '../auth';
 import type { User } from '../auth/types';
 import { WalletDispatchContext, WalletStateContext } from './hooks';
+import { type SignatureResult, getSignFailure } from './signFailure';
 import type { WalletActionsValue, WalletStateValue } from './wallet.types';
 
 type Eip1193Provider = Required<Pick<ExternalProvider, 'request'>>;
+type SigningProvider = {
+  request: (
+    args: { method: string; params?: unknown[] },
+    chain?: string,
+  ) => Promise<any>;
+  // Set by WalletConnect only.
+  session?: { namespaces?: { eip155?: { accounts?: string[] } } };
+};
 type ConnectResult = string | null;
 type FinalizeConnect = (result: ConnectResult) => void;
 type ProviderError = {
@@ -48,6 +57,23 @@ const getInjectedProvider = (): Eip1193Provider | null => {
   if (typeof window === 'undefined') return null;
   const { ethereum } = window as { ethereum?: Eip1193Provider };
   return ethereum?.request ? ethereum : null;
+};
+
+// WalletConnect refuses a request on a chain the wallet never approved, and "Switch Network" can leave it on one.
+const getSigningChain = async (
+  provider: SigningProvider,
+  accountId: string,
+): Promise<string | undefined> => {
+  const approvedChains = (provider.session?.namespaces?.eip155?.accounts ?? [])
+    .filter((account) =>
+      account.toLowerCase().endsWith(`:${accountId.toLowerCase()}`),
+    )
+    .map((account) => account.slice(0, account.lastIndexOf(':')));
+  if (!approvedChains.length) return undefined;
+  const chainId = await provider.request({ method: 'eth_chainId' });
+  return approvedChains.includes(`eip155:${Number(chainId)}`)
+    ? undefined
+    : approvedChains[0];
 };
 
 const {
@@ -329,31 +355,40 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
     }
   }, [chainId, walletProvider, appKitSwitchNetwork]);
 
-  // Callers capture signMessage before AppKit connects, so read the provider at call time.
+  // Callers capture requestSignature before AppKit connects, so read the provider at call time.
   const walletProviderRef = useRef(walletProvider);
   useLayoutEffect(() => {
     walletProviderRef.current = walletProvider;
   }, [walletProvider]);
 
-  const signMessage = useCallback(
-    async (msg: string, accountId: string): Promise<string | null> => {
-      const provider = walletProviderRef.current;
+  const requestSignature = useCallback(
+    async (msg: string, accountId: string): Promise<SignatureResult> => {
+      const provider = walletProviderRef.current as SigningProvider | undefined;
       if (!provider) {
-        console.error('[signMessage] No wallet provider available');
-        return null;
+        console.error('[requestSignature] No wallet provider available');
+        return { signature: null, failure: 'no_provider' };
       }
       try {
-        const signedMessage = await provider.request({
-          method: 'personal_sign',
-          params: [msg, accountId],
-        });
-        return signedMessage;
+        const request = { method: 'personal_sign', params: [msg, accountId] };
+        const chain = await getSigningChain(provider, accountId);
+        const signature = await (chain
+          ? provider.request(request, chain)
+          : provider.request(request));
+        return signature
+          ? { signature }
+          : { signature: null, failure: 'other' };
       } catch (e) {
         console.error(e);
-        return null;
+        return { signature: null, failure: getSignFailure(e) };
       }
     },
     [],
+  );
+
+  const signMessage = useCallback(
+    async (msg: string, accountId: string): Promise<string | null> =>
+      (await requestSignature(msg, accountId)).signature,
+    [requestSignature],
   );
 
   const linkWalletWithUser = async (
@@ -536,6 +571,7 @@ const WalletProviderInner = ({ children }: PropsWithChildren) => {
             switchNetwork,
             updateWalletBalance,
             signMessage,
+            requestSignature,
           } satisfies WalletActionsValue
         }
       >

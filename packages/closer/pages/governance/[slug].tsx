@@ -19,6 +19,7 @@ import ProposalComments from '../../components/Governance/ProposalComments';
 import ProposalCountdownTimer from '../../components/Governance/ProposalCountdownTimer';
 import ProposalResultCelebration from '../../components/Governance/ProposalResultCelebration';
 import VoteAmountSelector from '../../components/Governance/VoteAmountSelector';
+import WalletConnectionStatus from '../../components/WalletConnectionStatus';
 import { proposalMarkdownComponents } from '../../components/display';
 import ErrorMessage from '../../components/ui/ErrorMessage';
 import Spinner from '../../components/ui/Spinner';
@@ -29,6 +30,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useAuth } from '../../contexts/auth';
 import { usePlatform } from '../../contexts/platform';
 import { WalletDispatch, WalletState } from '../../contexts/wallet';
+import type { SignFailure } from '../../contexts/wallet/signFailure';
 import { useConfig } from '../../hooks/useConfig';
 import { useHasMounted } from '../../hooks/useHasMounted';
 import { useVotingPeriodEnd } from '../../hooks/useVotingPeriodEnd';
@@ -41,6 +43,7 @@ import {
   createProposalSignatureHash,
   createVoteSignatureHash,
 } from '../../utils/crypto';
+import { trackEvent } from '../../utils/posthog';
 import {
   getFinalizeDelay,
   getFrozenResult,
@@ -109,6 +112,35 @@ const getUserVoteSummary = (
   }, emptySummary);
 };
 
+const SIGN_FAILURE_TEXT: Record<SignFailure, string> = {
+  not_loaded: 'governance_sign_no_provider',
+  no_provider: 'governance_sign_no_provider',
+  declined: 'governance_sign_declined',
+  session_gone: 'governance_sign_session_gone',
+  not_approved: 'governance_sign_not_approved',
+  other: 'governance_sign_failed',
+};
+
+const VOTE_REFUSAL_TEXT: Record<string, string> = {
+  missing_signature_or_vote: 'governance_error_missing_fields',
+  invalid_vote: 'governance_error_invalid_vote',
+  proposal_not_active_for_voting: 'governance_error_proposal_not_active',
+  voting_period_not_active: 'governance_error_voting_period_inactive',
+  user_already_voted: 'governance_error_already_voted',
+  account_too_new: 'governance_error_account_too_new',
+  no_voting_weight: 'governance_error_no_voting_weight',
+  no_wallet_linked: 'governance_error_no_wallet_linked',
+  invalid_vote_weight: 'governance_error_invalid_vote_weight',
+  vote_weight_exceeds_available: 'governance_error_vote_weight_exceeds',
+  vote_failed: 'governance_error_vote_failed',
+  'Proposal not found': 'governance_error_proposal_not_found',
+  'User not found': 'governance_error_user_not_found',
+};
+
+// A known category only: free text could carry an address or a message.
+const reportVoteFailure = (reason: string) =>
+  trackEvent('governance_vote_failed', { reason });
+
 // The lifecycle endpoints (/proposals/:id/publish, /proposals/:id/finalize)
 // answer with the proposal itself, under whichever envelope the API uses.
 const proposalFromResponse = (data: any): Proposal | null => {
@@ -146,7 +178,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
 }) => {
   const router = useRouter();
   const { isWalletReady, account } = useContext(WalletState);
-  const { signMessage } = useContext(WalletDispatch);
+  const { signMessage, requestSignature } = useContext(WalletDispatch);
   const { user } = useAuth();
   const { platform } = usePlatform() as any;
   const { votingWeight } = useVotingWeight();
@@ -352,6 +384,11 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
     }
   }, [castVoteWeight, existingUserVote.lastVote]);
 
+  // A wallet that is ready again has answered whatever the last failure asked for.
+  useEffect(() => {
+    if (isWalletReady && proposal) setError(null);
+  }, [isWalletReady, proposal]);
+
   // Same condition as `isActive` below, but computed before the early returns
   // so the polling hook can depend on it.
   const isVotingOpen = isProposalVotingOpen(currentProposal);
@@ -443,29 +480,31 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
     setIsSubmitting(true);
     setError(null);
 
-    // Create vote signature hash
-    const voteSignatureHash = createVoteSignatureHash(
-      currentProposal.description,
-      selectedVote,
-    );
-
-    // In a real implementation, this would sign a message with the wallet
-    // and submit the vote to Snapshot or a similar platform
-    const message = `I am voting ${selectedVote} on proposal ${currentProposal._id}`;
-    const signature = await signMessage(message, account);
-
-    if (!signature) {
-      throw new Error(t('governance_failed_sign_vote'));
-    }
-
-    // Create vote data with signature hash
-    const voteAmount = Math.min(selectedVoteAmount, remainingVoteWeight);
-    const voteData = {
-      votingWeight: voteAmount,
-      signature: voteSignatureHash,
-      vote: selectedVote,
-    };
     try {
+      const voteSignatureHash = createVoteSignatureHash(
+        currentProposal.description,
+        selectedVote,
+      );
+
+      // In a real implementation, this would sign a message with the wallet
+      // and submit the vote to Snapshot or a similar platform
+      const message = `I am voting ${selectedVote} on proposal ${currentProposal._id}`;
+      const { signature, failure } = await requestSignature(message, account);
+
+      if (!signature) {
+        reportVoteFailure(failure);
+        setError(t(SIGN_FAILURE_TEXT[failure as SignFailure]));
+        return;
+      }
+
+      // Create vote data with signature hash
+      const voteAmount = Math.min(selectedVoteAmount, remainingVoteWeight);
+      const voteData = {
+        votingWeight: voteAmount,
+        signature: voteSignatureHash,
+        vote: selectedVote,
+      };
+
       // Submit vote to platform context
       const voteResponse = await castProposalVote(
         currentProposal._id,
@@ -513,66 +552,16 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       console.error('Vote submission error:', err);
       console.error('Error response data:', err?.response?.data);
 
-      // Handle specific backend error cases
-      const errorData = err?.response?.data;
-      const statusCode = err?.response?.status;
+      const refusal = err?.response?.data?.error;
 
-      // Check for string error messages first
-      if (typeof errorData === 'string') {
-        switch (errorData) {
-          case 'missing_signature_or_vote':
-            setError(t('governance_error_missing_fields'));
-            break;
-          case 'invalid_vote':
-            setError(t('governance_error_invalid_vote'));
-            break;
-          case 'proposal_not_active_for_voting':
-            setError(t('governance_error_proposal_not_active'));
-            break;
-          case 'voting_period_not_active':
-            setError(t('governance_error_voting_period_inactive'));
-            break;
-          case 'user_already_voted':
-            setError(t('governance_error_already_voted'));
-            break;
-          default:
-            setError(parseMessageFromError(err));
-        }
-      }
-      // Check for object with error property
-      else if (errorData?.error) {
-        switch (errorData.error) {
-          case 'missing_signature_or_vote':
-            setError(t('governance_error_missing_fields'));
-            break;
-          case 'invalid_vote':
-            setError(t('governance_error_invalid_vote'));
-            break;
-          case 'proposal_not_active_for_voting':
-            setError(t('governance_error_proposal_not_active'));
-            break;
-          case 'voting_period_not_active':
-            setError(t('governance_error_voting_period_inactive'));
-            break;
-          case 'user_already_voted':
-            setError(t('governance_error_already_voted'));
-            break;
-          case 'Proposal not found':
-            setError(t('governance_error_proposal_not_found'));
-            break;
-          case 'User not found':
-            setError(t('governance_error_user_not_found'));
-            break;
-          default:
-            setError(parseMessageFromError(err));
-        }
-      }
-      // Check for 401 status code
-      else if (statusCode === 401) {
+      if (err?.response?.status === 401) {
+        reportVoteFailure('unauthorized');
         setError(t('governance_error_unauthorized'));
-      }
-      // Fallback to generic error parsing
-      else {
+      } else if (VOTE_REFUSAL_TEXT[refusal]) {
+        reportVoteFailure(refusal);
+        setError(t(VOTE_REFUSAL_TEXT[refusal]));
+      } else {
+        reportVoteFailure('other');
         setError(parseMessageFromError(err));
       }
     } finally {
@@ -1280,6 +1269,12 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
                     )}
                     {!isCitizen() && <p>• {t('governance_must_be_member')}</p>}
                   </div>
+                  {error && !isWalletReady && (
+                    <div className="mt-4">
+                      <ErrorMessage error={error} />
+                      <WalletConnectionStatus />
+                    </div>
+                  )}
                 </div>
               )}
 
