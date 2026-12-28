@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import React, { FormEvent } from 'react';
 
 import { VariantProps, cva } from 'class-variance-authority';
@@ -77,6 +79,7 @@ interface ButtonProps extends VariantProps<typeof buttonStyles> {
   size?: 'small' | 'medium' | 'large';
   dataTestid?: string;
   type?: 'button' | 'submit' | 'reset';
+  href?: string;
 }
 
 const Button = ({
@@ -93,7 +96,19 @@ const Button = ({
   size,
   dataTestid,
   type,
+  href,
 }: ButtonProps) => {
+  const classes = twMerge(
+    buttonStyles({ variant, color, isFullWidth, size, isEnabled }),
+    className,
+  );
+  if (href) {
+    return (
+      <Link href={href} title={title} className={classes}>
+        {children}
+      </Link>
+    );
+  }
   return (
     <>
       <button
@@ -102,12 +117,7 @@ const Button = ({
         disabled={!isEnabled || isLoading}
         title={title}
         type={type}
-        className={` 
-        ${twMerge(
-          buttonStyles({ variant, color, isFullWidth, size, isEnabled }),
-          className,
-        )}
-        `}
+        className={classes}
       >
         {isLoading ? (
           <div className="flex items-center gap-2">

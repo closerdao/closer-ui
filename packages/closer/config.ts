@@ -836,10 +836,6 @@ export const configDescription: ConfigType[] = [
       faqsGoogleSheetId: {
         type: 'text',
       },
-      minVouchingStayDuration: {
-        type: 'number',
-        default: 14,
-      },
       expenseCategories: {
         type: 'text',
       },
