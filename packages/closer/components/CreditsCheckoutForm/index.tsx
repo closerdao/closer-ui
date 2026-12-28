@@ -12,6 +12,7 @@ import {
   postCreditsPayment,
   postCreditsPaymentConfirmation,
 } from '../../utils/credits';
+import { StripeCardElement } from '../StripeCard';
 import WalletPayButton, { WalletPayComplete } from '../WalletPayButton';
 import { Button, ErrorMessage } from '../ui';
 
@@ -197,7 +198,7 @@ function CreditsCheckoutForm({
         onPaymentMethod={handleWalletPayment}
         onError={setError}
       />
-      <CardElement
+      <StripeCardElement
         onChange={validateCardElement}
         options={cardElementOptions}
         className="w-full h-14 rounded-md bg-neutral px-4 py-4 mb-4"

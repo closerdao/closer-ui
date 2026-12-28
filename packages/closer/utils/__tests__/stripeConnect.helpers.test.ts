@@ -116,9 +116,9 @@ describe('stripeConnect.helpers gating', () => {
     expect(isStripeWebhookLive({ webhookLive: false })).toBe(false);
   });
 
-  it('createStripePromise returns null without a resolvable account id', () => {
+  it('createStripePromise returns null without an account id', () => {
     process.env.NEXT_PUBLIC_PLATFORM_STRIPE_PUB_KEY = 'pk_test';
-    expect(createStripePromise({})).toBeNull();
+    expect(createStripePromise(null)).toBeNull();
     expect(getResolvedStripeConnectedAccountId({})).toBeNull();
     expect(isStripeConnectAccountReady({})).toBe(false);
   });
@@ -132,14 +132,12 @@ describe('stripeConnect.helpers gating', () => {
     };
     expect(isCardPaymentReady(config, null)).toBe(false);
     expect(areSubscriptionsConnectReady(config, null)).toBe(false);
-    expect(createStripePromise(config, null)).toBeNull();
+    expect(createStripePromise(null)).toBeNull();
   });
 
-  it('createStripePromise uses an explicit account id when provided', () => {
+  it('createStripePromise loads Stripe for the account it is given', () => {
     process.env.NEXT_PUBLIC_PLATFORM_STRIPE_PUB_KEY = 'pk_test';
-    expect(
-      createStripePromise({ connectedAccountId: 'acct_default' }, 'acct_other'),
-    ).not.toBeNull();
+    expect(createStripePromise('acct_other')).not.toBeNull();
   });
 
   it('resolves the connected account from config only', () => {

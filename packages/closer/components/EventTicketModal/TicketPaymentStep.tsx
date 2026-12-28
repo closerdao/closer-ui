@@ -26,6 +26,7 @@ import {
   releaseTicketSeat,
 } from '../../utils/tickets.api';
 import { type PaymentMethodTab, PaymentMethodTabs } from '../PaymentMethodTabs';
+import { StripeCardElement } from '../StripeCard';
 import WalletPayButton, { WalletPayComplete } from '../WalletPayButton';
 import { Button, ErrorMessage } from '../ui';
 
@@ -381,7 +382,7 @@ const TicketPaymentStep = ({
                   onError={setError}
                 />
               )}
-              <CardElement
+              <StripeCardElement
                 onChange={(event) =>
                   setIsCardComplete(!event.empty && !event.error)
                 }

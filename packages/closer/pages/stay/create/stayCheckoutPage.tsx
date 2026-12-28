@@ -12,12 +12,7 @@ import {
   useState,
 } from 'react';
 
-import {
-  CardElement,
-  Elements,
-  useElements,
-  useStripe,
-} from '@stripe/react-stripe-js';
+import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
 
 import AccountingEntityFootnote from '../../../components/AccountingEntityFootnote';
 import BookingBackButton from '../../../components/BookingBackButton';
@@ -31,6 +26,10 @@ import {
   PaymentMethodTabs,
 } from '../../../components/PaymentMethodTabs';
 import StayVatSummary from '../../../components/StayVatSummary';
+import {
+  StripeCardElement,
+  StripeElements,
+} from '../../../components/StripeCard';
 import Switch from '../../../components/Switch';
 import TicketOptions from '../../../components/TicketOptions';
 import WalletPayButton, {
@@ -158,10 +157,7 @@ import {
   updateStayOptions,
 } from '../../../utils/stays.api';
 import { chargeAccountFromCache } from '../../../utils/stripeAccounts';
-import {
-  createStripePromise,
-  isCardPaymentReady,
-} from '../../../utils/stripeConnect.helpers';
+import { isCardPaymentReady } from '../../../utils/stripeConnect.helpers';
 import { getStayEventTicketDiscount } from '../../../utils/tickets.helpers';
 import { resendEmailVerification } from '../../../utils/user';
 
@@ -280,10 +276,6 @@ const StayCheckoutPage = ({
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'accommodations');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
-  const stripePromise = useMemo(
-    () => createStripePromise(paymentConfig, routed.accountId),
-    [paymentConfig, routed.accountId],
-  );
 
   const refetchStay = useCallback(async () => {
     if (!stayId) return null;
@@ -546,7 +538,10 @@ const StayCheckoutPage = ({
   return (
     <>
       {SeoHead}
-      <Elements key={routed.accountId || 'default'} stripe={stripePromise}>
+      <StripeElements
+        key={routed.accountId || 'default'}
+        accountId={routed.accountId}
+      >
         <StayCheckoutContent
           stay={stay}
           listing={listing}
@@ -559,7 +554,7 @@ const StayCheckoutPage = ({
           isFriend={isFriend}
           cardPaymentReady={cardPaymentReady}
         />
-      </Elements>
+      </StripeElements>
     </>
   );
 };
@@ -3148,7 +3143,7 @@ const StayCheckoutContent = ({
                 }
               >
                 <div className="rounded-xl border border-gray-200 px-4 py-3.5 bg-white">
-                  <CardElement
+                  <StripeCardElement
                     onChange={(event) => setIsCardComplete(event.complete)}
                     options={{
                       hidePostalCode: true,
