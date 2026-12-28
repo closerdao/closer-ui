@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import React from 'react';
 
 import { useTranslations } from 'next-intl';
@@ -194,10 +192,9 @@ const CustomListing: React.FC<{
                         ? 'bg-accent-alt border-accent-alt '
                         : ''
                     } w-full`}
+                    href={item.cta.url}
                   >
-                    <Link href={item.cta.url}>
-                      {resolveBlockText(item.cta.text, t)}
-                    </Link>
+                    {resolveBlockText(item.cta.text, t)}
                   </Button>
                 </div>
               )}

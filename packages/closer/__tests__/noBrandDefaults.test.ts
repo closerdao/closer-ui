@@ -111,7 +111,9 @@ describe('configDescription schema defaults', () => {
     expect(payment.vatRate).toBe(0.23);
     const general = getDefaultConfigValue('general', configDescription);
     expect(general.enabled).toBe(true);
-    expect(general.minVouchingStayDuration).toBe(14);
+    expect(general).not.toHaveProperty('minVouchingStayDuration');
+    const citizenship = getDefaultConfigValue('citizenship', configDescription);
+    expect(citizenship.minVouchingStayDuration).toBe(14);
     const booking = getDefaultConfigValue('booking', configDescription);
     expect(booking.discountsWeekly).toBe(0.33);
   });

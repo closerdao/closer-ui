@@ -230,10 +230,9 @@ const Navigation = () => {
                       size="small"
                       variant="primary"
                       className="bg-accent-alt border-accent-alt text-secondary-foreground"
+                      href="/#how-to-join"
                     >
-                      <Link href="/#how-to-join">
-                        {t('header_nav_join_us')}
-                      </Link>
+                      {t('header_nav_join_us')}
                     </Button>
                   </div>
                 )}

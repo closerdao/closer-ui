@@ -44,7 +44,7 @@ import { useAuth } from '../../contexts/auth';
 import { User, UserLink } from '../../contexts/auth/types';
 import { usePlatform } from '../../contexts/platform';
 import { useAttendedEvents } from '../../hooks/useAttendedEvents';
-import { BookingConfig, GeneralConfig } from '../../types/api';
+import { BookingConfig, CitizenshipConfig } from '../../types/api';
 import { UpcomingVisit, UserHome } from '../../types/userPlaces';
 import { getBearerToken } from '../../utils/authHeaders.helpers';
 import { getCachedConfig } from '../../utils/cachedConfig.helpers';
@@ -100,10 +100,9 @@ const MemberPage = ({
   loadError,
   bookingConfig,
 }: MemberPageProps) => {
-  const generalConfig = getCachedConfig('general') as GeneralConfig | null;
   const featureConfig = {
     booking: bookingConfig,
-    citizenship: getCachedConfig('citizenship'),
+    citizenship: getCachedConfig('citizenship') as CitizenshipConfig | null,
     events: getCachedConfig('events'),
     cohousing: getCachedConfig('cohousing'),
   };
@@ -947,7 +946,9 @@ const MemberPage = ({
                       userId={member._id}
                       memberName={member.screenname}
                       minVouchingStayDuration={
-                        Number(generalConfig?.minVouchingStayDuration) || 14
+                        Number(
+                          featureConfig.citizenship?.minVouchingStayDuration,
+                        ) || 14
                       }
                     />
                   </div>
