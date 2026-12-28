@@ -389,69 +389,138 @@ describe('error report scrubbing', () => {
 });
 
 describe('dropForeignErrors', () => {
-  const frames = [{ filename: 'https://x.test/_next/static/chunks/a.js' }];
-  const exception = (value: string, stacktrace?: unknown) =>
+  const OURS = 'https://x.test/_next/static/chunks/a.js';
+  const PAGE = 'https://x.test/visit';
+  const STRIPE = 'https://js.stripe.com/v3/';
+  const IN_APP_BROWSER = 'iabjs://navigation_performance_logger_android';
+  const MASKED = 'webkit-masked-url://hidden/';
+
+  // `in_app` as the SDK's own stack parser sets it for each of these files.
+  const entry = (value: string, files: (string | undefined)[] = []) => ({
+    type: 'Error',
+    value,
+    mechanism: { handled: false },
+    ...(files.length
+      ? {
+          stacktrace: {
+            type: 'raw',
+            frames: files.map((filename) => ({
+              filename,
+              in_app: !!filename && !/^(?:iabjs:|webkit-|<)/.test(filename),
+            })),
+          },
+        }
+      : {}),
+  });
+  const report = (...list: ReturnType<typeof entry>[]) =>
     ({
       event: '$exception',
-      properties: {
-        $exception_list: [
-          { type: 'Error', value, ...(stacktrace ? { stacktrace } : {}) },
-        ],
-      },
+      properties: { $host: 'x.test', $exception_list: list },
     }) as any;
 
   it.each([
-    'Error invoking postMessage: Java object is gone',
-    'Object Not Found Matching Id:6, MethodName:update, ParamCount:4',
-    'Non-Error promise rejection captured with value: Object Not Found Matching Id:6, MethodName:update, ParamCount:4',
-    "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
-    '"browser.storage.session" is undefined',
-  ])('drops %s, with or without frames', (value) => {
+    ['Error invoking postMessage: Java object is gone', [IN_APP_BROWSER]],
+    [
+      'Error invoking enableDidUserTypeOnKeyboardLogging: Java object is gone',
+      [IN_APP_BROWSER, IN_APP_BROWSER],
+    ],
+    [
+      "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+      ['https://x.test/'],
+    ],
+    ["Can't find variable: DarkReader", [PAGE]],
+    ['Maximum call stack size exceeded.', [PAGE, PAGE]],
+    ['Ma', ['https://x.test/', 'https://x.test/']],
+    ["undefined is not an object (evaluating 't[r]')", [`${PAGE}?a=/_next/`]],
+    ['"browser.storage.session" is undefined', [MASKED]],
+    ['injected callback', [PAGE, '<anonymous>', '[native code]', undefined]],
+  ])('drops an injected script error: %s', (value, files) => {
     const ph = load();
-    expect(ph.dropForeignErrors(exception(value))).toBeNull();
-    expect(ph.dropForeignErrors(exception(value, { frames }))).toBeNull();
-  });
-
-  it('drops "Script error." only when it carries no frames', () => {
-    const ph = load();
-    const traced = exception('Script error.', { frames });
-
-    expect(ph.dropForeignErrors(exception('Script error.'))).toBeNull();
-    expect(
-      ph.dropForeignErrors(exception('Script error.', { frames: [] })),
-    ).toBeNull();
-    expect(ph.dropForeignErrors(traced)).toBe(traced);
+    expect(ph.dropForeignErrors(report(entry(value, files)))).toBeNull();
   });
 
   it.each([
-    'Could not save: Error invoking postMessage: Java object is gone',
-    'Error invoking postMessage: channel closed',
-    'Object Not Found Matching Id:6',
-    "undefined is not an object (evaluating 'window.ethereum.request')",
-    '"browser.storage.session" is undefined in settings',
-    'Script error. Please reload',
-  ])('still sends our own similar error: %s', (value) => {
+    'Script error.',
+    'Object Not Found Matching Id:6, MethodName:update',
+    'Object Not Found Matching Id:6, MethodName:update, ParamCount:4',
+    'Non-Error promise rejection captured with value: Object Not Found Matching Id:6, MethodName:update, ParamCount:4',
+    'Invalid call to runtime.sendMessage(). Tab not found.',
+    'ResizeObserver loop completed with undelivered notifications.',
+  ])('drops "%s" only when it has no frames', (value) => {
     const ph = load();
-    const event = exception(value);
+    const ours = report(entry(value, [OURS]));
+    const emptyStack = report({
+      ...entry(value),
+      stacktrace: { type: 'raw', frames: [] },
+    });
+
+    expect(ph.dropForeignErrors(report(entry(value)))).toBeNull();
+    expect(ph.dropForeignErrors(emptyStack)).toBeNull();
+    expect(ph.dropForeignErrors(ours)).toBe(ours);
+  });
+
+  it.each([
+    ['Failed to load Stripe.js', [OURS]],
+    ['Failed to sign vote message', [OURS]],
+    ['Failed to load chunk /_next/static/chunks/b.js', [OURS]],
+    ["Can't find variable: indexedDB", [OURS]],
+    ['Cancel rendering route', [OURS]],
+    ['Error invoking postMessage: Java object is gone', [IN_APP_BROWSER, OURS]],
+    ['our code called by an injected script', [PAGE, OURS]],
+    ['an injected wrapper around our call', [OURS, PAGE]],
+    ['a payment call we did not catch', [STRIPE]],
+    ['a worker we started', ['blob:https://x.test/1-2']],
+    ['JSON Parse error: Unexpected EOF', ['[native code]']],
+    ['no file at all', ['<anonymous>', undefined]],
+  ])('still sends: %s', (value, files) => {
+    const ph = load();
+    const event = report(entry(value, files));
     expect(ph.dropForeignErrors(event)).toBe(event);
   });
 
-  it('still sends an error that wraps one of them', () => {
+  it.each([
+    'Load failed',
+    'Non-Error promise rejection captured with value: null',
+    'AbortError: The operation was aborted.',
+    'UnknownError: Unable to open database file on disk',
+    'Script error. Please reload',
+    'Could not save: Object Not Found Matching Id:6, MethodName:update',
+  ])('still sends an unclear error without frames: %s', (value) => {
     const ph = load();
-    const event = exception('Script error.');
-    event.properties.$exception_list.unshift({
-      type: 'Error',
-      value: 'Checkout failed',
+    const event = report(entry(value));
+    expect(ph.dropForeignErrors(event)).toBe(event);
+  });
+
+  it('judges a chain by all of its exceptions', () => {
+    const ph = load();
+    const foreign = entry('Ma', [PAGE]);
+    const wrapped = report(entry('Checkout failed', [OURS]), foreign);
+    const caused = report(foreign, entry('Checkout failed', [OURS]));
+    const unclear = report(entry('Checkout failed'), foreign);
+
+    expect(ph.dropForeignErrors(wrapped)).toBe(wrapped);
+    expect(ph.dropForeignErrors(caused)).toBe(caused);
+    expect(ph.dropForeignErrors(unclear)).toBe(unclear);
+    expect(ph.dropForeignErrors(report(foreign, foreign))).toBeNull();
+  });
+
+  it('still sends what our own code reports by hand', () => {
+    const ph = load();
+    const event = report({
+      ...entry('Ma', [PAGE]),
+      mechanism: { handled: true },
     });
     expect(ph.dropForeignErrors(event)).toBe(event);
   });
 
   it('leaves other events and empty reports alone', () => {
     const ph = load();
-    const other = { ...exception('Script error.'), event: 'trpc_error' };
-    const empty = { event: '$exception', properties: {} } as any;
+    const other = { ...report(entry('Script error.')), event: 'trpc_error' };
+    const empty = report();
+    const missing = { event: '$exception', properties: {} } as any;
     expect(ph.dropForeignErrors(other)).toBe(other);
     expect(ph.dropForeignErrors(empty)).toBe(empty);
+    expect(ph.dropForeignErrors(missing)).toBe(missing);
     expect(ph.dropForeignErrors(null)).toBeNull();
   });
 });
