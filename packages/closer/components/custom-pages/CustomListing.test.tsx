@@ -60,7 +60,10 @@ describe('CustomListing', () => {
 
   it('the card button is one link across its whole area', () => {
     renderWithNextIntl(
-      <CustomListing content={content} settings={{ isColorful: true }} />,
+      <CustomListing
+        content={content}
+        settings={{ numColumns: 3, isColorful: true }}
+      />,
     );
 
     const cta = screen.getByRole('link', { name: 'Book' });
