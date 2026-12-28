@@ -1,12 +1,11 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 
-import { useEffect, useMemo, useState } from 'react';
-
-import { Elements } from '@stripe/react-stripe-js';
+import { useEffect, useState } from 'react';
 
 import DonateCheckoutForm from '../../../components/Donate/DonateCheckoutForm';
 import DonationSummary from '../../../components/Donate/DonationSummary';
+import { StripeElements } from '../../../components/StripeCard';
 import {
   BackButton,
   Button,
@@ -31,10 +30,7 @@ import {
   resolvePlatformName,
 } from '../../../utils/platformName';
 import { chargeAccountFromCache } from '../../../utils/stripeAccounts';
-import {
-  createStripePromise,
-  isCardPaymentReady,
-} from '../../../utils/stripeConnect.helpers';
+import { isCardPaymentReady } from '../../../utils/stripeConnect.helpers';
 
 function DonateCardPage() {
   const t = useTranslations();
@@ -56,10 +52,6 @@ function DonateCardPage() {
       : undefined;
   const accountId = sessionAccountId || routed.accountId;
   const cardPaymentReady = isCardPaymentReady(paymentConfig, accountId);
-  const stripePromise = useMemo(
-    () => createStripePromise(paymentConfig, accountId),
-    [paymentConfig, accountId],
-  );
 
   useEffect(() => {
     if (!router.isReady || isAuthLoading) return;
@@ -168,7 +160,7 @@ function DonateCardPage() {
         </p>
         <DonationSummary amount={amount} />
 
-        <Elements key={accountId || 'default'} stripe={stripePromise}>
+        <StripeElements key={accountId || 'default'} accountId={accountId}>
           <DonateCheckoutForm
             clientSecret={cardPayload.result.clientSecret}
             saleId={cardPayload.result.saleId}
@@ -178,7 +170,7 @@ function DonateCardPage() {
             metricAmount={amount}
             onPaid={handlePaid}
           />
-        </Elements>
+        </StripeElements>
       </div>
     </>
   );

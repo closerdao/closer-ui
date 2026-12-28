@@ -132,25 +132,67 @@ const scrubErrorReportValue = (value: unknown, names = true): unknown => {
   return value;
 };
 
-// Thrown by in-app browsers and wallet extensions, never by our code; matched on the full message.
-const FOREIGN_ERRORS = [
-  /^Error invoking postMessage: Java object is gone$/,
-  /^(?:Non-Error promise rejection captured with value: )?Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/,
-  /^undefined is not an object \(evaluating 'window\.ethereum\.selectedAddress = undefined'\)$/,
-  /^"browser\.storage\.session" is undefined$/,
+// Reported without a stack, so only the full message can tell where they come from.
+const FOREIGN_STACKLESS_ERRORS = [
+  /^Script error\.$/,
+  /^(?:Non-Error promise rejection captured with value: )?Object Not Found Matching Id:\d+, MethodName:\w+(?:, ParamCount:\d+)?$/,
+  /^Invalid call to runtime\.sendMessage\(\)\. Tab not found\.$/,
+  /^ResizeObserver loop completed with undelivered notifications\.$/,
 ];
 
+type ExceptionEntry = {
+  value?: string;
+  mechanism?: { handled?: boolean };
+  stacktrace?: { frames?: { filename?: string; in_app?: boolean }[] };
+};
+
+const URL_SCHEME_RE = /^[a-z][a-z\d+.-]*:/i;
+const NATIVE_FRAME_RE = /^(?:<anonymous>|\[native code\])$/;
+
+/** Injected code runs under a non-web scheme or as part of the page itself; our bundles load from `/_next/`. */
+const isInjectedFile = (
+  filename: string,
+  inApp: boolean | undefined,
+  host: unknown,
+): boolean => {
+  if (inApp === false && URL_SCHEME_RE.test(filename)) return true;
+  const [scheme, , fileHost, root] = filename.split('/');
+  return /^https?:$/.test(scheme) && fileHost === host && root !== '_next';
+};
+
+const isForeignException = (
+  { value, stacktrace }: ExceptionEntry,
+  host: unknown,
+): boolean => {
+  const frames = stacktrace?.frames ?? [];
+  if (!frames.length) {
+    return FOREIGN_STACKLESS_ERRORS.some((message) =>
+      message.test(value ?? ''),
+    );
+  }
+  // Safari reports some of our own errors with native frames only, so those prove nothing.
+  const located = frames.filter(
+    ({ filename }) => filename && !NATIVE_FRAME_RE.test(filename),
+  );
+  return (
+    located.length > 0 &&
+    located.every(({ filename, in_app }) =>
+      isInjectedFile(filename!, in_app, host),
+    )
+  );
+};
+
+/** Drops an error only when every exception in its chain is foreign; anything unclear is sent. */
 export const dropForeignErrors = (
   event: CaptureResult | null,
 ): CaptureResult | null => {
   if (event?.event !== EXCEPTION_EVENT) return event;
-  const list = event.properties?.$exception_list;
-  if (!Array.isArray(list) || list.length !== 1) return event;
-  const { value, stacktrace } = list[0];
-  const isForeign =
-    FOREIGN_ERRORS.some((message) => message.test(value)) ||
-    (value === 'Script error.' && !stacktrace?.frames?.length);
-  return isForeign ? null : event;
+  const list: ExceptionEntry[] | undefined = event.properties?.$exception_list;
+  if (!Array.isArray(list) || !list.length) return event;
+  // Handled means our own code chose to report it.
+  if (list[0].mechanism?.handled) return event;
+  const host = event.properties.$host;
+  return list.every((entry) => isForeignException(entry, host)) ? null : event;
 };
 
 /**

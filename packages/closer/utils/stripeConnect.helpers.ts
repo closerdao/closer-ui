@@ -114,16 +114,36 @@ export const resolveStripeConnectBannerKind = ({
   return 'pending';
 };
 
+const STRIPE_JS_URL = 'https://js.stripe.com/v3';
+
+let stripeScript: Promise<void> | null = null;
+
+const loadStripeScript = (): Promise<void> => {
+  if (window.Stripe) return Promise.resolve();
+  stripeScript ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    const fail = () => {
+      script.remove();
+      stripeScript = null;
+      reject(new Error('Failed to load Stripe.js'));
+    };
+    script.src = STRIPE_JS_URL;
+    script.onload = () => (window.Stripe ? resolve() : fail());
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+  return stripeScript;
+};
+
 export const createStripePromise = (
-  paymentConfig?: Partial<PaymentConfig> | null,
-  accountId?: string | null,
+  accountId: string | null,
 ): Promise<Stripe | null> | null => {
   const publishableKey = process.env.NEXT_PUBLIC_PLATFORM_STRIPE_PUB_KEY;
-  const connectedAccountId = resolveGatedAccountId(paymentConfig, accountId);
-  if (!publishableKey || !connectedAccountId) {
+  if (!publishableKey || !accountId) {
     return null;
   }
-  return loadStripe(publishableKey, {
-    stripeAccount: connectedAccountId,
-  });
+  // loadStripe remembers a failed load until the page reloads, so it only runs once the script is in.
+  return loadStripeScript().then(() =>
+    loadStripe(publishableKey, { stripeAccount: accountId }),
+  );
 };

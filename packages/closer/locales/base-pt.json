@@ -5520,5 +5520,7 @@
   "host_actions_unstaked_nights_waive": "Dispensar",
   "host_actions_unstaked_nights_owe": "Manter em dívida em fiat",
   "host_actions_unstaked_nights_note": "Aplica-se a todas as noites desta estadia que percam o prazo de stake, incluindo as seguintes. O hóspede vê o valor em fiat, nunca o seu motivo.",
-  "quests_editor_source_label_placeholder": "{token} bought during the quest"
+  "quests_editor_source_label_placeholder": "{token} bought during the quest",
+  "checkout_card_form_load_failed": "The card form could not load. Check your connection or turn off any ad blocker, then try again.",
+  "checkout_card_form_retry": "Try again"
 }

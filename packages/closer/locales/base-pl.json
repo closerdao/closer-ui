@@ -2932,5 +2932,7 @@
   "friends_booking_mode_title": "Rezerwacja dla znajomych",
   "friends_booking_mode_description": "Rezerwujesz zakwaterowanie dla swoich znajomych",
   "friends_booking_mode_for": "Rezerwacja dla: {emails}",
-  "quests_editor_source_label_placeholder": "{token} bought during the quest"
+  "quests_editor_source_label_placeholder": "{token} bought during the quest",
+  "checkout_card_form_load_failed": "The card form could not load. Check your connection or turn off any ad blocker, then try again.",
+  "checkout_card_form_retry": "Try again"
 }
