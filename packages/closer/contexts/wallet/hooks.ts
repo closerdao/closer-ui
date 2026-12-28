@@ -26,6 +26,7 @@ const defaultWalletDispatch = {
   switchNetwork: async () => {},
   updateWalletBalance: () => {},
   signMessage: async () => null,
+  requestSignature: async () => ({ signature: null, failure: 'not_loaded' }),
 };
 
 export const useWalletState = () => {

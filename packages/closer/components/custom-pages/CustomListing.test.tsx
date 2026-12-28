@@ -57,4 +57,18 @@ describe('CustomListing', () => {
       `calc(${100 / 3}% - 30px)`,
     );
   });
+
+  it('the card button is one link across its whole area', () => {
+    renderWithNextIntl(
+      <CustomListing
+        content={content}
+        settings={{ numColumns: 3, isColorful: true }}
+      />,
+    );
+
+    const cta = screen.getByRole('link', { name: 'Book' });
+    expect(cta).toHaveAttribute('href', '/stay');
+    expect(cta.closest('button')).toBeNull();
+    expect(cta).toHaveClass('w-full', 'rounded-full', 'bg-accent-alt');
+  });
 });

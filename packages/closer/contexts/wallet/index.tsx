@@ -94,6 +94,11 @@ export const WalletProvider = ({ children }: PropsWithChildren) => {
       },
       signMessage: async (msg, accountId) =>
         (await loaded())?.signMessage(msg, accountId) ?? null,
+      requestSignature: async (msg, accountId) =>
+        (await loaded())?.requestSignature(msg, accountId) ?? {
+          signature: null,
+          failure: 'not_loaded',
+        },
       updateWalletBalance: () => dispatchRef.current?.updateWalletBalance(),
     };
 

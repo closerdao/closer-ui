@@ -13,6 +13,7 @@ const mockReown = {
   failLoads: 0,
   connectWallet: jest.fn(async () => ADDRESS),
   signMessage: jest.fn(async () => '0xsigned'),
+  requestSignature: jest.fn(async () => ({ signature: '0xsigned' })),
   switchNetwork: jest.fn(async () => {}),
   updateWalletBalance: jest.fn(),
 };
@@ -34,6 +35,7 @@ jest.mock('./WalletProviderWithReown', () => {
           value={{
             connectWallet: mockReown.connectWallet,
             signMessage: mockReown.signMessage,
+            requestSignature: mockReown.requestSignature,
             switchNetwork: mockReown.switchNetwork,
             updateWalletBalance: mockReown.updateWalletBalance,
           }}
@@ -196,6 +198,31 @@ describe('WalletProvider', () => {
     expect(mockReown.loads).toBe(1);
     expect(mockReown.connectWallet).toHaveBeenCalledTimes(1);
     expect(mockReown.signMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('forwards requestSignature, and says when the wallet code did not load', async () => {
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    mockReown.failLoads = 1;
+    renderProvider();
+    await settle();
+    const { requestSignature } = dispatch;
+
+    const { value: failed } = await start(() =>
+      requestSignature('hello', ADDRESS),
+    );
+    await expect(failed).resolves.toEqual({
+      signature: null,
+      failure: 'not_loaded',
+    });
+
+    const { value: signed } = await start(() =>
+      requestSignature('hello', ADDRESS),
+    );
+    await expect(signed).resolves.toEqual({ signature: '0xsigned' });
+    expect(mockReown.requestSignature).toHaveBeenCalledWith('hello', ADDRESS);
+    consoleError.mockRestore();
   });
 
   it('forwards switchNetwork once loaded, and treats updateWalletBalance before then as a no-op', async () => {

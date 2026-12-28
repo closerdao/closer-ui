@@ -9,6 +9,7 @@ import { parseMessageFromError } from '../../utils/common';
 import { pollDonationSaleUntilPaid } from '../../utils/donation.helpers';
 import { postDonationPaymentConfirmation } from '../../utils/donationPaymentConfirmation';
 import { logMetric } from '../../utils/metrics';
+import { StripeCardElement } from '../StripeCard';
 import WalletPayButton, { WalletPayComplete } from '../WalletPayButton';
 import { Button, ErrorMessage } from '../ui';
 
@@ -271,7 +272,7 @@ function DonateCheckoutForm({
         onPaymentMethod={handleWalletPayment}
         onError={setError}
       />
-      <CardElement
+      <StripeCardElement
         onChange={(event) => setIsSubmitEnabled(!event.empty && !event.error)}
         options={{
           ...cardStyle,

@@ -11,6 +11,7 @@ import {
   confirmProductPayment,
   payForProduct,
 } from '../../utils/productPayment';
+import { StripeCardElement } from '../StripeCard';
 import { ErrorMessage } from '../ui';
 import Button from '../ui/Button';
 
@@ -195,7 +196,7 @@ const ProductCheckoutForm = ({
     <form onSubmit={handleSubmit}>
       {error && <ErrorMessage error={error} />}
       <div className="card-element-container">
-        <CardElement
+        <StripeCardElement
           options={{
             ...cardStyle,
             hidePostalCode: true,

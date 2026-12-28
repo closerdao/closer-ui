@@ -3,10 +3,9 @@ import { useRouter } from 'next/router';
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { Elements } from '@stripe/react-stripe-js';
-
 import CreditsCheckoutForm from '../../components/CreditsCheckoutForm';
 import CreditsListingPreview from '../../components/CreditsListingPreview';
+import { StripeElements } from '../../components/StripeCard';
 import {
   BackButton,
   Card,
@@ -49,10 +48,7 @@ import { isFeatureEnabled } from '../../utils/featureRegistry';
 import { getVatInfo, priceFormat } from '../../utils/helpers';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
-import {
-  createStripePromise,
-  isCardPaymentReady,
-} from '../../utils/stripeConnect.helpers';
+import { isCardPaymentReady } from '../../utils/stripeConnect.helpers';
 import PageNotFound from '../not-found';
 
 const CreditsCheckoutPage: NextPage = () => {
@@ -86,10 +82,6 @@ const CreditsCheckoutPage: NextPage = () => {
   const isPaymentEnabled = snapshotPayment?.enabled || false;
   const routed = chargeAccountFromCache(paymentConfig, 'subscriptions');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
-  const stripePromise = useMemo(
-    () => createStripePromise(paymentConfig, routed.accountId),
-    [paymentConfig, routed.accountId],
-  );
 
   const pricePerUnit = getCreditPricePerUnit(
     creditConfig,
@@ -367,9 +359,9 @@ const CreditsCheckoutPage: NextPage = () => {
               {!cardPaymentReady ? (
                 <Information>{t('stay_create_card_unavailable')}</Information>
               ) : isPaymentEnabled ? (
-                <Elements
+                <StripeElements
                   key={routed.accountId || 'default'}
-                  stripe={stripePromise}
+                  accountId={routed.accountId}
                 >
                   <CreditsCheckoutForm
                     userEmail={user?.email}
@@ -377,7 +369,7 @@ const CreditsCheckoutPage: NextPage = () => {
                     total={price.total}
                     onSuccess={onSuccess}
                   />
-                </Elements>
+                </StripeElements>
               ) : (
                 <ErrorMessage error={t('checkout_payment_disabled_error')} />
               )}

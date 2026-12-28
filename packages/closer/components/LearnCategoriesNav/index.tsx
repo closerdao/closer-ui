@@ -26,7 +26,7 @@ const LearnCategoriesNav = ({ categories, currentCategory }: Props) => {
         </Link>
       </li>
       {categories &&
-        categories.map((navCategory: string) => {
+        categories.filter(Boolean).map((navCategory: string) => {
           return (
             <li key={navCategory}>
               <Link

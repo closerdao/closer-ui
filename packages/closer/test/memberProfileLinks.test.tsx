@@ -65,7 +65,20 @@ jest.mock('../components/UserBookings', () => ({
 
 jest.mock('../components/Vouching', () => ({
   __esModule: true,
-  default: () => null,
+  default: ({ minVouchingStayDuration }: { minVouchingStayDuration: number }) =>
+    `min stay ${minVouchingStayDuration}`,
+}));
+
+jest.mock('../utils/featureRegistry', () => ({
+  ...jest.requireActual('../utils/featureRegistry'),
+  isFeatureEnabled: (feature: string) => feature === 'citizenship',
+}));
+
+jest.mock('../utils/cachedConfig.helpers', () => ({
+  getCachedConfig: (slug: string) =>
+    slug === 'citizenship'
+      ? { enabled: true, minVouchingStayDuration: 30 }
+      : null,
 }));
 
 describe('member profile links', () => {
@@ -87,5 +100,14 @@ describe('member profile links', () => {
     });
     expect(screen.getByTitle(SITE.url)).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/error/i);
+  });
+
+  it('vouching takes its minimum stay from the citizenship config', () => {
+    const Page = MemberPage as unknown as ComponentType<
+      Record<string, unknown>
+    >;
+    const { container } = renderWithNextIntl(<Page member={member} />);
+
+    expect(container).toHaveTextContent('min stay 30');
   });
 });
