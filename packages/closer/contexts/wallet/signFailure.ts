@@ -14,6 +14,8 @@ export type SignatureResult =
 const DECLINED_CODES = [4001, 5000];
 // EIP-1193 unauthorized and unsupported method.
 const NOT_APPROVED_CODES = [4100, 4200];
+// WalletConnect: the wallet ended the session while the request was open.
+const SESSION_ENDED_CODE = 6000;
 
 export const getSignFailure = (error: unknown): SignFailure => {
   const { code, message } = (error ?? {}) as {
@@ -24,6 +26,7 @@ export const getSignFailure = (error: unknown): SignFailure => {
 
   if (DECLINED_CODES.includes(Number(code))) return 'declined';
   if (NOT_APPROVED_CODES.includes(Number(code))) return 'not_approved';
+  if (Number(code) === SESSION_ENDED_CODE) return 'session_gone';
   // WalletConnect reports its own refusals by text alone.
   if (/session topic|recently deleted|call connect\(\)/i.test(text))
     return 'session_gone';

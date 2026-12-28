@@ -267,6 +267,7 @@ describe('WalletProviderWithReown', () => {
       ['declined', { code: 4001, message: 'x' }],
       ['declined', { code: 5000, message: 'x' }],
       ['declined', new Error('User rejected the request.')],
+      ['session_gone', { code: 6000, message: 'User disconnected.' }],
       ['session_gone', new Error('Expired. session topic: abc')],
       [
         'session_gone',
