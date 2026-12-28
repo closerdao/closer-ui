@@ -2,8 +2,6 @@ import { useRouter } from 'next/router';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Elements } from '@stripe/react-stripe-js';
-
 import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
 
@@ -26,16 +24,14 @@ import {
   ticketFieldsToAnswers,
 } from '../../utils/events.helpers';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
-import {
-  createStripePromise,
-  isCardPaymentReady,
-} from '../../utils/stripeConnect.helpers';
+import { isCardPaymentReady } from '../../utils/stripeConnect.helpers';
 import { getTicket } from '../../utils/tickets';
 import {
   getEventTicketAvailability,
   quoteTicket,
 } from '../../utils/tickets.api';
 import Modal from '../Modal';
+import { StripeElements } from '../StripeCard';
 import { ErrorMessage } from '../ui';
 import Heading from '../ui/Heading';
 import Spinner from '../ui/Spinner';
@@ -118,10 +114,6 @@ const EventTicketModal = ({
   const paymentConfig = useLivePaymentConfig();
   const routed = chargeAccountFromCache(paymentConfig, 'events');
   const cardPaymentReady = isCardPaymentReady(paymentConfig, routed.accountId);
-  const stripePromise = useMemo(
-    () => createStripePromise(paymentConfig, routed.accountId),
-    [paymentConfig, routed.accountId],
-  );
 
   const [step, setStep] = useState<Step>('select');
   const [ticketOptions, setTicketOptions] = useState<
@@ -491,7 +483,10 @@ const EventTicketModal = ({
           onClose={closeModal}
         />
       ) : showingPayment && optionInPlay ? (
-        <Elements key={routed.accountId || 'default'} stripe={stripePromise}>
+        <StripeElements
+          key={routed.accountId || 'default'}
+          accountId={routed.accountId}
+        >
           <TicketPaymentStep
             eventId={event._id}
             ticketOptionName={optionInPlay.name}
@@ -509,7 +504,7 @@ const EventTicketModal = ({
             // Skipping the selection leaves nothing to go back to.
             onBack={claimsDirectly ? undefined : () => setStep('select')}
           />
-        </Elements>
+        </StripeElements>
       ) : isLoadingTickets || isResuming ? (
         <div className="flex justify-center py-10">
           <Spinner />

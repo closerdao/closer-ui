@@ -1,10 +1,9 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { Elements } from '@stripe/react-stripe-js';
-
+import { StripeElements } from '../../components/StripeCard';
 import SubscriptionCheckoutForm from '../../components/SubscriptionCheckoutForm';
 import {
   BackButton,
@@ -44,10 +43,7 @@ import {
 import { logMetric } from '../../utils/metrics';
 import { formatPageTitle, resolvePlatformName } from '../../utils/platformName';
 import { chargeAccountFromCache } from '../../utils/stripeAccounts';
-import {
-  areSubscriptionsConnectReady,
-  createStripePromise,
-} from '../../utils/stripeConnect.helpers';
+import { areSubscriptionsConnectReady } from '../../utils/stripeConnect.helpers';
 import {
   getPaidSubscriptionPlans,
   isFirstMonthFreePlan,
@@ -76,10 +72,6 @@ const SubscriptionsCheckoutPage: NextPage = () => {
   const areSubscriptionsEnabled =
     isFeatureEnabled('subscriptions', { subscriptions: subscriptionsConfig }) &&
     areSubscriptionsConnectReady(paymentConfig, routed.accountId);
-  const stripePromise = useMemo(
-    () => createStripePromise(paymentConfig, routed.accountId),
-    [paymentConfig, routed.accountId],
-  );
 
   const subscriptionPlans = getPaidSubscriptionPlans(subscriptionsConfig, {
     availableOnly: false,
@@ -232,9 +224,9 @@ const SubscriptionsCheckoutPage: NextPage = () => {
             </Heading>
             <div className="mb-10">
               {isPaymentEnabled ? (
-                <Elements
+                <StripeElements
                   key={routed.accountId || 'default'}
-                  stripe={stripePromise}
+                  accountId={routed.accountId}
                 >
                   <SubscriptionCheckoutForm
                     userEmail={user?.email}
@@ -246,7 +238,7 @@ const SubscriptionsCheckoutPage: NextPage = () => {
                     dueToday={dueToday}
                     planSlug={selectedPlan?.slug}
                   />
-                </Elements>
+                </StripeElements>
               ) : (
                 <ErrorMessage error={t('checkout_payment_disabled_error')} />
               )}
