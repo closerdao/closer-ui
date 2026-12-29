@@ -668,10 +668,11 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
         setCurrentProposal(published);
       }
     } catch (err) {
+      const refusal = parseMessageFromError(err);
       setError(
-        err instanceof Error
-          ? err.message
-          : t('governance_failed_promote_to_active'),
+        refusal === 'invalid_author_signature'
+          ? t('governance_error_invalid_author_signature')
+          : refusal || t('governance_failed_promote_to_active'),
       );
     } finally {
       setIsSubmitting(false);
@@ -1515,6 +1516,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
                         ? t('governance_promoting')
                         : t('governance_promote_to_active')}
                     </button>
+                    {error && isWalletReady && <ErrorMessage error={error} />}
                   </div>
                 </div>
               )}

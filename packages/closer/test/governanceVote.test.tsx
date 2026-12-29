@@ -347,4 +347,18 @@ describe('publishing a proposal', () => {
       }),
     );
   });
+
+  it('explains a refused signature', async () => {
+    publishProposal.mockRejectedValueOnce(
+      Object.assign(new Error('invalid_author_signature'), {
+        response: { status: 400, data: { error: 'invalid_author_signature' } },
+      }),
+    );
+    renderWithNextIntl(page(true, draft));
+    await publish();
+
+    expect(
+      screen.getByText(/signature does not match your wallet/i),
+    ).toBeInTheDocument();
+  });
 });
