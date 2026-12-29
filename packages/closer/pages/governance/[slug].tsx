@@ -1516,7 +1516,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
                         ? t('governance_promoting')
                         : t('governance_promote_to_active')}
                     </button>
-                    {error && isWalletReady && <ErrorMessage error={error} />}
+                    {error && <ErrorMessage error={error} />}
                   </div>
                 </div>
               )}
