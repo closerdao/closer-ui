@@ -52,7 +52,7 @@ export const buildProofLeafInput = ({
   ].join(':');
 };
 
-const toHex = (buffer: ArrayBuffer): string =>
+export const toHex = (buffer: ArrayBuffer): string =>
   Array.from(new Uint8Array(buffer))
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
