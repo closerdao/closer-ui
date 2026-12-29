@@ -1540,6 +1540,8 @@
   "governance_error_account_too_new": "Your account must be at least 24 hours old to vote. Please try again later.",
   "governance_error_no_voting_weight": "You have no voting weight, so you cannot vote on this proposal.",
   "governance_error_no_wallet_linked": "Your account has no wallet linked. Link your wallet, then vote again.",
+  "governance_error_invalid_vote_signature": "Your vote was not signed by the wallet linked to your account. Connect that wallet, then vote again.",
+  "governance_error_vote_signature_reused": "This signature was already used for a vote. Please vote again.",
   "governance_error_invalid_vote_weight": "The number of votes must be more than zero.",
   "governance_error_vote_weight_exceeds": "You chose more votes than you have left on this proposal. Reload the page to see how many are left.",
   "governance_error_vote_failed": "Your vote could not be recorded. Please try again.",

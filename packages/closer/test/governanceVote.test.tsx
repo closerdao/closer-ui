@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { createHash } from 'crypto';
 
 import {
   WalletDispatchContext,
@@ -46,11 +47,13 @@ jest.mock('../utils/posthog', () => ({ trackEvent: jest.fn() }));
 jest.mock('../utils/metrics', () => ({ logMetric: jest.fn() }));
 jest.mock('../utils/proposals', () => ({
   castProposalVote: jest.fn(),
+  publishProposal: jest.fn(),
   refetchProposal: jest.fn(async () => undefined),
 }));
 
 const { trackEvent } = jest.requireMock('../utils/posthog');
-const { castProposalVote } = jest.requireMock('../utils/proposals');
+const { castProposalVote, publishProposal } =
+  jest.requireMock('../utils/proposals');
 
 const proposal = {
   _id: 'p1',
@@ -62,10 +65,18 @@ const proposal = {
   votes: { yes: [], no: [], abstain: [] },
 } as unknown as Proposal;
 
+const voteEntry = (weight: number) => ({
+  userId: USER_ID,
+  signature: 'a'.repeat(64),
+  weight,
+  votedAt: '2026-01-01T00:00:00.000Z',
+});
+
 const requestSignature = jest.fn();
+const signMessage = jest.fn();
 const connectWallet = jest.fn(async () => ADDRESS);
 
-const page = (isWalletReady = true) => (
+const page = (isWalletReady = true, shown = proposal) => (
   <WalletStateContext.Provider
     value={{
       isWalletReady,
@@ -74,8 +85,10 @@ const page = (isWalletReady = true) => (
       account: isWalletReady ? ADDRESS : null,
     }}
   >
-    <WalletDispatchContext.Provider value={{ requestSignature, connectWallet }}>
-      <ProposalDetailPage proposal={proposal} proposalCreator={null} />
+    <WalletDispatchContext.Provider
+      value={{ requestSignature, signMessage, connectWallet }}
+    >
+      <ProposalDetailPage proposal={shown} proposalCreator={null} />
     </WalletDispatchContext.Provider>
   </WalletStateContext.Provider>
 );
@@ -98,10 +111,66 @@ describe('voting on a proposal', () => {
     jest.clearAllMocks();
     jest.spyOn(console, 'error').mockImplementation(() => {});
     requestSignature.mockResolvedValue({ signature: '0xsigned' });
-    castProposalVote.mockResolvedValue({});
+    castProposalVote.mockResolvedValue({ vote: voteEntry(10) });
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  it('signs the vote text and sends the wallet signature with the same values', async () => {
+    renderWithNextIntl(page());
+    pickVote();
+    await submitVote();
+
+    const [id, sent] = castProposalVote.mock.calls[0];
+    expect(id).toBe('p1');
+    expect(sent).toEqual({
+      vote: 'yes',
+      votingWeight: 10,
+      nonce: expect.stringMatching(/^[0-9a-f]{32}$/),
+      signature: '0xsigned',
+    });
+    expect(requestSignature.mock.calls).toEqual([
+      [
+        `I am voting yes with 10 votes on proposal p1.\n\nNonce: ${sent.nonce}`,
+        ADDRESS,
+      ],
+    ]);
+  });
+
+  it('uses a new nonce when the vote is sent again', async () => {
+    castProposalVote.mockRejectedValueOnce(new Error('boom'));
+    renderWithNextIntl(page());
+    pickVote();
+    await submitVote();
+    await submitVote();
+
+    const [first, second] = castProposalVote.mock.calls;
+    expect(first[1].nonce).not.toBe(second[1].nonce);
+  });
+
+  it.each([
+    ['the recorded vote', { vote: voteEntry(4) }],
+    [
+      'the updated proposal',
+      {
+        vote: voteEntry(4),
+        results: {
+          ...proposal,
+          votes: { yes: [voteEntry(4)], no: [], abstain: [] },
+        },
+      },
+    ],
+  ])('counts the vote from %s in the answer', async (_name, answer) => {
+    castProposalVote.mockResolvedValueOnce(answer);
+    renderWithNextIntl(page());
+    pickVote();
+    await submitVote();
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Cast more votes' }),
+    ).toBeInTheDocument();
+  });
 
   it.each([
     ['declined', /declined in your wallet/i],
@@ -176,6 +245,8 @@ describe('voting on a proposal', () => {
     ['account_too_new', /24 hours old/i],
     ['no_voting_weight', /no voting weight/i],
     ['no_wallet_linked', /no wallet linked/i],
+    ['invalid_vote_signature', /wallet linked to your account/i],
+    ['vote_signature_reused', /please vote again/i],
     ['invalid_vote_weight', /more than zero/i],
     ['vote_weight_exceeds_available', /more votes than you have left/i],
     ['vote_failed', /could not be recorded/i],
@@ -223,5 +294,57 @@ describe('voting on a proposal', () => {
     expect(trackEvent.mock.calls).toEqual([
       ['governance_vote_failed', { reason: 'other' }],
     ]);
+  });
+});
+
+describe('publishing a proposal', () => {
+  const draft = {
+    ...proposal,
+    status: 'draft',
+    createdBy: USER_ID,
+  } as Proposal;
+  const sha256 = (text: string) =>
+    createHash('sha256').update(text).digest('hex');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    signMessage.mockResolvedValue('0xauthor');
+    publishProposal.mockResolvedValue({ proposal: draft });
+  });
+
+  const publish = async () => {
+    fireEvent.change(document.querySelector('input[type="date"]')!, {
+      target: { value: '2026-01-01' },
+    });
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Promote to Active' }),
+      );
+    });
+  };
+
+  it.each([
+    ['the stored description', undefined, 'Text'],
+    ['an edited description', 'Edited text', 'Edited text'],
+    ['the stored description when the edit is empty', '', 'Text'],
+  ])('signs and sends %s', async (_name, edited, expected) => {
+    renderWithNextIntl(page(true, draft));
+    if (edited !== undefined) {
+      fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+      fireEvent.change(screen.getByDisplayValue('Text'), {
+        target: { value: edited },
+      });
+    }
+    await publish();
+
+    expect(signMessage.mock.calls).toEqual([[sha256(expected), ADDRESS]]);
+    expect(publishProposal).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        description: expected,
+        authorAddress: ADDRESS,
+        authorSignature: '0xauthor',
+      }),
+    );
   });
 });
