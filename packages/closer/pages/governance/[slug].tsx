@@ -40,8 +40,9 @@ import { Proposal, ProposalReward, ProposalVote } from '../../types';
 import { getBearerToken } from '../../utils/authHeaders.helpers';
 import { parseMessageFromError, slugify } from '../../utils/common';
 import {
+  buildVoteMessage,
   createProposalSignatureHash,
-  createVoteSignatureHash,
+  createVoteNonce,
 } from '../../utils/crypto';
 import { trackEvent } from '../../utils/posthog';
 import {
@@ -130,6 +131,8 @@ const VOTE_REFUSAL_TEXT: Record<string, string> = {
   account_too_new: 'governance_error_account_too_new',
   no_voting_weight: 'governance_error_no_voting_weight',
   no_wallet_linked: 'governance_error_no_wallet_linked',
+  invalid_vote_signature: 'governance_error_invalid_vote_signature',
+  vote_signature_reused: 'governance_error_vote_signature_reused',
   invalid_vote_weight: 'governance_error_invalid_vote_weight',
   vote_weight_exceeds_available: 'governance_error_vote_weight_exceeds',
   vote_failed: 'governance_error_vote_failed',
@@ -149,8 +152,8 @@ const proposalFromResponse = (data: any): Proposal | null => {
   return candidate?._id ? (candidate as Proposal) : null;
 };
 
-// The vote endpoint may answer with the updated proposal, with just the vote it
-// recorded, or with nothing meaningful. Only the first is useful here.
+// The vote endpoint answers with the vote it recorded, and with the updated
+// proposal when it can.
 const proposalFromVoteResponse = (data: any): Proposal | null => {
   const candidate = data?.results || data?.proposal || data;
 
@@ -481,14 +484,19 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
     setError(null);
 
     try {
-      const voteSignatureHash = createVoteSignatureHash(
-        currentProposal.description,
-        selectedVote,
+      const votingWeightToCast = Math.min(
+        selectedVoteAmount,
+        remainingVoteWeight,
       );
-
-      // In a real implementation, this would sign a message with the wallet
-      // and submit the vote to Snapshot or a similar platform
-      const message = `I am voting ${selectedVote} on proposal ${currentProposal._id}`;
+      const signedVote = {
+        vote: selectedVote,
+        votingWeight: votingWeightToCast,
+        nonce: createVoteNonce(),
+      };
+      const message = buildVoteMessage({
+        id: currentProposal._id,
+        ...signedVote,
+      });
       const { signature, failure } = await requestSignature(message, account);
 
       if (!signature) {
@@ -497,35 +505,18 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
         return;
       }
 
-      // Create vote data with signature hash
-      const voteAmount = Math.min(selectedVoteAmount, remainingVoteWeight);
-      const voteData = {
-        votingWeight: voteAmount,
-        signature: voteSignatureHash,
-        vote: selectedVote,
-      };
-
-      // Submit vote to platform context
+      const voteData = { ...signedVote, signature };
       const voteResponse = await castProposalVote(
         currentProposal._id,
         voteData,
       );
 
-      // The vote we just cast, as it should appear on the proposal.
-      const castVote: ProposalVote = {
-        userId: user?._id || '',
-        signature: voteSignatureHash,
-        weight: voteAmount,
-        votedAt: new Date().toISOString(),
-      };
-
       // Prefer the proposal the vote endpoint hands back — it is the only
-      // response guaranteed to already include this vote. Falling back to a
-      // local append keeps the cast/remaining totals correct against backends
-      // that return just the vote, or nothing useful at all.
+      // response guaranteed to already include this vote. Otherwise append the
+      // vote it recorded, which carries the public signature.
       const votedProposal =
         proposalFromVoteResponse(voteResponse) ||
-        appendVote(currentProposal, selectedVote, castVote);
+        appendVote(currentProposal, selectedVote, voteResponse.vote);
 
       setCurrentProposal(votedProposal);
 
@@ -533,7 +524,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       setHasVoted(true);
       setUserVote(selectedVote);
       setVoteConfettiIntensity(
-        Math.min(1, voteAmount / Math.max(votingWeight || 1, 1)),
+        Math.min(1, votingWeightToCast / Math.max(votingWeight || 1, 1)),
       );
       setShowVoteSuccess(true);
       setIsCastingMoreVotes(false);
@@ -646,10 +637,9 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       const endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + durationDays);
 
-      // Create proposal description hash for signature
-      const descriptionHash = createProposalSignatureHash(
-        currentProposal.description,
-      );
+      // The API keeps the stored description when the one sent is empty.
+      const description = editData.description || currentProposal.description;
+      const descriptionHash = createProposalSignatureHash(description);
 
       // Sign the proposal description hash for author verification
       const authorSignature = await signMessage(descriptionHash, account);
@@ -666,6 +656,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
       // also the only way a draft becomes active.
       const data = await publishProposal(currentProposal._id, {
         ...editData,
+        description,
         authorAddress: account,
         authorSignature,
         startDate: startDate.toISOString(),
@@ -677,10 +668,11 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
         setCurrentProposal(published);
       }
     } catch (err) {
+      const refusal = parseMessageFromError(err);
       setError(
-        err instanceof Error
-          ? err.message
-          : t('governance_failed_promote_to_active'),
+        refusal === 'invalid_author_signature'
+          ? t('governance_error_invalid_author_signature')
+          : refusal || t('governance_failed_promote_to_active'),
       );
     } finally {
       setIsSubmitting(false);
@@ -1524,6 +1516,7 @@ const ProposalDetailPage: NextPage<ProposalDetailPageProps> = ({
                         ? t('governance_promoting')
                         : t('governance_promote_to_active')}
                     </button>
+                    {error && <ErrorMessage error={error} />}
                   </div>
                 </div>
               )}
